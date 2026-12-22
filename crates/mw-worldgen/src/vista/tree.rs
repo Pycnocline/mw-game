@@ -1,0 +1,118 @@
+//! 景观里的树。每格粗网格最多一棵，树冠由几团椭球叠成，边缘挖掉一些叶子，廓形不整齐。
+
+use super::{land, roll, Ground, Vista};
+use crate::access::{ChunkAccess, SIZE};
+use crate::hash::{below, hash3};
+use crate::land::Species;
+use crate::palette::Palette;
+
+/// 树冠离树干最远多少格。
+const REACH: i64 = 7;
+/// 树顶离地最多多少格。
+const TALLEST: i64 = 30;
+
+/// 一处景观的种树规则。
+struct Wood {
+    /// 粗网格边长。
+    spacing: i64,
+    /// 每格长树的千分比。
+    share: u64,
+    species: Species,
+    /// 树干高度：最小值与取值个数。
+    trunk: (i64, u64),
+    /// 树冠半径与高度（半轴）。
+    crown: (i64, i64),
+}
+
+fn wood(vista: Vista, u: i64, v: i64) -> Option<Wood> {
+    let make = |spacing, share, species, trunk, crown| {
+        Some(Wood {
+            spacing,
+            share,
+            species,
+            trunk,
+            crown,
+        })
+    };
+    match vista {
+        Vista::LampRoom if u > 7 && v > 14 && v < 50 => make(12, 700, Species::Oak, (7, 3), (5, 2)),
+        Vista::LampRoom if v > 230 => make(9, 600, Species::Pine, (7, 6), (2, 5)),
+        Vista::GoldenVillage if v > 90 => make(11, 420, Species::Oak, (4, 3), (3, 3)),
+        Vista::RedHeadland if u > 26 && v > 60 => make(18, 300, Species::Oak, (4, 3), (3, 2)),
+        Vista::RainValley if v > 115 => make(8, 640, Species::Pine, (7, 7), (2, 6)),
+        Vista::RainValley if u < -16 && v > 20 => make(26, 350, Species::Oak, (5, 2), (4, 2)),
+        // 树墙从左近处斜着收到画面中间。
+        Vista::DawnMeadow if u < -13 + v / 3 && v > 4 => make(8, 940, Species::Oak, (9, 9), (5, 7)),
+        Vista::MistyRiver if v > 24 && !(8..36).contains(&u) => {
+            make(15, 520, Species::Oak, (6, 6), (3, 4))
+        }
+        Vista::MistyRiver if v > 80 => make(15, 420, Species::Oak, (6, 6), (3, 4)),
+        Vista::MoonCove if u > 24 => make(10, 480, Species::Oak, (4, 4), (3, 3)),
+        _ => None,
+    }
+}
+
+pub(super) fn grow(vista: Vista, p: &Palette, chunk: &mut dyn ChunkAccess) {
+    let (ox, oy, oz) = chunk.origin();
+    for z in oz - REACH..oz + SIZE + REACH {
+        for x in ox - REACH..ox + SIZE + REACH {
+            let (u, v) = (-z, -x);
+            let Some(w) = wood(vista, u, v) else { continue };
+            let (gu, gv) = (u.div_euclid(w.spacing), v.div_euclid(w.spacing));
+            let h = roll(2, gu, gv);
+            // 网格里挑一格当树根，四周留一格，邻格的树不会挨在一起。
+            let spot = |turn: u32| 1 + below(h.rotate_left(turn), w.spacing as u64 - 2) as i64;
+            if (u.rem_euclid(w.spacing), v.rem_euclid(w.spacing)) != (spot(9), spot(27))
+                || below(h.rotate_left(45), 1000) >= w.share
+            {
+                continue;
+            }
+            let ground = land::column(vista, u, v);
+            if ground.ground != Ground::Grass || ground.water.is_some() {
+                continue;
+            }
+            if ground.top + TALLEST < oy || ground.top >= oy + SIZE {
+                continue;
+            }
+            plant(p, chunk, &w, (x, ground.top, z), h);
+        }
+    }
+}
+
+fn plant(p: &Palette, chunk: &mut dyn ChunkAccess, w: &Wood, at: (i64, i64, i64), h: u64) {
+    let (log, leaves) = p.land.wood(w.species, (p.log, p.leaves));
+    let (x, base, z) = at;
+    let trunk = w.trunk.0 + below(h.rotate_left(13), w.trunk.1) as i64;
+    let top = base + trunk;
+    let (wide, high) = w.crown;
+    // 主冠之外再歪着叠一小团。
+    let lean = |turn: u32| below(h.rotate_left(turn), 3) as i64 - 1;
+    let blobs = [
+        ((0, 0, 0), wide, high),
+        (
+            (lean(3) * 2, -high / 2, lean(6) * 2),
+            wide - 1,
+            high / 2 + 1,
+        ),
+    ];
+    for ((bx, by, bz), r, tall) in blobs {
+        for dy in -tall..=tall {
+            for dz in -r..=r {
+                for dx in -r..=r {
+                    // 椭球方程两边同乘，只用整数。
+                    let size = (dx * dx + dz * dz) * tall * tall + dy * dy * r * r;
+                    let full = r * r * tall * tall;
+                    let (cx, cy, cz) = (x + bx + dx, top + by + dy, z + bz + dz);
+                    let rim = size * 10 > full * 6;
+                    let missing = rim && below(hash3(7, 0x903, cx, cy, cz), 10) < 4;
+                    if size <= full && !missing && chunk.get(cx, cy, cz) == Some(p.air) {
+                        chunk.set(cx, cy, cz, leaves);
+                    }
+                }
+            }
+        }
+    }
+    for y in base + 1..=top {
+        chunk.set(x, y, z, log);
+    }
+}

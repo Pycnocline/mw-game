@@ -4,8 +4,10 @@
 //! `MW_DEMO=lights` 在面前放岩浆和火把，`yard` 在南边搭一座小院，`blocks` 摆出 `MW_BLOCKS` 名单，比较材质用。
 //! 每个机位存一张 `路径-序号.png`，玩家从高处落到那里的地面再拍；没有 `MW_AT` 时在出生点拍一张。`MW_LEAVES=0` 关掉蓬松树叶，
 //! `MW_GLOW=1` 打开高档的光晕与自动曝光，`MW_WEATHER=rain` 或 `thunder` 换天气，
+//! `MW_VISTA=目录` 载入 `mw-showcase --vista` 生成的景观存档，机位、时刻、天气和视距都按景观来，
 //! `MW_LIFT=40` 把镜头抬高这么多格，从高处看远处。
 
+mod vista;
 mod yard;
 
 use crate::voxel_view as view;
@@ -207,6 +209,9 @@ pub fn run(
     tier: mw_graphics::voxel::pack::Tier,
     time_of_day: f32,
 ) -> Result<(), String> {
+    if let Some(dir) = env::var_os("MW_VISTA") {
+        return vista::run(path, Path::new(&dir), compat, tier);
+    }
     let mut gpu = Renderer::offscreen(SIZE, compat)?;
     gpu.set_glow(env::var_os("MW_GLOW").is_some())?;
     let radius_h = 9;

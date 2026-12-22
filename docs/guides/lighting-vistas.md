@@ -1,0 +1,26 @@
+# 光影验收景观
+
+八处固定景观，用来在同一地形、机位、时刻和天气下比较画质与耗时。地形和植被由 `mw_worldgen::Vista` 生成，几百格外也是真方块；房屋、灯和家具由 `mw-showcase` 摆放。
+
+```sh
+cd client
+cargo run --release --locked -p mw-showcase -- --out /tmp/vista --vista all
+MW_VISTA=/tmp/vista/red-headland cargo run --release --locked -p mw-desktop -- --snapshot out.png --high
+```
+
+- `--vista` 也接受单个标识。已有同名目录时直接报错，不覆盖。
+- 目录名就是标识，截图按它取机位，别改名。`MW_SIZE=1280x720` 改画面大小，`MW_GLOW=1` 打开光晕。
+- 生成的目录也能放进游戏的 `worlds/` 里走动。
+
+| 标识 | 看什么 |
+| --- | --- |
+| `lamp-room` | 一盏灯照亮的暗室，门外夜空 |
+| `lantern-pond` | 两层水面、逆光倒影、水边灯 |
+| `golden-village` | 日落金云、四层远山、近处暗部 |
+| `red-headland` | 低太阳、穗状植物透光、海雾 |
+| `rain-valley` | 雨幕、光柱、几百格外的林子和湖 |
+| `dawn-meadow` | 低太阳照湿草地、树林剪影 |
+| `misty-river` | 俯瞰河湾、分层晨雾、成片草 |
+| `moon-cove` | 月夜海面、石崖、远处孤石 |
+
+机位、时刻、天气和视距只在 `crates/mw-worldgen/src/vista/view.rs` 定义。改动景观后，旧截图不能再与新截图逐像素比较。

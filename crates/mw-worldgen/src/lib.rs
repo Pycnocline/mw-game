@@ -45,6 +45,7 @@ pub mod terrain;
 pub mod tree_shapes;
 pub mod trees;
 pub mod versioning;
+pub mod vista;
 pub mod water_tone;
 pub mod world_biome_catalog_later;
 pub mod world_misc_later;
@@ -64,3 +65,4 @@ pub use newworld::{
 };
 pub use palette::Palette;
 pub use spawn::{find_spawn, Reject, Spawn, SpawnFailure, SpawnPreset};
+pub use vista::Vista;

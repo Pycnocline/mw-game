@@ -83,7 +83,9 @@ impl Loader {
                     mw_worldgen::FLAT_PRESET => {
                         Ok(mw_worldgen::WorldGen::flat(seed, palette.clone()))
                     }
-                    _ => Err(format!("unsupported preset {preset}")),
+                    _ => mw_worldgen::Vista::from_preset(preset)
+                        .map(|v| v.generator(seed, palette.clone()))
+                        .ok_or_else(|| format!("unsupported preset {preset}")),
                 }
             })
             .map_err(anyhow::Error::msg)?;

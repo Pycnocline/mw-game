@@ -1,11 +1,11 @@
 //! `mw-showcase`：生成展示测试世界。
-//!
 //! ```text
 //! mw-showcase --out DIR [--seed N] [--run-ms MS] [--commit TEXT] [--mega N]
 //! mw-showcase --check-coverage
+//! mw-showcase --out DIR --vista all|标识
 //! ```
-//! 生成结果：`DIR/world/` 是可直接拖进游戏 `worlds/` 目录的存档，`DIR/ZONES.md` 是分区说明。
-//! 任一单元验证失败或存在未覆盖的玩法包时以非零状态退出。
+//! `--vista` 只生成光影验收景观，每处一个存档 `DIR/<标识>/`。其余生成结果：`DIR/world/` 是可直接拖进游戏 `worlds/` 目录的存档，`DIR/ZONES.md` 是分区说明。
+//! 任一单元验证失败或有未覆盖的玩法包时以非零状态退出。
 
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
@@ -19,7 +19,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 const USAGE: &str =
-    "mw-showcase --out DIR [--seed N] [--run-ms MS] [--commit TEXT] [--mega N] | --check-coverage";
+    "mw-showcase --out DIR [--seed N] [--run-ms MS] [--commit TEXT] [--mega N] [--vista all|标识] | --check-coverage";
 
 struct Opts {
     out: Option<PathBuf>,
@@ -28,6 +28,7 @@ struct Opts {
     commit: String,
     check_only: bool,
     mega: usize,
+    vista: Option<String>,
 }
 
 fn parse() -> Result<Opts, String> {
@@ -38,6 +39,7 @@ fn parse() -> Result<Opts, String> {
         commit: "本地".into(),
         check_only: false,
         mega: mega::DEFAULT_TARGET,
+        vista: None,
     };
     let mut args = std::env::args().skip(1);
     while let Some(flag) = args.next() {
@@ -48,6 +50,7 @@ fn parse() -> Result<Opts, String> {
             "--run-ms" => o.run_ms = value()?.parse().map_err(|_| "--run-ms 需要整数")?,
             "--commit" => o.commit = value()?,
             "--mega" => o.mega = value()?.parse().map_err(|_| "--mega 需要整数")?,
+            "--vista" => o.vista = Some(value()?),
             "--check-coverage" => o.check_only = true,
             _ => return Err(format!("未知参数 {flag}\n{USAGE}")),
         }
@@ -81,6 +84,10 @@ fn open(dir: &std::path::Path, seed: i64) -> Result<VoxelGame, String> {
 
 fn run() -> Result<bool, String> {
     let o = parse()?;
+    if let Some(which) = &o.vista {
+        return mw_showcase::vista::build_named(which, o.out.as_deref().ok_or(USAGE)?)
+            .map(|_| true);
+    }
     let packs = PackConfig::default();
     let cov = coverage::check(&packs)?;
     for (id, why) in &cov.pending {

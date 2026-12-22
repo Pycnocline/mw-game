@@ -9,7 +9,7 @@ use mw_worldgen::specialty::Override;
 use mw_worldgen::versioning::{
     GeneratorCatalog, GeneratorPin, DEFAULT_PRESET, RECORD_GENERATOR_PRESET,
 };
-use mw_worldgen::{restore_world, Palette, WorldGen, FLAT_PRESET};
+use mw_worldgen::{restore_world, Palette, Vista, WorldGen, FLAT_PRESET};
 
 fn triple<T: std::str::FromStr>(text: &str) -> Option<[T; 3]> {
     let mut parts = text.split_whitespace();
@@ -43,7 +43,9 @@ pub(super) fn generator_catalog(
             // 固定地图的方块在打开存档时由 `expedition::dress` 接上。
             #[cfg(feature = "factory")]
             crate::EXPEDITION_PRESET => Ok(WorldGen::flat(seed, palette.clone())),
-            _ => Err(format!("不支持的世界生成器预设：{preset}")),
+            _ => Vista::from_preset(preset)
+                .map(|v| v.generator(seed, palette.clone()))
+                .ok_or_else(|| format!("不支持的世界生成器预设：{preset}")),
         })
         .expect("register v1 generator");
     catalog
@@ -75,7 +77,8 @@ pub(super) fn validate_world_pin(
         if !catalog.supports(dim.pin.version) {
             return Err(format!("不支持的世界生成器版本：{}", dim.pin.version));
         }
-        let known = matches!(dim.pin.preset.as_str(), DEFAULT_PRESET | FLAT_PRESET);
+        let known = matches!(dim.pin.preset.as_str(), DEFAULT_PRESET | FLAT_PRESET)
+            || Vista::from_preset(&dim.pin.preset).is_some();
         #[cfg(feature = "factory")]
         let known = known || dim.pin.preset == crate::EXPEDITION_PRESET;
         if !known {

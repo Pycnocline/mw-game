@@ -63,6 +63,7 @@ pub mod sorting;
 pub mod tower;
 pub mod vacuum;
 pub mod vault;
+pub mod vista;
 pub mod wells;
 
 /// 一个分区在世界里的位置与验证结果，供 [`report`] 汇总。

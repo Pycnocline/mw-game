@@ -36,7 +36,24 @@ pub(crate) fn generate_preset(
         #[cfg(feature = "factory")]
         crate::EXPEDITION_PRESET => Ok(flat(seed, palette)),
         mw_worldgen::versioning::DEFAULT_PRESET => generate(seed, palette, workers),
-        other => Err(format!("不支持的世界生成器预设：{other}")),
+        other => mw_worldgen::Vista::from_preset(other)
+            .map(|v| vista(v, seed, palette))
+            .ok_or_else(|| format!("不支持的世界生成器预设：{other}")),
+    }
+}
+
+/// 光影验收景观，出生在机位上。
+fn vista(vista: mw_worldgen::Vista, seed: i64, palette: Palette) -> NewWorld {
+    NewWorld {
+        gen: vista.generator(seed, palette),
+        spawn: mw_worldgen::Spawn {
+            index: 0,
+            candidate: (0, 0),
+            x: 0,
+            y: vista.ground(0, 0),
+            z: 0,
+        },
+        overrides: Vec::new(),
     }
 }
 

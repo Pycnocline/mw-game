@@ -1,0 +1,214 @@
+//! 八处景观的地形和植被分布，全程整数。
+
+use super::{Column, Ground, Vista, VISTA_SEA as SEA};
+use crate::decor::Flora;
+use crate::lattice::Layer;
+
+/// 起伏：大中小三层格点插值，`amp` 是总幅度的大致一半。
+pub(super) fn bumps(id: u32, spacing: i64, amp: i64, u: i64, v: i64) -> i64 {
+    let layer = |k: u32, s: i64, a: i64| {
+        Layer::new(0x940 + id * 4 + k, s.max(2), a.max(1)).sample(0x7A11, u, v)
+    };
+    layer(0, spacing, amp) + layer(1, spacing * 2 / 5, amp * 2 / 5) + layer(2, 6, amp / 6 + 1)
+}
+
+/// 从 `from` 起沿距离线性变到 `to`，在 `start..end` 之间过渡。
+fn ramp(d: i64, start: i64, end: i64, from: i64, to: i64) -> i64 {
+    let t = (d - start).clamp(0, end - start);
+    from + (to - from) * t / (end - start)
+}
+
+/// 平顶礁石：离中心越远越低，边缘参差。
+fn rock(u: i64, v: i64, (cu, cv): (i64, i64), radius: i64, top: i64) -> i64 {
+    let (du, dv) = (u - cu, v - cv);
+    let ragged = radius + Layer::new(0x97F, 5, radius / 3 + 1).sample(0x7A11, u, v);
+    let over = du * du + dv * dv - ragged * ragged;
+    if over < 0 {
+        top - (du * du + dv * dv) * 6 / (radius * radius + 1)
+    } else {
+        i64::MIN
+    }
+}
+
+/// 一道横着的山脊，中心在 `v = at`。
+fn ridge(u: i64, v: i64, at: i64, top: i64, id: u32) -> i64 {
+    let crest = at + bumps(id, 90, 16, u, 0);
+    let peak = top + bumps(id + 1, 46, 13, u, at) + bumps(id + 2, 130, 10, u, at);
+    peak - (v - crest).abs() * 3 / 5
+}
+
+fn grass(top: i64) -> Column {
+    Column {
+        top,
+        ground: if top <= SEA {
+            Ground::Sand
+        } else {
+            Ground::Grass
+        },
+        water: (top < SEA).then_some(SEA),
+    }
+}
+
+/// 高出海面的陡坡露出石头。
+fn cliff(at: impl Fn(i64, i64) -> i64, u: i64, v: i64) -> Column {
+    let top = at(u, v);
+    let steep = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+        .iter()
+        .any(|(a, b)| top - at(u + a, v + b) >= 3);
+    let mut c = grass(top);
+    if steep && top > SEA - 6 {
+        c.ground = Ground::Stone;
+    }
+    c
+}
+
+pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
+    match vista {
+        Vista::LampRoom => {
+            let yard = u.abs() <= 14 && (-16..=9).contains(&v);
+            let slope = ramp(v, 10, 46, 72, 63) + bumps(0, 40, 4, u, v);
+            let far = ridge(u, v, 300, 74, 1);
+            let lake = v > 60 && v < 230 && u.abs() < 160;
+            grass(if yard {
+                72
+            } else if lake {
+                56
+            } else {
+                slope.max(far)
+            })
+        }
+        Vista::LanternPond => {
+            // 近处水面低一格，灯笼所在的浅池高一格，池边直接露出水的侧面。
+            if (6..=13).contains(&v) && (-9..=6).contains(&u) {
+                return Column {
+                    top: SEA,
+                    ground: Ground::Grass,
+                    water: Some(SEA + 1),
+                };
+            }
+            let bank = v >= 14 + bumps(4, 9, 2, u, 0) || u.abs() > 24 + bumps(5, 9, 3, v, 0);
+            if bank {
+                // 岸和高处水面平齐，草梢直接衬着天空。
+                grass(SEA + 1)
+            } else {
+                Column {
+                    top: if v < 3 { SEA - 1 } else { SEA - 3 },
+                    ground: Ground::Sand,
+                    water: Some(SEA),
+                }
+            }
+        }
+        Vista::GoldenVillage => {
+            let near = if u.abs() < 30 && v < 34 {
+                0
+            } else {
+                bumps(6, 34, 3, u, v)
+            };
+            let field = ramp(v, 40, 130, 74, 65) + near;
+            let ridges = [(190, 84), (270, 100), (370, 124), (480, 154)];
+            let far = ridges
+                .iter()
+                .enumerate()
+                .map(|(k, &(at, top))| ridge(u, v, at, top, 7 + k as u32 * 3));
+            grass(far.fold(field, i64::max))
+        }
+        Vista::RedHeadland => {
+            let at = |u: i64, v: i64| {
+                let side = if u >= 0 { u * 11 / 20 } else { u * 2 };
+                let tip = ramp(v, 70, 170, 0, -60);
+                let land = 82 + side.min(46) + tip - v.max(0) / 9 + bumps(20, 22, 3, u, v);
+                land.max(SEA - 14)
+                    .max(rock(u, v, (-27, 46), 10, SEA + 9))
+                    .max(rock(u, v, (-14, 54), 5, SEA + 5))
+                    .max(rock(u, v, (-46, 175), 9, SEA + 24))
+            };
+            cliff(at, u, v)
+        }
+        Vista::RainValley => {
+            let hill = ramp(v, 10, 105, 102, 66) - (v - 3).max(0) / 6 - u / 10;
+            let land = hill.max(66 + bumps(24, 60, 6, u, v))
+                + bumps(25, 20, 2, u, v) * v.clamp(0, 20) / 20;
+            let (du, dv) = ((u - 40) / 2, v - 205 + bumps(26, 40, 8, u, 0));
+            let lake = du * du + dv * dv < 34 * 34;
+            let far = ridge(u, v, 330, 98, 27).max(ridge(u, v, 450, 122, 30));
+            grass(if lake { SEA - 5 } else { land.max(far) })
+        }
+        Vista::DawnMeadow => {
+            let edge = 46 + bumps(33, 18, 5, u, 0);
+            let at = |u: i64, v: i64| {
+                // 床边留平，往外才慢慢起伏。
+                let away = (u.abs().max(v) - 6).clamp(0, 12);
+                let flat = 74 + bumps(34, 30, 3, u, v) * away / 12;
+                if v > edge {
+                    flat - (v - edge) * 3
+                } else {
+                    flat
+                }
+                .max(SEA - 14)
+            };
+            cliff(at, u, v)
+        }
+        Vista::MistyRiver => {
+            if v <= 0 && u.abs() < 40 {
+                return grass(96);
+            }
+            let middle = 62 - u / 5 + bumps(37, 44, 10, u, 0);
+            let off = (v - middle).abs();
+            let wide = 12 + bumps(38, 30, 3, u, 7);
+            let near = 69 + bumps(39, 15, 3, u, v) + ramp(v, 0, 9, 26, 0);
+            let mound = |cu: i64, cv: i64, r: i64, h: i64| {
+                let (du, dv) = (u - cu, v - cv);
+                h - (du * du + dv * dv) * h / (r * r)
+            };
+            let beyond = 67 + (v - middle).max(0) / 14 + bumps(40, 26, 3, u, v);
+            let far = beyond + mound(-34, 175, 62, 30).max(0) + mound(52, 128, 34, 9).max(0);
+            let shore = if off < wide {
+                SEA - 4
+            } else {
+                SEA + 1 + (off - wide) / 2
+            };
+            grass(shore.min(if v < middle { near } else { far }))
+        }
+        Vista::MoonCove => {
+            let at = |u: i64, v: i64| {
+                let shore = 7 + v.max(0) / 3 + bumps(43, 24, 7, v, 0);
+                let step = u - shore;
+                let land = if step >= 0 {
+                    ramp(step, 0, 26, 66, 92) + bumps(44, 14, 4, u, v) - v.max(0) / 8
+                } else {
+                    SEA + step * 2
+                };
+                let stand = if u.abs() < 9 && v < 5 { 86 } else { i64::MIN };
+                land.max(stand)
+                    .max(SEA - 14)
+                    .max(rock(u, v, (24, 96), 12, SEA + 18))
+                    .max(rock(u, v, (-22, 260), 11, SEA + 26))
+            };
+            cliff(at, u, v)
+        }
+    }
+}
+
+/// 草地上各种植物的千分比。
+pub(super) fn cover(vista: Vista, u: i64, v: i64) -> &'static [(Flora, i64)] {
+    use Flora::*;
+    match vista {
+        Vista::LampRoom => &[(GrassTuft, 160), (TallGrass, 120)],
+        Vista::LanternPond if v < 14 => &[],
+        Vista::LanternPond => &[(TallGrass, 480), (Reed, 220), (Cattail, 200), (Shrub, 60)],
+        Vista::GoldenVillage => &[(TallGrass, 420), (GrassTuft, 220), (BloomWhite, 8)],
+        // 礁石顶上只有几丛草。
+        Vista::RedHeadland if u < -12 => &[(GrassTuft, 90)],
+        Vista::RedHeadland => &[(Lavender, 620), (TallGrass, 240), (BloomPink, 90)],
+        Vista::RainValley => &[(TallGrass, 360), (GrassTuft, 260), (BloomViolet, 10)],
+        // 一丛一丛的，丛之间露出能反光的草地。
+        Vista::DawnMeadow if bumps(50, 6, 6, u, v) > 0 => &[(TallGrass, 860), (Shrub, 60)],
+        Vista::DawnMeadow => &[(GrassTuft, 25)],
+        Vista::MistyRiver if v > 95 && u < -8 && bumps(51, 16, 6, u, v) > 0 => {
+            &[(BloomPink, 380), (Lavender, 240), (TallGrass, 180)]
+        }
+        Vista::MistyRiver if v > 40 => &[(TallGrass, 600), (GrassTuft, 160), (BloomRed, 12)],
+        Vista::MistyRiver => &[(TallGrass, 260), (GrassTuft, 120), (BloomPink, 10)],
+        Vista::MoonCove => &[(TallGrass, 380), (GrassTuft, 200), (Shrub, 30)],
+    }
+}

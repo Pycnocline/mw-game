@@ -1,0 +1,51 @@
+//! 每处景观的固定机位、时刻和天气。截图与实机验收都从这里取，不各写一份。
+
+use super::{Vista, VISTA_SEA};
+
+/// 一个固定机位。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct View {
+    /// 眼睛的世界坐标。
+    pub eye: [f32; 3],
+    /// 偏航与俯仰，度；偏航 0 朝北，向东增大，俯仰向上为正。
+    pub yaw: f32,
+    pub pitch: f32,
+    /// 一天中的时刻，小时。
+    pub hours: f32,
+    /// 天气短名：`clear`、`rain`。
+    pub weather: &'static str,
+    /// 只要雨天的云，不画雨丝。
+    pub dry: bool,
+    /// 看全这处景观需要的水平和竖直视距，区块数。
+    pub chunks: (i32, i32),
+}
+
+impl Vista {
+    /// 验收用的机位。
+    pub fn view(self) -> View {
+        // 眼睛离地高度、偏右多少度、俯仰、时刻、天气、视距。
+        let (lift, right, pitch, hours, weather, chunks) = match self {
+            Vista::LampRoom => (0.6, 0., 13., 21.5, "clear", (20, 3)),
+            Vista::LanternPond => (0., 8., 7., 16.6, "rain", (12, 3)),
+            Vista::GoldenVillage => (1.62, 3., 6., 17.45, "clear", (32, 6)),
+            Vista::RedHeadland => (1.62, 6., -3., 17.7, "clear", (24, 4)),
+            Vista::RainValley => (1.62, 6., 3., 15.6, "rain", (32, 4)),
+            Vista::DawnMeadow => (1.62, 10., 1., 17.2, "rain", (20, 3)),
+            Vista::MistyRiver => (1.62, 0., -16., 8.2, "clear", (24, 4)),
+            Vista::MoonCove => (1.62, 12., 0., 4.9, "clear", (24, 4)),
+        };
+        let floor = match self {
+            Vista::LanternPond => VISTA_SEA as f32 + 2.3,
+            _ => self.ground(0, 0) as f32 + 1.,
+        };
+        View {
+            eye: [0.5, floor + lift, 0.5],
+            yaw: -90. + right,
+            pitch,
+            hours,
+            weather,
+            dry: matches!(self, Vista::LanternPond | Vista::DawnMeadow),
+            chunks,
+        }
+    }
+}
