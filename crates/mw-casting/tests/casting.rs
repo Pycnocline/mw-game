@@ -1,4 +1,4 @@
-//! 砂床浇铸：两套铸模都能一锅灌满，挖坏、配错都不出货，手艺记住后能照做，存档往返一致。
+//! 砂床浇铸：每套铸模都能一锅灌满，挖坏、配错都不出货，手艺记住后能照做，存档往返一致。
 
 use mw_casting::*;
 
@@ -31,9 +31,21 @@ fn bell() -> Bed {
     bed
 }
 
+fn ingots() -> Bed {
+    let mut bed = Bed::default();
+    assert!(bed.select(2));
+    line(&mut bed, (1, 8), (20, 8));
+    for x in [5, 10, 15, 20] {
+        line(&mut bed, (x, 6), (x, 10));
+    }
+    bed
+}
+
 #[test]
-fn both_layouts_can_be_cast_in_one_pour() {
-    for bed in [tools(), bell()] {
+fn every_layout_can_be_cast_in_one_pour() {
+    let beds = [tools(), bell(), ingots()];
+    assert_eq!(beds.len(), LAYOUTS.len());
+    for bed in beds {
         let p = bed.pour();
         assert!(
             p.done(),

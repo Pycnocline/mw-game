@@ -54,11 +54,11 @@ fn made(shop: &Workshop, key: &str) -> u32 {
 fn a_component_line_makes_four_from_fifteen_plates_and_eight_rods() {
     let mut shop = place("base:component_line_controller_t3", 3);
     // 三档控制器带一至三档：手工一件机壳 4 板 2 杆，一批四件是 ceil(14.4) 板、ceil(7.2) 杆。
-    put(&mut shop, "iron_plate", 15);
-    put(&mut shop, "rod_iron", 7);
+    put(&mut shop, "plate_bronze", 15);
+    put(&mut shop, "rod_bronze", 7);
     shop.advance(30_000).unwrap();
     assert_eq!(made(&shop, "casing_t1"), 0, "7 根杆不够一批");
-    put(&mut shop, "rod_iron", 1);
+    put(&mut shop, "rod_bronze", 1);
     shop.advance(30_000).unwrap();
     assert_eq!(made(&shop, "casing_t1"), 4);
 }

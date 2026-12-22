@@ -114,4 +114,30 @@ pub const LAYOUTS: &[Layout] = &[
             },
         ],
     },
+    // 八块锭，顶上一排、底下一排，每块要单独引一条短槽。
+    Layout {
+        key: "ingots",
+        copper: 8,
+        pot: 90,
+        good: (80, 140),
+        molds: &[
+            ingot(4, 4),
+            ingot(9, 4),
+            ingot(14, 4),
+            ingot(19, 4),
+            ingot(4, 11),
+            ingot(9, 11),
+            ingot(14, 11),
+            ingot(19, 11),
+        ],
+    },
 ];
+
+/// 一块青铜锭的铸模。
+const fn ingot(x: u8, y: u8) -> Mold {
+    Mold {
+        item: Some("ingot_bronze"),
+        at: (x, y),
+        shape: &["###", "###"],
+    }
+}

@@ -9,8 +9,8 @@ use super::balance::{PROVISIONAL_PREFIX, STEP_MS};
 
 /// 第 1 至 7 档组件用的金属：板、齿轮、杆的键。
 const METALS: [[&str; 3]; 7] = [
-    ["iron_plate", "gear_iron", "rod_iron"],
     ["plate_bronze", "gear_bronze", "rod_bronze"],
+    ["iron_plate", "gear_iron", "rod_iron"],
     ["plate_brass", "gear_brass", "rod_brass"],
     ["plate_aluminum", "gear_aluminum", "rod_aluminum"],
     ["plate_titanium", "gear_titanium", "rod_titanium"],

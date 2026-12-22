@@ -90,6 +90,7 @@ ui.casting.recall = Use known cast
 ui.casting.smooth = Smooth
 ui.casting.layout.tools = Tools: axe, pick, shovel
 ui.casting.layout.bell = Bell
+ui.casting.layout.ingots = Bronze ingots: eight
 ui.casting.mix = {copper} copper ingots, {tin} tin ore, {percent}% tin
 ui.casting.pot = Channels {used} of {free} cells · metal runs {far} cells
 ui.casting.advice = {lo}% to {hi}% tin is best; more tin runs further

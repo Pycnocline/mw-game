@@ -90,6 +90,7 @@ ui.casting.recall = 照手艺摆好
 ui.casting.smooth = 抹平
 ui.casting.layout.tools = 工具：斧、镐、铲
 ui.casting.layout.bell = 大钟
+ui.casting.layout.ingots = 青铜锭：八块
 ui.casting.mix = 铜锭 {copper} 份，锡矿 {tin} 份，含锡 {percent}%
 ui.casting.pot = 槽占 {used} 格，最多 {free} 格 · 铜水最远流 {far} 格
 ui.casting.advice = 含锡 {lo}% 到 {hi}% 最好，锡越多流得越远

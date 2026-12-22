@@ -107,6 +107,23 @@ fn a_full_pour_pays_once_and_a_bad_one_costs_nothing() {
     assert!(game.casting_learned(0) && !game.casting_learned(1));
     assert!(game.pour_casting(at, &mut s).unwrap().done());
     assert_eq!(s.inv.inv.count(id("copper_ingot")), 0);
+
+    // 锭模：八份铜出八块青铜锭，不用任何机器。
+    s.inv
+        .inv
+        .set(0, Some(ItemStack::new(id("copper_ingot"), 8)));
+    game.edit_casting(at, CastingEdit::Layout(2));
+    for x in 1..=20 {
+        game.edit_casting(at, CastingEdit::Dig((x, 8), true));
+    }
+    for x in [5, 10, 15, 20] {
+        for y in [6, 7, 9, 10] {
+            game.edit_casting(at, CastingEdit::Dig((x, y), true));
+        }
+    }
+    game.edit_casting(at, CastingEdit::Tin(1));
+    assert!(game.pour_casting(at, &mut s).unwrap().done());
+    assert_eq!(s.inv.inv.count(id("ingot_bronze")), 8);
     drop(game);
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -58,7 +58,7 @@ fn cast(base: &str, molten: &str, ml: u32, out: &str, also: Option<&str>) {
 
 #[test]
 fn a_second_tier_casing_is_cast_onto_a_first_tier_one() {
-    cast("casing_t1", "molten_bronze", 600, "casing_t2", None);
+    cast("casing_t1", "molten_iron", 600, "casing_t2", None);
 }
 
 #[test]
