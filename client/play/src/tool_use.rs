@@ -25,6 +25,19 @@ impl VoxelGame {
         false
     }
 
+    /// 联机取芯与工具走同一条使用命令。
+    #[cfg_attr(not(feature = "factory"), allow(unused_variables))]
+    fn cores(&self, hit: Hit, survival: Option<&Survival<'_>>) -> bool {
+        #[cfg(feature = "factory")]
+        {
+            let c = hit.cell;
+            let pos = mw_world::BlockPos::new(c.x, c.y, c.z);
+            self.core_sample_at(pos, survival).is_some()
+        }
+        #[cfg(not(feature = "factory"))]
+        false
+    }
+
     /// 单机：本帧右键用工具拆方块时，当作一次挖掘事件处理（同样的掉落与权限路径）；
     /// 否则原样返回本帧的挖掘事件。右键已用在生物身上时不拆。
     pub(crate) fn tool_mining(
@@ -54,7 +67,8 @@ impl VoxelGame {
         target: Option<Hit>,
         survival: Option<&Survival<'_>>,
     ) -> bool {
-        let Some(hit) = target.filter(|&h| use_pressed && self.tool_applies(h, survival)) else {
+        let applies = |h: Hit| self.tool_applies(h, survival) || self.cores(h, survival);
+        let Some(hit) = target.filter(|&h| use_pressed && applies(h)) else {
             return false;
         };
         let pos = hit.cell.to_array();

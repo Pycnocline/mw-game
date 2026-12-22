@@ -209,7 +209,7 @@ fn a_formed_resolver_runs_two_batches_and_waits_for_the_hot_outlet() {
         assert_eq!(s.outputs(), [840, 420, 21]);
         assert_eq!(s.reading().batches, 2);
         let id = s.item("region_sample_t1");
-        assert_eq!(s.with(SAMPLE, |m| m.input.count(id)), 1);
+        assert_eq!(s.with(SAMPLE, |m| m.input.count(id)), 3, "样本不消耗");
     }
 }
 

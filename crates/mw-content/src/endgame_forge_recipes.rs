@@ -18,6 +18,42 @@ type Inputs = &'static [(&'static str, u64)];
 
 /// `(产出, 份数, 配料)`。
 pub const FORGE_RECIPES: &[(&str, u64, Inputs)] = &[
+    // 区域取芯钻：各级用同级机壳、传动件和控制板。
+    (
+        "core_drill_t1",
+        1,
+        &[("casing_t1", 2), ("drive_t1", 1), ("control_board_t1", 1)],
+    ),
+    (
+        "core_drill_t2",
+        1,
+        &[("casing_t2", 2), ("drive_t2", 1), ("control_board_t2", 1)],
+    ),
+    (
+        "core_drill_t3",
+        1,
+        &[("casing_t3", 2), ("drive_t3", 1), ("control_board_t3", 1)],
+    ),
+    (
+        "core_drill_t4",
+        1,
+        &[("casing_t4", 2), ("drive_t4", 1), ("control_board_t4", 1)],
+    ),
+    (
+        "core_drill_t5",
+        1,
+        &[("casing_t5", 2), ("drive_t5", 1), ("control_board_t5", 1)],
+    ),
+    (
+        "core_drill_t6",
+        1,
+        &[("casing_t6", 2), ("drive_t6", 1), ("control_board_t6", 1)],
+    ),
+    (
+        "core_drill_t7",
+        1,
+        &[("casing_t7", 2), ("drive_t7", 1), ("control_board_t7", 1)],
+    ),
     // 结构与装饰块。
     ("deco_vault_pillar", 16, &[("stone", 8), ("iron_plate", 1)]),
     ("deco_vault_plinth", 16, &[("stone", 16)]),

@@ -42,6 +42,8 @@ mod container_migration;
 mod containers;
 #[cfg(feature = "factory")]
 mod containers_api;
+#[cfg(feature = "factory")]
+mod core_sample;
 mod creative;
 pub mod crew_api;
 mod cutaway;

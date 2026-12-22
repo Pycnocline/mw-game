@@ -71,7 +71,7 @@ impl Used {
     }
 }
 
-/// 封存宝箱和钓鱼两种右键；其余返回 `None`。
+/// 封存宝箱、取芯和钓鱼三种右键；其余返回 `None`。
 pub(super) fn hook(
     st: &mut AuthorityState,
     views: &BaseViews<'_>,
@@ -80,6 +80,9 @@ pub(super) fn hook(
     expect_rev: u64,
 ) -> Result<Option<Used>> {
     if let Some(p) = super::treasure::plan_use(st, views, player, pos, expect_rev)? {
+        return Ok(Some(Used::Commit(Box::new(p))));
+    }
+    if let Some(p) = super::core_sample::plan_use(st, views, player, pos, expect_rev)? {
         return Ok(Some(Used::Commit(Box::new(p))));
     }
     plan_use(st, views, player, pos)

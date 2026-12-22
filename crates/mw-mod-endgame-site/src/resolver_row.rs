@@ -200,21 +200,7 @@ impl Row {
             Ok(d) => d,
             Err(b) => return Some(b),
         };
-        let level = self.level;
-        self.with(Role::Sample, |m| {
-            let mut left = draw.samples;
-            let mut have: Vec<(u8, u32)> = m
-                .input
-                .items()
-                .into_iter()
-                .filter_map(|(item, _)| Some((*ids.samples.get(&item)?, item)))
-                .filter(|&(l, _)| l <= level)
-                .collect();
-            have.sort_unstable();
-            for (_, item) in have {
-                left -= m.input.extract(item, left);
-            }
-        });
+        // 样本是长期用的依据，只看在不在样本口里，不取走。
         self.with(Role::MediumIn, |m| {
             let mut left = WORKING_FLUID_ML as u32;
             for t in &m.tanks_in {

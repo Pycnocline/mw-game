@@ -44,6 +44,7 @@ mod command_receipt;
 mod command_target;
 #[cfg(test)]
 mod command_tests;
+mod core_sample;
 mod death;
 mod death_commit;
 mod death_query;

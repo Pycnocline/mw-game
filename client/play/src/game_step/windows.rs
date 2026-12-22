@@ -63,6 +63,10 @@ impl VoxelGame {
                 }
                 #[cfg(feature = "factory")]
                 if !w.used {
+                    w.used = self.use_core_drill(p, survival.as_deref_mut(), &mut w.notes);
+                }
+                #[cfg(feature = "factory")]
+                if !w.used {
                     w.used = self.use_vacuum_card(p, survival.as_deref(), &mut w.notes);
                 }
                 #[cfg(feature = "factory")]
