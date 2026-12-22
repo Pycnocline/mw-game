@@ -59,6 +59,7 @@
 | 大型汽轮机与叶轮 | `large-turbines.md` | 提案 |
 | 储能柜与储能阵列 | `energy-storage.md` | 提案 |
 | 裂变堆芯布局 | `fission-core.md` | 提案 |
+| 池式大堆芯与整机机组 | `pool-core.md` | 规则已写，待接线 |
 | 读数、显示与报警 | `power-monitoring.md` | 提案 |
 | 风力、水力与地热 | `kinetic-renewables.md` | 提案 |
 | 光伏与昼夜 | `solar.md` | 提案 |

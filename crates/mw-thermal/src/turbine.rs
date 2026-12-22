@@ -1,7 +1,9 @@
 //! Internal volume ticks are 1/1000 ml. One tick at efficiency e (per mille)
 //! yields e/2000 milliunits. Preserve both ledgers across all observations.
 mod save;
-use crate::{bounded, efficiency_permille, Ml, Mu, Rotor, SuperheatSpec, Units, ROTORS};
+use crate::{
+    bounded, efficiency_permille, Ml, Mu, Rotor, SuperheatSpec, Units, GRAND_ROTOR, ROTORS,
+};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TurbineIo {
@@ -80,7 +82,10 @@ fn first(mut end: u64, test: impl Fn(u64) -> bool) -> u64 {
 
 impl Turbine {
     pub fn new(rotor: Rotor) -> Self {
-        assert!(ROTORS.contains(&rotor), "unknown rotor preset");
+        assert!(
+            rotor == GRAND_ROTOR || ROTORS.contains(&rotor),
+            "unknown rotor preset"
+        );
         Self {
             rotor,
             run_ms: 0,

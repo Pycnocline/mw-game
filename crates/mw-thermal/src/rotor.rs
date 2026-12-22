@@ -32,6 +32,17 @@ pub const ROTORS: [Rotor; 4] = [
     },
 ];
 
+/// 整机汽轮机组固定装着的叶轮，不是物品，不能拆换，也不磨损。
+///
+/// 最佳进汽 32,000 毫升/秒正好是一座满装池式堆芯的蒸汽量，出力 14,400 单位/秒，
+/// 略低于两个六档能量口的 14,580。待平衡。
+pub const GRAND_ROTOR: Rotor = Rotor {
+    id: "grand",
+    best_ml_s: 32_000,
+    peak_permille: 900,
+    life_s: u64::MAX / 1000,
+};
+
 pub fn efficiency_permille(r: &Rotor, flow_ml_s: u64, worn: bool) -> u64 {
     let f = u128::from(r.best_ml_s);
     if f == 0 {
