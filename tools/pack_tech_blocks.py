@@ -7,7 +7,7 @@ import re
 from pack_groves import DYES, shades
 from pack_palette import RAMPS
 from pack_tech_rules import RULES as TABLE
-from pack_tech_looks import FORMS, front, side, top, wool
+from pack_tech_looks import FORMS, cloth, front, side, top, wool
 
 RULES = [(re.compile(pattern), *look.split()) for pattern, look in
          (line.rsplit(" | ", 1) for line in TABLE.strip().splitlines())]
@@ -92,6 +92,7 @@ def tech_tiles(size, blocks):
     """The tiles that the entries of `tech_entries` in `blocks` (pack names) refer to."""
     keys = [k.split(":")[1] for k, v in blocks.items() if any(t.startswith("tech_") for t in v.get("faces", {}).values() if isinstance(t, str))]
     out = {f"carpet_{name}": wool(size, colors, 1311) for name, colors in CARPETS.items()}
+    out.update({f"cloth_{name}": cloth(size, colors, 1321) for name, colors in CARPETS.items()})
     out["tech_hull_top"] = top(size, "hull", None)
     for look in {look_of(k) for k in keys} - {None}:
         material, _, _, _, tier = look

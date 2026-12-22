@@ -9,7 +9,7 @@ from PIL import Image
 
 from pack_canvas import Canvas
 from pack_glyphs import sign_image
-from pack_palette import RAMPS, h
+from pack_palette import RAMPS, h, vnoise
 from pack_surface import Panel, casing, window
 from pack_tubes import LOOK
 
@@ -145,4 +145,15 @@ def wool(size, ramp, seed):
         for x in range(16):
             v = 2 + ((x + 2 * y) % 4 == 0) - ((x + 2 * y) % 4 == 2)
             c.pixel(x, y, ramp[max(1, min(4, v + (h(x, y, seed) > 0.85)))])
+    return c.image()
+
+
+def cloth(size, ramp, seed):
+    """A block of dyed cloth: a faint twill over one soft fold, calmer than the carpet's weave."""
+    c = Canvas(size)
+    for y in range(16):
+        for x in range(16):
+            v = (vnoise(x, y, seed, 8) - 0.5) * 0.5 + (0.14 if (x + y) % 4 < 2 else -0.14)
+            near = ramp[3 if v > 0 else 1]
+            c.pixel(x, y, tuple(round(a + (b - a) * min(1, abs(v))) for a, b in zip(ramp[2], near)))
     return c.image()

@@ -228,6 +228,19 @@ def lamp(smooth, share=0.5):
     return kind
 
 
+def framed_light(smooth):
+    """A light field that fades toward a thin frame on the tile's border."""
+    def kind(tile):
+        art = Art(tile)
+        top = max(art.sorted[-1], 1)
+
+        def pixel(x, y):
+            edge = not (0 < x * 16 // art.w < 15 and 0 < y * 16 // art.h < 15)
+            return (150, 0, 0, FACE) if edge else (smooth, 0, 255 * (art.light[y][x] / top) ** 2, FACE - 16)
+        return art.paint(pixel)
+    return kind
+
+
 def hearth(base):
     """An open fire in a wall of another kind; only the flames glow, and brass trim is metal."""
     def kind(tile):

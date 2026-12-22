@@ -3,6 +3,7 @@
 Every name is a content shard block that would otherwise show a machine shell. Names
 and shapes only; the drawing lives in `pack_masonry` and `pack_terrain`."""
 import pack_masonry as m
+from pack_lantern import lantern_blocks
 from pack_palette import RAMPS
 from pack_terrain import bark, boards, cut_end
 
@@ -85,30 +86,10 @@ CLOTH = ("white", "black", "red", "orange", "yellow", "green", "blue", "purple")
 
 def _base_blocks():
     out = {f"{m}_{s}": {"model": "faces", "faces": {"all": t}} for m, t in BASE_SHAPES.items() for s in ("slab", "stairs")}
-    out.update({f"cloth_{c}": {"model": "faces", "faces": {"all": "carpet_" + c}} for c in CLOTH})
+    out.update({f"cloth_{c}": {"model": "faces", "faces": {"all": "cloth_" + c}, "soaks": True} for c in CLOTH})
     out["ladder_wood"] = {"model": "faces", "faces": {"all": "ladder_rail"}}
-    out.update(_props())
+    out.update(lantern_blocks())
     return out
-
-
-def _props():
-    """The stool and the open-work lantern; a hanging lantern has its own entry and a chain."""
-    def box(lo, hi, tex):
-        return {"from": lo, "to": hi, "faces": {"all": tex}}
-
-    def lantern(y):
-        posts = [box([x, y + 1, z], [x + 1, y + 10, z + 1], "bar_iron") for x in (4, 11) for z in (4, 11)]
-        caps = [box([4, y, 4], [12, y + 1, 12], "bar_iron"), box([4, y + 10, 4], [12, y + 11, 12], "bar_iron"),
-                box([6, y + 11, 6], [10, y + 13, 10], "bar_iron")]
-        return [*caps, *posts, box([6, y + 1, 6], [10, y + 6, 10], "lamp_glow")]
-
-    def entry(boxes, tex):
-        return {"model": "faces", "render": "cutout", "faces": {"all": tex}, "parts": {"boxes": boxes}}
-
-    legs = [box([x, 0, z], [x + 2, 7, z + 2], "dark_wood") for x in (3, 11) for z in (3, 11)]
-    return {"stool": entry([box([3, 7, 3], [13, 9, 13], "planks"), *legs], "planks"),
-            "lantern": entry(lantern(0), "bar_iron"),
-            "lantern_hanging": entry([*lantern(2), box([7.5, 15, 7.5], [8.5, 16, 8.5], "bar_iron")], "bar_iron")}
 
 
 def building_blocks():

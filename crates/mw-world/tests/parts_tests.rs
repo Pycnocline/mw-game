@@ -12,6 +12,7 @@ fn pb(min: [u8; 3], max: [u8; 3], t: [u32; 6]) -> PartBox {
         aabb: Aabb::new(h(min), h(max)),
         textures: t,
         tilt: Tilt::NONE,
+        glow: false,
     }
 }
 
@@ -217,6 +218,7 @@ fn half_unit_panels_are_representable_and_mesh_at_exact_positions() {
         aabb: Aabb::new([0, 0, 0], [1, 32, 32]),
         textures: [7; 6],
         tilt: Tilt::NONE,
+        glow: false,
     };
     let mut r = Registry::new();
     let id = r

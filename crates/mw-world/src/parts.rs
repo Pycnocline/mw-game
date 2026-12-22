@@ -17,6 +17,8 @@ pub struct PartBox {
     pub textures: [u32; 6],
     /// 倾斜（挂墙的火把）；大多数盒子是 [`Tilt::NONE`]。
     pub tilt: Tilt,
+    /// 会发光的部分（灯芯）。只要有一个盒子标了，自发光就只算标了的盒子，其余照常受光。
+    pub glow: bool,
 }
 
 /// 一个方块里最多的主体盒子数。
@@ -192,6 +194,7 @@ pub fn rotate_arm(authored: &[PartBox], to: Face) -> Vec<PartBox> {
                 aabb: Aabb::new(lo, hi),
                 textures: t,
                 tilt: Tilt::NONE,
+                glow: b.glow,
             }
         })
         .collect()

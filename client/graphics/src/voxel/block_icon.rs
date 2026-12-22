@@ -103,6 +103,7 @@ mod tests {
             to,
             faces: std::array::from_fn(|_| String::new()),
             tilt: None,
+            glow: false,
         }
     }
 

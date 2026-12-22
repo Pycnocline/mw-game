@@ -147,6 +147,8 @@ def check_parts(pack, key, parts, tile, errors, templates=None, fill=None):
                 continue
             if not faces or set(faces) - FACE_KEYS:
                 errors.append(f"{key}: parts.{group} faces must use only {sorted(FACE_KEYS)}")
+            if not isinstance(b.get("glow", False), bool):
+                errors.append(f"{key}: parts.{group} glow must be true or false")
             if "tilt" in b:
                 check_tilt(key, group, b["tilt"], errors)
             for name in faces.values():

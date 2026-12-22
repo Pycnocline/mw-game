@@ -50,7 +50,7 @@ def block_tile(name, source, art):
 
 def painted(name):
     """Whether this pack paints the tile itself instead of polishing the default drawing."""
-    return bool(name.endswith(("_clump", "_sward")) or name == "grass_side_overlay" or re.fullmatch(r"biome_surface_[a-z_]+_side|ore_(?!root)[a-z]+", name)
+    return bool(name.endswith(("_clump", "_sward")) or name in ("grass_side_overlay", "lantern_side", "lantern_side_hung") or re.fullmatch(r"biome_surface_[a-z_]+_side|ore_(?!root)[a-z]+", name)
                 or modern.painter(name))
 
 

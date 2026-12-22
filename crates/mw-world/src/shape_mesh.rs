@@ -55,6 +55,7 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
                 aabb,
                 textures: def.textures,
                 tilt: Tilt::NONE,
+                glow: false,
             })
             .collect(),
         Shape::Parts(_) => parts_boxes(s.world, s.registry, pos),
@@ -66,22 +67,18 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
     } else {
         &mut out.opaque
     };
-    let mut flags = 0;
-    if def.waving {
-        flags |= FLAG_WAVING;
-    }
+    let plain = if def.waving { FLAG_WAVING } else { 0 };
     // A model that merely gives off a dim glow stays lit by the
     // world: at night it is as dark as its surroundings. Only bright light
-    // sources look self-lit. Marking single faces such as screens needs a
-    // per-face flag in the pack format, which does not exist yet.
+    // sources look self-lit, and where the model marks its glowing boxes, only those.
     let glows = match def.shape {
         Shape::Parts(_) => def.emission >= SELF_LIT_MIN,
         _ => def.emission > 0,
     };
-    if glows {
-        flags |= FLAG_EMISSIVE;
-    }
+    let marked = def.emission > 0 && parts.iter().any(|p| p.glow);
     for (bi, pb) in parts.iter().enumerate() {
+        let lit = if marked { pb.glow } else { glows };
+        let flags = plain | if lit { FLAG_EMISSIVE } else { 0 };
         let b = &pb.aabb;
         if !pb.tilt.is_none() {
             mesh_tilted(s, id, pos, local, pb, flags, mesh);

@@ -27,6 +27,7 @@ from pack_fittings import fitting_tiles
 from pack_foliage import foliage_tiles
 from pack_petals import petal_tiles
 from pack_grass import grass_card_tiles
+from pack_lantern import lantern_tiles
 from pack_food import food_icons
 from pack_fluids import lava_frames
 from pack_extra import extra_tiles, tube_tiles
@@ -121,6 +122,7 @@ def generate(out, size=16, repaint=None):
         **small_tiles(size),
         **signal_tiles(size),
         **rack_tiles(size),
+        **lantern_tiles(size),
     }
     tubes, foliage = tube_tiles(size), {**foliage_tiles(size), **petal_tiles(size), **grass_card_tiles(size)}
     if repaint:

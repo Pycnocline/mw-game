@@ -162,6 +162,7 @@ def home_blocks():
             b[f"wooden_door_{half}_{state}"] = entry(leaf, box(0, 0, 0, *hi, {"all": leaf, "up": "ladder_rail", "down": "ladder_rail"}))
     b["bed"] = entry("blanket", *corners(0, 16, 0, 16, 3, 0, 3, LEG), box(0, 3, 0, 16, 5, 16, "planks"),
                      box(0.5, 5, 0.5, 15.5, 8.5, 15.5, {"all": "blanket", "up": "blanket"}), box(2, 8, 11, 14, 9, 15, "linen"))
+    b["bed"]["soaks"] = True
     for block in b.values():
         del block["feature"]
     return b

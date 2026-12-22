@@ -5,6 +5,8 @@ machines (`pack_surface`); the accent ramp says which network a block belongs to
 and a small symmetric glyph derived from the block name tells blocks of one
 family apart. Plain blocks (families, ores, glass) are accent-colored noise with a
 lit top-left edge. Line arms and cores come from `pack_tubes`."""
+from PIL import Image
+
 from pack_palette import RAMPS, h
 from pack_surface import casing, status, window
 from pack_terrain_hd import Grid
@@ -82,6 +84,22 @@ def ore(size, key):
     return img
 
 
+def lit_panel(size, colors, level):
+    """A light behind frosted glass in a thin dark frame: brightest in the middle, fading to the frame."""
+    img, dim, bright = Image.new("RGBA", (size, size)), colors[1], colors[4]
+    for y in range(size):
+        for x in range(size):
+            u, v = ((a * 16 // size if size == 16 else (a + 0.5) * 16 / size - 0.5) - 7.5 for a in (x, y))
+            if max(abs(u), abs(v)) >= 7:
+                img.putpixel((x, y), RAMPS["hull"][3 if v < -7 or u < -7 else 1])
+                continue
+            t = min(1.0, (1.08 - (u * u + v * v) ** 0.5 / 9.5) * (0.45 + 0.6 * level / 14))
+            if size == 16:
+                t = round(t * 6) / 6  # a few clean rings in the pixel pack
+            img.putpixel((x, y), tuple(round(a + (b - a) * max(0.0, t)) for a, b in zip(dim, bright)))
+    return img
+
+
 def vault_tiles_native(size):
     tiles = {}
     accents = {d[3] for d in DEVICES + HIGH_DEVICES} | {t[3] for t in TIERS}
@@ -98,8 +116,8 @@ def vault_tiles_native(size):
         tiles["vault_" + key] = ore(size, key)
     for stem, _, accent in FAMILIES:
         tiles["vault_" + stem] = plain(size, RAMPS[accent], seed_of(stem))
-    for key, _, accent, _ in PLAIN:
-        tiles["vault_" + key] = plain(size, RAMPS[accent], seed_of(key))
+    for key, _, accent, light in PLAIN:
+        tiles["vault_" + key] = lit_panel(size, RAMPS["glow" if "panel" in key else accent], light) if light else plain(size, RAMPS[accent], seed_of(key))
     for key, _, accent in GLASS:
         tiles["vault_" + key] = glass(size, RAMPS[accent], seed_of(key))
     return tiles

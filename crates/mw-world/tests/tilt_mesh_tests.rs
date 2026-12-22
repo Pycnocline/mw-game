@@ -23,6 +23,7 @@ fn a_tilted_post_meshes_six_faces_with_the_top_leaning_south() {
             pivot: [16, 0, 16],
             shift: [0, 0, 0],
         },
+        glow: false,
     };
     let mut r = Registry::new();
     let id = r
@@ -47,4 +48,34 @@ fn a_tilted_post_meshes_six_faces_with_the_top_leaning_south() {
         }
     }
     assert!(top > bottom + 0.2, "顶端比底端更靠南：{top} {bottom}");
+}
+
+/// 标了灯芯的模型只有灯芯自发光，铁框照常受光；等级很低时也一样。
+#[test]
+fn only_marked_boxes_glow_when_a_model_marks_its_light() {
+    for emission in [4, 14] {
+        let part = |min, max, texture, glow| PartBox {
+            aabb: Aabb::new(min, max),
+            textures: [texture; 6],
+            tilt: Tilt::NONE,
+            glow,
+        };
+        let frame = part([8, 0, 8], [24, 2, 24], 20, false);
+        let core = part([12, 4, 12], [20, 16, 20], 21, true);
+        let mut r = Registry::new();
+        let id = r
+            .register(BlockDef {
+                opaque: false,
+                emission,
+                shape: Shape::Parts(Arc::new(PartsShape::new(vec![frame, core], None).unwrap())),
+                ..BlockDef::solid("base:lamp", 20)
+            })
+            .unwrap();
+        let c = BlockPos::new(3, 3, 3);
+        let m = FaceCullMesher.mesh(&world(&[(c, id)]), &r, ChunkPos::new(0, 0, 0));
+        assert!(!m.opaque.vertices.is_empty());
+        for v in &m.opaque.vertices {
+            assert_eq!(v.flags & FLAG_EMISSIVE != 0, v.texture == 21);
+        }
+    }
 }

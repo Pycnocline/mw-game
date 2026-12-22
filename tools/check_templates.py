@@ -19,6 +19,13 @@ def value(v, params, errors, key):
     return v
 
 
+def lean(tilt, params, errors, key):
+    """A box's tilt with the parameters in its pivot and shift filled in."""
+    if not isinstance(tilt, dict):
+        return tilt
+    return {k: [value(a, params, errors, key) for a in v] if isinstance(v, list) else v for k, v in tilt.items()}
+
+
 def expand(key, parts, templates, errors, fill=None):
     """Expand a template reference into plain box lists, or return parts as written."""
     if "template" not in parts:
@@ -40,7 +47,9 @@ def expand(key, parts, templates, errors, fill=None):
     for group in ("core", "arm", "boxes"):
         out[group] = [{"from": [value(a, params, errors, key) for a in b["from"]],
                        "to": [value(a, params, errors, key) for a in b["to"]],
-                       "faces": {f: value(n, params, errors, key) for f, n in b["faces"].items()}}
+                       "faces": {f: value(n, params, errors, key) for f, n in b["faces"].items()},
+                       **({"glow": b["glow"]} if "glow" in b else {}),
+                       **({"tilt": lean(b["tilt"], params, errors, key)} if "tilt" in b else {})}
                       for b in tpl.get(group, [])]
         if not out[group]:
             del out[group]

@@ -52,6 +52,7 @@ pub fn registry() -> (Registry, Vec<BlockId>) {
         aabb: Aabb::FULL,
         textures: [11; 6],
         tilt: Tilt::NONE,
+        glow: false,
     };
     let parts = PartsShape::new(vec![whole], None).unwrap();
     for def in [

@@ -112,3 +112,15 @@ fn a_bad_tilt_is_rejected() {
         assert!(Templates::default().expand(&parts).is_err());
     }
 }
+
+#[test]
+fn a_box_can_be_marked_as_the_light() {
+    let with = |glow: Value| {
+        json!({"boxes": [
+            {"from": [0, 0, 0], "to": [4, 4, 4], "faces": {"all": "t"}, "glow": glow},
+            {"from": [4, 0, 0], "to": [8, 4, 4], "faces": {"all": "t"}}]})
+    };
+    let spec = Templates::default().expand(&with(json!(true))).unwrap();
+    assert_eq!([spec.boxes[0].glow, spec.boxes[1].glow], [true, false]);
+    assert!(Templates::default().expand(&with(json!(1))).is_err());
+}

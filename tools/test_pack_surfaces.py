@@ -41,6 +41,13 @@ class Surfaces(unittest.TestCase):
             self.assertGreater(share(CLASSIC[name], "B", 80), 0.03, name)
             self.assertGreater(share(MODERN[name], "B", 80), 0.03, name)
 
+    def test_a_lit_panel_fades_toward_its_dark_frame(self):
+        for found in (CLASSIC, MODERN):
+            for name in ("vault_panel_lit_bright", "vault_panel_lit_dark", "vault_crystal_lamp", "vault_glass_lit"):
+                b = found[name].getchannel("B")
+                middle, near = b.getpixel((b.width // 2, b.height // 2)), b.getpixel((b.width // 16 + 1, b.height // 16 + 1))
+                self.assertTrue(b.getpixel((0, 0)) == 0 < near < middle * 0.75, (name, near, middle))
+
     def test_every_lit_block_shows_its_light(self):
         for key, spec in BLOCKS.items():
             if key.endswith("_lit") and "light" in spec:
@@ -70,8 +77,10 @@ class Surfaces(unittest.TestCase):
 
     def test_common_blocks_have_texture_to_touch(self):
         for found in (CLASSIC, MODERN):
-            for name in ("deco_stone_brick", "planks", "log_side", "rubble"):  # joints deep enough to cast a shadow
-                self.assertLess(found[name].getchannel("A").getextrema()[0], 255 - 36, name)
+            for name, depth in (("deco_stone_brick", 36), ("rubble", 36), ("planks", 20), ("log_side", 20)):  # joints deep enough to cast a shadow
+                self.assertLess(found[name].getchannel("A").getextrema()[0], 255 - depth, name)
+            for name in ("planks", "log_side"):  # but wood does not fall apart into splinters
+                self.assertGreater(found[name].getchannel("A").getextrema()[0], 255 - 60, name)
             for name in ("sand", "red_sand", "snow", "dirt", "concrete", "stone"):  # neither blank nor ledges
                 self.assertTrue(5 <= 255 - found[name].getchannel("A").getextrema()[0] <= 50, name)
 
@@ -129,6 +138,12 @@ class Surfaces(unittest.TestCase):
 
         self.assertTrue(0.1 < share(CLASSIC["chest_front"], "G") < 0.5)  # straps on wood
 
+    def test_the_lantern_map_follows_its_own_cut_out(self):
+        for found, tiles in ((CLASSIC, "default"), (MODERN, "modern")):
+            for name in ("lantern_side", "lantern_side_hung"):
+                holes = Image.open(TILES[tiles] / (name + ".png")).convert("RGBA").getchannel("A").tobytes()
+                self.assertTrue(all((a > 0) == (r > 0) for a, r in zip(holes, found[name].getchannel("R").tobytes())), name)
+
     def test_both_packs_light_the_same_tiles(self):
         self.assertEqual(CLASSIC.keys(), MODERN.keys())
         for name in CLASSIC:
@@ -138,6 +153,12 @@ class Surfaces(unittest.TestCase):
         self.assertEqual(BLOCKS["base:vault_term_craft"].get("emission"), SCREEN)
         for key in ("base:furnace", "base:vault_lamp_lit", "base:stone"):
             self.assertNotIn("emission", BLOCKS[key])
+
+    def test_cloth_soaks_up_rain(self):
+        cloth = {k for k in BLOCKS if k.startswith(("base:carpet_", "base:cloth_"))}
+        self.assertEqual(len(cloth), 16)
+        soaked = {k for k, b in BLOCKS.items() if b.get("soaks")}
+        self.assertEqual(soaked, cloth | {"base:bed", "base:curtain", "base:curtain_open"})
 
     def test_the_checker_rejects_bad_maps(self):
         with tempfile.TemporaryDirectory() as tmp:

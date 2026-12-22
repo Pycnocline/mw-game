@@ -13,6 +13,7 @@ except ImportError:  # CI images may lack Pillow; the pack tools need it.
     raise unittest.SkipTest("Pillow is not installed")
 import check_pack
 import gen_default_pack
+from check_templates import expand
 
 ROOT = Path(__file__).resolve().parent.parent
 COMMITTED = ROOT / "assets" / "packs" / "default"
@@ -169,6 +170,13 @@ class PackTests(unittest.TestCase):
             errors = []
             check_pack.check_parts(COMMITTED, "base:x", parts, 16, errors, tpls)
             self.assertTrue(any(text in e for e in errors), (parts, errors))
+
+    def test_a_template_keeps_the_light_and_the_lean_of_a_box(self):
+        lean = {"dir": "south", "deg": 20, "pivot": [8, {"param": "y"}, 8], "shift": [0, 0, 0]}
+        table = {"t": {"params": ["y"], "boxes": [{"from": [0, 0, 0], "to": [4, 4, 4], "faces": {"all": "a"}, "glow": True, "tilt": lean}]}}
+        errors = []
+        found = expand("k", {"template": "t", "params": {"y": 2}}, table, errors)["boxes"][0]
+        self.assertEqual((errors, found["glow"], found["tilt"]["pivot"]), ([], True, [8, 2, 8]))
 
     def test_decor_blocks_have_textures_and_valid_models(self):
         blocks = json.loads((COMMITTED / "blocks.json").read_text(encoding="utf-8"))["blocks"]

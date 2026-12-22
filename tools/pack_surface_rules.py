@@ -5,7 +5,7 @@ import re
 from PIL import Image
 
 from pack_surface_ground import drifts, ripples, rock, soil, studded
-from pack_surface_kinds import brushed, checkered, flat, glowing, grain, hearth, jointed, lamp, lit, paned, shell, strapped, tube
+from pack_surface_kinds import brushed, checkered, flat, framed_light, glowing, grain, hearth, jointed, lamp, lit, paned, shell, strapped, tube
 from pack_tech_surfaces import tech_surface
 
 
@@ -16,7 +16,7 @@ def by_size(coarse, fine):
 
 ROCK, CLOTH, GLASS = rock(32, 44), grain(16, 16, 3), flat(240)
 BRICK = jointed(60, 56, lift=12, vary=50, fiber=1)
-WOOD = jointed(46, 60, lift=8, vary=26, groove=8, fiber=7)
+WOOD = jointed(26, 60, lift=8, vary=26, groove=6, fiber=5)
 NO_MAP = re.compile(r"water|lava|tag_icon_\d+")  # drawn by the water and lava passes, or an overlay of the plate below
 RULES = [(re.compile(p), kind) for p, kind in (
     # ground
@@ -48,7 +48,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"sink_top", paned(flat(180), (3, 3, 13, 13))),
     (r"door_steel_leaf", paned(brushed(48, 176), (4, 3, 12, 6))),
     (r"tank_side", paned(shell(170), (5, 3, 13, 13))),
-    (r"dark_wood", grain(40, 56, 3)),
+    (r"dark_wood", grain(28, 56, 3)),
     (r"chest(_copper)?_(front|side|top)", strapped(WOOD)),
     (r"planks(_[a-z]+)?|harmony_wood_planks|reef_bridge_plank|bench_board|workbench_(side|top|drawer|edge|leg)|table_top|ladder_(rail|wood)|rope_ladder"
      r"|torch_stick|door_(oak_lower|wood_leaf)|hatch_wood|drawer_front_\d|cabinet_front|empty_frame|notice_board|louver"
@@ -59,25 +59,26 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"iron_block|bronze_cast|copper_block|harmony_alloy_block|deco_(catalyst|primal|stellar)_alloy_block|metal_block|plate|door_lock|grate_[a-z]+|floor_grate"
      r"|chest_(iron|t3)_.*|chest_copper_latch|freq_chest_.*|deco_[a-z]+_alloy_.*|plant_plate", brushed(48, 176)),
     (r"bar_[a-z]+|iron_bar|gold_bar|gold_plaque|chest_latch|wire_strip|exp_sluice", flat(196, metal=255)),
-    (r"hazard|warning_sign|stripe_floor|tag_plate_edge", flat(120)),
+    (r"lantern_(iron|side|side_hung)|hazard|warning_sign|stripe_floor|tag_plate_edge", flat(120)),
     (r"glass(_pigmented)?|deco_(glass|void_glass_block)|reinforced_glass_t\d|vault_glass|plant_window|factory_plant_(window_band|glass)", GLASS),
     (r"factory_plant_(wall|roof)", drifts(8, 60, glint=0)),
     (r"factory_plant_(column|truss|siding)", brushed(48, 176)),
     (r"factory_plant_housing", grain(8, 190, 3)),
     (r"factory_(hot|cooling)_steel", glowing(120, 0.35)),
-    (r"carpet_[a-z]+|blanket|linen|burlap|curtain_cloth|rope|hay_bale_(side|top)|door_paper|target|painting|map_chart|flow_arrow", CLOTH),
+    (r"(carpet|cloth)_[a-z]+|blanket|linen|burlap|curtain_cloth|rope|hay_bale_(side|top)|door_paper|target|painting|map_chart|flow_arrow", CLOTH),
     (r"charge_(side|top)", grain(40, 120)),
     # light
     (r"charge_lit_(side|top)", glowing(120, 0.35)),
-    (r"torch|torch_flame|campfire_flame(_[a-z]+)?|furnace_fire|lamp_glow|deco_glow_stone|vault_glass_lit|vault_panel_lit_(bright|dark)|cable_t\d_glow|vault_line_light(_[a-z]+)?_glow"
+    (r"torch|torch_flame|campfire_flame(_[a-z]+)?|furnace_fire|lamp_glow|deco_glow_stone|cable_t\d_glow|vault_line_light(_[a-z]+)?_glow"
      r"|realm_gate_core", glowing(120, 0.35)),
-    (r"(industrial|deco|deco_crystal|deco_star|deco_resolver_ring|vault_crystal)_lamp|lamp_(red|green|white|grow)|exp_lamp_on|signal_l(ed|amp)_(on|busy)", lamp(190)),
+    (r"(industrial|deco|deco_crystal|deco_star|deco_resolver_ring)_lamp|lamp_(red|green|white|grow)|exp_lamp_on|signal_l(ed|amp)_(on|busy)", lamp(190)),
+    (r"vault_(crystal_lamp|glass_lit|panel_lit_bright|panel_lit_dark)", framed_light(200)),
     (r"lamp_off|exp_lamp_off|signal_l(ed|amp)", flat(190)),
     # crystals
     (r"deco_crystal_block|vault_(crystal|prism)_[a-z]+|specialty_red_crystal", grain(24, 225, 3)),
     # plants
     (r"leaves(_[a-z_]+)?|petals(_more)?_clump", grain(56, 84)),
-    (r"log(_[a-z]+)?_side|harmony_wood_log_side|cactus_side", grain(80, 28, 3)),
+    (r"log(_[a-z]+)?_side|harmony_wood_log_side|cactus_side", grain(42, 28, 3)),
     (r"log(_[a-z]+)?_top|harmony_wood_log_end|cactus_top", grain(30, 52, 3)),
     (r"wild_hive(_[a-z]+)?_(front|side)", grain(40, 90)),
     (r"glow_fern|spore_bulb|specialty_deep_glow_lichen|specialty_far_slag_bloom", glowing(60)),
