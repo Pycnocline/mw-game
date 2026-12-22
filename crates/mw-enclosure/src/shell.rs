@@ -36,7 +36,7 @@ impl Default for Limits {
 }
 
 /// 六个方向，顺序固定：摘要里按下标区分朝向。
-pub(crate) const DIRS: [[i32; 3]; 6] = [
+pub const NEAR: [[i32; 3]; 6] = [
     [1, 0, 0],
     [-1, 0, 0],
     [0, 0, 1],
@@ -68,7 +68,7 @@ where
     for run in interior.runs() {
         for y in run.lo..=run.hi {
             let here = BlockPos::new(run.x, y, run.z);
-            for (dir, step) in DIRS.iter().enumerate() {
+            for (dir, step) in NEAR.iter().enumerate() {
                 let next = here.offset(*step);
                 if interior.contains(next) {
                     continue;
@@ -94,7 +94,7 @@ where
     for run in interior.runs() {
         for y in run.lo..=run.hi {
             let here = BlockPos::new(run.x, y, run.z);
-            for step in DIRS {
+            for step in NEAR {
                 let next = here.offset(step);
                 if !interior.contains(next) && world.block(next).map(&classify) == Some(Shell::Open)
                 {

@@ -107,6 +107,11 @@ impl Slow {
         self.running.iter().filter(|b| &b.group == id).count()
     }
 
+    fn wanted(&self, res: Res) -> bool {
+        let mut ids = self.devices.values();
+        ids.any(|id| self.inputs(id).iter().any(|&(r, _)| r == res))
+    }
+
     fn inputs(&self, id: &GroupId) -> Vec<(Res, u64)> {
         let inputs = self.recipes[id].inputs.iter();
         inputs.map(|&(i, n)| (Res::Item(i), u64::from(n))).collect()
@@ -131,6 +136,14 @@ impl Slow {
             }
             for (res, k) in gone.outputs {
                 change(&mut self.ledger.reserved, res, -(k as i64));
+            }
+        }
+        // 最后一台用这种料的设备拆了，库存里的退出去。
+        for (res, _) in self.inputs(&id) {
+            let left = get(&self.ledger.stock, res);
+            if !self.wanted(res) && left > 0 {
+                change(&mut self.ledger.stock, res, -(left as i64));
+                change(&mut self.ledger.ready, res, left as i64);
             }
         }
         true
@@ -173,6 +186,10 @@ impl Slow {
                 let (item, n) = self.recipes[id].outputs[0];
                 outputs = vec![(Res::Item(item), u64::from(n))];
             }
+            let full = |r: Res| self.wanted(r) && get(&self.ledger.stock, r) >= self.buffer;
+            if outputs.iter().any(|&(r, _)| full(r)) {
+                continue;
+            }
             order.insert((*first.0, id.clone(), outputs));
         }
         loop {
@@ -213,7 +230,10 @@ impl Slow {
             }
             for &(res, k) in &batch.outputs {
                 change(&mut self.ledger.reserved, res, -(k as i64));
-                change(&mut self.ledger.ready, res, k as i64);
+                let inside = self.wanted(res);
+                let l = &mut self.ledger;
+                let to = if inside { &mut l.stock } else { &mut l.ready };
+                change(to, res, k as i64);
             }
         }
         self.running = kept;

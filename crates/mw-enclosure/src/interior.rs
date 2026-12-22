@@ -61,6 +61,11 @@ impl Interior {
         (y <= hi).then_some(hi)
     }
 
+    /// 某列里的各段（含两端），由低到高；没有时为空。
+    pub fn column(&self, x: i32, z: i32) -> &[(i32, i32)] {
+        self.columns.get(&(x, z)).map_or(&[], Vec::as_slice)
+    }
+
     /// 该格是否在内部。
     pub fn contains(&self, pos: BlockPos) -> bool {
         self.top_at(pos.x, pos.y, pos.z).is_some()

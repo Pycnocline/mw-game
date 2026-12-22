@@ -20,11 +20,13 @@ fn recipe(id: u32, inputs: &[(u32, u32)], out: u32, ms: u64, power: u64) -> Reci
     }
 }
 
-fn recipes() -> [Recipe; 3] {
+fn recipes() -> [Recipe; 4] {
     [
         recipe(1, &[(10, 1)], 20, 200, 3),
         recipe(2, &[(10, 2), (11, 1)], 21, 350, 5),
         recipe(3, &[(11, 3)], 20, 150, 0),
+        // 吃前几道的产物，厂内接着加工。
+        recipe(4, &[(20, 3)], 22, 100, 2),
     ]
 }
 
@@ -40,7 +42,7 @@ impl Rng {
 #[test]
 fn random_scenarios_match_the_reference() {
     let recipes = recipes();
-    for seed in 0..60 {
+    for seed in 0..120 {
         let mut rng = Rng(seed);
         let (intake, output) = (1 + rng.below(200), 1 + rng.below(200));
         let buffer = 4 + rng.below(60);
@@ -52,7 +54,7 @@ fn random_scenarios_match_the_reference() {
             match rng.below(8) {
                 0 => {
                     let at = [rng.below(12) as i32, 0, 0];
-                    let r = &recipes[rng.below(3) as usize];
+                    let r = &recipes[rng.below(4) as usize];
                     let id = fast.add_device(at, "tool", r, 0).unwrap();
                     slow.add_device(at, id, r);
                 }
@@ -124,6 +126,31 @@ fn step_size_does_not_matter_and_goods_are_conserved() {
     // 500 份原料，每批 1 份出 2 件，全部交付。
     assert_eq!(whole.delivered.get(&Res::Item(20)), Some(&1000));
     assert!(whole.stock.is_empty() && whole.ready.is_empty() && whole.reserved.is_empty());
+}
+
+#[test]
+fn a_product_another_device_needs_stays_inside() {
+    let recipes = recipes();
+    let mut line = Line::new(Port { per_second: 1000 }, Port { per_second: 1000 }, 64);
+    let mut conditions = Conditions {
+        power: 100,
+        ..Conditions::default()
+    };
+    for (x, r) in [(0, &recipes[0]), (1, &recipes[3])] {
+        let id = line.add_device([x, 0, 0], "tool", r, 0).unwrap();
+        conditions.open.insert(id, vec![]);
+    }
+    line.offer(Res::Item(10), 7);
+    line.advance(20_000, &conditions);
+    // 7 份原料出 14 件中间品；每 3 件一批、每批 2 件成品：4 批用掉 12 件，剩 2 件留在厂里。
+    let item = |id| Res::Item(id);
+    assert_eq!(line.ledger.delivered, [(item(22), 8)].into());
+    assert_eq!(line.ledger.stock, [(item(20), 2)].into());
+    // 拆掉后道，剩下的中间品从出料口出来。
+    line.remove_device([1, 0, 0]);
+    line.advance(1_000, &conditions);
+    assert_eq!(line.ledger.delivered.get(&item(20)), Some(&2));
+    assert!(line.ledger.stock.is_empty());
 }
 
 #[test]

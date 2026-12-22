@@ -190,6 +190,8 @@ mod look_tests;
 #[cfg(test)]
 mod pipe_tests;
 #[cfg(test)]
+mod plant_page_tests;
+#[cfg(test)]
 mod replay_chest_tests;
 #[cfg(test)]
 mod replay_clock_tests;

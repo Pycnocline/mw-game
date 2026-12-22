@@ -20,6 +20,8 @@ impl SitePage {
             let (tag, v) = match value {
                 SiteValue::Text(t) => ("t", t.as_str()),
                 SiteValue::Key(k) => ("k", k.as_ref()),
+                SiteValue::Item(i) => ("i", i.as_str()),
+                SiteValue::Fluid(f) => ("f", f.as_str()),
             };
             out.push_str(&format!("r\t{key}\t{tag}\t{}\n", clean(v)));
         }
@@ -42,12 +44,17 @@ impl SitePage {
             let parts: Vec<&str> = line.split('\t').collect();
             match parts.as_slice() {
                 ["k", kind] => page.kind = kind.to_string().into(),
-                ["r", key, "t", v] => page
-                    .rows
-                    .push((key.to_string().into(), SiteValue::Text(v.to_string()))),
-                ["r", key, "k", v] => page
-                    .rows
-                    .push((key.to_string().into(), SiteValue::Key(v.to_string().into()))),
+                ["r", key, tag, v] => {
+                    let v = v.to_string();
+                    let value = match *tag {
+                        "t" => SiteValue::Text(v),
+                        "k" => SiteValue::Key(v.into()),
+                        "i" => SiteValue::Item(v),
+                        "f" => SiteValue::Fluid(v),
+                        _ => return Err(bad()),
+                    };
+                    page.rows.push((key.to_string().into(), value));
+                }
                 ["a", key] => page.actions.push(SiteAction {
                     key: key.to_string().into(),
                     target: "".into(),
@@ -72,6 +79,8 @@ mod tests {
             rows: vec![
                 ("bank".into(), SiteValue::Text("1 / 3".into())),
                 ("lab".into(), SiteValue::Key("idle".into())),
+                ("short".into(), SiteValue::Item("circuit".into())),
+                ("short".into(), SiteValue::Fluid("water".into())),
             ],
             actions: vec![SiteAction {
                 key: "power_on".into(),

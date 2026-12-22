@@ -1,7 +1,7 @@
 //! 巨型工厂厂房在工厂运行态里的接线：事件、退货与只读查询。
 
 use mw_machine::Dropped;
-use mw_mod_plant::HallView;
+use mw_mod_plant::{HallView, Stall};
 use mw_plant_line::Res;
 use mw_world::{BlockPos, World, WorldEvent};
 
@@ -35,5 +35,24 @@ impl FactoryState {
     /// 某个厂房终端的状态。
     pub fn plant_view(&self, terminal: BlockPos) -> Option<HallView> {
         self.plant.site.view(terminal)
+    }
+
+    /// `pos` 所在的厂房终端；嵌套时取最里层，不在成形的厂房里为 `None`。
+    /// 要求厂房条件的设备（发电、化工等）用它找到自己的厂房，再读 [`Self::plant_view`]。
+    pub fn plant_at(&self, pos: BlockPos) -> Option<BlockPos> {
+        self.plant.site.hall_at(pos)
+    }
+
+    /// 厂房缺料停工时缺的那种料：稳定键与是否流体。
+    pub fn plant_short(&self, view: &HallView) -> Option<(String, bool)> {
+        match view.stall? {
+            Stall::Input(Res::Item(id)) => {
+                let items = self.industry.items();
+                let known = (id as usize) < items.len();
+                known.then(|| (items.get(mw_items::ItemId(id)).key.clone(), false))
+            }
+            Stall::Input(Res::Fluid(id)) => Some((self.industry.fluid_key(id)?.to_owned(), true)),
+            _ => None,
+        }
     }
 }

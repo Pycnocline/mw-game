@@ -9,19 +9,9 @@ use mw_world::BlockPos;
 
 /// 已登记液体的本地化名。
 pub(crate) fn fluid_name(key: &str) -> Option<String> {
-    let lang_key = match key {
-        "water" => "play.fluid.water",
-        "hydrogen" => "play.fluid.hydrogen",
-        "oxygen" => "play.fluid.oxygen",
-        "crude_oil" => "play.fluid.crude_oil",
-        "light_gas" => "play.fluid.light_gas",
-        "naphtha" => "play.fluid.naphtha",
-        "light_oil" => "play.fluid.light_oil",
-        "heavy_oil" => "play.fluid.heavy_oil",
-        "bitumen" => "play.fluid.bitumen",
-        _ => return None,
-    };
-    Some(crate::i18n::tr(lang_key))
+    let lang_key = format!("play.fluid.{key}");
+    let name = crate::i18n::tr(&lang_key);
+    (name != lang_key).then_some(name)
 }
 
 /// 机器上要显示的流体罐：标签键、序号、液体、现量、容量。
@@ -44,7 +34,7 @@ fn tank_rows(m: &Machine) -> Vec<TankRow> {
     tanks
 }
 
-fn item_name(items: &ItemRegistry, key: &str) -> String {
+pub(crate) fn item_name(items: &ItemRegistry, key: &str) -> String {
     items
         .id(key)
         .and_then(|id| crate::dropped::item_def(items, id.0))

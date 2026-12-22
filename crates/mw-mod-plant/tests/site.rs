@@ -2,7 +2,7 @@
 
 mod plant_kit;
 
-use mw_mod_plant::PlantSite;
+use mw_mod_plant::{PlantSite, Stall};
 use mw_plant_line::Res;
 use mw_world::{WorldEvent, AIR};
 use plant_kit::*;
@@ -17,15 +17,25 @@ fn fills_up_then_produces_and_reacts_to_doors_and_holes() {
     assert_eq!((view.devices, view.demand, view.required), (2, 5, 90));
     assert_eq!(site.power_ports(TERM), [p(-1, 0, 4)]);
 
+    // 内部格属于这间厂房，外壳和外面不算。
+    assert_eq!(site.hall_at(TERM), Some(TERM));
+    assert_eq!(site.hall_at(p(5, 0, 2)), None);
+    assert_eq!(view.stall, Some(Stall::Dirty));
+
     io.stock = 2;
     run(&world, &mut site, &mut io, 89_000);
     assert_eq!((site.view(TERM).unwrap().busy, io.got.len()), (0, 0));
     run(&world, &mut site, &mut io, 6_000);
     // 90% 开工，每批 6 片，两批。
     assert_eq!(io.got.get(&Res::Item(20)), Some(&12));
+    // 料用完了，停在缺料上。
+    let stall = site.view(TERM).unwrap().stall;
+    assert!(matches!(stall, Some(Stall::Input(_))), "{stall:?}");
 
     world.set(&mut site, p(5, 0, 2), DOOR_OPEN);
-    assert_eq!(site.view(TERM).unwrap().cleanliness, 70);
+    let view = site.view(TERM).unwrap();
+    assert_eq!((view.cleanliness, view.open_doors), (70, 1));
+    assert_eq!(view.stall, Some(Stall::DoorOpen));
     world.set(&mut site, p(5, 0, 2), DOOR_SHUT);
     assert!(!site.view(TERM).unwrap().checking);
 
@@ -34,6 +44,8 @@ fn fills_up_then_produces_and_reacts_to_doors_and_holes() {
     let view = site.view(TERM).unwrap();
     assert_eq!((view.formed, view.cleanliness), (false, 0));
     assert_eq!(view.gaps, [p(5, 1, 1)]);
+    assert_eq!(view.stall, Some(Stall::Open));
+    assert_eq!(site.hall_at(TERM), None);
 }
 
 #[test]

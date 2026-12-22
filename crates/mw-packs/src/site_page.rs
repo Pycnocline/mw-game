@@ -13,9 +13,14 @@ mod greenhouse;
 mod magic;
 #[cfg(feature = "magic")]
 mod magic_net;
+#[cfg(feature = "plant")]
+mod plant;
 #[cfg(feature = "magic")]
 mod research;
 mod wire;
+
+#[cfg(feature = "plant")]
+pub use plant::{gap_cell, plant_page};
 
 use mw_runtime::World;
 use std::borrow::Cow;
@@ -27,6 +32,10 @@ pub enum SiteValue {
     Text(String),
     /// 状态词的稳定键，例如 `busy`。
     Key(Cow<'static, str>),
+    /// 物品的稳定键，客户端换成物品名。
+    Item(String),
+    /// 流体的稳定键，客户端换成流体名。
+    Fluid(String),
 }
 
 /// 一个按钮对应的站点命令。
@@ -95,6 +104,8 @@ pub fn has_site_page(block: &str) -> bool {
         mw_mod_magic::RESEARCH_BLOCK => true,
         #[cfg(feature = "magic")]
         mw_mod_magic::BREW_BLOCK | mw_mod_magic::DISTILL_BLOCK => true,
+        #[cfg(feature = "plant")]
+        b if plant::is_block(b) => true,
         #[cfg(feature = "magic")]
         name if magic_net::is_block(name) => true,
         _ => {

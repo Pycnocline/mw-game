@@ -6,7 +6,7 @@ use mw_world::{BlockAccess, BlockId, BlockPos};
 
 use crate::gaps::{self, near, touches};
 use crate::interior::{Interior, Run};
-use crate::shell::{face, Limits, Shell, DIRS};
+use crate::shell::{face, Limits, Shell, NEAR};
 
 /// 成形结果。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -190,7 +190,7 @@ impl Scan {
             let shell = ctx.shell(end)?;
             self.boundary(end, dir, shell);
         }
-        for (dir, step) in DIRS.iter().enumerate().take(4) {
+        for (dir, step) in NEAR.iter().enumerate().take(4) {
             let (x, z) = (run.x + step[0], run.z + step[2]);
             let mut y = run.lo;
             while y <= run.hi {

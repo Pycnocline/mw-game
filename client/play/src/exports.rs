@@ -72,6 +72,7 @@ pub use {
     crate::production_api::ProductionSnapshot,
     crate::registry_setup::station_book,
     crate::remote::{QuickCmd, QuickReply},
+    crate::site_api::goods_name,
     crate::structure_view::{CellState, PlanCell, PlanSheet},
     mw_actions::factory::{decode_bind, BIND_KEY, PROGRAM_KEY},
     mw_factory_host::{
@@ -81,7 +82,9 @@ pub use {
     },
     mw_logistics::tag_look::{TagLook, NAME_MAX},
     mw_mod_structure::kiln_bricks,
-    mw_packs::{parse_put, parse_take, SiteAction, SitePage, SiteValue, LAB_TERMINAL_BLOCK},
+    mw_packs::{
+        gap_cell, parse_put, parse_take, SiteAction, SitePage, SiteValue, LAB_TERMINAL_BLOCK,
+    },
 };
 #[cfg(feature = "vault")]
 pub use {

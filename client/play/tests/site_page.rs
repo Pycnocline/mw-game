@@ -197,3 +197,24 @@ fn greenhouse_produce_can_be_taken_into_the_bag() {
     game.take_output(&mut s, p, "seed_wheat", 1).unwrap();
     assert_eq!(count(s.inv), 1);
 }
+
+#[cfg(feature = "factory")]
+#[test]
+fn a_hall_terminal_in_the_open_says_the_shell_is_not_closed() {
+    let mut game = VoxelGame::open(None, 940, cfg()).unwrap();
+    let f = game.player().body.pos.floor().as_ivec3();
+    let p = BlockPos::new(f.x + 2, f.y, f.z);
+    run(&mut game, p);
+    let block = game.registry().lookup("base:plant_terminal_wafer").unwrap();
+    game.set_block(p, block);
+    run(&mut game, p);
+    let page = game.site_page_at(p).expect("终端应有页面");
+    assert_eq!(page.kind, "plant");
+    assert_eq!(
+        row(&game, p, "plant_state"),
+        Some(SiteValue::Key("plant_open".into()))
+    );
+    game.set_block(p, AIR);
+    run(&mut game, p);
+    assert!(game.site_page_at(p).is_none());
+}

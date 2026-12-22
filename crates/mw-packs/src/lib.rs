@@ -72,6 +72,8 @@ pub use site_page::{
     describe_site, has_site_page, parse_put, parse_take, site_action, SiteAction, SitePage,
     SiteValue,
 };
+#[cfg(feature = "plant")]
+pub use site_page::{gap_cell, plant_page};
 #[cfg(feature = "culture")]
 pub use sites::LAB_TERMINAL_BLOCK;
 pub use sites::{pack_sites, PackSite, PackSites};

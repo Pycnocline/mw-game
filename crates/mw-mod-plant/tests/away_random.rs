@@ -172,3 +172,45 @@ fn partitions_never_make_a_partly_loaded_hall_better_than_it_is() {
         });
     }
 }
+
+/// 一格一格改出来的状态，与照着同一个世界从头检一遍的相同。
+#[test]
+fn edits_add_up_to_the_same_hall_as_a_fresh_look() {
+    let mut compared = 0;
+    for seed in 0..40 {
+        let mut rng = Rng(seed);
+        let mut side = Side::new();
+        for _ in 0..60 {
+            let (pos, block) = cell(&mut rng, true);
+            side.world.set(&mut side.site, pos, block);
+            run(&side.world, &mut side.site, &mut side.io, 50);
+            let mut fresh = PlantSite::new(catalog());
+            let placed = WorldEvent::BlockChanged {
+                pos: TERM,
+                old: AIR,
+                new: TERMINAL,
+            };
+            fresh.on_events(&side.world, &[placed]);
+            run(&side.world, &mut fresh, &mut Io::default(), 50);
+            let look = |site: &PlantSite| {
+                let v = site.view(TERM).unwrap();
+                v.formed.then(|| {
+                    let ports: Vec<_> = site.item_ports().collect();
+                    let doors = v.open_doors;
+                    (
+                        v.missing,
+                        v.devices,
+                        v.demand,
+                        doors,
+                        ports,
+                        site.power_ports(TERM),
+                    )
+                })
+            };
+            let (kept, new) = (look(&side.site), look(&fresh));
+            assert_eq!(kept, new, "种子 {seed}，改 {pos:?} 为 {block:?} 之后");
+            compared += u32::from(kept.is_some());
+        }
+    }
+    assert!(compared > 500, "只比了 {compared} 次成形的厂房");
+}

@@ -17,11 +17,17 @@ fn tone(value: &SiteValue) -> Tone {
         return Tone::Quiet;
     };
     match key.as_ref() {
-        "stalled" | "placed_bad" => Tone::Blocked,
+        "stalled" | "placed_bad" | "plant_open" | "plant_conditions" | "plant_door"
+        | "plant_power" | "plant_empty" | "plant_output" => Tone::Blocked,
         "busy" | "running" | "placed_ok" | "research_ready" => Tone::Running,
-        "zone_none" => Tone::Waiting,
+        "zone_none" | "plant_checking" | "plant_dirty" | "plant_input" => Tone::Waiting,
         _ => Tone::Quiet,
     }
+}
+
+fn gaps(page: &SitePage) -> Vec<BlockPos> {
+    let rows = page.rows.iter();
+    rows.filter_map(|(k, v)| mw_play::gap_cell(k, v)).collect()
 }
 
 /// 搬东西的按钮：文案键、物品名、件数。
@@ -38,7 +44,14 @@ pub(super) struct OpenSite {
     actions: Vec<mw_play::SiteAction>,
     /// 内容来自服务端时，按钮也要发给服务端。
     remote: bool,
+    /// 页面列出的厂房缺口，关窗后仍在世界里高亮，补好或换看别的站点时更新。
+    gaps: Vec<BlockPos>,
+    /// 单机重读页面的倒计时（秒）。
+    refresh: f32,
 }
+
+/// 单机页面每隔这么多秒重读一次，与联机的查询间隔一致。
+const REFRESH: f32 = 1.;
 
 /// 搭建清单上一键搭建按钮的键。
 const ONE_CLICK: &str = "megabuild";
@@ -56,6 +69,9 @@ impl OpenSite {
             pos,
             actions: vec![action],
             remote: false,
+            gaps: Vec::new(),
+            // 清单不是站点页面，不重读，免得被同一格的站点页面顶掉。
+            refresh: f32::INFINITY,
         }
     }
 }
@@ -71,25 +87,57 @@ impl VoxelUi {
 
     /// 联机：服务端回来的站点页。窗口之外的刷新不开页。
     pub(super) fn adopt_site(&mut self, pos: BlockPos, page: &SitePage, open: bool) {
-        if open || self.open_site_pos() == Some(pos) {
+        if open || (self.ui.ui.site_open() && self.open_site_pos() == Some(pos)) {
             self.show_site(pos, page, true);
+        } else if let Some(site) = self.site_at.as_mut().filter(|s| s.pos == pos) {
+            // 窗口已关，只更新还在高亮的缺口。
+            site.gaps = gaps(page);
         }
         if open {
             self.ui.notify(UiAction::Opened);
         }
     }
 
-    /// 正开着的联机站点页位置，供定时刷新。
+    /// 正开着、或缺口还在高亮的联机站点页位置，供定时刷新。
     pub(super) fn open_site_pos(&self) -> Option<BlockPos> {
         let site = self.site_at.as_ref().filter(|s| s.remote)?;
-        self.ui.ui.site_open().then_some(site.pos)
+        (self.ui.ui.site_open() || !site.gaps.is_empty()).then_some(site.pos)
+    }
+
+    /// 要在世界里高亮的厂房缺口。
+    pub(crate) fn site_gaps(&self) -> &[BlockPos] {
+        self.site_at.as_ref().map_or(&[], |s| &s.gaps)
+    }
+
+    /// 单机：开着页面，或还有缺口在高亮时，定时重读。终端拆掉后不再高亮。
+    pub(super) fn tick_site(&mut self, game: &VoxelGame, dt: f32) {
+        let open = self.ui.ui.site_open();
+        let Some(site) = self.site_at.as_mut().filter(|s| !s.remote) else {
+            return;
+        };
+        if !open && site.gaps.is_empty() {
+            return;
+        }
+        site.refresh -= dt;
+        if site.refresh > 0. {
+            return;
+        }
+        site.refresh = REFRESH;
+        let pos = site.pos;
+        match game.site_page_at(pos) {
+            Some(page) if open => self.show_site(pos, &page, false),
+            page => site.gaps = page.as_ref().map(gaps).unwrap_or_default(),
+        }
     }
 
     fn show_site(&mut self, pos: BlockPos, page: &SitePage, remote: bool) {
         let rows = page
             .rows
             .iter()
-            .map(|(key, value)| site_research::row(key, value))
+            .map(|(key, value)| {
+                let named = mw_play::goods_name(self.ui.items(), value).map(SiteValue::Text);
+                site_research::row(key, named.as_ref().unwrap_or(value))
+            })
             .collect();
         let items = self.ui.items();
         let buttons = page
@@ -110,6 +158,8 @@ impl VoxelUi {
             pos,
             actions: page.actions.clone(),
             remote,
+            gaps: gaps(page),
+            refresh: REFRESH,
         });
         let title = tr(&format!("ui.site.title.{}", page.kind));
         self.ui.ui.open_site(title, rows, buttons);
@@ -123,6 +173,7 @@ impl VoxelUi {
             pos,
             actions,
             remote,
+            ..
         } = self.site_at.clone()?;
         let action = actions.get(index)?;
         if action.key == ONE_CLICK {

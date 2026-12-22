@@ -20,5 +20,5 @@ mod tracker;
 pub use gaps::MAX_GAPS;
 pub use interior::{Interior, Run};
 pub use scan::{check, Formed, Partition, Scan, Verdict};
-pub use shell::{digest, Limits, Shell};
+pub use shell::{digest, Limits, Shell, NEAR};
 pub use tracker::{Room, RoomId, Rooms};

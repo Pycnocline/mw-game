@@ -1,8 +1,8 @@
 //! 汇总厂房能力点。
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
-use mw_enclosure::Interior;
+use mw_enclosure::{Interior, Run};
 use mw_world::BlockPos;
 
 /// 过滤器等级，从低到高。下标加一即等级。
@@ -48,34 +48,91 @@ impl Points {
     }
 }
 
-/// 遍历内部格与紧贴内部的外壳格，汇总它们提供的能力点。每格只计一次。
+/// 清点一间厂房要看的格：全部内部格，加上紧贴内部的外壳格。可以分几刻看完。
+#[derive(Clone, Debug)]
+pub struct Census {
+    runs: Vec<Run>,
+    next: usize,
+}
+
+impl Census {
+    /// 从头清点 `interior`。
+    pub fn new(interior: &Interior) -> Self {
+        Self {
+            runs: interior.runs().collect(),
+            next: 0,
+        }
+    }
+
+    /// 看大约 `budget` 格，返回实际看了几格；`interior` 须与开始时是同一份。
+    /// 外壳格挨着几个内部格就会报几次，由调用方按坐标去重。
+    pub fn step(
+        &mut self,
+        interior: &Interior,
+        budget: u64,
+        mut visit: impl FnMut(BlockPos),
+    ) -> u64 {
+        const SIDES: [[i32; 2]; 4] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        let mut seen = 0;
+        let mut look = |x, y, z| {
+            seen += 1;
+            visit(BlockPos::new(x, y, z));
+            seen
+        };
+        while let Some(&Run { x, z, lo, hi }) = self.runs.get(self.next) {
+            self.next += 1;
+            let mut spent = 0;
+            for y in lo - 1..=hi + 1 {
+                spent = look(x, y, z);
+            }
+            for [dx, dz] in SIDES {
+                let (x, z) = (x + dx, z + dz);
+                let mut y = lo;
+                for &(from, to) in interior.column(x, z) {
+                    for y in y..from.min(hi + 1) {
+                        spent = look(x, y, z);
+                    }
+                    y = y.max(to + 1);
+                }
+                for y in y..=hi {
+                    spent = look(x, y, z);
+                }
+            }
+            if spent >= budget {
+                break;
+            }
+        }
+        seen
+    }
+
+    /// 是否已经全部看完。
+    pub fn done(&self) -> bool {
+        self.next == self.runs.len()
+    }
+}
+
+/// 一次清点完，汇总能力点。每格只计一次。
 ///
 /// `provides` 返回该坐标方块提供的能力与点数；没有则返回 `None`。
 pub fn census(
     interior: &Interior,
     mut provides: impl FnMut(BlockPos) -> Option<(Capability, u64)>,
 ) -> Points {
-    let mut points = Points::default();
-    let mut shell = BTreeSet::new();
-    const SIDES: [[i32; 3]; 4] = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
-    for run in interior.runs() {
-        for y in run.lo..=run.hi {
-            let here = BlockPos::new(run.x, y, run.z);
-            if let Some((capability, amount)) = provides(here) {
-                points.add(capability, amount);
-            }
-            for step in SIDES {
-                let next = here.offset(step);
-                if !interior.contains(next) {
-                    shell.insert(next);
-                }
-            }
+    let mut found = BTreeMap::new();
+    Census::new(interior).step(interior, u64::MAX, |pos| {
+        if let Some(power) = provides(pos) {
+            found.insert(pos, power);
         }
-        shell.insert(BlockPos::new(run.x, run.lo - 1, run.z));
-        shell.insert(BlockPos::new(run.x, run.hi + 1, run.z));
+    });
+    found.into_values().collect()
+}
+
+impl FromIterator<(Capability, u64)> for Points {
+    fn from_iter<I: IntoIterator<Item = (Capability, u64)>>(from: I) -> Self {
+        let mut points = Self::default();
+        for (capability, amount) in from {
+            points.add(capability, amount);
+        }
+        points
     }
-    for (capability, amount) in shell.into_iter().filter_map(provides) {
-        points.add(capability, amount);
-    }
-    points
 }

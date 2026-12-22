@@ -1,14 +1,20 @@
 //! 分配电力、推进在制批次并出货。
 
 use std::cmp::Reverse;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::group::{Cohort, Group, GroupId};
-use crate::ledger::{add, take, Ledger};
+use crate::ledger::{add, take, Ledger, Res};
 use crate::line::TICK_MS;
 
 /// 电力按开工先后分配（同刻按组身份，再按进度多者优先），分不到的批次暂停一刻。
-pub(crate) fn progress(groups: &mut BTreeMap<GroupId, Group>, ledger: &mut Ledger, mut power: u64) {
+/// `consumed` 里的产物厂内自用，直接进库存。
+pub(crate) fn progress(
+    groups: &mut BTreeMap<GroupId, Group>,
+    ledger: &mut Ledger,
+    consumed: &BTreeSet<Res>,
+    mut power: u64,
+) {
     let mut queue = Vec::new();
     for (id, group) in groups.iter() {
         let cohorts = group.running.iter().enumerate();
@@ -56,7 +62,11 @@ pub(crate) fn progress(groups: &mut BTreeMap<GroupId, Group>, ledger: &mut Ledge
             }
             for &(res, k) in &cohort.outputs {
                 take(&mut ledger.reserved, res, k * on);
-                add(&mut ledger.ready, res, k * on);
+                let to = match consumed.contains(&res) {
+                    true => &mut ledger.stock,
+                    false => &mut ledger.ready,
+                };
+                add(to, res, k * on);
             }
         }
     }

@@ -25,6 +25,7 @@ pub(super) fn row(key: &str, value: &SiteValue) -> String {
     let value = match value {
         SiteValue::Text(t) => essences(t),
         SiteValue::Key(k) => tr(&format!("ui.site.value.{k}")),
+        SiteValue::Item(k) | SiteValue::Fluid(k) => k.clone(),
     };
     let named = |prefix: &str, line: &str| {
         let id = key.strip_prefix(prefix)?;

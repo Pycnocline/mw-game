@@ -211,7 +211,7 @@ fn walling_off_a_hole_from_inside_seals_the_hall() {
     }
 }
 
-/// 读档后机器已经一台不剩：在制批次的投料退回库存，拆终端时一件不少。
+/// 读档后机器已经一台不剩：在制批次的投料退出来，一件不少。
 #[test]
 fn batches_whose_devices_are_gone_after_a_load_give_back_their_inputs() {
     let (mut world, mut site) = built();
@@ -227,7 +227,8 @@ fn batches_whose_devices_are_gone_after_a_load_give_back_their_inputs() {
         world.0.insert(p(2, 0, z), AIR);
     }
     back.on_events(&world, &[WorldEvent::ChunkLoaded(TERM.chunk())]);
-    run(&world, &mut back, &mut Io::default(), 50);
+    let mut out = Io::default();
+    run(&world, &mut back, &mut out, 50);
     assert_eq!(back.view(TERM).unwrap().devices, 0);
     let removed = WorldEvent::BlockChanged {
         pos: TERM,
@@ -235,5 +236,8 @@ fn batches_whose_devices_are_gone_after_a_load_give_back_their_inputs() {
         new: AIR,
     };
     let gone = back.on_events(&world, &[removed]);
-    assert_eq!(gone[0].1.get(&Res::Item(10)), Some(&2));
+    // 厂里没有设备再要这种料，退回的投料改从出料口送走，走了多少都算上。
+    let kept = gone[0].1.get(&Res::Item(10)).copied().unwrap_or(0);
+    let sent = out.got.get(&Res::Item(10)).copied().unwrap_or(0);
+    assert_eq!(kept + sent, 2);
 }

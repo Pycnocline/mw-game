@@ -1,0 +1,169 @@
+//! 厂房终端的页面：先说卡在哪、怎么解决，再列洁净度、台数和用电。
+//!
+//! 厂房状态不在站点模拟里，由工厂宿主查出 [`HallView`] 交进来；单机与服务端用同一份。
+
+use super::{SitePage, SiteValue};
+use mw_mod_plant::{Capability, HallView, Missing, Stall};
+use mw_world::BlockPos;
+
+/// 终端方块名的前缀，后接厂房类型。
+const TERMINAL: &str = "base:plant_terminal_";
+/// 缺口一行一个坐标，最多列这么多行，其余只报总数。
+const GAP_ROWS: usize = 8;
+const GAP: &str = "plant_gap";
+
+pub(super) fn is_block(block: &str) -> bool {
+    block.starts_with(TERMINAL)
+}
+
+fn capability(c: Capability) -> &'static str {
+    match c {
+        Capability::Filter(_) => "plant_need_filter",
+        Capability::Exhaust => "plant_need_exhaust",
+        Capability::Scrubbing => "plant_need_scrubbing",
+        Capability::Climate => "plant_need_climate",
+        Capability::Antistatic => "plant_need_antistatic",
+        Capability::Pressure => "plant_need_pressure",
+        Capability::BlastProof => "plant_need_blast",
+    }
+}
+
+fn stall(s: Option<Stall>) -> &'static str {
+    match s {
+        None => "running",
+        Some(Stall::Open) => "plant_open",
+        Some(Stall::Checking) => "plant_checking",
+        Some(Stall::Conditions) => "plant_conditions",
+        Some(Stall::DoorOpen) => "plant_door",
+        Some(Stall::Power) => "plant_power",
+        Some(Stall::Dirty) => "plant_dirty",
+        Some(Stall::NoDevices) => "plant_empty",
+        Some(Stall::Input(_)) => "plant_input",
+        Some(Stall::Output) => "plant_output",
+    }
+}
+
+/// 厂房页面。`short` 是缺的那种料的稳定键与是否流体，仅在 [`Stall::Input`] 时用到。
+pub fn plant_page(view: &HallView, short: Option<(String, bool)>) -> SitePage {
+    let mut rows = vec![(
+        "plant_state".into(),
+        SiteValue::Key(stall(view.stall).into()),
+    )];
+    let mut text = |key: &'static str, v: String| rows.push((key.into(), SiteValue::Text(v)));
+    if !view.gaps.is_empty() {
+        text("plant_gaps", view.gaps.len().to_string());
+    }
+    for p in view.gaps.iter().take(GAP_ROWS) {
+        text(GAP, format!("{} {} {}", p.x, p.y, p.z));
+    }
+    for m in &view.missing {
+        match *m {
+            Missing::Points {
+                capability: c,
+                have,
+                need,
+            } => text(capability(c), format!("{have} / {need}")),
+            Missing::Grade { ceiling, need } => {
+                text("plant_need_grade", format!("{ceiling}% / {need}%"));
+            }
+            Missing::TooDeep(depth) => text("plant_too_deep", depth.to_string()),
+        }
+    }
+    if view.formed {
+        if view.required > 0 {
+            let clean = format!("{}% / {}%", view.cleanliness, view.required);
+            text("plant_clean", clean);
+        }
+        if view.open_doors > 0 {
+            text("plant_doors", view.open_doors.to_string());
+        }
+        text("plant_devices", format!("{} / {}", view.busy, view.devices));
+        text("plant_demand", view.demand.to_string());
+    }
+    if let (Some(Stall::Input(_)), Some((key, fluid))) = (view.stall, short) {
+        let value = match fluid {
+            true => SiteValue::Fluid(key),
+            false => SiteValue::Item(key),
+        };
+        rows.insert(1, ("plant_short".into(), value));
+    }
+    SitePage {
+        kind: "plant".into(),
+        rows,
+        actions: Vec::new(),
+    }
+}
+
+/// 页面上一行若是缺口坐标，解出那一格，客户端据此在世界里高亮。
+pub fn gap_cell(key: &str, value: &SiteValue) -> Option<BlockPos> {
+    let SiteValue::Text(text) = value else {
+        return None;
+    };
+    let mut parts = text.split(' ').map(|v| v.parse().ok());
+    let mut next = || parts.next()?;
+    (key == GAP).then_some(())?;
+    Some(BlockPos::new(next()?, next()?, next()?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn view() -> HallView {
+        HallView {
+            terminal: BlockPos::new(0, 0, 0),
+            checking: false,
+            formed: true,
+            gaps: Vec::new(),
+            stall: None,
+            open_doors: 0,
+            missing: Vec::new(),
+            cleanliness: 97,
+            required: 90,
+            depth: 1,
+            devices: 4,
+            busy: 3,
+            demand: 12,
+        }
+    }
+
+    fn row(page: &SitePage, key: &str) -> Option<SiteValue> {
+        let mut rows = page.rows.iter();
+        rows.find(|r| r.0 == key).map(|r| r.1.clone())
+    }
+
+    #[test]
+    fn a_leaking_hall_lists_its_gaps_through_the_wire() {
+        let gaps: Vec<_> = (0..20).map(|x| BlockPos::new(x, -3, 7)).collect();
+        let view = HallView {
+            formed: false,
+            stall: Some(Stall::Open),
+            gaps: gaps.clone(),
+            ..view()
+        };
+        let page = SitePage::decode(&plant_page(&view, None).encode()).unwrap();
+        assert_eq!(row(&page, "plant_gaps"), Some(SiteValue::Text("20".into())));
+        let cells: Vec<_> = page
+            .rows
+            .iter()
+            .filter_map(|(k, v)| gap_cell(k, v))
+            .collect();
+        assert_eq!(cells, gaps[..GAP_ROWS]);
+        assert_eq!(row(&page, "plant_devices"), None);
+    }
+
+    #[test]
+    fn a_starved_hall_names_what_it_lacks() {
+        let view = HallView {
+            stall: Some(Stall::Input(mw_mod_plant::Res::Item(3))),
+            ..view()
+        };
+        let page = plant_page(&view, Some(("rod_silicon".into(), false)));
+        assert_eq!(page.rows[0].1, SiteValue::Key("plant_input".into()));
+        assert_eq!(page.rows[1].1, SiteValue::Item("rod_silicon".into()));
+        assert_eq!(
+            row(&page, "plant_clean"),
+            Some(SiteValue::Text("97% / 90%".into()))
+        );
+    }
+}

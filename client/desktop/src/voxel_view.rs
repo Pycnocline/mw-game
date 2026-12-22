@@ -149,6 +149,15 @@ pub fn outline_cubes(min: [i32; 3], max: [i32; 3]) -> Vec<Cube> {
     out
 }
 
+/// 厂房外壳的缺口：整格描边，方便绕着厂房找。
+#[cfg(feature = "factory")]
+pub fn gap_cubes(cells: &[mw_world::BlockPos]) -> Vec<Cube> {
+    let edges = |p: &mw_world::BlockPos| outline_cubes([p.x, p.y, p.z], [p.x, p.y, p.z]);
+    let mut out: Vec<Cube> = cells.iter().flat_map(edges).collect();
+    out.iter_mut().for_each(|c| c.color = 0xff6a3c);
+    out
+}
+
 /// 游戏里的天气画面：换天气时慢慢过渡，并记着相机周围哪里能淋到雨。
 #[derive(Default)]
 pub struct WeatherView {

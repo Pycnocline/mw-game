@@ -95,6 +95,8 @@ impl Play {
         marks.extend(self.drone_cubes());
         #[cfg(feature = "factory")]
         marks.extend(super::view::stall_cubes(&self.game.stall_marks()));
+        #[cfg(feature = "factory")]
+        marks.extend(super::view::gap_cubes(self.vui.site_gaps()));
         if let Some((min, max)) = self.game.build_outline() {
             marks.extend(super::view::outline_cubes(min, max));
         }

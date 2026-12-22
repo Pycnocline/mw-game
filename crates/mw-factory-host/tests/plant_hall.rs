@@ -1,6 +1,5 @@
 //! 晶圆厂房端到端（单机与服务端共用 `FactoryState`）：围合成形、净化到开工线、
-//! 硅棒、晶圆与蒸馏水从进料口进，切出的晶圆与
-//! 芯片从出料口出（中间品目前不在厂内回用）、芯片从出料口出，存档读回后厂房仍在。
+//! 硅棒与蒸馏水从进料口进，切出的晶圆留在厂内接着做成芯片，芯片从出料口出，存档读回后厂房仍在。
 
 use mw_factory_host::FactoryState;
 use mw_mod_logistics::site::Containers;
@@ -128,21 +127,26 @@ fn hall_purifies_then_makes_chips_and_survives_reload() {
     let wafer = hall.item("wafer_g2");
     let put = |m: &mut mw_machine::Machine| m.input.insert(rod, 2) + m.input.insert(wafer, 2);
     assert_eq!(hall.state.industry.with_machine(IN, put), Some(4));
-    let fill = |m: &mut mw_machine::Machine| m.tanks_in[0].write().unwrap().fill(water, 200);
-    assert_eq!(hall.state.industry.with_machine(WATER, fill), Some(Ok(200)));
+    let fill = |m: &mut mw_machine::Machine| m.tanks_in[0].write().unwrap().fill(water, 400);
+    assert_eq!(hall.state.industry.with_machine(WATER, fill), Some(Ok(400)));
 
     hall.run(1_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert!(view.formed && view.missing.is_empty(), "{view:?}");
     assert_eq!((view.devices, view.required), (2, 90));
+    assert_eq!(hall.state.plant_at(BlockPos::new(3, 2, 3)), Some(TERMINAL));
+    assert_eq!(hall.state.plant_at(CABLE), None);
 
     // 风量 500、105 格：每秒 4 点（上限），约 25 秒到 100。
-    hall.run(40_000);
+    hall.run(80_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert_eq!(view.cleanliness, 100, "{view:?}");
-    // 两片晶圆各出 6 到 8 颗；两根硅棒切成两片晶圆。
-    assert!(hall.output("chip_g2") >= 12, "{view:?}");
-    assert_eq!(hall.output("wafer_g2"), 2, "{view:?}");
+    // 两根硅棒切成两片晶圆，留在厂内；连同放进去的两片共四片，各出 6 到 8 颗。
+    assert!(hall.output("chip_g2") >= 24, "{view:?}");
+    assert_eq!(hall.output("wafer_g2"), 0, "{view:?}");
+    // 硅棒和晶圆都用完了，页面要说清缺哪样：按设备顺序先报切片机的硅棒。
+    let short = hall.state.plant_short(&view);
+    assert_eq!(short, Some(("rod_silicon".to_owned(), false)), "{view:?}");
 
     let dir = std::env::temp_dir().join(format!("mw-plant-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

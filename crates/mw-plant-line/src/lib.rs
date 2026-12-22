@@ -6,6 +6,7 @@
 //!
 //! - 按固定 50 毫秒游戏刻推进，任意分步结果一致。
 //! - 每件货只在一处：入口在途、库存、在制批次、待发、已交付。
+//! - 厂内别的工位组要用的产物直接进库存接着加工，其余才从出料口送走。
 //! - 缺料时各组轮流开一批（组按最小设备坐标排序）。
 //! - 在制批次超过台数时撤销进度最少的批次并退料。
 #![warn(missing_docs)]
@@ -15,6 +16,7 @@ mod ledger;
 mod line;
 mod progress;
 mod save;
+mod start;
 
 pub use group::{Cohort, DeviceKey, Group, GroupId};
 pub use ledger::{Ledger, Port, Res, Stock};

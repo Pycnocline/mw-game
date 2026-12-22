@@ -23,6 +23,29 @@ pub trait HallIo {
     fn push(&mut self, port: BlockPos, res: Res, n: u64) -> u64;
 }
 
+/// 厂房没在满负荷生产的原因，只报最先要解决的一条。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stall {
+    /// 外壳有缺口，或围不成一间。
+    Open,
+    /// 正在检测成形。
+    Checking,
+    /// 条件不足，见 [`HallView::missing`]。
+    Conditions,
+    /// 门开着，洁净度掉到开工线以下。
+    DoorOpen,
+    /// 供电不够满载用电。
+    Power,
+    /// 还没净化到开工线。
+    Dirty,
+    /// 厂内没有设备。
+    NoDevices,
+    /// 缺这种料。
+    Input(Res),
+    /// 产物运不出去。
+    Output,
+}
+
 /// 只读查询结果。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HallView {
@@ -34,6 +57,10 @@ pub struct HallView {
     pub formed: bool,
     /// 缺口坐标。
     pub gaps: Vec<BlockPos>,
+    /// 现在卡在哪；正常生产为 `None`。
+    pub stall: Option<Stall>,
+    /// 开着的门数。
+    pub open_doors: usize,
     /// 缺项。
     pub missing: Vec<Missing>,
     /// 洁净度百分比。

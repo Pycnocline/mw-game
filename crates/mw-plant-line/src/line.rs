@@ -1,12 +1,12 @@
 //! 一间厂房的整体推进。
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use mw_machine::Recipe;
 
-use crate::group::{Cohort, DeviceKey, Group, GroupId};
+use crate::group::{DeviceKey, Group, GroupId};
 use crate::ledger::{add, flow, take, Ledger, Port, Res};
-use crate::progress::{progress, push};
+use crate::progress::progress;
 
 /// 游戏刻长度。
 pub const TICK_MS: u64 = 50;
@@ -21,9 +21,6 @@ pub struct Conditions {
     pub open: BTreeMap<GroupId, Vec<(Res, u64)>>,
 }
 
-/// 本刻可开工的组：最小设备坐标、组身份、单批产出。
-type Open = (DeviceKey, GroupId, Vec<(Res, u64)>);
-
 /// 一间厂房的工位组与物料账。
 #[derive(Clone, Debug, Default)]
 pub struct Line {
@@ -36,10 +33,12 @@ pub struct Line {
     pub output: Port,
     /// 每种产物的出库缓冲上限。
     pub buffer: u64,
+    /// 厂内有工位组要用的料。产出这些料时直接进库存，不走出料口。
+    pub(crate) consumed: BTreeSet<Res>,
     intake_credit: u64,
     output_credit: u64,
     remainder_ms: u64,
-    tick: u64,
+    pub(crate) tick: u64,
 }
 
 impl Line {
@@ -81,6 +80,13 @@ impl Line {
         self.groups.iter()
     }
 
+    /// 这个组开下一批最先缺的料；料够或没有这个组时为 `None`。
+    pub fn short(&self, id: &GroupId) -> Option<Res> {
+        let have = |res| self.ledger.stock.get(&res).copied().unwrap_or(0);
+        let mut inputs = self.groups.get(id)?.inputs();
+        inputs.find(|&(res, k)| have(res) < k).map(|(res, _)| res)
+    }
+
     /// 交给入口。
     pub fn offer(&mut self, res: Res, n: u64) {
         add(&mut self.ledger.inbound, res, n);
@@ -117,6 +123,7 @@ impl Line {
             running: Vec::new(),
         });
         group.devices.insert(at);
+        self.consumed.extend(group.inputs().map(|(res, _)| res));
         Ok(id)
     }
 
@@ -134,8 +141,21 @@ impl Line {
         group.trim(&mut self.ledger.stock, &mut self.ledger.reserved);
         if group.devices.is_empty() {
             self.groups.remove(&id);
+            self.release_unused();
         }
         true
+    }
+
+    /// 重算厂内还用得上的料；没有工位组再要的库存改从出料口送走。
+    fn release_unused(&mut self) {
+        let inputs = self.groups.values().flat_map(Group::inputs);
+        let left: BTreeSet<Res> = inputs.map(|(res, _)| res).collect();
+        for &res in self.consumed.difference(&left) {
+            if let Some(n) = self.ledger.stock.remove(&res) {
+                add(&mut self.ledger.ready, res, n);
+            }
+        }
+        self.consumed = left;
     }
 
     /// 推进 `ms` 毫秒游戏时间；不足一刻的部分留到下次。
@@ -157,7 +177,12 @@ impl Line {
             TICK_MS,
         );
         self.start(conditions);
-        progress(&mut self.groups, &mut self.ledger, conditions.power);
+        progress(
+            &mut self.groups,
+            &mut self.ledger,
+            &self.consumed,
+            conditions.power,
+        );
         let ledger = &mut self.ledger;
         flow(
             &mut ledger.ready,
@@ -167,114 +192,5 @@ impl Line {
             TICK_MS,
         );
         self.tick += 1;
-    }
-
-    /// 本刻还能为这个组开几批（只看空闲台数、库存与出库空间）。
-    fn fits(&self, group: &Group, outputs: &[(Res, u64)]) -> u64 {
-        let mut n = group.devices() - group.busy().min(group.devices());
-        for (res, k) in group.inputs() {
-            let have = self.ledger.stock.get(&res).copied().unwrap_or(0);
-            n = n.min(have / k.max(1));
-        }
-        for &(res, k) in outputs {
-            let used = self.ledger.ready.get(&res).copied().unwrap_or(0)
-                + self.ledger.reserved.get(&res).copied().unwrap_or(0);
-            n = n.min(self.buffer.saturating_sub(used) / k.max(1));
-        }
-        n
-    }
-
-    /// 各组轮流开一批直到都开不了。整轮都够时成批处理，结果与逐批相同。
-    fn start(&mut self, conditions: &Conditions) {
-        let mut order: Vec<Open> = conditions
-            .open
-            .iter()
-            .filter_map(|(id, outputs)| {
-                let group = self.groups.get(id)?;
-                let outputs = if outputs.is_empty() {
-                    group.nominal_outputs()
-                } else {
-                    outputs.clone()
-                };
-                Some((*group.devices.first()?, id.clone(), outputs))
-            })
-            .collect();
-        order.sort();
-        let mut started = vec![0_u64; order.len()];
-        loop {
-            let mut any = false;
-            let rounds = self.whole_rounds(&order);
-            for (i, (_, id, outputs)) in order.iter().enumerate() {
-                let n = if rounds > 0 {
-                    rounds.min(self.fits(&self.groups[id], outputs))
-                } else {
-                    self.fits(&self.groups[id], outputs).min(1)
-                };
-                if n > 0 {
-                    self.commit(id, outputs, n);
-                    started[i] += n;
-                    any = true;
-                }
-            }
-            if !any {
-                break;
-            }
-        }
-    }
-
-    /// 所有还能开工的组都能同时再开多少整轮。
-    fn whole_rounds(&self, order: &[Open]) -> u64 {
-        let mut need = BTreeMap::<Res, u64>::new();
-        let mut space = BTreeMap::<Res, u64>::new();
-        let mut rounds = u64::MAX;
-        for (_, id, outputs) in order {
-            let group = &self.groups[id];
-            let own = self.fits(group, outputs);
-            if own == 0 {
-                continue;
-            }
-            rounds = rounds.min(own);
-            for (res, k) in group.inputs() {
-                *need.entry(res).or_default() += k;
-            }
-            for &(res, k) in outputs {
-                *space.entry(res).or_default() += k;
-            }
-        }
-        for (res, k) in need {
-            let have = self.ledger.stock.get(&res).copied().unwrap_or(0);
-            rounds = rounds.min(have / k.max(1));
-        }
-        for (res, k) in space {
-            let used = self.ledger.ready.get(&res).copied().unwrap_or(0)
-                + self.ledger.reserved.get(&res).copied().unwrap_or(0);
-            rounds = rounds.min(self.buffer.saturating_sub(used) / k.max(1));
-        }
-        if rounds == u64::MAX {
-            0
-        } else {
-            rounds
-        }
-    }
-
-    fn commit(&mut self, id: &GroupId, outputs: &[(Res, u64)], n: u64) {
-        let Some(group) = self.groups.get_mut(id) else {
-            return;
-        };
-        for (res, k) in group.inputs().collect::<Vec<_>>() {
-            take(&mut self.ledger.stock, res, k * n);
-        }
-        for &(res, k) in outputs {
-            add(&mut self.ledger.reserved, res, k * n);
-        }
-        push(
-            &mut group.running,
-            Cohort {
-                started: self.tick,
-                progress_ms: 0,
-                count: n,
-                outputs: outputs.to_vec(),
-            },
-        );
     }
 }

@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use mw_enclosure::{Limits, Rooms, Verdict};
+use mw_enclosure::{Limits, RoomId, Rooms, Verdict};
 use mw_plant_hall::{depths, inner_minimum};
 use mw_plant_line::{Stock, TICK_MS};
 use mw_world::{BlockAccess, BlockPos, WorldEvent, CHUNK_SIZE};
@@ -10,10 +10,18 @@ use mw_world::{BlockAccess, BlockPos, WorldEvent, CHUNK_SIZE};
 use crate::catalog::{Catalog, Part};
 use crate::hall::Hall;
 use crate::save::Saved;
+use crate::survey::near;
 use crate::view::{HallIo, HallView};
 
-/// 每刻用于成形重检的格数预算（暂定：每游戏秒 40 万格）。
+/// 每刻用于成形重检的格数预算，清点另有同样一份（暂定：每游戏秒 40 万格）。
 pub const CELLS_PER_TICK: u64 = 20_000;
+/// 内部不超过这么多格的厂房，随世界事件当场清点完。
+const SMALL: u64 = 4_096;
+
+/// 外形还在检测，或厂内还没清点完。
+fn checking(rooms: &Rooms, hall: &Hall) -> bool {
+    hall.survey.is_some() || rooms.get(hall.room).is_some_and(|r| r.checking())
+}
 
 /// 全部厂房。
 pub struct PlantSite {
@@ -75,20 +83,30 @@ impl PlantSite {
                 }
                 WorldEvent::ChunkLoaded(c) => {
                     let o = c.origin();
+                    let mut parts = Vec::new();
                     for x in 0..CHUNK_SIZE {
                         for y in 0..CHUNK_SIZE {
                             for z in 0..CHUNK_SIZE {
-                                self.observe(world, o.offset([x, y, z]));
+                                let pos = o.offset([x, y, z]);
+                                self.observe(world, pos);
+                                let part = world.block(pos).and_then(|b| self.catalog.part(b));
+                                parts.extend(part.map(|_| pos));
                             }
                         }
+                    }
+                    for hall in self.halls.values_mut() {
+                        hall.returned(c, &parts);
                     }
                 }
                 _ => {}
             }
         }
         self.rooms.revisit(world);
-        for hall in self.halls.values_mut().filter(|h| h.due(world)) {
-            hall.survey(world, &self.catalog);
+        // 小厂房当场清点完；大的只登记，留给每刻的份额，免得一次卡住。
+        for hall in self.halls.values_mut() {
+            let cells = hall.formed.as_ref().map_or(0, |f| f.interior.cells());
+            let now = if cells <= SMALL { u64::MAX } else { 0 };
+            hall.refresh(world, &self.catalog, now);
         }
         gone
     }
@@ -114,18 +132,8 @@ impl PlantSite {
                     hall.open_doors.remove(&pos);
                 }
             }
-            let near = [
-                [1, 0, 0],
-                [-1, 0, 0],
-                [0, 1, 0],
-                [0, -1, 0],
-                [0, 0, 1],
-                [0, 0, -1],
-            ]
-            .iter()
-            .any(|&d| formed.interior.contains(pos.offset(d)));
-            if relevant && (near || formed.interior.contains(pos)) {
-                hall.stale = true;
+            if relevant && near(&formed.interior, pos) {
+                hall.dirty = true;
             }
         }
     }
@@ -136,7 +144,7 @@ impl PlantSite {
         while self.remainder_ms >= TICK_MS {
             self.remainder_ms -= TICK_MS;
             for (&pos, hall) in &mut self.halls {
-                let checking = self.rooms.get(hall.room).is_some_and(|r| r.checking());
+                let checking = checking(&self.rooms, hall);
                 hall.tick(&self.catalog, checking, power(pos), io);
             }
         }
@@ -146,9 +154,17 @@ impl PlantSite {
     pub fn recheck<W: BlockAccess + ?Sized>(&mut self, world: &W) {
         let catalog = &self.catalog;
         let done = self.rooms.step(world, |b| catalog.shell(b), CELLS_PER_TICK);
-        if done.is_empty() {
-            return;
+        if !done.is_empty() {
+            self.judge(&done);
         }
+        let mut left = CELLS_PER_TICK;
+        for hall in self.halls.values_mut() {
+            left = left.saturating_sub(hall.refresh(world, &self.catalog, left));
+        }
+    }
+
+    /// 按检测结论更新各厂房的形状。
+    fn judge(&mut self, done: &[RoomId]) {
         for hall in self.halls.values_mut() {
             if !done.contains(&hall.room) {
                 continue;
@@ -166,9 +182,6 @@ impl PlantSite {
             }
         }
         self.rank();
-        for hall in self.halls.values_mut().filter(|h| h.due(world)) {
-            hall.survey(world, &self.catalog);
-        }
     }
 
     /// 装配时给定的对照表。
@@ -216,7 +229,7 @@ impl PlantSite {
             .collect();
         for (pos, depth, required) in result {
             if let Some(hall) = self.halls.get_mut(&pos) {
-                hall.stale |= hall.depth != depth;
+                hall.dirty |= hall.depth != depth;
                 hall.depth = depth;
                 hall.required = required;
             }
@@ -244,13 +257,25 @@ impl PlantSite {
             .collect()
     }
 
+    /// `pos` 在哪间成形的厂房里：返回最里层那间的终端。外壳本身不算厂内。
+    pub fn hall_at(&self, pos: BlockPos) -> Option<BlockPos> {
+        let inside = self.halls.iter().filter(|(_, h)| {
+            let formed = h.formed.as_ref();
+            formed.is_some_and(|f| f.interior.contains(pos))
+        });
+        inside.max_by_key(|(_, h)| h.depth).map(|(&p, _)| p)
+    }
+
     /// 只读状态。
     pub fn view(&self, terminal: BlockPos) -> Option<HallView> {
         let hall = self.halls.get(&terminal)?;
         let groups = || hall.line.groups().map(|(_, g)| g);
+        let checking = checking(&self.rooms, hall);
         Some(HallView {
             terminal,
-            checking: self.rooms.get(hall.room).is_some_and(|r| r.checking()),
+            checking,
+            stall: hall.stall(checking),
+            open_doors: hall.open_doors.len(),
             formed: hall.formed.is_some(),
             gaps: hall.gaps.clone(),
             missing: hall
