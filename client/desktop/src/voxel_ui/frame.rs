@@ -5,9 +5,15 @@ use mw_play::{FrameOutput, VoxelGame};
 use mw_player::FrameInput;
 
 impl VoxelUi {
-    /// 推进一帧。暂停菜单打开时游戏时间不走。
+    /// 只有单机会因为暂停菜单停住时间。联机时世界和别人都照常走，
+    /// 本人只是不再收到移动输入，重力和惯性照算。
+    pub(crate) fn frozen(&self) -> bool {
+        !self.local.online && self.ui.paused()
+    }
+
+    /// 推进一帧。单机打开暂停菜单时游戏时间不走。
     pub fn frame(&mut self, game: &mut VoxelGame, input: &FrameInput, dt: f32) -> FrameOutput {
-        let dt = if self.ui.paused() { 0. } else { dt };
+        let dt = if self.frozen() { 0. } else { dt };
         self.submit_staged(game);
         let out = self.ui.with_survival(|s| game.frame_with(input, dt, s));
         self.finish_frame(game, out, input, dt)
@@ -20,7 +26,7 @@ impl VoxelUi {
         dt: f32,
         display: impl FnOnce() -> R,
     ) -> (FrameOutput, R, mw_play::FrameTiming) {
-        let dt = if self.ui.paused() { 0. } else { dt };
+        let dt = if self.frozen() { 0. } else { dt };
         self.submit_staged(game);
         let (out, result, timing) = self
             .ui

@@ -146,11 +146,12 @@ impl Play {
                 MoveInput::default()
             },
             sprint_pressed: active && sprint_tap,
-            attack_held,
+            // 开关式按键也要松开：菜单开着时不能接着挖、接着用。
+            attack_held: active && attack_held,
             creative_break: false,
             holds_weapon: false,
             use_pressed: active && use_tap,
-            use_held,
+            use_held: active && use_held,
             scroll: if active {
                 raw_scroll + pad.hotbar_step
             } else {

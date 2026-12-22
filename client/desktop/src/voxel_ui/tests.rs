@@ -6,6 +6,7 @@ mod covers;
 mod frequency;
 #[cfg(feature = "factory")]
 mod open;
+mod pause;
 #[cfg(feature = "factory")]
 mod sorter;
 #[cfg(feature = "factory")]
