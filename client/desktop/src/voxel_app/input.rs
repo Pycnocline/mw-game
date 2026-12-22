@@ -181,7 +181,12 @@ impl Play {
             return;
         }
         let in_play = self.locked && !self.vui.ui.open();
-        match self.overlay.key(k, text, repeat, in_play) {
+        let chat_was_open = self.overlay.chat.is_open();
+        let press = self.overlay.key(k, text, repeat, in_play);
+        if !chat_was_open && self.overlay.chat.is_open() {
+            self.load_chat_names();
+        }
+        match press {
             Press::Used(Some(sent)) => {
                 if self.net.is_some() {
                     self.submit_remote(sent);

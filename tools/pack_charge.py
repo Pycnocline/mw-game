@@ -52,12 +52,12 @@ def _top(lit):
 
 
 def charge_tiles():
-    return {f"charge{end}_{face}": _tile(paint(lit)) for end, lit in (("", False), ("_lit", True))
+    return {f"tnt{end}_{face}": _tile(paint(lit)) for end, lit in (("", False), ("_lit", True))
             for face, paint in (("side", _side), ("top", _top))}
 
 
 def charge_blocks():
     def entry(end, **more):
-        cap = f"charge{end}_top"
-        return {"model": "faces", "faces": {"up": cap, "down": cap, "side": f"charge{end}_side"}, **more}
-    return {"charge": entry(""), "charge_lit": entry("_lit", light=dict(LIT_GLOW))}
+        cap = f"tnt{end}_top"
+        return {"model": "faces", "faces": {"up": cap, "down": cap, "side": f"tnt{end}_side"}, **more}
+    return {"tnt": entry(""), "tnt_lit": entry("_lit", light=dict(LIT_GLOW))}

@@ -175,11 +175,7 @@ fn run_setblock(
         bail!("请先拆除原有箱罐");
     }
     let expected_revision = st.world.revision(TERRAIN_ID).context("terrain missing")?;
-    let block = if block.contains(':') {
-        block.to_owned()
-    } else {
-        format!("base:{block}")
-    };
+    let block = super::cmd_names::block_name(&st.block_names, block)?;
     st.gate_charge_name(who.0, &block)?;
     let payload = format!("place {} {} {} {block}", pos[0], pos[1], pos[2]).into_bytes();
     // 管理命令由独立回执表去重。保留零号写者，避免抬高玩家普通编辑的操作号。

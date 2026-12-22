@@ -69,3 +69,17 @@ fn remote_input_uses_the_chat_parser_without_local_echo_or_side_effects() {
     assert_eq!(game.player().body.pos, before);
     assert!(!game.teleporting());
 }
+
+#[test]
+fn give_takes_standard_names_in_any_case_and_suggests_on_typos() {
+    let (mut o, mut g, mut u) = rig();
+    say(&mut o, &mut g, &mut u, "/cheats on");
+    for line in ["/give base:tnt 2", "/give Base:TNT", "/give 炸药"] {
+        let reply = say(&mut o, &mut g, &mut u, line);
+        assert!(reply.contains("炸药"), "{line}: {reply}");
+    }
+    let tnt = u.items().id("tnt").unwrap();
+    assert_eq!(u.find_item("tnt"), Ok(tnt));
+    let reply = say(&mut o, &mut g, &mut u, "/give base:tnnt");
+    assert!(reply.contains("base:tnt"), "{reply}");
+}

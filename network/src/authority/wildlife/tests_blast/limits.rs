@@ -131,12 +131,12 @@ fn the_setblock_command_obeys_the_switch() {
         let cmd = ServerCommand::parse(&line).unwrap();
         crate::authority::exec_srv::execute_server_command(st, &[ticket; 32], OpId(op), &line, &cmd)
     };
-    for name in ["charge", "base:charge", "charge_lit"] {
+    for name in ["tnt", "base:tnt", "tnt_lit"] {
         assert!(put(&mut st, 2, name).is_err(), "{name}");
     }
-    assert!(put(&mut st, 1, "charge_lit").is_err());
+    assert!(put(&mut st, 1, "tnt_lit").is_err());
     assert_eq!(at(&st, BOMB), STONE);
-    put(&mut st, 1, "charge").unwrap();
+    put(&mut st, 1, "tnt").unwrap();
     assert_eq!(at(&st, BOMB), CHARGE);
 }
 

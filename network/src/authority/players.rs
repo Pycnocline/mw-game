@@ -3,7 +3,7 @@
 //! 状态放在宿主（模拟线程）里，写入走 `mw-mod-player` 的 `check` / `apply` / `commit`，
 //! 持久化走 `mw-player-store` 的分片。首次登录建新玩家，已登记分片损坏则拒绝该玩家。
 
-use anyhow::{anyhow, bail, Result};
+use anyhow::{anyhow, Result};
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_mod_player::{
     commit, Intent, Mode, Op, PlayerCore, PlayerDomain, PlayerStage, PlayersState, Pose, Respawn,
@@ -178,17 +178,10 @@ impl Players {
         item: &str,
         count: u32,
     ) -> Result<PlayerStage> {
-        // 物品表里基础物品不带命名空间，命令里两种写法都接受。
-        let bare = item.strip_prefix("base:").unwrap_or(item);
-        let Some(key) = [item, bare]
-            .into_iter()
-            .find(|k| self.state.registry().id(k).is_some())
-        else {
-            bail!("unknown item {item}");
-        };
+        let key = super::cmd_names::item_key(self.state.registry(), item)?;
         let op = Op::Give {
             key: ResKey {
-                item: key.to_owned(),
+                item: key,
                 data: Vec::new(),
             },
             count,

@@ -37,9 +37,9 @@ pub type Pos = [i32; 3];
 /// 爆炸域的稳定标识。
 pub const BLAST_ID: &str = "base:blast";
 /// 炸药方块的名称。
-pub const CHARGE_BLOCK: &str = "base:charge";
+pub const CHARGE_BLOCK: &str = "base:tnt";
 /// 引信正在烧的炸药，点着的那一个换成它发光示警。
-pub const CHARGE_LIT_BLOCK: &str = "base:charge_lit";
+pub const CHARGE_LIT_BLOCK: &str = "base:tnt_lit";
 /// 步长，游戏毫秒。
 pub const STEP_MS: u64 = 50;
 /// 一次调度（含补算）至多推进的步数，余下的欠时留给下一次。

@@ -1,7 +1,7 @@
 {
  "items": [
   {
-   "key": "charge",
+   "key": "tnt",
    "name": "炸药",
    "category": "block",
    "max_stack": 64,
@@ -10,7 +10,7 @@
  ],
  "recipes": [
   {
-   "id": "charge",
+   "id": "tnt",
    "station": "workbench",
    "shape": [
     "SCS",
@@ -23,7 +23,7 @@
     "F": "fiber"
    },
    "output": {
-    "item": "charge",
+    "item": "tnt",
     "count": 4
    }
   }

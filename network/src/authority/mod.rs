@@ -32,6 +32,7 @@ mod client_factory;
 mod client_motion;
 mod client_vault;
 mod client_vehicle;
+mod cmd_names;
 mod combat;
 mod command;
 mod command_codec;

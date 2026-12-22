@@ -5992,14 +5992,6 @@
       },
       "model": "faces"
     },
-    "base:charge": {
-      "faces": {
-        "down": "charge_top",
-        "side": "charge_side",
-        "up": "charge_top"
-      },
-      "model": "faces"
-    },
     "base:charge_dock": {
       "emission": 0.35,
       "faces": {
@@ -6007,18 +5999,6 @@
         "front": "tech_pearl_machine_plug_amber",
         "side": "tech_pearl_machine_plug_amber",
         "up": "tech_pearl_top"
-      },
-      "model": "faces"
-    },
-    "base:charge_lit": {
-      "faces": {
-        "down": "charge_lit_top",
-        "side": "charge_lit_side",
-        "up": "charge_lit_top"
-      },
-      "light": {
-        "color": "#ff9c48",
-        "level": 11
       },
       "model": "faces"
     },
@@ -41064,6 +41044,26 @@
         "front": "tech_pearl_machine_crane_violet",
         "side": "tech_pearl_machine_crane_violet",
         "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
+    "base:tnt": {
+      "faces": {
+        "down": "tnt_top",
+        "side": "tnt_side",
+        "up": "tnt_top"
+      },
+      "model": "faces"
+    },
+    "base:tnt_lit": {
+      "faces": {
+        "down": "tnt_lit_top",
+        "side": "tnt_lit_side",
+        "up": "tnt_lit_top"
+      },
+      "light": {
+        "color": "#ff9c48",
+        "level": 11
       },
       "model": "faces"
     },

@@ -84,7 +84,7 @@ fn main() {
     let field = args.get(1).is_some_and(|a| a == "field");
     let mut g = open();
     settle(&mut g);
-    let charge = g.registry().lookup("base:charge").expect("炸药已登记");
+    let charge = g.registry().lookup("base:tnt").expect("炸药已登记");
     let side = if field {
         (count as f64).sqrt().ceil() as i32
     } else {

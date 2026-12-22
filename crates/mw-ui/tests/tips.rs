@@ -3,11 +3,11 @@ use mw_ui::settings::{Field, Settings};
 use mw_ui::tips;
 
 #[test]
-fn advanced_tips_add_id_category_and_stack_limit_only_when_on() {
+fn the_standard_name_always_shows_and_advanced_tips_add_the_rest() {
     let (items, _) = builtin().unwrap();
     let id = items.id("dirt").unwrap();
     tips::set_advanced(false);
-    assert_eq!(tips::item_lines(&items, id).len(), 1);
+    assert_eq!(tips::item_lines(&items, id)[1..], ["base:dirt"]);
     tips::set_advanced(true);
     let lines = tips::item_lines(&items, id);
     assert_eq!(lines[1], "base:dirt");

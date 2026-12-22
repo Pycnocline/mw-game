@@ -828,7 +828,7 @@ desk.vui.furnace_progress = Progress
 desk.vui.furnace_fuel = Fuel
 # --- gameui/cmds.rs ---
 desk.cmd.no_item = No item named “{word}”
-desk.cmd.ambiguous_item = “{word}” matches more than one item: {names}
+desk.cmd.item_near = No item called "{word}". Closest: {names}
 desk.cmd.list_sep = ,
 desk.cmd.inventory_full = Inventory is full
 # --- gameui/mode.rs ---
@@ -1162,7 +1162,7 @@ item.leaf_vine = Leaf Vine
 item.sea_grass = Sea Grass
 item.volcanic_glass = Volcanic Glass
 item.cooled_basalt = Cooled Basalt
-item.charge = Blasting Charge
+item.tnt = Blasting Charge
 item.wooden_door = Wooden Door
 item.bed = Bed
 item.wooden_sword = Wooden Sword
@@ -1240,6 +1240,7 @@ play.bed.missing = Bound bed was broken or removed; returned to world spawn
 play.respawn.dim_missing = The respawn dimension no longer exists; returned to world spawn
 play.setblock.out_of_range = Coordinates out of range
 play.setblock.unknown = Unknown block "{name}"
+play.setblock.unknown_near = No block called "{name}". Closest: {names}
 play.setblock.unloaded = That chunk is not loaded yet; move closer
 play.setblock.stateful = Blocks with internal state (chests, machines, etc.) cannot be placed or replaced by command
 play.container.take_first = Inventory full or container unavailable. Remove items with attached data first.

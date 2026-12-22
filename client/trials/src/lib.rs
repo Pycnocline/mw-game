@@ -53,7 +53,7 @@ pub const TRIALS: &[Trial] = &[
         creative: false,
         flying: false,
         top_tier: false,
-        items: &[("torch", 8), ("charge", 32)],
+        items: &[("torch", 8), ("tnt", 32)],
         look: (0., 0.),
         scene: Scene::Flat(scenes::blast),
     },

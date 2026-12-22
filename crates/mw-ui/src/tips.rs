@@ -1,4 +1,4 @@
-//! 物品悬停提示的内容：平时只有名字，打开“物品高级提示”后再加 id、类别和堆叠上限。
+//! 物品悬停提示的内容：平时是名字和指令里用的标准名，打开“物品高级提示”后再加类别和堆叠上限。
 //!
 //! 开关是整个界面共用的一个全局设置，由外壳每帧按设置写入 [`set_advanced`]，
 //! 各个界面不必逐层传参。
@@ -29,12 +29,14 @@ fn category_text(c: Category) -> String {
     crate::i18n::tr(key)
 }
 
-/// 一个物品的提示行：第一行名字；高级提示开着时再有 id、类别、堆叠上限。
+/// 一个物品的提示行：名字、标准名；高级提示开着时再有类别、堆叠上限。
 pub fn item_lines(reg: &ItemRegistry, item: ItemId) -> Vec<String> {
     let def = reg.get(item);
-    let mut lines = vec![crate::i18n::item_def_name(def)];
+    let mut lines = vec![
+        crate::i18n::item_def_name(def),
+        mw_core::names::standard_name(&def.key),
+    ];
     if advanced() {
-        lines.push(format!("base:{}", def.key));
         let cat = category_text(def.category);
         lines.push(crate::i18n::tr_args(
             "ui.tips.category",

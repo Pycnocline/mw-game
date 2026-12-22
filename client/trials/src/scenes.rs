@@ -112,9 +112,9 @@ pub(crate) fn blast(game: &mut VoxelGame) -> Result<(), String> {
     fill(game, -4..=-3, 3..=4, -12..=-12, "glass")?;
     fill(game, 3..=4, 3..=4, -12..=-12, "glass")?;
     fill(game, -6..=6, 7..=7, -22..=-12, "planks")?;
-    fill(game, -2..=2, 1..=2, -19..=-17, "charge")?;
+    fill(game, -2..=2, 1..=2, -19..=-17, "tnt")?;
     // 屋外单独一块，点它看连锁之前的单个爆炸。
-    fill(game, 8..=8, 1..=1, -8..=-8, "charge")?;
+    fill(game, 8..=8, 1..=1, -8..=-8, "tnt")?;
     stand(game, 0, 0)
 }
 
@@ -174,13 +174,7 @@ fn pile(game: &mut VoxelGame, [w, h, d]: [i32; 3], gap: i32) -> Result<(), Strin
     stand(game, 0, 0)?;
     let near = -gap;
     let west = -(w / 2);
-    fill(
-        game,
-        west..=west + w - 1,
-        1..=h,
-        near - d + 1..=near,
-        "charge",
-    )?;
+    fill(game, west..=west + w - 1, 1..=h, near - d + 1..=near, "tnt")?;
     stand(game, 0, 0)?;
     fill(game, 0..=0, 1..=1, near + 1..=-3, "signal_wire")?;
     fill(game, 0..=0, 1..=1, -2..=-2, "lever")?;

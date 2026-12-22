@@ -1,10 +1,10 @@
 //! 聊天框状态：开关、输入行、记录和提交。
 
 use crate::command::Command;
+use crate::complete::{hints, Hint, Names};
 use crate::input::InputLine;
 use crate::log::{ChatLog, Kind};
 use crate::parse::parse;
-use crate::spec::suggest_for;
 
 /// 调用方把平台按键翻译成这些抽象按键。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -41,9 +41,11 @@ pub struct Chat {
     /// 聊天框里向上滚过的条数。
     scroll: usize,
     /// 当前 Tab 补全的候选与位置。
-    cycle: Option<(Vec<String>, usize)>,
+    cycle: Option<(Vec<Hint>, usize)>,
     /// 为真时补全不列出需要作弊权限的命令。默认不限制。
     pub restrict_privileged: bool,
+    /// 补全用的物品和方块名。
+    pub names: Names,
 }
 
 impl Chat {
@@ -108,16 +110,28 @@ impl Chat {
         None
     }
 
+    /// 现在该显示的候选，以及 Tab 选到了第几个。
+    pub fn hints(&self) -> (Vec<Hint>, Option<usize>) {
+        match &self.cycle {
+            Some((list, at)) => (list.clone(), Some(*at)),
+            None => (self.fresh_hints(), None),
+        }
+    }
+
+    fn fresh_hints(&self) -> Vec<Hint> {
+        hints(&self.line.text(), !self.restrict_privileged, &self.names)
+    }
+
     fn complete(&mut self) {
         let (list, at) = match self.cycle.take() {
             Some((list, at)) => (list, at + 1),
-            None => (suggest_for(&self.line.text(), !self.restrict_privileged), 0),
+            None => (self.fresh_hints(), 0),
         };
         if list.is_empty() {
             return;
         }
         let at = at % list.len();
-        let mut chosen = list[at].clone();
+        let mut chosen = list[at].line.clone();
         if list.len() == 1 {
             chosen.push(' ');
         }

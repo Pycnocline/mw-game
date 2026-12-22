@@ -802,7 +802,7 @@ workbench cell_t1_empty 1
 workbench centrifuge_t3 1
 workbench centrifuge_t4 1
 workbench chair 1
-workbench charge 1
+workbench tnt 1
 workbench chest 1
 workbench chest_copper 1
 workbench chest_iron 1

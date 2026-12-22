@@ -114,7 +114,7 @@ copper_shovel
 iron_axe
 iron_shovel
 shears
-charge
+tnt
 hopper
 crafter
 boat

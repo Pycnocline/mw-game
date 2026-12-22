@@ -1223,10 +1223,6 @@
       "texture": "item/charcoal"
     },
     {
-      "key": "base:charge",
-      "texture": "item/charge"
-    },
-    {
       "key": "base:charm_magnet",
       "texture": "item/parcel"
     },
@@ -7265,6 +7261,10 @@
     {
       "key": "base:tin_ore",
       "texture": "item/tin_ore"
+    },
+    {
+      "key": "base:tnt",
+      "texture": "item/tnt"
     },
     {
       "key": "base:tofu",

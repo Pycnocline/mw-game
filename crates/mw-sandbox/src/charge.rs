@@ -5,9 +5,9 @@
 use mw_world::{BlockId, Registry, TextureLayout};
 
 /// 炸药方块名。
-pub const CHARGE_BLOCK: &str = "base:charge";
+pub const CHARGE_BLOCK: &str = "base:tnt";
 /// 引信正在烧的炸药。
-pub const CHARGE_LIT_BLOCK: &str = "base:charge_lit";
+pub const CHARGE_LIT_BLOCK: &str = "base:tnt_lit";
 
 /// 登记炸药与点着的炸药，返回两个编号。
 pub fn register_charge_blocks(reg: &mut Registry) -> Result<[BlockId; 2], String> {

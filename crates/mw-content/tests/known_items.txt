@@ -361,7 +361,7 @@ chair
 chalk
 chamber_oxidizer_port_t3
 charcoal
-charge
+tnt
 charge_dock
 charge_pad_t1
 charge_pad_t3

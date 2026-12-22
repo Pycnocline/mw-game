@@ -828,7 +828,7 @@ desk.vui.furnace_progress = 进度
 desk.vui.furnace_fuel = 燃料
 # --- gameui/cmds.rs ---
 desk.cmd.no_item = 没有叫“{word}”的物品
-desk.cmd.ambiguous_item = “{word}”不止一个：{names}
+desk.cmd.item_near = 没有叫“{word}”的物品，最接近的：{names}
 desk.cmd.list_sep = 、
 desk.cmd.inventory_full = 背包已满
 # --- gameui/mode.rs ---
@@ -1162,7 +1162,7 @@ item.leaf_vine = 垂藤
 item.sea_grass = 海草
 item.volcanic_glass = 火山玻璃
 item.cooled_basalt = 冷却玄武岩
-item.charge = 炸药
+item.tnt = 炸药
 item.wooden_door = 木门
 item.bed = 床
 item.wooden_sword = 木剑
@@ -1240,6 +1240,7 @@ play.bed.missing = 绑定的床铺已损坏或移除，已回到世界出生点
 play.respawn.dim_missing = 重生点所在的维度已不存在，已回到世界出生点
 play.setblock.out_of_range = 坐标超出范围
 play.setblock.unknown = 没有叫“{name}”的方块
+play.setblock.unknown_near = 没有叫“{name}”的方块，最接近的：{names}
 play.setblock.unloaded = 那个位置的区块还没有加载，先走近一点
 play.setblock.stateful = 带有箱子、机器等内部状态的方块不能用命令放置或替换
 play.container.take_first = 背包空间不足或容器不可用，请先取出带数据的物品

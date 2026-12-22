@@ -245,11 +245,11 @@ fn pulling_a_lever_sets_off_a_charge_at_the_end_of_the_wire() {
         let wire = id(&game, "signal_wire");
         game.set_block(at(x, 0, 2), wire);
     }
-    let (lever, bomb) = (id(&game, "lever"), id(&game, "charge"));
+    let (lever, bomb) = (id(&game, "lever"), id(&game, "tnt"));
     game.set_block(at(-2, 0, 2), lever);
     game.set_block(charge, bomb);
     frames(&mut game, 40);
-    assert_eq!(name(&game, charge), "base:charge");
+    assert_eq!(name(&game, charge), "base:tnt");
     click(&mut game, at(-2, 0, 2));
     frames(&mut game, 60);
     assert_eq!(game.block(charge), Some(AIR));

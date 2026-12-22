@@ -30,7 +30,7 @@ fn fifty_thousand_blocks_are_copied_and_pasted_over_frames() {
         feet.y.floor() as i32 + 6,
         feet.z.floor() as i32 - 25,
     );
-    let charge = g.registry().lookup("base:charge").expect("炸药");
+    let charge = g.registry().lookup("base:tnt").expect("炸药");
     let size = [50, 20, 50];
     for x in 0..size[0] {
         for y in 0..size[1] {

@@ -5,8 +5,17 @@ use super::Play;
 use mw_chat::{Command, Coord, Kind, Submitted, TimeOp, TpTarget, WaypointOp};
 use mw_net::{ChatKind, PlayerId, SessionEvent};
 use mw_ui::i18n::{tr, tr_args};
+use mw_world::BlockRegistry;
 
 impl Play {
+    /// 聊天框每次打开时装一次补全用的名字，换语言后跟着换。
+    pub(super) fn load_chat_names(&mut self) {
+        self.overlay.chat.names = mw_chat::Names {
+            items: mw_ui::i18n::item_names(self.vui.ui.items()),
+            blocks: self.game.block_names(),
+        };
+    }
+
     /// 远端模式（`self.net.is_some()`）下处理聊天框提交内容。
     pub(super) fn submit_remote(&mut self, what: Submitted) {
         let Some(session) = self.net.as_ref() else {
@@ -33,10 +42,25 @@ impl Play {
                     let x = at[0].resolve(here.x.floor() as f64).floor() as i32;
                     let y = at[1].resolve(here.y.floor() as f64).floor() as i32;
                     let z = at[2].resolve(here.z.floor() as f64).floor() as i32;
-                    session.send_server_command(format!("/setblock {x} {y} {z} {block}"));
+                    match self.game.find_block(&block) {
+                        Ok(id) => {
+                            let def = self.game.registry().def(id);
+                            let name = def.map_or("base:air", |d| d.name.as_str());
+                            session.send_server_command(format!("/setblock {x} {y} {z} {name}"));
+                        }
+                        Err(why) => self.overlay.say(Kind::Error, why),
+                    }
                 }
                 Command::Give { item, count } => {
-                    session.send_server_command(format!("/give {item} {count}"));
+                    // 中文名和简写在本地换成标准名再发，服务端只认标准名。
+                    match self.vui.ui.find_item(&item) {
+                        Ok(id) => {
+                            let key = &self.vui.ui.items().get(id).key;
+                            let name = mw_chat::names::standard_name(key);
+                            session.send_server_command(format!("/give {name} {count}"));
+                        }
+                        Err(why) => self.overlay.say(Kind::Error, why),
+                    }
                 }
                 Command::Tp(TpTarget::Coords([Coord::Abs(x), Coord::Abs(y), Coord::Abs(z)])) => {
                     session.send_server_command(format!("/tp {x} {y} {z}"));

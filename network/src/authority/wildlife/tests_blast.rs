@@ -36,13 +36,7 @@ fn host(side: i32, put: &[([i32; 3], BlockId)]) -> AuthorityState {
         Arc::new(NameTable::from_names(names))
     };
     let names = table(&[
-        "air",
-        "stone",
-        "charge",
-        "chest",
-        "charge_lit",
-        "lever_on",
-        "water",
+        "air", "stone", "tnt", "chest", "tnt_lit", "lever_on", "water",
     ]);
     let items = table(&["cobble", "stone"]);
     let mut chunks = BTreeMap::new();
@@ -178,7 +172,7 @@ fn the_switch_decides_who_may_use_charges_and_puts_fuses_out() {
     st.grants.set_blast_access(BlastAccess::Everyone);
     run(&mut st, 20);
     assert_eq!(at(&st, BOMB), CHARGE);
-    assert!(st.unlit_charge(BOMB, "base:charge_lit"), "熄了的可以重点");
+    assert!(st.unlit_charge(BOMB, "base:tnt_lit"), "熄了的可以重点");
 }
 
 #[test]
