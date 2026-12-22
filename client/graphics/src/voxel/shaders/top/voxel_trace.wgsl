@@ -19,7 +19,7 @@ struct Tracing {
 
 const GRID_SPAN = vec3<i32>(16, 8, 16);
 const GRID_LEAFY = 1u << 24u;     // 贴图有洞，透明处穿过去
-const GRID_LAMP_ONLY = 1u << 25u; // 不是整格的灯，只给间接光用
+const GRID_LAMP_ONLY = 1u << 25u; // 不是整格的灯，材质里放的是两个盒子和亮处的颜色
 
 fn grid_slot(chunk: vec3<i32>) -> i32 {
     let w = ((chunk % GRID_SPAN) + GRID_SPAN) % GRID_SPAN;
@@ -87,6 +87,31 @@ const MET_LIMIT = 2u;   // 步数用完了
 // 不找灯时的 `lamp`，走不到的一格。
 const NO_LAMP = vec3<i32>(2147483647);
 
+const LAMP_DARK = vec3(0.2); // 灯上不发光的部分的颜色
+
+// 一格里的灯。`o` 是起点相对这一格的角，`inv` 是方向的倒数。没碰到时 `t` 小于 0。
+struct LampHit { t: f32, side: vec3<f32>, glow: bool }
+fn lamp_hit(m: vec4<u32>, o: vec3<f32>, inv: vec3<f32>) -> LampHit {
+    var best = LampHit(-1., vec3(0.), false);
+    for (var k = 1; k < 3; k++) {
+        let bits = m[k];
+        if (bits >> 31u) == 0u { continue; }
+        let five = vec3<u32>(0u, 5u, 10u);
+        let low = vec3<f32>((vec3(bits) >> five) & vec3(31u)) / 32.;
+        let high = vec3<f32>(((vec3(bits) >> (five + 15u)) & vec3(31u)) + 1u) / 32.;
+        let a = (low - o) * inv;
+        let b = (high - o) * inv;
+        let enter = min(a, b);
+        let leave = max(a, b);
+        let t = max(enter.x, max(enter.y, enter.z));
+        if t <= 0. || t > min(leave.x, min(leave.y, leave.z)) || (best.t >= 0. && t >= best.t) { continue; }
+        var side = vec3(0., 0., -sign(inv.z));
+        if enter.x == t { side = vec3(-sign(inv.x), 0., 0.); } else if enter.y == t { side = vec3(0., -sign(inv.y), 0.); }
+        best = LampHit(t, side, (bits & (1u << 30u)) != 0u);
+    }
+    return best;
+}
+
 // `start` 相对相机，`dir` 是单位向量，`wide` 是每走一格倒影模糊开多少格，最远走 `reach` 格。
 // `lamp` 是要找的灯在哪一格，走到就停；途中发光的方块不算挡住，和灯影图一致。
 fn walk_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp: vec3<i32>) -> Met {
@@ -115,7 +140,17 @@ fn walk_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp: vec3
                 size = 4;
             } else {
                 let cell = grid_cell(v);
-                if (cell & 0xffffu) != 0u && (cell & GRID_LAMP_ONLY) == 0u && t > 0. {
+                if (cell & GRID_LAMP_ONLY) != 0u {
+                    if lamp.x == NO_LAMP.x {
+                        let m = grid_materials[cell & 0xffffu];
+                        let part = lamp_hit(m, o - vec3<f32>(v - base), inv);
+                        // 灯是小盒子，四周的光就取它自己这一格的。
+                        if part.t >= 0. {
+                            let shown = select(LAMP_DARK, unpack4x8unorm(m.w).rgb, part.glow);
+                            return Met(MET_BLOCK, v - vec3<i32>(part.side), part.side, o + d * part.t, shown, select(0u, 1u, part.glow));
+                        }
+                    }
+                } else if (cell & 0xffffu) != 0u && t > 0. {
                     let m = grid_materials[cell & 0xffffu];
                     let face = select(select(4u + u32(side.z < 0.), 2u + u32(side.y < 0.), side.y != 0.), u32(side.x < 0.), side.x != 0.);
                     let tile = (m[1u + face / 2u] >> (16u * (face & 1u))) & 0xffffu;

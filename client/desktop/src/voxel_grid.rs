@@ -1,6 +1,9 @@
 //! 把相机周围加载和改动的区块送进渲染器的体素网格，并算好每种方块的颜色、发光和贴图。
 //! 最高档的倒影和实验版的间接光共用这一份；没人要用时什么也不做。
 
+mod lamps;
+
+use lamps::lamp_look;
 use mw_graphics::grid::{cell, GridWriter, Material, CELLS, LAMP_ONLY, LEAFY, SPAN};
 use mw_graphics::voxel::textures::TileSet;
 use mw_graphics::Renderer;
@@ -143,6 +146,8 @@ fn table(game: &VoxelGame) -> (Vec<u32>, Vec<Material>) {
             },
             emission: def.emission,
             tiles: *faces,
+            lamp: (flags == LAMP_ONLY)
+                .then(|| lamp_look(def, &tiles, faces[2], |id| game.tile_slot(id))),
         };
     }
     (cells, materials)

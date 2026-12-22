@@ -93,7 +93,8 @@ fn outside(dir: vec3<f32>, rough: f32) -> vec3<f32> {
 
 // 按粗糙度散开几条射线取平均。light 已乘上照到东西的比例。
 fn trace_lobe(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, flat_side: bool) -> Traced {
-    let alpha = s.rough * s.rough;
+    // 画面里找到的倒影不散开。光滑的面两边都不散，不然同一盏灯一半清楚一半是光斑。
+    let alpha = s.rough * s.rough * smoothstep(SEEK_ROUGH * 0.6, SEEK_ROUGH, s.rough);
     let pixel = pixel_of(to);
     let start = to + face * (0.01 + length(to) * 0.001);
     let wide = select(alpha, alpha * 0.25, tracing.turn > 0.) + 0.002;

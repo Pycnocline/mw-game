@@ -102,6 +102,11 @@ impl VoxelGame {
         self.slots.blocks(&block_slots(&*self.registry))
     }
 
+    /// 模型盒子的一张贴图驻留在哪个槽位。
+    pub fn tile_slot(&self, texture: u32) -> u16 {
+        self.slots.slot(texture)
+    }
+
     /// 模型盒子面用到的贴图：驻留槽位和资源包里的贴图名。
     pub fn tile_names(&self) -> Vec<(u16, String)> {
         let slot = |id| self.slots.slot(id);

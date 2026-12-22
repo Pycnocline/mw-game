@@ -1,6 +1,6 @@
 //! 光滑的地面要映出画面外的方块。没有能离屏渲染的设备时自动跳过。
 use glam::Vec3;
-use mw_graphics::grid::{cell, Material, Tracing, CELLS, LAMP_ONLY, LEAFY};
+use mw_graphics::grid::{cell, LampLook, LampPart, Material, Tracing, CELLS, LAMP_ONLY, LEAFY};
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::voxel::surface::Surface;
 use mw_graphics::voxel::textures::TileSet;
@@ -64,11 +64,32 @@ fn renderer() -> Option<Renderer> {
 
 /// 网格里只放一道横梁，画面本身看不见它。`flags` 是格编码里的标志位。
 fn beam(r: &mut Renderer, tile: u8, flags: u32) {
-    let mut grid = r.grid_writer().expect("最高档要网格");
     let block = Material {
         tiles: [tile.into(); 6],
         ..Default::default()
     };
+    beam_of(r, block, flags);
+}
+
+/// 只占格子中间一小块的灯。
+fn small_lamp(glow: bool) -> Material {
+    let part = LampPart {
+        min: [8; 3],
+        max: [24; 3],
+        glow,
+    };
+    Material {
+        emission: 14,
+        lamp: Some(LampLook {
+            parts: [Some(part), None],
+            color: [255, 220, 160],
+        }),
+        ..Default::default()
+    }
+}
+
+fn beam_of(r: &mut Renderer, block: Material, flags: u32) {
+    let mut grid = r.grid_writer().expect("最高档要网格");
     grid.set_materials(vec![Material::default(), block]);
     let mut cells = [cell(0, 15, 0); CELLS];
     for (x, y) in (0..16).flat_map(|x| (8..13).map(move |y| (x, y))) {
@@ -110,11 +131,16 @@ fn a_shiny_floor_shows_blocks_outside_the_picture() {
     r.set_tracing(Tracing::default());
     beam(&mut r, WALL, 0);
     assert!(plain != shot(&mut r), "画面外的方块没有倒影");
-    // 贴图全透明的和不是整格的灯，射线直接穿过去，两种看起来一样。
+    // 贴图全透明，射线直接穿过去。
     beam(&mut r, HOLES, LEAFY);
     let through = shot(&mut r);
-    beam(&mut r, WALL, LAMP_ONLY);
-    assert!(through == shot(&mut r), "灯被画成了一整格");
+    let mut lamp = |glow| {
+        beam_of(&mut r, small_lamp(glow), LAMP_ONLY);
+        shot(&mut r)
+    };
+    let (lit, dark) = (lamp(true), lamp(false));
+    assert!(through != lit, "小灯没有倒影");
+    assert!(lit != dark, "灯座和灯芯一样亮");
     beam(&mut r, WALL, LEAFY);
     assert!(through != shot(&mut r), "树叶没有倒影");
 }

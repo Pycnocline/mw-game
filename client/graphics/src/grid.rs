@@ -6,9 +6,11 @@ use crate::lights::LightList;
 use wgpu::*;
 
 mod access;
+mod part;
 mod tracing;
 
 pub use access::GridWriter;
+pub use part::{LampLook, LampPart, LAMP_PARTS};
 pub use tracing::Tracing;
 
 /// 每个方向能放下的区块数（x、y、z）。
@@ -35,14 +37,21 @@ pub struct Material {
     pub emission: u8,
     /// 六个面的贴图，顺序是 +X、−X、+Y、−Y、+Z、−Z。
     pub tiles: [u16; 6],
+    /// 标了 [`LAMP_ONLY`] 的灯在倒影里的样子。填了就不存贴图。
+    pub lamp: Option<LampLook>,
 }
 
 impl Material {
-    /// 显卡上的一项：第一个字是颜色和发光，后三个字每个放一对面的贴图，正面在低位。
+    /// 显卡上的一项：第一个字是颜色和发光，后三个字每个放一对面的贴图，正面在低位；
+    /// 不是整格的灯改放 [`LampLook`]。
     fn packed(self) -> [u32; 4] {
         let [r, g, b] = self.albedo;
         let pair = |i: usize| u32::from(self.tiles[i]) | u32::from(self.tiles[i + 1]) << 16;
         let first = u32::from_le_bytes([r, g, b, self.emission.min(15)]);
+        if let Some(lamp) = self.lamp {
+            let [a, b, c] = lamp.packed();
+            return [first, a, b, c];
+        }
         [first, pair(0), pair(2), pair(4)]
     }
 }
@@ -55,7 +64,7 @@ pub fn cell(material: u16, sky: u8, block: u8) -> u32 {
 
 /// 贴图有洞的整格方块（树叶）：倒影按贴图穿过去，间接光当空气。
 pub const LEAFY: u32 = 1 << 24;
-/// 不是整格的发光方块（火把）：只给间接光用，倒影里不画成一整格。
+/// 不是整格的发光方块（火把）：倒影里只画 [`Material::lamp`] 那几个盒子，标了就要填。
 pub const LAMP_ONLY: u32 = 1 << 25;
 
 /// 这一格有没有东西。只看材质编号，光照位不算。
