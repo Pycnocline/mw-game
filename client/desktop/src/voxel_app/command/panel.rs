@@ -8,6 +8,7 @@ impl Play {
     pub(in crate::voxel_app) fn command_panel(
         command: &Command,
         cut: Option<i32>,
+        keeps: bool,
         ctx: &egui::Context,
     ) {
         let Some(v) = &command.view else { return };
@@ -39,6 +40,11 @@ impl Play {
                         "desk.command.layers",
                         &[("layers", &layers)],
                     ));
+                    ui.label(mw_ui::i18n::tr(if keeps {
+                        "desk.command.keep_on"
+                    } else {
+                        "desk.command.keep_off"
+                    }));
                     if let Some(top) = cut {
                         ui.label(mw_ui::i18n::tr_args(
                             "desk.command.cut",

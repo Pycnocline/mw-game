@@ -85,6 +85,14 @@ impl Queue {
         self.jobs.keys().copied()
     }
 
+    /// 还没放下的格子位置（已领走的在前），用来决定哪些区块要留着。
+    pub fn upcoming(&self, job: JobId) -> impl Iterator<Item = BlockPos> + '_ {
+        self.jobs.get(&job).into_iter().flat_map(|j| {
+            let claimed = j.batches.iter().flat_map(|b| b.cells.iter());
+            claimed.chain(j.pending.iter()).map(|c| c.0)
+        })
+    }
+
     /// 任务进度；做完或取消后返回 `None`。
     pub fn status(&self, job: JobId) -> Option<Status> {
         let j = self.jobs.get(&job)?;

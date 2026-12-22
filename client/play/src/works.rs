@@ -1,5 +1,6 @@
 //! 一个维度里没做完的工程：飞行机任务和一键搭建，随维度存档。
 //!
+//! 另存“走开后继续施工”的开关。
 //! 存的是还没做的格子和填方材料的方块名；飞行机位置不存，读档后从工程仓重新出发。
 //! 正在施工的格子排回队首。一键搭建的队列沿用 `mw-construct` 的存档格式。
 
@@ -7,14 +8,14 @@ use crate::saving::Saving;
 use mw_crew::{Crew, Task};
 use mw_save::StateStore;
 use mw_world::{BlockId, BlockRegistry, Registry};
+use std::collections::HashSet;
 use std::sync::Arc;
 
 /// 状态域名。
 const DOMAIN: &str = "works";
-const VERSION: u8 = 2;
+const VERSION: u8 = 3;
 
 /// 一个维度的工程。
-#[derive(Default)]
 pub(crate) struct Works {
     /// 存档时按名字写方块用；远程局为空，不存。
     registry: Option<Arc<Registry>>,
@@ -25,6 +26,26 @@ pub(crate) struct Works {
     /// 进行中的多方块一键搭建。
     #[cfg(feature = "factory")]
     pub(crate) mega: Option<crate::megabuild::Mega>,
+    /// 走开后是否继续施工。
+    pub(crate) keep: bool,
+    /// 现在为工地留住的区块，和离下次重挑还有多久；不存盘。
+    pub(crate) held: HashSet<mw_world::ChunkPos>,
+    pub(crate) held_ms: u32,
+}
+
+impl Default for Works {
+    fn default() -> Self {
+        Self {
+            registry: None,
+            crew: Crew::default(),
+            material: None,
+            #[cfg(feature = "factory")]
+            mega: None,
+            keep: true,
+            held: HashSet::new(),
+            held_ms: 0,
+        }
+    }
 }
 
 impl Works {
@@ -64,10 +85,10 @@ impl Works {
         let mega = self.mega.as_ref().map(|m| m.encode(registry));
         #[cfg(not(feature = "factory"))]
         let mega = None::<&[u8]>.map(<[u8]>::to_vec);
-        if tasks.is_empty() && mega.is_none() {
+        if tasks.is_empty() && mega.is_none() && self.keep {
             return None;
         }
-        let mut out = vec![VERSION];
+        let mut out = vec![VERSION, u8::from(self.keep)];
         let home = self.crew.home().unwrap_or_default();
         out.extend(home.iter().flat_map(|v| v.to_le_bytes()));
         let name = self
@@ -102,11 +123,13 @@ impl Works {
         if take(&mut data, 1)? != [VERSION] {
             return None;
         }
+        let keep = take(&mut data, 1)? != [0];
         let home = cell(&mut data)?;
         let len = u16::from_le_bytes(take(&mut data, 2)?.try_into().ok()?);
         let name = std::str::from_utf8(take(&mut data, len.into())?).ok()?;
         let mut works = Self {
             material: registry.lookup(name),
+            keep,
             ..Self::default()
         };
         let count = int(&mut data)?;

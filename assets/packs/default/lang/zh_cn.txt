@@ -872,6 +872,8 @@ desk.command.stall_full = 停工：工程仓装满了
 desk.command.finished = 工程任务完成
 desk.command.layers = 层数 {layers} · X 下挖  F 加高  G 整平  -/= 调层数  C 撤销
 desk.command.cut = 切开到高度 {y}（[ ] 调整，反斜杠键复原）
+desk.command.keep_off = 走开后继续施工：关（K 打开）
+desk.command.keep_on = 走开后继续施工：开（K 关闭）
 # --- voxel_app/lookat.rs ---
 desk.look.panel_on = 准星信息面板：开
 desk.look.panel_off = 准星信息面板：关

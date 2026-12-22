@@ -184,11 +184,12 @@ impl Play {
         self.overlay.peek.apply(&mut self.gpu);
         let (overlay, command) = (&self.overlay, &self.command);
         let cut = self.game.cutaway();
+        let keeps = self.game.keeps_sites();
         let full = timed("ui", || {
             self.vui.run(&mut self.game, &ctx, raw, &|c| {
                 mw_graphics::players::draw_names(c, &frame, &avatars);
                 overlay.draw(c, &hud);
-                Self::command_panel(command, cut, c);
+                Self::command_panel(command, cut, keeps, c);
             })
         });
         self.forward_remote_inventory(dt);

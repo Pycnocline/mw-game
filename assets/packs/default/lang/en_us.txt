@@ -872,6 +872,8 @@ desk.command.stall_full = Work stopped: the depot is full
 desk.command.finished = Work finished
 desk.command.layers = Layers {layers} · X dig  F raise  G level  -/= layers  C cancel
 desk.command.cut = Cut at height {y} ([ ] to move, backslash to restore)
+desk.command.keep_off = Keep building while away: off (K to turn on)
+desk.command.keep_on = Keep building while away: on (K to turn off)
 # --- voxel_app/lookat.rs ---
 desk.look.panel_on = Crosshair info panel: on
 desk.look.panel_off = Crosshair info panel: off

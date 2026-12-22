@@ -104,6 +104,7 @@ impl VoxelGame {
     pub fn crew_tick(&mut self, ms: u32, survival: &mut Survival<'_>) -> Option<CrewNotice> {
         #[cfg(feature = "factory")]
         self.deploy_haulers();
+        self.hold_sites(ms);
         let depot = self.dim.works.crew.home()?;
         let at = BlockPos::new(depot[0], depot[1], depot[2]);
         // 工程仓没载入时原地等；被拆了就收工。

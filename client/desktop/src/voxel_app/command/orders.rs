@@ -28,6 +28,7 @@ impl Play {
                 self.push_notice(mw_ui::i18n::tr("desk.command.cancelled"));
             }
             Key::KeyX | Key::KeyF | Key::KeyG => self.send_crew(key),
+            Key::KeyK => self.game.set_keeps_sites(!self.game.keeps_sites()),
             Key::BracketLeft | Key::BracketRight | Key::Backslash => self.move_cut(key),
             _ => {}
         }

@@ -14,10 +14,10 @@ const PER_FRAME: usize = 400;
 
 /// 进行中的一键搭建。
 pub(crate) struct Mega {
-    queue: Queue,
-    job: JobId,
+    pub(crate) queue: Queue,
+    pub(crate) job: JobId,
     /// 生存模式供料的工程仓；`None` 是创造模式直接铺。
-    depot: Option<[i32; 3]>,
+    pub(crate) depot: Option<[i32; 3]>,
     /// 上次领货时缺的方块，不存盘。
     missing: Vec<BlockId>,
 }

@@ -96,6 +96,7 @@ mod host;
 mod hub_store;
 mod hunger;
 pub mod i18n;
+mod keep_loaded;
 #[cfg(feature = "factory")]
 mod labeler_use;
 mod life;
