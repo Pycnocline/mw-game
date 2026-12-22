@@ -1,4 +1,4 @@
-//! 真服务端加两个真客户端：一个人右键核心出发、开走、下车站在甲板上跟着走、停车，
+//! 真服务端加两个真客户端：一个人右键核心出发、开走、下车站在甲板上跟着走、挖一块放一块、停车，
 //! 另一个人从头到尾看得见。
 mod vehicle_rig;
 
@@ -126,6 +126,35 @@ fn two_players_share_one_car() {
     let seen = s.all[1].others[0].pose.aboard.expect("人在甲板上");
     assert!(Vec3::from(seen.feet).distance(to) < 0.5, "{seen:?} 和 {to}");
     assert!(s.all[0].corrected <= 3, "被拉回 {} 次", s.all[0].corrected);
+
+    // 停稳后挖掉车尾的一块木板再补上：自己马上看得到，另一个人随后也看得到。
+    s.wait(idle, 1.5);
+    let whole = s.all[1].cells();
+    let (at, turn) = s.all[0].car().unwrap();
+    let plank = Vec3::new(0.5, -0.05, 3.5);
+    s.all[0].look_at(at + turn * plank);
+    let dig = FrameInput {
+        attack_held: true,
+        ..idle
+    };
+    s.run("挖掉一块", dig, |all| all[0].cells() < whole);
+    s.run("另一个人看见少了一块", idle, |all| {
+        all[1].cells() == whole - 1
+    });
+    // 挖下的木板进了背包，拿它放到旁边那块的上面。
+    s.all[0].hold("plank");
+    s.all[0].look_at(at + turn * Vec3::new(-0.5, -0.05, 3.5));
+    s.run("放上一块", press(0.0, false, true), |all| {
+        all.iter().all(|c| c.cells() == whole)
+    });
+    s.wait(idle, 2.5);
+    let planks = s.all[0].game.registry().lookup("base:planks");
+    for c in &s.all {
+        let put = c
+            .game
+            .space_block(c.game.vehicles()[0], BlockPos::new(-1, 0, 3));
+        assert_eq!((c.cells(), put), (whole, planks));
+    }
 
     // 停稳后潜行右键核心：放回地上，两边都看得到方块，车没了。
     s.wait(idle, 1.5);

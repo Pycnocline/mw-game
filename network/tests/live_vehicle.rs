@@ -1,6 +1,6 @@
-//! 联机载具：出发、驾驶、跟着车走、停回地上，放下整车，以及崩溃重开后方块和物品不多也不少。
+//! 联机载具：出发、驾驶、跟着车走、停回地上，放下整车，在车上挖放，以及崩溃重开后方块和物品不多也不少。
 
-use anyhow::{anyhow, Result};
+use anyhow::{anyhow, Context, Result};
 use mw_network::{authority::VehicleAsk, identity::Identity, Mode};
 use mw_session::OpId;
 
@@ -129,6 +129,57 @@ async fn a_kit_is_spent_once_and_the_truck_survives_a_crash() -> Result<()> {
     assert_eq!(frame.vehicles.len(), 1);
     assert_eq!(cells(&frame), Some(total));
     assert_eq!(held(&me, KIT).await?, 0);
+    me.up.handle.abort();
+    Ok(())
+}
+
+#[tokio::test]
+async fn blocks_are_dug_and_placed_aboard_and_survive_a_crash() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    make_save(&dir)?;
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let mut me = Me::join(&dir, &id, 1).await?;
+    let total = car().len();
+    me.send(0, 0, CORE).await?;
+    let car = me.look(None).await?.vehicles[0].clone();
+    let core = car.core.context("core")?;
+    let beside = |d: [i32; 3]| [0, 1, 2].map(|i| core[i] + d[i]);
+    let cells = |f: &mw_network::authority::VehicleFrame| {
+        f.vehicles[0].blocks.as_ref().map(|b| b.cells.len())
+    };
+    // 人不在车上改不了。
+    let floor = beside([1, -1, -1]);
+    assert!(me.edit(car.key, floor, 2, None).await.is_err());
+    assert!(me.look(None).await?.told.is_some());
+
+    // 坐在驾驶位上挖掉旁边的地板：少一格，木板进背包。
+    me.drive(&car, 0.0, 2).await?;
+    me.edit(car.key, floor, 2, None).await?;
+    let frame = me.look(None).await?;
+    assert_eq!(cells(&frame), Some(total - 1));
+    assert!(frame.vehicles[0].revision > car.revision);
+    assert_eq!(held(&me, "plank").await?, 1);
+    // 同一格挖不了第二次，物品也不会再多一份。
+    assert!(me.edit(car.key, floor, 2, None).await.is_err());
+    assert_eq!(held(&me, "plank").await?, 1);
+
+    // 自己站着的地方放不下；空着的那格补得回去。
+    let seat = beside([0, 0, 0]);
+    assert!(me.edit(car.key, seat, 2, Some((0, 0))).await.is_err());
+    let next = beside([0, -1, -1]);
+    me.edit(car.key, next, 0, Some((0, 0))).await?;
+    assert_eq!(cells(&me.look(None).await?), Some(total));
+    assert_eq!(held(&me, "plank").await?, 0);
+    assert!(me.edit(car.key, next, 0, Some((0, 0))).await.is_err());
+
+    // 再挖一格后没存档就崩溃：车上少一格，背包里多一件。
+    me.edit(car.key, floor, 2, None).await?;
+    crash(me.up).await;
+    let me = Me::join(&dir, &id, 100).await?;
+    me.ticks(2)?;
+    assert_eq!(cells(&me.look(None).await?), Some(total - 1));
+    assert_eq!(held(&me, "plank").await?, 1);
     me.up.handle.abort();
     Ok(())
 }

@@ -3,7 +3,7 @@
 use super::support::death::Up;
 use super::support::life::{start_with, A};
 use anyhow::{anyhow, Context, Result};
-use mw_fleet::Controls;
+use mw_fleet::{Controls, DeckEdit};
 use mw_network::{
     authority::{
         hash_ticket, Aboard, AuthorityCommand, AuthorityConfig, AuthorityGrants, CommandPerm,
@@ -165,6 +165,28 @@ impl Me {
     pub async fn send(&mut self, op: u8, id: u32, pos: [i32; 3]) -> Result<()> {
         self.op += 1;
         let cmd = AuthorityCommand::Vehicle { op, id, pos };
+        self.up
+            .client
+            .submit_command(Mode::Tcp, OpId(self.op), &cmd)
+            .await?;
+        Ok(())
+    }
+
+    /// 在载具上挖（`put` 为空）或放。
+    pub async fn edit(
+        &mut self,
+        space: u32,
+        pos: [i32; 3],
+        face: u8,
+        put: Option<(u8, u8)>,
+    ) -> Result<()> {
+        self.op += 1;
+        let cmd = AuthorityCommand::Deck(DeckEdit {
+            space,
+            pos,
+            face,
+            put,
+        });
         self.up
             .client
             .submit_command(Mode::Tcp, OpId(self.op), &cmd)

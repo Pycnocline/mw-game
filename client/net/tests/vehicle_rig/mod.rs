@@ -1,11 +1,12 @@
 //! 载具联机测试的场地：一辆车、两个客户端和按墙钟推进的服务端。
 use glam::{Quat, Vec3};
+use mw_items::{ItemRegistry, ItemStack, PlayerInv};
 use mw_net::{
     Aboard, NetSession, PlayerPose, RemoteChunkSource, RemoteConfig, SessionCmd, SessionEvent,
     VisiblePlayer,
 };
 use mw_network::authority::AuthorityService;
-use mw_play::{PackConfig, RemoteCmd, VoxelGame};
+use mw_play::{default_items, Mode, PackConfig, RemoteCmd, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
 use mw_scene::voxel::models::Models;
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry};
@@ -61,6 +62,8 @@ pub struct Client {
     pub session: NetSession,
     pub others: Vec<VisiblePlayer>,
     pub corrected: u32,
+    /// 手里的东西。为空时用固定的快捷栏。
+    pub bag: Option<(PlayerInv, ItemRegistry)>,
     pub ready: bool,
 }
 
@@ -83,6 +86,7 @@ impl Client {
             session,
             others: Vec::new(),
             corrected: 0,
+            bag: None,
             ready: false,
         }
     }
@@ -118,14 +122,25 @@ impl Client {
                 _ => {}
             }
         }
-        for note in game.frame(input, dt).notices {
+        let out = match &mut self.bag {
+            Some((inv, items)) => {
+                let mode = Mode::Survival;
+                let mut hands = Survival { inv, items, mode };
+                game.frame_with(input, dt, &mut hands)
+            }
+            None => game.frame(input, dt),
+        };
+        for note in out.notices {
             println!("提示：{note}");
         }
         self.ready = game.remote_ready();
         for cmd in game.remote_use_cmds() {
-            if let RemoteCmd::Vehicle { op, id, pos } = cmd {
-                self.session.send(SessionCmd::Vehicle { op, id, pos });
-            }
+            let cmd = match cmd {
+                RemoteCmd::Vehicle { op, id, pos } => SessionCmd::Vehicle { op, id, pos },
+                RemoteCmd::Deck(edit) => SessionCmd::Deck(edit),
+                _ => continue,
+            };
+            self.session.send(cmd);
         }
         let player = game.player();
         let pose = self.ready.then(|| PlayerPose {
@@ -143,11 +158,33 @@ impl Client {
         self.session.ask_vehicles(game.vehicle_ask());
     }
 
+    /// 手里拿上一件 `item`，和服务端背包里的一样。
+    pub fn hold(&mut self, item: &str) {
+        let (items, _) = default_items().unwrap();
+        let stack = ItemStack::new(items.id(item).unwrap(), 1);
+        let mut inv = PlayerInv::new();
+        inv.sync(&items);
+        inv.inv.set(0, Some(stack));
+        self.bag = Some((inv, items));
+    }
+
     pub fn look_at(&mut self, at: Vec3) {
         let to = at - self.game.player().camera().eye;
         let look = &mut self.game.player_mut().look;
         look.yaw = to.x.atan2(-to.z);
         look.pitch = to.y.atan2(to.x.hypot(to.z));
+    }
+
+    /// 这个客户端看到的载具上有几格方块。
+    pub fn cells(&self) -> usize {
+        let Some(&key) = self.game.vehicles().first() else {
+            return 0;
+        };
+        let around = (-6..=6).flat_map(|x| (-6..=6).map(move |z| (x, z)));
+        around
+            .flat_map(|(x, z)| (-4..=4).map(move |y| BlockPos::new(x, y, z)))
+            .filter(|p| self.game.space_block(key, *p).is_some_and(|b| b.0 != 0))
+            .count()
     }
 
     /// 这个客户端看到的载具，和它画在哪。

@@ -63,8 +63,6 @@ impl VoxelGame {
         if self.pick_remote_feed(&input, &out, holding) {
             out.action = None;
         }
-        let mut notes = Vec::new();
-        self.run_build(&out, survival.as_deref_mut(), &mut notes);
         let boat = self.pick_remote_boat(&input, &out, survival.as_deref());
         if boat {
             out.action = None;

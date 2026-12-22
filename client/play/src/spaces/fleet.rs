@@ -6,6 +6,7 @@ mod debris;
 mod drive;
 mod kits;
 mod online;
+mod online_edit;
 mod pieces;
 pub(crate) mod preset;
 mod sight;

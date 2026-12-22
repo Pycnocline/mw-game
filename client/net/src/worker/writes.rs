@@ -191,7 +191,7 @@ impl Worker {
             self.last_inv_at = Instant::now() - Duration::from_secs(10);
             return;
         }
-        // 背包、拾取、攻击、合成、清格、丢出与创造取物不改某个已知区块的方块，掉落随后续场景同步到达。背包本身下一轮轮询取回。
+        // 背包、拾取、攻击、合成、清格、丢出、载具与创造取物不改某个已知区块的方块，掉落随后续场景同步到达。背包本身下一轮轮询取回。
         self.last_inv_at = Instant::now() - Duration::from_secs(10);
         if matches!(
             cmd,
@@ -199,6 +199,8 @@ impl Worker {
                 | AuthorityCommand::Pickup { .. }
                 | AuthorityCommand::Eat { .. }
                 | AuthorityCommand::Attack { .. }
+                | AuthorityCommand::Vehicle { .. }
+                | AuthorityCommand::Deck(_)
                 | AuthorityCommand::Craft { .. }
                 | AuthorityCommand::GridClear
                 | AuthorityCommand::Throw { .. }
