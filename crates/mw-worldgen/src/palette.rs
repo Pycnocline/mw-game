@@ -237,8 +237,19 @@ impl Palette {
         // 熔岩要引用水的流体类别，所以排在最后登记，已有方块的编号不变。
         p.lava = crate::lava::Lava::register(reg, &mut adder, p.water)?;
         p.outer.register_far(reg, &mut adder)?;
+        register_snow_layer(reg, &mut adder)?;
         Ok(p)
     }
+}
+
+/// 积雪的薄层：不挡路、一碰就碎、能被别的方块顶掉，脚下没有支撑时消失。
+fn register_snow_layer(reg: &mut Registry, adder: &mut Adder) -> Result<(), String> {
+    adder.tex += 1;
+    let mut d = BlockDef::solid(mw_world::SNOW_LAYER, adder.tex);
+    (d.solid, d.opaque, d.needs_support, d.break_ms) = (false, false, true, 0);
+    let slab = mw_world::Aabb::new([0, 0, 0], [32, 4, 32]);
+    d.shape = mw_world::Shape::Boxes([slab].into());
+    reg.register(d).map(drop)
 }
 
 #[cfg(test)]

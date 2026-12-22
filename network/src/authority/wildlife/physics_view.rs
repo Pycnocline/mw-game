@@ -73,6 +73,12 @@ pub(super) struct Cells<'a> {
     pub(super) blocks: &'a PhysicsBlocks,
 }
 
+impl mw_world::BlockAccess for Cells<'_> {
+    fn block(&self, p: mw_world::BlockPos) -> Option<BlockId> {
+        PhysicsRead::block(self, [p.x, p.y, p.z])
+    }
+}
+
 impl PhysicsRead for Cells<'_> {
     fn block(&self, pos: Pos) -> Option<BlockId> {
         let chunk = self.terrain.chunks.get(&ChunkPos::new(

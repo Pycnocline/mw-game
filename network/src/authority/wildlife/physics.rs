@@ -15,9 +15,11 @@ use crate::authority::state::AuthorityState;
 use crate::authority::terrain::bulk::group;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
+use mw_mod_environment::EnvironmentRead;
 use mw_mod_physics::{decode_v1, encode_v1, PhysicsState, Pos};
 use mw_runtime::StateStore;
-use mw_world::{BlockId, Chunk, ChunkPos, LocalPos};
+use mw_world::{snow_steps, snowfall, BlockId, Chunk, ChunkPos, LocalPos};
+use mw_worldgen::water_tone::precipitation_at;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -166,7 +168,12 @@ impl AuthorityState {
     pub(in crate::authority) fn step_physics(&mut self) -> Result<()> {
         let now = self.world.now_ms();
         let blocks = self.physics_blocks()?;
+        let weather = mw_world::environment::WeatherRegistry::new();
+        let snowing =
+            self.cur_dim.is_main() && self.wildlife.environment().view(&weather).precipitation > 0;
+        let seed = self.wildlife.env.seed();
         let host = &mut self.wildlife.physics;
+        let steps = snow_steps(host.state.now_ms(), now);
         let proposed = {
             let (_, terrain) = self
                 .world
@@ -177,7 +184,17 @@ impl AuthorityState {
                 blocks: &blocks,
             };
             host.observe(&view, &self.chunk_revs);
-            host.state.advance(&view, now)
+            let mut proposed = host.state.advance(&view, now);
+            if snowing {
+                let chunks = || terrain.chunks.keys().copied();
+                let kind = |x: i32, z: i32| precipitation_at(seed as i64, x.into(), z.into());
+                let fallen: BTreeMap<Pos, BlockId> = steps
+                    .flat_map(|step| snowfall(&view, &*blocks, seed, step, chunks(), kind))
+                    .map(|(p, b)| ([p.x, p.y, p.z], b))
+                    .collect();
+                proposed.sets.extend(fallen);
+            }
+            proposed
         };
         if proposed.sets.is_empty() {
             return Ok(());

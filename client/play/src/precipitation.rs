@@ -1,7 +1,8 @@
 //! 某一列下什么：单机按种子算，联机读服务端随区块发来的气候标记。
 
 use crate::game::VoxelGame;
-use mw_world::{column_precipitation, ChunkPos, ChunkSource, Precipitation, CHUNK_SIZE};
+use mw_world::{column_precipitation, snow_steps, snowfall, ChunkPos, ChunkSource};
+use mw_world::{Precipitation, CHUNK_SIZE};
 use std::sync::Arc;
 
 /// 按列查地区降水种类（不含高山降雪）。
@@ -33,5 +34,23 @@ impl VoxelGame {
     /// [`Precipitation::at_height`]）。
     pub fn precipitation_at(&self, x: i32, z: i32) -> Precipitation {
         (self.dim.precipitation)(x, z)
+    }
+
+    /// 单机：时钟从 `from_ms` 走到现在期间，下雪地区的地面积薄雪。
+    pub(crate) fn settle_snow(&mut self, from_ms: u64) {
+        let view = self.environment_view();
+        if self.remote_life.is_some() || view.precipitation == 0 || !self.dims.active().is_main() {
+            return;
+        }
+        let seed = self.env.seed();
+        for step in snow_steps(from_ms, view.sim_ms) {
+            let world = self.dim.streamer.world();
+            let kind = |x, z| self.precipitation_at(x, z);
+            let chunks = world.loaded();
+            let cells = snowfall(world, self.registry.as_ref(), seed, step, chunks, kind);
+            for (p, b) in cells {
+                self.set_block(p, b);
+            }
+        }
     }
 }

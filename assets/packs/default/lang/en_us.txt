@@ -1109,6 +1109,7 @@ item.dirt = Dirt
 item.leaves = Leaves
 item.gravel = Gravel
 item.snow = Snow Block
+item.snow_layer = Snow Layer
 item.red_sand = Red Sand
 item.tin_ore = Tin Ore
 item.zinc_ore = Zinc Ore

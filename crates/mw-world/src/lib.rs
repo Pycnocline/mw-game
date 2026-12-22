@@ -57,6 +57,7 @@ mod rows;
 pub mod selection;
 mod shade;
 pub mod shape_mesh;
+mod snowfall;
 pub mod special;
 pub mod spectacle;
 mod stair_boxes;
@@ -102,6 +103,7 @@ pub use parts::{connection_mask, parts_boxes, rotate_arm, Arms, PartBox, PartsSh
 pub use placement_code::{placed_variant, LOOK_NONE};
 pub use precipitation::{Precipitation, SNOW_LINE_Y};
 pub use selection::{outline_groups, selection_boxes, sight_boxes};
+pub use snowfall::{snow_steps, snowfall, SNOW_LAYER, SNOW_STEP_MS};
 pub use state::{
     merge_slab, placement_index, stack_states, Aabb, Placement, Shape, StateInfo, StateKind, UNITS,
 };

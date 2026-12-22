@@ -1109,6 +1109,7 @@ item.dirt = 泥土
 item.leaves = 树叶
 item.gravel = 砾石
 item.snow = 雪块
+item.snow_layer = 积雪
 item.red_sand = 红砂
 item.tin_ore = 锡矿
 item.zinc_ore = 锌矿

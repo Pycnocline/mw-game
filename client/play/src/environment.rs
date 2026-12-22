@@ -11,7 +11,7 @@
 use crate::game::VoxelGame;
 use crate::saving::Saving;
 use mw_mod_environment::{
-    commit, EnvironmentDomain, EnvironmentStage, EnvironmentState, Intent, Op,
+    commit, EnvironmentDomain, EnvironmentRead, EnvironmentStage, EnvironmentState, Intent, Op,
 };
 use mw_runtime::{Domain, Reject};
 use mw_save::EnvironmentSave;
@@ -91,6 +91,11 @@ impl EnvState {
         EnvironmentSave(self.state.env().clone())
     }
 
+    /// 天气与铺雪用的世界种子。
+    pub(crate) fn seed(&self) -> u64 {
+        EnvironmentRead::seed(&self.state)
+    }
+
     pub fn frozen(&self) -> bool {
         self.state.frozen()
     }
@@ -116,7 +121,9 @@ impl VoxelGame {
     /// 每帧用权威整数毫秒时钟推进环境与天气；冻结时仅保持视觉昼夜相位不变。
     pub(crate) fn advance_environment(&mut self) {
         let sim_ms = self.dim.simulation.now_ms();
+        let before = self.env.env.sim_ms();
         self.env.advance(sim_ms);
+        self.settle_snow(before);
     }
 
     /// 生成只读环境快照，供渲染、音效与界面消费。外域没有雨雪雷。
