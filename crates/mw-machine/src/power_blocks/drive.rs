@@ -35,6 +35,19 @@ impl Driven {
 }
 
 impl PowerBlocks {
+    /// Whether the source at `pos` turns: a wind hub under open sky, or a water
+    /// wheel the terrain is feeding. Read from the terrain alone, not from the
+    /// output at this second, so it does not depend on how time is sliced.
+    pub fn is_turning(&self, grid: &Grid, pos: BlockPos) -> bool {
+        let Some(&Terminal::Source(i, _)) = self.at.get(&pos) else {
+            return false;
+        };
+        match self.sky.mask(pos) {
+            Some(shade) => shade == 0,
+            None => grid.free_output(i) > 0,
+        }
+    }
+
     /// Take over which wheels drive a machine after the network was rebuilt. A
     /// node with a battery on it is not a direct drive, or the battery would
     /// charge from the boosted output.

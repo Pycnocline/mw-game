@@ -96,6 +96,21 @@ impl Drives {
         driven
     }
 
+    /// Every cell outside the drive that rotation from a turning source gets to.
+    pub(super) fn turned(&self, turning: impl Fn(BlockPos) -> bool) -> BTreeSet<BlockPos> {
+        let mut out = BTreeSet::new();
+        let sources = self.at.iter().filter(|(_, &p)| p == Part::Source);
+        for source in sources.map(|(p, _)| *p).filter(|&p| turning(p)) {
+            // Returning `None` keeps the search going past every cell it finds.
+            let cells = std::cell::RefCell::new(&mut out);
+            self.reach(source, |n| {
+                cells.borrow_mut().insert(n);
+                None
+            });
+        }
+        out
+    }
+
     /// The first free terminal, by distance and then face order, that rotation
     /// from `source` gets to.
     fn reach(
@@ -135,6 +150,17 @@ impl Drives {
 }
 
 impl CableMap {
+    /// Cells that rotation reaches from the sources `turning` accepts: the ones
+    /// a gearbox or source touches, and the ones a shaft points at.
+    pub fn turned_cells(&self, turning: impl Fn(BlockPos) -> bool) -> BTreeSet<BlockPos> {
+        self.drives.turned(turning)
+    }
+
+    /// Whether `block` turns, passes on or turns rotation.
+    pub fn is_drive_part(&self, block: BlockId) -> bool {
+        self.drives.kinds.contains_key(&block)
+    }
+
     /// Register a source that drives one touching machine without a cable.
     pub fn register_direct_drive(&mut self, block: BlockId) {
         self.layout = None;
