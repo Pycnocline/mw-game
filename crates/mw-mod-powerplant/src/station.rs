@@ -58,6 +58,11 @@ pub(crate) struct Meter {
 }
 
 impl Meter {
+    /// 最近攒满的一秒里平均每秒的产出（单位）。
+    pub(crate) fn rate(&self) -> u64 {
+        self.rate
+    }
+
     /// 记一段时间的产出（毫单位）。
     pub(crate) fn add(&mut self, dt_ms: u64, mu: u64) {
         self.span_ms = self.span_ms.saturating_add(dt_ms);
@@ -70,7 +75,7 @@ impl Meter {
     }
 }
 
-fn near(a: BlockPos, b: BlockPos) -> bool {
+pub(crate) fn near(a: BlockPos, b: BlockPos) -> bool {
     let close = |p: i32, q: i32| p.abs_diff(q) <= STATION_RADIUS.unsigned_abs();
     close(a.x, b.x) && close(a.y, b.y) && close(a.z, b.z)
 }

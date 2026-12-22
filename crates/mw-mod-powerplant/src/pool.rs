@@ -137,6 +137,10 @@ impl Device for PoolCore {
         Some((now, FULL_STEAM_ML_S, FULL_STEAM_ML_S))
     }
 
+    fn steam_ml_s(&self) -> u64 {
+        self.pool.heat_per_s() * STEAM_ML_PER_HEAT
+    }
+
     fn set_shelter(&mut self, qualified: bool) {
         self.pool.set_limit(if qualified {
             1000

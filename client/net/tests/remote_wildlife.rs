@@ -24,7 +24,7 @@ fn consume(game: &mut VoxelGame, session: &NetSession, ready: impl Fn(&VoxelGame
                     revision,
                     chunk,
                     drops,
-                    beams: _,
+                    spectacles: _,
                 } => game.apply_remote_scene(
                     pos,
                     revision,

@@ -24,6 +24,7 @@ pub mod models;
 pub mod mood;
 pub mod parts;
 pub mod parts_spec;
+pub mod plume;
 pub mod rain;
 pub mod residency;
 pub mod resource;

@@ -240,6 +240,7 @@ impl VoxelRenderer {
             self.indirect.as_ref().map(|args| args.translucent.buffer()),
         );
         self.record_clear_spaces(pass, 2);
+        self.draw_plumes(pass);
         self.draw_energy(pass);
         self.draw_rain(pass);
         if let Some(t) = timer {

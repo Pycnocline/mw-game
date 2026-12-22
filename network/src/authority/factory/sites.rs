@@ -55,9 +55,11 @@ pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
 }
 
 impl FactoryHost {
-    /// 点着的熔星炉：控制器位置和炉心位置。
-    pub(in crate::authority) fn lit_beams(&self) -> Vec<(mw_world::BlockPos, mw_world::BlockPos)> {
-        self.state.star_forges.lit()
+    /// 要下发的大型设备景象，和各自归属的格子。
+    pub(in crate::authority) fn spectacles(
+        &self,
+    ) -> Vec<(mw_world::BlockPos, mw_world::spectacle::Spectacle)> {
+        self.state.spectacles(&self.mirror)
     }
 
     /// 报告当前是否下雨（集雨桶用）。

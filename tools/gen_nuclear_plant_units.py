@@ -10,7 +10,7 @@ from gen_nuclear_plant_parts import (
 SHELL, WINDOW, CASING = "shell_t6", "shell_window", "fission_core_casing_t3"
 POOL_Z, RIM_Y = -31, 1  # 池中心与池沿
 DEEP = 15  # 池沿到池底的层数
-WATER_TOP = -10  # 水只没过格架一格：再深，格架的蓝光就透不出水面
+WATER_TOP = -2  # 水面在池沿下两格，功率越高水面透出的蓝光越亮
 SIDES = (-3, -1, 1, 3)
 AXIS_Y, AXIS_Z = 6, 24  # 机组轴线
 CONTROL_X = 63  # 机组控制器离厂区中线多远，进汽端朝着中线

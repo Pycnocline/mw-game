@@ -3,6 +3,7 @@
 use crate::client::{Outlet, Plant, Plants};
 use crate::device::Ids;
 use crate::kind::{port_rating, Kind};
+use crate::patches::Patches;
 use crate::ports::{PortBlocks, Ports, Role};
 use crate::screens::Screens;
 use crate::well::{Magnets, Well};
@@ -28,6 +29,9 @@ pub(crate) struct Saved {
 pub struct PowerPlantSite {
     pub(crate) console: Option<BlockId>,
     pub(crate) screens: Screens,
+    plume: Option<BlockId>,
+    /// 冷却塔汽口。
+    pub(crate) mouths: Patches,
     controllers: BTreeMap<BlockId, (Kind, u8)>,
     port_blocks: PortBlocks,
     tracked: BTreeSet<BlockPos>,
@@ -53,6 +57,8 @@ impl PowerPlantSite {
         Self {
             console: blocks.lookup(crate::station::CONSOLE_BLOCK),
             screens: Screens::new(blocks),
+            plume: blocks.lookup(crate::spectacle::PLUME_BLOCK),
+            mouths: Patches::default(),
             controllers: Kind::lookup(blocks),
             port_blocks: PortBlocks::new(blocks),
             tracked: BTreeSet::new(),
@@ -81,6 +87,7 @@ impl PowerPlantSite {
 
     fn observe(&mut self, pos: BlockPos, block: BlockId) {
         self.screens.observe(pos, block);
+        self.mouths.observe(pos, self.plume == Some(block));
         if self.controllers.contains_key(&block) {
             self.tracked.insert(pos);
         }
@@ -126,6 +133,7 @@ impl PowerPlantSite {
             }
         }
         self.screens.regroup();
+        self.mouths.regroup();
         self.refresh(factory, world, formed);
         self.changed.clear();
     }

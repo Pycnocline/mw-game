@@ -31,9 +31,9 @@ impl Play {
                     revision,
                     chunk,
                     drops,
-                    beams,
+                    spectacles,
                 } => {
-                    self.game.set_remote_beams(pos, beams);
+                    self.game.set_remote_spectacles(pos, spectacles);
                     self.install_scene(pos, revision, chunk, drops)
                 }
                 SessionEvent::Wildlife(view) => self.install_wildlife(view),

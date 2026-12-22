@@ -12,6 +12,7 @@ mod frame;
 mod items;
 mod presence;
 mod receiver;
+mod spectacle;
 mod table;
 pub use actors::*;
 pub use actors_codec::*;
@@ -23,6 +24,7 @@ pub use frame::*;
 pub use items::*;
 pub use presence::*;
 pub use receiver::*;
+pub use spectacle::*;
 pub use table::*;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

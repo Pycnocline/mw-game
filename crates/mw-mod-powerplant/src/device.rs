@@ -173,6 +173,11 @@ pub trait Device: Send + Sync {
         false
     }
 
+    /// 堆芯现在每秒放出的热能烧出多少蒸汽（毫升）；不是池式大堆芯的为 0。画面读。
+    fn steam_ml_s(&self) -> u64 {
+        0
+    }
+
     /// 进汽阀现在的有效值、默认值与上限（毫升/秒）；没装叶轮的汽轮机与别的设备为 `None`。窗口读。
     fn valve_range(&self) -> Option<(u64, u64, u64)> {
         None

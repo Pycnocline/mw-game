@@ -37,6 +37,7 @@ pub(crate) mod parts;
 mod peeks;
 pub(crate) mod pipeline_set;
 mod pipelines;
+mod plume;
 mod quads;
 mod rain;
 mod range_alloc;
@@ -153,6 +154,7 @@ pub struct VoxelRenderer {
     pub sky_override: Option<SkyState>,
     rain: rain::Rain,
     energy: energy::Energy,
+    plumes: plume::Plumes,
     /// 天空有没有露出来，决定云图画多细。
     sky_probe: sky_probe::SkyProbe,
     pub pack_origin: String,
@@ -241,6 +243,7 @@ impl VoxelRenderer {
             sky_override: None,
             rain: rain::Rain::default(),
             energy: Default::default(),
+            plumes: Default::default(),
             sky_probe: sky_probe::SkyProbe::new(device),
             pack_origin: used.origin.clone(),
             pack: used,

@@ -70,6 +70,7 @@ mod site_store;
 mod site_supply;
 mod slices;
 mod source;
+mod spectacle;
 mod state;
 mod station_view;
 mod structure_shapes;

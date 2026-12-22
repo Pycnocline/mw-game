@@ -272,6 +272,7 @@ impl VoxelRenderer {
             if let Some((water, p)) = wet {
                 self.draw_translucent(pass, &p.last, water, 1);
             }
+            self.draw_plumes(pass);
             self.draw_energy(pass);
             self.draw_rain(pass);
         });

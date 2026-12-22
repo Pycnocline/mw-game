@@ -79,12 +79,7 @@ impl StarForgeSite {
         rows.get(&controller).map(Row::reading)
     }
 
-    /// 点着的成形熔炉的炉心格位置，给画面特效用。
-    pub fn lit_cores(&self) -> Vec<BlockPos> {
-        self.lit().into_iter().map(|(_, core)| core).collect()
-    }
-
-    /// 同 [`Self::lit_cores`]，另带控制器位置（联机按控制器所在区块下发）。
+    /// 点着的成形熔炉的控制器和炉心格位置，给画面特效用，联机按控制器所在区块下发。
     pub fn lit(&self) -> Vec<(BlockPos, BlockPos)> {
         let rows = self.forges.rows.read().unwrap_or_else(|e| e.into_inner());
         rows.iter()

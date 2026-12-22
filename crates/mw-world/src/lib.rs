@@ -58,6 +58,7 @@ pub mod selection;
 mod shade;
 pub mod shape_mesh;
 pub mod special;
+pub mod spectacle;
 mod stair_boxes;
 pub mod state;
 pub mod support;

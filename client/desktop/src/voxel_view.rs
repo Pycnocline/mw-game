@@ -267,9 +267,11 @@ pub fn set_environment(gpu: &mut Renderer, env: &mw_world::environment::Environm
     }
 }
 
-/// 点着的恒星熔炉的光球和光束交给渲染器。每帧调用。
-pub fn set_energy(gpu: &mut Renderer, game: &mw_play::VoxelGame) {
+/// 大型设备的光束、池水蓝光和白汽交给渲染器，`dt` 是离上一帧的秒数。每帧调用。
+pub fn set_spectacles(gpu: &mut Renderer, game: &mw_play::VoxelGame, dt: f32) {
     if let Some((voxels, _)) = gpu.voxels() {
-        voxels.set_energy(&game.energy_beams());
+        let (beams, plumes) = game.spectacles();
+        voxels.set_energy(&beams);
+        voxels.set_plumes(&plumes, dt);
     }
 }

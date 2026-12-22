@@ -2,22 +2,14 @@
 //! 屏比设备多时平均分，一台占几块；屏少时只显示排在前面的。
 
 use crate::client::Plant;
+use crate::patches::Patches;
 use crate::station::roster;
 use mw_world::glow::{glow_of, Glow};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 /// 信息屏方块。
 pub const SCREEN_BLOCK: &str = "base:info_screen";
-
-const SIDES: [[i32; 3]; 6] = [
-    [1, 0, 0],
-    [-1, 0, 0],
-    [0, 1, 0],
-    [0, -1, 0],
-    [0, 0, 1],
-    [0, 0, -1],
-];
 
 /// 附近没有设备多久以后屏才变暗（毫秒）。读档或走近时屏先载入、设备后成形，这段时间保持原样。
 const DARK_AFTER_MS: u64 = 10_000;
@@ -33,10 +25,9 @@ struct Wall {
 #[derive(Default)]
 pub(crate) struct Screens {
     glow: Option<Glow>,
-    cells: BTreeSet<BlockPos>,
+    cells: Patches,
     /// 每面墙的屏，一列列排、每列从上往下；屏有增减时重分。
     walls: Vec<Wall>,
-    stale: bool,
 }
 
 /// `screens` 块屏里的第 `i` 块归 `machines` 台里的第几台。
@@ -63,37 +54,23 @@ impl Screens {
 
     /// 这一格现在是 `block`。
     pub(crate) fn observe(&mut self, pos: BlockPos, block: BlockId) {
-        let changed = match self.is_screen(block) {
-            true => self.cells.insert(pos),
-            false => self.cells.remove(&pos),
-        };
-        self.stale |= changed;
+        self.cells.observe(pos, self.is_screen(block));
     }
 
     /// 屏有增减后重新分墙。
     pub(crate) fn regroup(&mut self) {
-        if !std::mem::take(&mut self.stale) {
+        if !self.cells.regroup() {
             return;
         }
-        let mut left = self.cells.clone();
-        self.walls.clear();
-        while let Some(first) = left.pop_first() {
-            let (mut wall, mut next) = (vec![first], vec![first]);
-            while let Some(at) = next.pop() {
-                for d in SIDES {
-                    let p = at.offset(d);
-                    if left.remove(&p) {
-                        wall.push(p);
-                        next.push(p);
-                    }
-                }
-            }
-            wall.sort_unstable_by_key(|p| (p.x, p.z, -p.y));
-            self.walls.push(Wall {
-                cells: wall,
+        let wall = |cells: &Vec<BlockPos>| {
+            let mut cells = cells.clone();
+            cells.sort_unstable_by_key(|p| (p.x, p.z, -p.y));
+            Wall {
+                cells,
                 empty_since: None,
-            });
-        }
+            }
+        };
+        self.walls = self.cells.groups().iter().map(wall).collect();
     }
 
     /// 某块屏对应的设备，和用来数设备的那面墙的第一格。

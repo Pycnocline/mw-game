@@ -77,8 +77,8 @@ pub enum SessionEvent {
         chunk: Chunk,
         /// 与地形同一发布版本的完整可见掉落集合。
         drops: Vec<SceneDrop>,
-        /// 本区块下发的能量光束中心格。
-        beams: Vec<[i32; 3]>,
+        /// 本区块下发的大型设备景象。
+        spectacles: Vec<mw_world::spectacle::Spectacle>,
     },
     /// 可见生物和权威环境。
     Wildlife(WildlifeView),

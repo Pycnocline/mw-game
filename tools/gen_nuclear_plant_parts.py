@@ -9,7 +9,7 @@ CONCRETE, ASPHALT, BASE = "concrete", "cooled_basalt", "vault_slate_brick"
 STEEL, HOT, COLD = "metal_block", "copper_block", "line_casing_t1"
 GRATE, RAIL, PANEL, LAMP = "floor_grate", "fence_steel", "vault_panel_lit_bright", "exp_lamp_on"
 BLUE, AIR = "deco_resolver_ring_lamp", "air"
-VENT, SHUTTER = "plant_exhaust", "door_shutter"
+VENT, SHUTTER, PLUME = "plant_exhaust", "door_shutter", "cooling_tower"
 cells = {}
 
 
@@ -148,6 +148,11 @@ def cooling_tower(cx, cz, h=58, base=23, neck=13.5):
                     put(cx + dx, y, cz + dz, TRIM if y > h - 3 or y == 8 else CONCRETE)
                 elif abs(turn - 9 - (y - 4) * 1.6) < 3.2 or abs(turn - 9 + (y - 4) * 1.6) < 3.2:
                     put(cx + dx, y, cz + dz, TRIM)
+    # 收腰处一层镂空格栅，白汽从这里往上冒，站在塔底还能从缝里看见天。
+    for dx in range(-n, n + 1):
+        for dz in range(-n, n + 1):
+            if math.hypot(dx, dz) <= neck - 1.4 and (dx % 3 == 0 or dz % 3 == 0):
+                put(cx + dx, round(waist), cz + dz, PLUME)
     disc(cx, 0, cz, base - 1, "water")
     disc(cx, 0, cz, base + 1, BASE, base - 1)
     for z in range(cz - base - 1, cz + base + 2):

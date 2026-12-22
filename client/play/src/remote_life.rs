@@ -43,8 +43,8 @@ pub(crate) struct RemoteLife {
     /// 全局发布号，合并同一轮场景差量和在线列表带来的吸物箱通知。
     vacuum_revision: u64,
     scenes: BTreeMap<ChunkPos, u64>,
-    /// 各区块下发的能量光束中心格。
-    pub(crate) beams: BTreeMap<ChunkPos, Vec<[i32; 3]>>,
+    /// 各区块下发的大型设备景象。
+    pub(crate) spectacles: BTreeMap<ChunkPos, Vec<mw_world::spectacle::Spectacle>>,
     revision: u64,
     serial: u64,
     alpha: f32,
@@ -254,7 +254,7 @@ impl VoxelGame {
             return;
         };
         state.scenes.remove(&pos);
-        state.beams.remove(&pos);
+        state.spectacles.remove(&pos);
         if state
             .chest
             .as_ref()

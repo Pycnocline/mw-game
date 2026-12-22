@@ -23,7 +23,7 @@ pub(crate) struct Outlet {
 }
 
 impl Outlet {
-    fn rating(&self) -> Power {
+    pub(crate) fn rating(&self) -> Power {
         port_rating(self.tier)
     }
 

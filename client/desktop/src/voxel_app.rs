@@ -177,7 +177,7 @@ impl Play {
         self.finish_hud(&mut hud, &out);
         let (marks, [eye, forward, up]) = (self.frame_marks(&out, cargo), self.camera_view(&out));
         view::set_submerged(&mut self.gpu, &self.game, eye);
-        view::set_energy(&mut self.gpu, &self.game);
+        view::set_spectacles(&mut self.gpu, &self.game, dt);
         let ctx = self.gui.egui_ctx().clone();
         if !self.pad_ui.is_empty() {
             self.vui.ui.push_events(self.pad_ui.drain(..));
