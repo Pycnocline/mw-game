@@ -812,7 +812,7 @@ desk.flow.light_line = 光照 天光 {sky}  方块光 {block}
 desk.flow.biome_line = 群系 {biome}
 desk.flow.env_line = 环境 {weather}  {phase}
 desk.flow.target_line = 准星方块 {name}  {x} {y} {z}
-desk.flow.debug_keys = F3+G 区块边界 {chunks}  F3+B 碰撞盒 {hitbox}  F3+F6 精简  F3+P 导出显卡报告
+desk.flow.debug_keys = F3+G 区块边界 {chunks}  F3+B 碰撞盒 {hitbox}  F3+F6 精简  F3+P 导出显卡报告  F3+H 停住时间
 desk.flow.threads_line = 线程 模拟 {sim} / 区块 {chunks} / 预留 {reserved}  ({mode}, {profile})
 desk.flow.render_line = 可见 {visible}  绘制 {drawn}  截断 {truncated}  DrawCall {draws}  页 {pages}
 desk.flow.on = 开
@@ -836,6 +836,7 @@ desk.command.layers = 层数 {layers} · X 下挖  F 加高  G 整平  -/= 调�
 desk.look.panel_on = 准星信息面板：开
 desk.look.panel_off = 准星信息面板：关
 # --- voxel_app/shot.rs ---
+desk.time_hold.line = 时间已停住，游戏时间 {ms} 毫秒。F3+N 走 50 毫秒，F3+H 继续
 desk.gpu_export.started = 正在测这个位置的显卡耗时，请先别动
 desk.gpu_export.saved = 显卡报告已保存：{path}
 desk.gpu_export.failed = 显卡报告没有存下来：{error}

@@ -72,6 +72,9 @@ impl Overlay {
                 Key::KeyG => self.show_chunks = !self.show_chunks,
                 Key::KeyB => self.show_hitbox = !self.show_hitbox,
                 Key::KeyP => self.gpu_export.request(),
+                // 联机的时间由服务端走，停不住。
+                Key::KeyH if self.net.is_none() => self.time_hold.toggle(),
+                Key::KeyN if self.net.is_none() => self.time_hold.step(),
                 Key::F6 => self.debug_brief = !self.debug_brief,
                 _ => return Press::Pass,
             }

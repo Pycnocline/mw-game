@@ -33,6 +33,7 @@ mod probe_panel;
 mod say;
 mod stage;
 mod status_draw;
+mod time_hold;
 mod vitals_draw;
 mod vitals_icons;
 mod web_console;
@@ -61,6 +62,8 @@ pub struct Overlay {
     pub debug: bool,
     /// F3+P 导出当前位置的显卡报告。
     pub gpu_export: crate::gpu_bench::live::Export,
+    /// F3+H 停住时间、F3+N 走一步。
+    pub time_hold: time_hold::TimeHold,
     /// F6 开发者探针面板。
     pub probe_panel: bool,
     /// 命令想放进系统剪贴板的文字，由窗口循环取走。
@@ -107,6 +110,7 @@ impl Overlay {
         let mut map_store = map_store::MapStore::new(world.clone());
         let mut out = Self {
             gpu_export: Default::default(),
+            time_hold: Default::default(),
             chat: Chat::default(),
             clock: DayClock::default(),
             waypoints: PlayerView::new(points_io::SOLO, &main_slug, cfg!(feature = "claims")),

@@ -3,6 +3,16 @@
 use super::Play;
 
 impl Play {
+    /// 屏幕中下方的提示。没有别的提示时，停住的时间一直显示，免得看着像死机。
+    pub(super) fn notice_line(&mut self, now: std::time::Instant) -> Option<String> {
+        if let Some(text) = self.notices.current(now) {
+            return Some(text.to_owned());
+        }
+        let ms = self.game.global_time_ms().to_string();
+        let held = self.overlay.time_hold.held();
+        held.then(|| mw_ui::i18n::tr_args("desk.time_hold.line", &[("ms", &ms)]))
+    }
+
     /// 把帧率和 F3 面板的世界信息行交给 HUD。
     pub(super) fn finish_hud(
         &self,

@@ -114,6 +114,7 @@ impl Play {
         input: &FrameInput,
         dt: f32,
     ) -> Result<(FrameOutput, bool, bool), String> {
+        let dt = self.overlay.time_hold.dt(dt);
         let defer = self.may_defer()
             && !self.immediate
             && !self.shot
