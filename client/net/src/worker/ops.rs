@@ -1,6 +1,7 @@
 //! 后台联机工作线程的异步操作实现：探测、重连回放、幂等命令提交、区块拉取与玩家列表轮询。
 
-use super::{Worker, CHUNK_COOLDOWN, INITIAL_BACKOFF_MS, MAX_BACKOFF_MS, SYNC_INTERVAL};
+use super::chunks::{feet_chunk, BUSY_REFRESH_CAP, FETCH_BATCH, IDLE_REFRESH_CAP};
+use super::{Worker, INITIAL_BACKOFF_MS, MAX_BACKOFF_MS, SYNC_INTERVAL};
 use crate::SessionEvent;
 use crate::SessionState;
 use mw_network::snapshot::Transfer;
@@ -40,6 +41,9 @@ impl Worker {
         self.reset_scenes();
         self.pending_chunks.clear();
         self.collision.clear();
+        let center = feet.iter().all(|f| f.is_finite()).then(|| feet_chunk(feet));
+        self.chunk_center = center;
+        self.server_chunk_center = center;
         let [x, y, z] = feet;
         for xx in [x - 0.3, x + 0.3] {
             for yy in [y - 1., y + 1.8] {
@@ -155,24 +159,18 @@ impl Worker {
         }
     }
 
-    pub(super) async fn fetch_chunk(&mut self, pos: ChunkPos) {
-        if let Some(&until) = self.cooldowns.get(&pos) {
-            if Instant::now() < until {
-                return;
-            }
-            self.cooldowns.remove(&pos);
+    pub(super) async fn fetch_chunk(&mut self, pos: ChunkPos, force_emit: bool) {
+        let now = Instant::now();
+        if self.is_cooled_down(pos, now) {
+            return;
         }
+        self.cooldowns.remove(&pos);
         if !self.views.contains_key(&pos) {
             if let Err(e) = self.client.prepare_chunk(self.cfg.mode, pos).await {
                 if self.recover_dimension(RequestError::of(&e)).await {
                     return;
                 }
-                let delay = match RequestError::of(&e) {
-                    Some(RequestError::Busy | RequestError::Timeout) => Duration::from_millis(250),
-                    Some(RequestError::TerrainUnreadable) => Duration::from_secs(30),
-                    _ => CHUNK_COOLDOWN,
-                };
-                self.cooldowns.insert(pos, Instant::now() + delay);
+                self.record_chunk_cooldown(pos, RequestError::of(&e));
                 return;
             }
         }
@@ -206,36 +204,26 @@ impl Worker {
         }
         match result {
             Ok((_transport, how, view)) => {
-                if how != Transfer::Unchanged {
-                    let scene = view.scene();
-                    self.source.set_water_tones(pos, scene.tones);
-                    self.source.insert_cached(pos, &scene.chunk);
-                    self.emit(SessionEvent::ChunkUpdated {
-                        pos,
-                        revision: scene.revision,
-                        chunk: scene.chunk.clone(),
-                        drops: view.drops().collect(),
-                        spectacles: view.spectacles().collect(),
-                    });
+                if how != Transfer::Unchanged || force_emit {
+                    self.emit_chunk_updated(pos, &view);
                 }
                 self.views.insert(pos, view);
             }
             Err(err) => {
-                if self.recover_dimension(RequestError::of(&err)).await
-                    || self.stop_on_protocol_error(RequestError::of(&err))
-                {
+                let code = RequestError::of(&err);
+                if self.recover_dimension(code).await || self.stop_on_protocol_error(code) {
                     return;
                 }
-                if RequestError::of(&err).is_none() {
+                if code.is_none() {
                     self.reject_chunk(pos, &err);
                 }
                 self.invalidate_scene(pos);
-                self.cooldowns.insert(pos, Instant::now() + CHUNK_COOLDOWN);
+                self.record_chunk_cooldown(pos, code);
             }
         }
     }
 
-    pub(super) async fn sync_chunks(&mut self) {
+    pub(super) async fn sync_chunks(&mut self) -> bool {
         if let Some(actors) = &mut self.actors {
             if actors.tick(&self.client, &self.cfg).await {
                 self.recover_dimension(Some(RequestError::StaleDimension))
@@ -244,32 +232,38 @@ impl Worker {
         }
         for pos in std::mem::take(&mut self.collision) {
             if !self.views.contains_key(&pos) && self.connected {
-                self.fetch_chunk(pos).await;
+                self.fetch_chunk(pos, true).await;
             }
             if !self.views.contains_key(&pos) {
                 self.collision.insert(pos);
             }
         }
-        self.cooldowns.retain(|_, until| *until > Instant::now());
-        for _ in 0..8 {
-            let Some(pos) = self.pending_chunks.pop_front() else {
+        let now = Instant::now();
+        self.cooldowns.retain(|_, (until, _)| *until > now);
+        let mut fetched = 0;
+        while fetched < FETCH_BATCH {
+            let Some(pos) = self.pop_next_pending(Instant::now()) else {
                 break;
             };
             self.poll_presence().await;
             if !self.connected {
                 break;
             }
-            // 流式加载再次索取时主线程已卸载该块，必须给它一份可安装的快照。
-            self.views.remove(&pos);
-            self.fetch_chunk(pos).await;
+            self.fetch_chunk(pos, true).await;
+            fetched += 1;
         }
         if self.connected && self.last_sync_at.elapsed() >= SYNC_INTERVAL {
             self.last_sync_at = Instant::now();
             self.sync_wildlife().await;
             self.sync_pipe_cargo().await;
             self.sync_decks().await;
-            // 限制单次串行请求数，轮转游标使远处区块也能得到刷新。
-            let count = self.loaded.len().min(16);
+            // 有待补近处区块时缩小背景轮询批大小，避免已加载块刷新饿死新区块。
+            let cap = if self.has_ready_pending(Instant::now()) {
+                BUSY_REFRESH_CAP
+            } else {
+                IDLE_REFRESH_CAP
+            };
+            let count = self.loaded.len().min(cap);
             let list: Vec<_> = self
                 .loaded
                 .iter()
@@ -284,8 +278,9 @@ impl Worker {
                 if !self.connected {
                     break;
                 }
-                self.fetch_chunk(pos).await;
+                self.fetch_chunk(pos, false).await;
             }
         }
+        fetched > 0
     }
 }

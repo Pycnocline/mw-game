@@ -93,28 +93,7 @@ mod session_life;
 mod session_vehicle;
 pub use event::{CommandFailure, PredictionId, SessionEvent};
 
-pub(crate) enum WorkerMsg {
-    SendCmd(PredictionId, SessionCmd),
-    SendChat {
-        serial: u64,
-        kind: ChatKind,
-        text: String,
-    },
-    SendServerCmd {
-        serial: u64,
-        line: String,
-    },
-    SetLoadedChunks(Vec<ChunkPos>),
-    RefreshChunks(Vec<ChunkPos>),
-    QueryChest([i32; 3]),
-    QueryMachine([i32; 3]),
-    QueryVault([i32; 3], Option<PlanAsk>),
-    EnableActors(usize, ActorNameTable, Vec<ChunkPos>, actors::ActorFeed),
-    SetActorChunks(Vec<ChunkPos>),
-    DisableActors,
-    Reconnect,
-    Disconnect,
-}
+pub(crate) use worker::WorkerMsg;
 
 /// 面向主线程的无阻塞联机会话句柄。
 pub struct NetSession {
@@ -123,6 +102,7 @@ pub struct NetSession {
     vehicles: tokio::sync::watch::Sender<Option<VehicleAsk>>,
     motions: tokio::sync::watch::Sender<Vec<[i32; 3]>>,
     spawn_serial: AtomicU64,
+    chunk_update_seq: AtomicU64,
     cmd_tx: tokio_mpsc::UnboundedSender<WorkerMsg>,
     event_rx: Mutex<mpsc::Receiver<SessionEvent>>,
     actors: actors::ActorFeed,
@@ -178,6 +158,7 @@ impl NetSession {
             vehicles,
             motions,
             spawn_serial: AtomicU64::new(0),
+            chunk_update_seq: AtomicU64::new(0),
             cmd_tx,
             event_rx: Mutex::new(event_rx),
             actors: actors::ActorFeed::default(),
@@ -257,7 +238,10 @@ impl NetSession {
 
     /// 同步客户端当前已加载区块集合，供后台轮询增量更新。
     pub fn set_loaded_chunks(&self, chunks: Vec<ChunkPos>) {
-        let _ = self.cmd_tx.send(WorkerMsg::SetLoadedChunks(chunks));
+        let ack_seq = self.chunk_update_seq.load(Ordering::Relaxed);
+        let _ = self
+            .cmd_tx
+            .send(WorkerMsg::SetLoadedChunks { chunks, ack_seq });
     }
 
     /// 非阻塞排空当前所有已到达的联机事件。
@@ -267,8 +251,14 @@ impl NetSession {
         };
         let mut out = Vec::new();
         while let Ok(ev) = rx.try_recv() {
-            if matches!(ev, SessionEvent::Spawn { .. }) {
-                self.spawn_serial.fetch_add(1, Ordering::Relaxed);
+            match &ev {
+                SessionEvent::Spawn { .. } => {
+                    self.spawn_serial.fetch_add(1, Ordering::Relaxed);
+                }
+                SessionEvent::ChunkUpdated { .. } => {
+                    self.chunk_update_seq.fetch_add(1, Ordering::Relaxed);
+                }
+                _ => {}
             }
             out.push(ev);
         }

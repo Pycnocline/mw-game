@@ -91,4 +91,6 @@ pub(super) use build::build_state;
 pub(super) use mount::Mount;
 
 #[cfg(test)]
+mod mount_tests;
+#[cfg(test)]
 mod test_state;

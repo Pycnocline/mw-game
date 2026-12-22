@@ -55,7 +55,7 @@ async fn rig() -> Rig {
     let mut w = Worker::new(cfg, Arc::new(blocks), source, events);
     w.try_connect().await;
     assert!(w.connected);
-    w.fetch_chunk(pos).await;
+    w.fetch_chunk(pos, false).await;
     assert!(w.views.contains_key(&pos));
     rx.try_iter().for_each(drop);
 
@@ -85,7 +85,7 @@ async fn stale_epoch_clears_caches_and_the_old_write_is_reported_not_executed() 
     assert_eq!(w.client.scope(), old);
 
     // 下一次读到旧代次被拒：工作线程取回新作用域，丢弃旧视图并发出事件。
-    w.fetch_chunk(pos).await;
+    w.fetch_chunk(pos, false).await;
     let events: Vec<_> = rx.try_iter().collect();
     assert!(events.iter().any(|e| matches!(
         e,
@@ -98,7 +98,7 @@ async fn stale_epoch_clears_caches_and_the_old_write_is_reported_not_executed() 
     assert_eq!(w.client.scope().epoch, old.epoch + 1);
 
     // 新代次的读取恢复正常。
-    w.fetch_chunk(pos).await;
+    w.fetch_chunk(pos, false).await;
     assert!(w.views.contains_key(&pos));
     assert!(rx
         .try_iter()
@@ -182,7 +182,7 @@ async fn stale_pose_and_actor_requests_refetch_the_scope_instead_of_reconnecting
     assert_eq!(w.client.scope().epoch, old.epoch + 1);
 
     // 生物请求同理：再换一次维度，旧代次的 MWA2 被拒后按同一条路径恢复，镜像被清空。
-    w.fetch_chunk(pos).await;
+    w.fetch_chunk(pos, false).await;
     w.sync_wildlife().await;
     assert!(rx
         .try_iter()

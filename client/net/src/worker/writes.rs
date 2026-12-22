@@ -230,7 +230,7 @@ impl Worker {
         let pos = cmd.chunk_pos();
         self.cooldowns.remove(&pos);
         self.views.remove(&pos);
-        self.fetch_chunk(pos).await;
+        self.fetch_chunk(pos, true).await;
         if !self.views.contains_key(&pos) {
             self.collision.insert(pos);
         }

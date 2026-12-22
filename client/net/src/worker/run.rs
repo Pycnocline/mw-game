@@ -50,13 +50,12 @@ pub(crate) fn run(
                     return;
                 }
             }
+            w.sync_chunk_center();
+            let now = Instant::now();
             while let Ok(pos) = req_rx.try_recv() {
-                if !w.pending_chunks.contains(&pos) {
-                    w.pending_chunks
-                        .drain(..w.pending_chunks.len().saturating_sub(255));
-                    w.pending_chunks.push_back(pos);
-                }
+                w.enqueue_chunk_request(pos, now);
             }
+            let mut fetched_pending = false;
             if !w.connected {
                 if let Some(at) = w.next_retry_at {
                     if Instant::now() >= at {
@@ -75,7 +74,7 @@ pub(crate) fn run(
                 w.flush_window_queries().await;
                 if w.connected {
                     w.fetch_urgent().await;
-                    w.sync_chunks().await;
+                    fetched_pending = w.sync_chunks().await;
                 }
                 if w.chat_poll_due() {
                     w.poll_chat().await;
@@ -90,7 +89,12 @@ pub(crate) fn run(
                     w.poll_death().await;
                 }
             }
-            tokio::time::sleep(LOOP_TICK).await;
+            let pause = if w.connected && fetched_pending && w.has_ready_pending(Instant::now()) {
+                Duration::from_millis(2)
+            } else {
+                LOOP_TICK
+            };
+            tokio::time::sleep(pause).await;
         }
     });
 }

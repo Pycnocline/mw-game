@@ -116,7 +116,7 @@ async fn expired_write_reconciles_once_and_never_replays_on_reconnect() {
         .fetch_scene(Mode::Tcp, OpId(3), pos, None, w.blocks.as_ref(), None)
         .await
         .unwrap();
-    w.fetch_chunk(pos).await;
+    w.fetch_chunk(pos, false).await;
     assert_eq!(w.scene_op, 4);
     assert!(rx
         .try_iter()

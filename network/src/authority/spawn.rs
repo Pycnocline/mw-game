@@ -35,7 +35,9 @@ pub(super) fn prepare_landing(st: &mut AuthorityState, ticket: &[u8; 32]) {
     };
     let mut cells = Vec::new();
     if let Some(p) = st.players.remembered(player, st.cur_dim.as_str()) {
-        st.grants.approach(player, p.map(|v| v as f32));
+        if st.grants.approach(player, p.map(|v| v as f32)) && !st.presence.has_lease(player) {
+            st.note_approach(player);
+        }
         cells.push([
             p[0].floor() as i32,
             p[1].floor() as i32,

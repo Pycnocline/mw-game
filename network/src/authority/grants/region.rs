@@ -148,12 +148,14 @@ impl AuthorityGrants {
     }
 
     /// 记住的位置按规则可达时，先把视距中心挪过去，落点核对才看得到那里。
-    pub(in crate::authority) fn approach(&self, player: PlayerId, feet: [f32; 3]) {
+    pub(in crate::authority) fn approach(&self, player: PlayerId, feet: [f32; 3]) -> bool {
         let chunk = feet.map(|f| (f.floor() as i32).div_euclid(mw_world::CHUNK_SIZE));
         let [x, y, z] = chunk;
-        if self.ruled(player, ChunkPos::new(x, y, z), false) {
+        if self.rules_of(player).is_some() && self.ruled(player, ChunkPos::new(x, y, z), false) {
             self.track_position(player, feet);
+            return true;
         }
+        false
     }
 
     /// 主机接受移动或出生后更新视距中心。客户端不能自行指定授权中心。
@@ -184,6 +186,21 @@ impl AuthorityGrants {
         (self.regions.rules.keys().copied())
             .chain(members.map(PlayerId))
             .any(|id| self.permits(id, pos, false))
+    }
+
+    /// 所有当前激活区域视距窗口的中心区块坐标。
+    pub(in crate::authority) fn active_centers(&self) -> Vec<ChunkPos> {
+        self.regions
+            .centers
+            .read()
+            .map(|map| map.values().filter_map(|w| w.center).collect())
+            .unwrap_or_default()
+    }
+
+    /// 是否属于精确授权块（含出生区块），常驻淘汰兜底路径不得移除此类区块。
+    pub(in crate::authority) fn is_exact_grant(&self, pos: ChunkPos) -> bool {
+        self.visible.iter().any(|&(_, p)| p == pos)
+            || self.open.as_ref().is_some_and(|o| o.spawn.contains(&pos))
     }
     pub(in crate::authority) fn can_edit(
         &self,

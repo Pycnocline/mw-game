@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 
 impl Worker {
     pub(super) fn invalidate_scene(&mut self, pos: ChunkPos) {
+        self.pending_installs.remove(&pos);
         self.wildlife.forget(pos);
         let cached = self.source.remove_cached(pos);
         if self.views.remove(&pos).is_some() || cached {
@@ -12,6 +13,7 @@ impl Worker {
         }
     }
     pub(super) fn reset_scenes(&mut self) {
+        self.pending_installs.clear();
         self.wildlife = Default::default();
         self.decks = Default::default();
         self.source.clear_cache();

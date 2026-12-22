@@ -67,7 +67,7 @@ impl Worker {
     pub(super) async fn fetch_urgent(&mut self) {
         for pos in std::mem::take(&mut self.urgent) {
             if self.connected && self.views.contains_key(&pos) {
-                self.fetch_chunk(pos).await;
+                self.fetch_chunk(pos, false).await;
             }
         }
     }

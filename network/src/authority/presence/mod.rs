@@ -19,6 +19,8 @@ use tokio::sync::oneshot;
 
 pub(crate) const PRESENCE_REQUEST: &[u8; 4] = b"MWV1";
 const LEASE_MS: u64 = 3500;
+/// 仅完成 `fetch_spawn` 预热、尚未建立位姿租约的着陆窗口最长保留时间，超时自动回收。
+pub(super) const APPROACH_LEASE_MS: u64 = 15_000;
 
 pub(super) struct Query {
     ticket: [u8; 32],
@@ -39,7 +41,7 @@ impl Query {
 }
 
 #[derive(Default)]
-pub(super) struct Players(BTreeMap<PlayerId, Entry>);
+pub(super) struct Players(BTreeMap<PlayerId, Entry>, BTreeMap<PlayerId, u64>);
 
 struct Entry {
     digest: [u8; 32],
@@ -56,6 +58,16 @@ impl Players {
     /// 持有位姿租约的玩家。
     pub(in crate::authority) fn ids(&self) -> impl Iterator<Item = PlayerId> + '_ {
         self.0.keys().copied()
+    }
+
+    /// 当前持有位姿租约的玩家数量。
+    pub(in crate::authority) fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    /// 玩家是否已建立位姿租约。
+    pub(in crate::authority) fn has_lease(&self, id: PlayerId) -> bool {
+        self.0.contains_key(&id)
     }
 }
 
@@ -86,26 +98,6 @@ impl AuthorityState {
                 entry.generation,
                 chunk(self.pose_now(id, entry).feet),
             )
-    }
-
-    pub(super) fn leave(&mut self, id: PlayerId) {
-        self.close_frequency_windows(id.0);
-        self.presence.0.remove(&id);
-        self.active_players.remove(&id);
-        self.grants.clear_position(id);
-    }
-
-    pub(super) fn expire_players(&mut self) {
-        let expired: Vec<_> = self
-            .presence
-            .0
-            .iter()
-            .filter_map(|(&id, p)| (!self.live(id, p)).then_some(id))
-            .collect();
-        for id in expired {
-            self.note_logout(id);
-            self.leave(id);
-        }
     }
 
     fn visible(&self, id: PlayerId, ticket: &[u8; 32]) -> Vec<VisiblePlayer> {
@@ -184,6 +176,8 @@ impl AuthorityState {
                     budget: Budget::new(ms),
                 },
             );
+            self.presence.1.remove(&id);
+            self.grants.track_position(id, feet);
             return Ok(Presence {
                 lease,
                 sequence: 0,

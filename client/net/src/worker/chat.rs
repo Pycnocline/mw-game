@@ -163,7 +163,7 @@ impl Worker {
                 });
                 if let Some(chunk) = receipt.chunk {
                     self.cooldowns.remove(&chunk);
-                    self.fetch_chunk(chunk).await;
+                    self.fetch_chunk(chunk, true).await;
                 }
                 true
             }
