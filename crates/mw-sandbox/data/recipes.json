@@ -525,6 +525,24 @@
    }
   },
   {
+   "id": "charge",
+   "station": "workbench",
+   "shape": [
+    "SCS",
+    "CFC",
+    "SCS"
+   ],
+   "key": {
+    "S": "sulfur",
+    "C": "charcoal",
+    "F": "fiber"
+   },
+   "output": {
+    "item": "charge",
+    "count": 4
+   }
+  },
+  {
    "id": "copper_block",
    "station": "workbench",
    "shape": [

@@ -49,10 +49,11 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
     #[cfg(feature = "factory")]
     push_factory_hooks(&mut hooks);
     hooks.push(Hook("base:terrain", PreSim, |p, f, t| {
-        let broken = f.physics(&mut p.actions.terrain, f.terrain_events, t);
+        // 爆炸与物理轮流推进，炸开的格子下一帧以方块事件回到其他各域。
+        let (broken, blown) = f.physics(&mut p.actions.terrain, f.terrain_events, t);
         f.drops.extend(broken);
         f.times.lap("fall");
-        !f.events.is_empty()
+        blown || !f.events.is_empty()
     }));
     hooks.push(Hook(FURNACES_ID, Sim, |p, f, t| {
         let world = f.streamer.world();

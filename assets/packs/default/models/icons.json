@@ -1215,6 +1215,10 @@
       "texture": "item/charcoal"
     },
     {
+      "key": "base:charge",
+      "texture": "item/charge"
+    },
+    {
       "key": "base:charm_magnet",
       "texture": "item/parcel"
     },

@@ -1066,6 +1066,7 @@ item.leaf_vine = Leaf Vine
 item.sea_grass = Sea Grass
 item.volcanic_glass = Volcanic Glass
 item.cooled_basalt = Cooled Basalt
+item.charge = Blasting Charge
 item.wooden_door = Wooden Door
 item.bed = Bed
 item.wooden_sword = Wooden Sword

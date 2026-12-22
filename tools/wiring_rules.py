@@ -51,6 +51,9 @@ WIRING = {
     "mw-mod-vitals": ("crates/mw-mod-vitals", {
         "mw-runtime", "mw-vitals",
     }),
+    "mw-mod-blast": ("crates/mw-mod-blast", {
+        "mw-runtime", "mw-world",
+    }),
     "mw-mod-physics": ("crates/mw-mod-physics", {
         "mw-runtime", "mw-world",
     }),
@@ -167,7 +170,7 @@ WIRING = {
     "mw-play": ("client/play", {
         "glam", "mw-actions", "mw-combat", "mw-command", "mw-construct", "mw-content", "mw-crew", "mw-core", "mw-crops", "mw-diet", "mw-factory-host", "mw-rehearsal", "mw-fluidfield",
         "mw-gear", "mw-genome", "mw-items", "mw-motion", "mw-ring", "mw-space", "mw-space-store", "mw-space-walk", "mw-logistics", "mw-machine",
-        "mw-mod-actors", "mw-circuit", "mw-mod-blocks", "mw-mod-combat", "mw-mod-containers", "mw-mod-diet", "mw-mod-drops",
+        "mw-mod-actors", "mw-circuit", "mw-mod-blast", "mw-mod-blocks", "mw-mod-combat", "mw-mod-containers", "mw-mod-diet", "mw-mod-drops",
         "mw-mod-economy", "mw-mod-environment", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-husbandry", "mw-mod-logistics",
         "mw-mod-machine", "mw-mod-physics", "mw-mod-player", "mw-mod-power",
         "mw-mod-structure", "mw-mod-terrain", "mw-mod-vault", "mw-mod-vitals",

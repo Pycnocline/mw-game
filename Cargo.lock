@@ -1025,6 +1025,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-blast"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-blocks"
 version = "0.2.0"
 dependencies = [

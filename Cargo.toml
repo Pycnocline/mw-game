@@ -14,6 +14,7 @@ mw-rack = { path = "crates/mw-rack" }
 mw-rack-site = { path = "crates/mw-rack-site" }
 mw-mod-terrain = { path = "crates/mw-mod-terrain" }
 mw-mod-physics = { path = "crates/mw-mod-physics" }
+mw-mod-blast = { path = "crates/mw-mod-blast" }
 mw-mod-environment = { path = "crates/mw-mod-environment" }
 mw-mod-worldext = { path = "crates/mw-mod-worldext" }
 mw-mod-survey = { path = "crates/mw-mod-survey" }

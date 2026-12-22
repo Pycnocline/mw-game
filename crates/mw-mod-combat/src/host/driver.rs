@@ -193,6 +193,11 @@ impl CombatHost {
 
     /// 玩家近战攻击一只敌怪：手持物决定伤害，无记录先登记，扣血后判是否击倒。
     pub fn strike(&mut self, now_ms: u64, id: u64, pose: &ActorPose, held: Option<&str>) -> Strike {
+        self.hurt(now_ms, id, pose, weapon_damage(held))
+    }
+
+    /// 敌怪挨了 `damage` 点伤害，来源不限（近战、爆炸）。
+    pub fn hurt(&mut self, now_ms: u64, id: u64, pose: &ActorPose, damage: u32) -> Strike {
         self.adopt_default(now_ms, id, pose);
         let Some((elite, shocker, blinker)) = self.view().enemies.get(&id).map(|e| {
             (
@@ -203,10 +208,10 @@ impl CombatHost {
         }) else {
             return Strike::Void;
         };
-        if let Err(e) = self.sys.command(
-            now_ms,
-            format!("hit {id} {}", weapon_damage(held)).as_bytes(),
-        ) {
+        if let Err(e) = self
+            .sys
+            .command(now_ms, format!("hit {id} {damage}").as_bytes())
+        {
             eprintln!("combat system rejected attack: {e}");
             return Strike::Void;
         }

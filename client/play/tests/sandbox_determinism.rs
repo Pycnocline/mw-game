@@ -51,8 +51,8 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 1 // 机房产出的算力单元
             // 通用机柜与 22 种插槽部件（方块状态包，工厂开关带它）。
             + 23
-            // 储块：铜、铁、煤。
-            + 3
+            // 储块：铜、铁、煤；炸药。
+            + 3 + 1
             // 斧和铲。
             + 6
             + 1 // 剪刀。
@@ -116,6 +116,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 1
             + 4 // 充电垫配方（一档 1、三档 3）
             + 1 // 赤杉原木锯木板
+            + 1 // 炸药
             + 1 // 漏斗
             + 37 // 底座建筑方块
             + 2 // 篝火、砂床

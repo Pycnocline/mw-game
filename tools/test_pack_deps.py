@@ -28,7 +28,7 @@ ALLOWED = {
     "pack_frontier": {"pack_palette"},
     "pack_fallback": {"pack_palette", "pack_compose", "pack_iso", "pack_icon_kit"},
     "pack_block_icons": {"pack_palette", "pack_iso", "pack_iso_parts"},
-    "pack_chests": {"pack_palette", "pack_terrain"}, "pack_props": {"pack_palette", "pack_terrain", "pack_chests"},
+    "pack_chests": {"pack_palette", "pack_terrain"}, "pack_props": {"pack_palette", "pack_terrain", "pack_chests"}, "pack_charge": {"pack_palette"},
     "pack_iso_parts": {"pack_palette", "pack_iso"}, "pack_masonry": {"pack_palette", "pack_chests"},
     "pack_fittings": {"pack_palette", "pack_masonry", "pack_chests", "pack_terrain"}, "pack_fixture_blocks": set(),
     "pack_glyphs": {"pack_palette"},
@@ -63,6 +63,8 @@ ALLOWED = {
     "pack_item_looks": {"pack_canvas", "pack_compose", "pack_food", "pack_glyphs", "pack_icon_kit", "pack_item_forms", "pack_item_forms_soft", "pack_item_rules", "pack_palette"},
     "pack_modern": {"pack_palette"}, "gen_modern_pack": {"pack_petals", "pack_surfaces", "pack_modern", "pack_foliage", "pack_palette"},
 }
+for user in ("pack_manifest", "gen_default_pack"):
+    ALLOWED[user].add("pack_charge")
 
 
 class BoundaryTests(unittest.TestCase):

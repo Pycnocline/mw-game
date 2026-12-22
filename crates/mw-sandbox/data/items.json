@@ -789,6 +789,13 @@
    "color": 12465722
   },
   {
+   "key": "charge",
+   "name": "炸药",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14717742
+  },
+  {
    "key": "copper_block",
    "name": "铜储块",
    "category": "block",

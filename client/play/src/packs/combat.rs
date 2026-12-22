@@ -12,9 +12,9 @@ use crate::packs::combat_ops::{step_mob_ai, try_spawn_mob, ActorBook};
 use crate::packs::combat_sites;
 use mw_combat::tools_hostile_fauna_later::HOUND_MIN_STAGE;
 use mw_items::{Catalog, DataError, ItemRegistry};
-use mw_mod_combat::host::{is_current_layout, validate, CombatHost, Feed, Strike};
+use mw_mod_combat::host::{is_current_layout, validate, weapon_damage, CombatHost, Feed, Strike};
 use mw_runtime::local::Interval;
-use mw_runtime::StateStore;
+use mw_runtime::{ActorPose, StateStore};
 use mw_world::{BlockPos, World, WorldEvent};
 
 /// 构建一个默认的战斗玩法包实例。
@@ -67,6 +67,37 @@ impl CombatPack {
                 .set_stage(HOUND_MIN_STAGE);
         }
         self.host.as_mut().expect("just installed")
+    }
+}
+
+impl CombatPack {
+    /// 敌怪挨了 `damage` 点伤害；倒下时移除个体并留下战利品。
+    fn hurt(&mut self, actor_id: u64, pose: &ActorPose, damage: u32, ctx: &mut PackContext<'_>) {
+        let now = ctx.now_ms;
+        let Strike::Killed {
+            loot,
+            powder,
+            affixes,
+        } = self.core(ctx).hurt(now, actor_id, pose, damage)
+        else {
+            return;
+        };
+        ctx.actors.remove(actor_id);
+        let drop_pos = BlockPos::new(
+            pose.pos_mm[0].div_euclid(1_000),
+            pose.pos_mm[1].div_euclid(1_000),
+            pose.pos_mm[2].div_euclid(1_000),
+        );
+        let _ = ctx.drop_by_key(drop_pos, BONE_ITEM, loot);
+        let _ = ctx.drop_by_key(drop_pos, SHOCK_POWDER_ITEM, powder);
+        if affixes > 0 {
+            ctx.emit(PackEvent::EliteKilled {
+                actor_id,
+                affixes,
+                pos: drop_pos,
+                dist: mw_mod_economy::host::horizontal_blocks(pose.pos_mm.map(i64::from)),
+            });
+        }
     }
 }
 
@@ -176,34 +207,24 @@ impl GameplayPack for CombatPack {
         {
             return InteractionOutcome::Ignored;
         }
-        let held = ctx.held_key().map(str::to_owned);
+        let damage = weapon_damage(ctx.held_key());
         let now = ctx.now_ms;
-        let host = self.core(ctx);
-        host.player_struck(now, 0);
-        if let Strike::Killed {
-            loot,
-            powder,
-            affixes,
-        } = host.strike(now, actor_id, &rec.pose, held.as_deref())
-        {
-            ctx.actors.remove(actor_id);
-            let drop_pos = BlockPos::new(
-                rec.pose.pos_mm[0].div_euclid(1_000),
-                rec.pose.pos_mm[1].div_euclid(1_000),
-                rec.pose.pos_mm[2].div_euclid(1_000),
-            );
-            let _ = ctx.drop_by_key(drop_pos, BONE_ITEM, loot);
-            let _ = ctx.drop_by_key(drop_pos, SHOCK_POWDER_ITEM, powder);
-            if affixes > 0 {
-                ctx.emit(PackEvent::EliteKilled {
-                    actor_id,
-                    affixes,
-                    pos: drop_pos,
-                    dist: mw_mod_economy::host::horizontal_blocks(rec.pose.pos_mm.map(i64::from)),
-                });
-            }
-        }
+        self.core(ctx).player_struck(now, 0);
+        self.hurt(actor_id, &rec.pose, damage, ctx);
         InteractionOutcome::Consumed
+    }
+
+    fn on_event(&mut self, event: &PackEvent, ctx: &mut PackContext<'_>) {
+        let &PackEvent::Blasted { actor_id, damage } = event else {
+            return;
+        };
+        let Some(rec) = ctx.actors.record(actor_id) else {
+            return;
+        };
+        let kind = ctx.actors.kind_name(rec.kind);
+        if kind.is_some_and(|k| MOB_KINDS.contains(&k)) {
+            self.hurt(actor_id, &rec.pose, damage, ctx);
+        }
     }
 
     fn look_actor(

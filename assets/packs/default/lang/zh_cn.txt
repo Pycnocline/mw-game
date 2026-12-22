@@ -1066,6 +1066,7 @@ item.leaf_vine = 垂藤
 item.sea_grass = 海草
 item.volcanic_glass = 火山玻璃
 item.cooled_basalt = 冷却玄武岩
+item.charge = 炸药
 item.wooden_door = 木门
 item.bed = 床
 item.wooden_sword = 木剑

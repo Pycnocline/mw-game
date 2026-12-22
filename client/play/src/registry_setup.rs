@@ -114,6 +114,7 @@ pub(crate) fn build_with(
     let _ = enable_vault;
     mw_sandbox::doors::register_door_blocks(&mut registry)?;
     mw_sandbox::bed::register_bed_block(&mut registry)?;
+    mw_sandbox::charge::register_charge_blocks(&mut registry)?;
     mw_sandbox::hopper::register_hopper_blocks(&mut registry)?;
     mw_sandbox::construction::register_construction_blocks(&mut registry)?;
     mw_circuit::register_blocks(&mut registry)?;

@@ -22,6 +22,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     const EXTRA: usize = (98 + 180) + (149 + 126);
     /// 信号电路的底座物品：四色信号线、拉杆、按钮、木压力板、信号灯、五种元件。
     const SIGNAL: usize = 13;
+    /// 炸药，登记在信号电路之前。
+    const CHARGE: u32 = 1;
     let original = ItemRegistry::from_json(include_str!("fixtures/legacy-items.json")).unwrap();
     let old_recipes =
         RecipeRegistry::from_json(&original, include_str!("fixtures/legacy-recipes.json")).unwrap();
@@ -43,6 +45,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + 3
             // 空电池：一至三级各一种，充电垫把它充成满电池。
             + 3
+            // 炸药
+            + 1
             // 储块（铜、铁、煤）3 项，斧和铲（木、铜、铁）6 项，木船 1 项，剪刀 1 项。
             + 11
             // 库网五至七级的存储组件与盘，物品和流体各三级。
@@ -77,7 +81,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             id
         } else {
             // 门和床之外，沙盒目录末尾还有 3 种储块、漏斗、6 件斧铲、木船、3 件钓鱼物品、信号电路、篝火与 35 项建筑方块、砂床一组 5 件和剪刀。
-            ItemId(id.0 + 2 + 3 + 1 + 6 + 1 + 3 + SIGNAL as u32 + 1 + 35 + 5 + 1)
+            ItemId(id.0 + CHARGE + 2 + 3 + 1 + 6 + 1 + 3 + SIGNAL as u32 + 1 + 35 + 5 + 1)
         };
         // 生态方块 17 种插在蒸汽木叶之后，排在它后面的旧物品一起后移。
         let expected_id = if expected_id.0 > items.id("leaves_steam").unwrap().0 {
@@ -132,6 +136,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
                     || matches!(r.id.as_str(), "copper_block" | "iron_block" | "coal_block")
                     // 桶改用铁锭，归底座配方表。
                     || r.id == "bucket"
+                    || r.id == "charge"
                     || matches!(r.id.as_str(), "hopper" | "boat" | "campfire" | "casting_bed" | "shears")
                     || is_later_base(&r.id)
                     || is_signal(&r.id)
@@ -192,6 +197,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + 12
             // 巨库的三个方块。
             + 3
+            // 炸药 1 条
+            + 1
             // 手持工具的暂定配方：线缆钳 1 条
             + 1
             // 储块 6 条（铜、铁、煤各压拆一条），斧和铲 6 条，剪刀 1 条。
@@ -222,7 +229,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             !matches!(
                 r.id.as_str(),
                 "wooden_door" | "torch_from_charcoal" | "bed" | "plank_from_redwood" | "hopper"
-                    | "cooked_fish" | "campfire" | "casting_bed"
+                    | "cooked_fish" | "campfire" | "casting_bed" | "charge"
             )
                 && !r.id.starts_with("shard_")
                 && !r.id.starts_with("shardm_")

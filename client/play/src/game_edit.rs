@@ -191,6 +191,9 @@ impl VoxelGame {
         survival: Option<&mut Survival<'_>>,
         requests: &mut Vec<Req>,
     ) -> Option<BlockPos> {
+        if matches!(action, Some(UseAction::Place(_))) && self.light_charge(target, held) {
+            return None;
+        }
         let (Some(UseAction::Place(cell)), Some(block)) =
             (action, self.block_to_place(action, target, camera, held))
         else {

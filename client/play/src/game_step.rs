@@ -168,9 +168,7 @@ impl VoxelGame {
         placed = self
             .finish_actions(results, survival.as_deref_mut(), &mut notices)
             .or(placed);
-        for (source, amount) in pending_damage {
-            self.apply_damage(source, amount);
-        }
+        self.settle_damage(pending_damage);
         self.advance_environment();
         let (autosave_due, save_notices) = self.tick_saving(update.evicted, dt);
         self.times.lap("save");

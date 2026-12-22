@@ -55,6 +55,9 @@ impl VoxelGame {
         if self.pick_remote_feed(&input, &out, holding) {
             out.action = None;
         }
+        if self.pick_remote_light(out.action, out.target, held) {
+            out.action = None;
+        }
         let used = self.pick_remote_use(out.action);
         // 门铃没有状态，只在本机提示。
         let mut notes = Vec::new();

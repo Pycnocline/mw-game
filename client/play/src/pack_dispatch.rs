@@ -5,7 +5,7 @@ use crate::dropped::Dropped;
 use crate::game::VoxelGame;
 use crate::look_extra::LookLine;
 use crate::pack::PACKS_ID;
-use crate::pack_ctx::{InteractionOutcome, PackContext, PackEvent};
+use crate::pack_ctx::{InteractionOutcome, PackContext};
 use crate::survival::{Mode, Survival};
 use glam::{IVec3, Vec3};
 use mw_runtime::local::Interval;
@@ -33,6 +33,8 @@ impl VoxelGame {
         mut f: impl FnMut(&mut dyn crate::pack::GameplayPack, &mut PackContext<'_>) -> R,
         mut stop: impl FnMut(&R) -> bool,
     ) -> Vec<R> {
+        // 宿主在上一帧末尾攒下的通知，随这次派发广播。
+        let mut outbox = std::mem::take(&mut self.dim.physics.blast.struck);
         let Some(state) = self.dim.simulation.edit(PACKS_ID) else {
             return Vec::new();
         };
@@ -46,7 +48,6 @@ impl VoxelGame {
         let bindings = &self.bindings;
         let mode = io.survival.as_deref().map_or(Mode::Creative, |s| s.mode);
         let mut results = Vec::with_capacity(packs.len());
-        let mut outbox: Vec<PackEvent> = Vec::new();
         // 同一份上下文字段要建多次（正常派发与事件广播），用宏避免借用闭包。
         macro_rules! ctx {
             ($inv:expr, $events:expr) => {

@@ -74,7 +74,10 @@ impl GameplayPack for EconomyPack {
             affixes,
             pos,
             dist,
-        } = *event;
+        } = *event
+        else {
+            return;
+        };
         let now = ctx.now_ms;
         let seed = ctx.seed;
         let items = match self
