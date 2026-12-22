@@ -220,11 +220,13 @@ fn check_and_commit(
         }
     };
     let boxes = st.chests.snap_at(&cells, st.world.now_ms());
+    let rules = st.place_rules();
     let views = BaseViews {
         player: &snap,
         terrain: &terrain,
         containers: &boxes,
         drops: &drops,
+        gate: &rules.as_ref(),
     };
     let action = super::tool_use::resolve(&views, player, action);
     // 农耕钩子：开垦、种植与收获不是基础规则认识的放置，核对通过就直接给出计划。
@@ -256,7 +258,19 @@ fn check_and_commit(
         action,
         expect,
     };
-    let mut outcome = run_base(&views, &req).map_err(|r| anyhow!("rejected: {r:?}"))?;
+    let mut outcome = match run_base(&views, &req) {
+        Ok(outcome) => outcome,
+        Err(r) => {
+            if let (Action::UseBlock { .. }, mw_runtime::action::Reject::Invalid(why)) =
+                (action, &r)
+            {
+                if why.starts_with("需要先完成研究") {
+                    st.notice_blocked(why);
+                }
+            }
+            return Err(anyhow!("rejected: {r:?}"));
+        }
+    };
     if matches!(action, Action::UseBlock { .. }) {
         let placed: Vec<_> = outcome.stages.terrain.iter().collect();
         st.chests

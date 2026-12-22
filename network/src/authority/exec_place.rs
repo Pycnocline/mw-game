@@ -15,6 +15,7 @@ use mw_actions::reach::{block_reach, check_reach};
 use mw_journal::Handoff;
 use mw_mod_containers::ContainersStage;
 use mw_mod_player::{Intent, Op, PlayerDomain, PlayerStage};
+use mw_runtime::action::PlaceGate;
 use mw_runtime::action::ResKey;
 use mw_runtime::{Domain, RawCmd};
 use mw_session::{Digest, OpId, PlayerId};
@@ -92,9 +93,19 @@ fn check(
         terrain: &empty,
         containers: &boxes,
         drops: &drops,
+        gate: &mw_runtime::action::OpenGate,
     };
     let eye = views.eye(player.0).context("player missing")?;
     check_reach(eye, *pos, block_reach()).map_err(|r| anyhow!("rejected: {r:?}"))?;
+    let creative = views
+        .player
+        .core(player.0)
+        .is_some_and(|c| c.mode == mw_mod_player::Mode::Creative);
+    let locked = PlaceGate::blocked(&st.place_rules().as_ref(), player.0, &item);
+    if let Some(why) = locked.filter(|_| !creative) {
+        st.notice_blocked(why);
+        return Err(anyhow!("rejected: {why}"));
+    }
     let intent = Intent {
         player: player.0,
         expect_rev: None,

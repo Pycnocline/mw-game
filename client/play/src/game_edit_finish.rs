@@ -24,6 +24,11 @@ impl VoxelGame {
             }
             match (res.tag, &res.outcome) {
                 (Tag::Place { at, .. }, Ok(_)) => placed = Some(at),
+                (Tag::Place { .. }, Err(Reject::Invalid(why)))
+                    if why.starts_with("需要先完成研究") =>
+                {
+                    notices.push((*why).to_owned());
+                }
                 (Tag::Break { tool: Some(t), .. }, Ok(_)) => {
                     if let (Some(s), None) = (survival.as_deref(), held_now) {
                         if s.items.get(t.item).tool.is_some() {

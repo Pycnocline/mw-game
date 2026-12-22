@@ -122,6 +122,7 @@ impl VoxelGame {
                 terrain: &terrain,
                 containers: &Containers::new(items.clone()),
                 drops: state.base.loose.all(),
+                gate: &mw_runtime::action::OpenGate,
             },
             factory: &FactoryView::new(factory, rev),
         };

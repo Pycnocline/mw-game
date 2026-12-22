@@ -154,6 +154,7 @@ impl AuthorityState {
                 terrain: &terrain,
                 containers: &boxes,
                 drops: &drops,
+                gate: &mw_runtime::action::OpenGate,
             },
             vitals: &vitals,
             diet: &diet,

@@ -95,6 +95,7 @@ impl LifeDomains {
                     terrain,
                     containers: &*boxes,
                     drops: &self.drops,
+                    gate: &mw_runtime::action::OpenGate,
                 },
                 vitals: &self.vitals,
                 diet: &self.diet,

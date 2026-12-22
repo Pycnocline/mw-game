@@ -119,3 +119,28 @@ fn locked_objects_open_after_their_research() {
     run(&mut r, "unlock base:research_ritual_basic").unwrap();
     assert!(r.locked_for("base:brew_cauldron").is_empty());
 }
+
+#[test]
+fn place_gate_blocks_until_researched() {
+    use mw_runtime::action::PlaceGate;
+    let mut r = TeamResearch::default();
+    assert_eq!(
+        r.blocked(1, "base:brew_cauldron"),
+        Some("需要先完成研究：仪式基础")
+    );
+    assert_eq!(
+        r.blocked(1, "brew_cauldron"),
+        r.blocked(2, "base:brew_cauldron")
+    );
+    assert_eq!(r.blocked(1, "base:stone"), None);
+    run(&mut r, "register base:a heat 10 rigid 10 flow 10").unwrap();
+    run(&mut r, "unlock base:research_ritual_basic").unwrap();
+    assert_eq!(r.blocked(1, "base:brew_cauldron"), None);
+    // 解锁表里每个研究项都有专门的提示语。
+    let fresh = TeamResearch::default();
+    for (_, objects) in mw_mod_magic::UNLOCKS {
+        for object in *objects {
+            assert_ne!(fresh.blocked(1, object), Some("需要先完成研究"), "{object}");
+        }
+    }
+}

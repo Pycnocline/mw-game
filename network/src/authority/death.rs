@@ -7,10 +7,8 @@
 //!    掉出世界（脚底低于 y=1）的死亡与单机一样改在世界出生点；
 //! 3. 没有可用落点（或没登记箱子方块）时改走 `death_scatter`，物品作为掉落物散在原地。
 //!
-//! 伤害与遗物合成一份体征差量（一次修订加一），所以崩溃只会看到“没死”或“死了且已办完”，
-//! 不会有“死了没办”的中间态；区块未加载等无法办完时整次拒绝，没有任何状态被改动。
-//! 体征推进（`plan_tick`）与伤害走同一套规划：推进里发生的死亡（熔岩、溺水、坠入虚空）同样在这一次提交里办完遗物，
-//! 饮食随体征一起推进，两个域的差量并进同一步。环境域本节点只在睡觉时读，这里按默认空视图传入。
+//! 伤害与遗物合成一份体征差量（一次修订加一），所以崩溃只会看到“没死”或“死了且已办完”，不会有“死了没办”的中间态；区块未加载等无法办完时整次拒绝，没有任何状态被改动。
+//! 体征推进（`plan_tick`）与伤害走同一套规划：推进里发生的死亡（熔岩、溺水、坠入虚空）同样在这一次提交里办完遗物，饮食随体征一起推进，两个域的差量并进同一步。环境域本节点只在睡觉时读，这里按默认空视图传入。
 
 use super::act_terrain::LocalTerrain;
 use super::act_views::DropsSnap;
@@ -150,6 +148,7 @@ impl AuthorityState {
                 terrain: &empty_terrain,
                 containers: &boxes,
                 drops: &drops,
+                gate: &mw_runtime::action::OpenGate,
             },
             vitals: &scratch,
             diet: &diet,
@@ -240,6 +239,7 @@ impl AuthorityState {
                 terrain: &terrain,
                 containers: &boxes,
                 drops: &drops,
+                gate: &mw_runtime::action::OpenGate,
             },
             vitals: &scratch,
             diet: &diet,

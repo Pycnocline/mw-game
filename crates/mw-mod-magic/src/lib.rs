@@ -12,6 +12,7 @@ mod brew;
 mod codec;
 mod desk;
 mod distill;
+mod gate_rules;
 mod gates;
 mod gear;
 mod gear_codec;

@@ -17,6 +17,8 @@ mod bridge;
 #[cfg(feature = "factory")]
 mod held;
 mod pickup;
+#[cfg(feature = "factory")]
+mod place_rules;
 mod run;
 mod snapshot;
 #[cfg(feature = "factory")]

@@ -33,6 +33,11 @@ pub(crate) fn check_player(
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
     let (_, key) = held_block(views, player, hand)?;
+    if !views.creative(player) {
+        if let Some(why) = views.gate.blocked(player, &key.item) {
+            return Err(Reject::Invalid(why));
+        }
+    }
     // 创造模式放置不扣料，仍要核对手持物可放置。
     let ops = if views.creative(player) {
         Vec::new()

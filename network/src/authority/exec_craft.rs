@@ -116,6 +116,7 @@ fn plan(
         terrain: &terrain,
         containers: &boxes,
         drops: &drops,
+        gate: &mw_runtime::action::OpenGate,
     };
     let req = Request {
         player: player.0,

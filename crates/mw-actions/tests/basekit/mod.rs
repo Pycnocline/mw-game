@@ -162,6 +162,7 @@ impl World {
             terrain: &self.terrain,
             containers: &self.chests,
             drops: &self.drops,
+            gate: &mw_runtime::action::OpenGate,
         }
     }
 

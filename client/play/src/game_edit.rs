@@ -247,6 +247,17 @@ impl VoxelGame {
                 return None;
             }
         }
+        // 上面没走动作的直接写路径，同样要过放置前置条件。
+        #[cfg(feature = "factory")]
+        if survival
+            .as_deref()
+            .is_some_and(|s| s.mode != Mode::Creative)
+        {
+            if let Some(why) = self.place_blocked(block) {
+                self.life.pending_notices.push(why.to_owned());
+                return None;
+            }
+        }
         let ok = if is_door {
             crate::doors::place_door(self.dim.streamer.world_mut(), &*self.registry, at, overlap)
         } else {

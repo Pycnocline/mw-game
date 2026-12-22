@@ -7,11 +7,13 @@
 mod conserve;
 mod domain;
 mod ledger;
+mod place_gate;
 mod reject;
 mod scope;
 
 pub use domain::{Checked, Domain, Stage};
 pub use ledger::{Ledger, Place, Reason, ResKey};
+pub use place_gate::{OpenGate, PlaceGate};
 pub use reject::Reject;
 pub use scope::{Pin, Scope, ScopeKey};
 

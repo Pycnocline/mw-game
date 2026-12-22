@@ -252,6 +252,7 @@ mod clock;
 mod domain;
 mod rehearsal;
 mod replayed_returns;
+mod rules;
 mod sites;
 mod vacuum;
 pub(super) mod vault;

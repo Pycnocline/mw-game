@@ -125,6 +125,7 @@ fn absorb(
                 terrain: &terrain,
                 containers: &boxes,
                 drops: base.loose.all(),
+                gate: &mw_runtime::action::OpenGate,
             };
             if let Ok(done) = run_vacuum(&views, &request) {
                 commit_vacuum(

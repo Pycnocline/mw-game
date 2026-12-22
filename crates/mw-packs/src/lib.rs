@@ -54,9 +54,14 @@ pub use mw_mod_farm::{
     FarmDeviceView, FarmManagerView, GreenhouseView, DEVICE_PROBES, FARM_DEVICES_ID,
     FARM_MANAGER_ID, FRAME_BLOCK, GREENHOUSE_STATION_ID,
 };
+/// 放置前置条件的规则来源：宿主从站点宿主里取它的快照交给动作层；没装魔法包时恒放行。
+#[cfg(feature = "magic")]
+pub use mw_mod_magic::TeamResearch as PlaceRules;
 /// 谐质网络的工作台要从箱子取料出货，宿主用这些登记。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{NetView as EssenceNetView, STORE_ID as ESSENCE_NET_ID};
+#[cfg(not(feature = "magic"))]
+pub use mw_runtime::action::OpenGate as PlaceRules;
 pub use registry::{ActorKind, BlockStage, PackContent, PackEntry, PackRegistry};
 pub use site_page::{
     describe_site, has_site_page, parse_put, parse_take, site_action, SiteAction, SitePage,

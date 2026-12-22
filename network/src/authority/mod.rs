@@ -70,6 +70,7 @@ mod factory_look;
 mod factory_query;
 mod factory_step;
 mod farm;
+mod gate;
 mod grants;
 mod grants_policy;
 mod handoff;

@@ -7,7 +7,7 @@ use mw_mod_containers::{ContainersRead, CONTAINERS_ID};
 use mw_mod_drops::{DropsRead, DROPS_ID};
 use mw_mod_player::{PlayerRead, PLAYER_ID};
 use mw_mod_terrain::{TerrainRead, TERRAIN_ID};
-use mw_runtime::action::{Place, ResKey, Scope, ScopeKey};
+use mw_runtime::action::{Place, PlaceGate, ResKey, Scope, ScopeKey};
 
 /// 四个域的只读视图。权威位姿与手持取自玩家域，不收客户端数据。
 ///
@@ -23,6 +23,8 @@ pub struct BaseViews<'a> {
     pub containers: &'a (dyn ContainersRead + 'static),
     /// 掉落域视图。
     pub drops: &'a (dyn DropsRead + 'static),
+    /// 放置前置条件（研究之类），由玩法包填入；没有就给 [`mw_runtime::action::OpenGate`]。
+    pub gate: &'a dyn PlaceGate,
 }
 
 impl BaseViews<'_> {

@@ -163,6 +163,7 @@ impl AuthorityState {
                 terrain: &terrain,
                 containers: &draft,
                 drops: &drops,
+                gate: &mw_runtime::action::OpenGate,
             };
             request.drop_id = id;
             let Ok(done) = run_vacuum(&views, &request) else {
