@@ -126,3 +126,20 @@ fn water_in_the_pool_is_optional_but_the_grid_is_not() {
     b.world.set_block(CENTRE.offset([3, -12, 9]), AIR);
     assert!(matches!(check(&b.bp, CENTRE, &b.world), Check::Broken(_)));
 }
+
+/// 手算：池壁外沿 13×11 一圈 44 格，九层共 396；池底 13×11 = 143；格架 64。合计 603。
+#[test]
+fn the_fuel_basin_forms_in_every_facing_with_one_rack_per_assembly() {
+    for facing in Facing::ALL {
+        let b = build(BASIN_ID, "base:fuel_basin_controller_t6", facing);
+        let f = formed(&b);
+        assert_eq!((f.cells.len(), f.facing), (603, facing));
+        assert_eq!(
+            [PortKind::ItemIn, PortKind::ItemOut, PortKind::FluidIn].map(|k| count(&f, k)),
+            [1, 1, 2]
+        );
+        let grid = b.reg.lookup(POOL_GRID_BLOCK).unwrap();
+        let racks = f.cells.iter().filter(|p| b.world.block(**p) == Some(grid));
+        assert_eq!(racks.count(), 64);
+    }
+}

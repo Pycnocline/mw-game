@@ -30,6 +30,10 @@ impl Motion {
 impl FactoryState {
     /// `pos` 这台机器、发电机或厂内设备的状态。
     pub fn motion(&self, pos: BlockPos) -> Motion {
+        // 归厂房统一推进的设备只看厂房；它自己的机器状态那时一直是缺料。
+        if self.plant_device_running(pos) == Some(true) {
+            return Motion::Run;
+        }
         match self.industry.shop.diagnose(pos) {
             Some(D::Running) => Motion::Run,
             Some(D::OutputBlocked(_) | D::FluidBlocked(_) | D::TierTooLow) => Motion::Fault,
@@ -39,9 +43,7 @@ impl FactoryState {
             Some(_) => Motion::Idle,
             None => match self.industry.generator_status(pos) {
                 Some(g) if g.output > 0 => Motion::Run,
-                Some(_) => Motion::Idle,
-                None if self.plant_device_running(pos) == Some(true) => Motion::Run,
-                None => Motion::Idle,
+                _ => Motion::Idle,
             },
         }
     }
