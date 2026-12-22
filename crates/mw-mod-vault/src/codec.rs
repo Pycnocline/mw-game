@@ -23,6 +23,8 @@ fn role_to_code(role: Role) -> u32 {
         Role::Device(DeviceKind::ExtPort) => 5,
         Role::Device(DeviceKind::Feed) => 6,
         Role::Device(DeviceKind::Gate) => 7,
+        // 处理核从 32 起，编号带路数。
+        Role::Processor(lanes) => 32 + u32::from(lanes),
     }
 }
 
@@ -44,6 +46,7 @@ fn code_to_role(code: u32) -> Result<Role, String> {
             };
             Ok(Role::Line(kind, ((c - 8) / 2 + 1) as u8))
         }
+        c @ 33..=40 => Ok(Role::Processor((c - 32) as u8)),
         _ => Err(format!("库网存档角色编号非法：{code}")),
     }
 }
@@ -235,6 +238,10 @@ mod tests {
                 let role = Role::Line(kind, color);
                 assert_eq!(code_to_role(role_to_code(role)), Ok(role));
             }
+        }
+        for lanes in [1, 2, 4, 8] {
+            let role = Role::Processor(lanes);
+            assert_eq!(code_to_role(role_to_code(role)), Ok(role));
         }
         assert!(code_to_role(20).is_err());
     }

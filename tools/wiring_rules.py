@@ -125,7 +125,7 @@ WIRING = {
         "mw-runtime", "mw-thermal",
     }),
     "mw-mod-vault": ("crates/mw-mod-vault", {
-        "mw-runtime", "mw-vault", "mw-vault-site", "mw-world",
+        "mw-runtime", "mw-vault", "mw-vault-site", "mw-zone", "mw-world",
     }),
     "mw-mod-camera": ("crates/mw-mod-camera", {
         "mw-runtime",

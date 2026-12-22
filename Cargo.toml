@@ -108,6 +108,7 @@ mw-logistics = { path = "crates/mw-logistics" }
 mw-survey = { path = "crates/mw-survey" }
 mw-vault = { path = "crates/mw-vault" }
 mw-vault-site = { path = "crates/mw-vault-site" }
+mw-zone = { path = "crates/mw-zone" }
 mw-thermal = { path = "crates/mw-thermal" }
 mw-gridstore = { path = "crates/mw-gridstore" }
 mw-combat = { path = "crates/mw-combat" }

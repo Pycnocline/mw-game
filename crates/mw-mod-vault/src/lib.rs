@@ -11,8 +11,10 @@
 
 mod codec;
 mod commands;
+mod compute;
 mod network;
 mod system;
+pub use compute::Compute;
 use mw_vault::vault_block_names;
 use mw_vault_site::role_of;
 pub use network::{disk_for, Network};

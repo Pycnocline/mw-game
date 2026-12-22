@@ -168,6 +168,8 @@ impl Site {
                 Role::Core => {
                     out.cores.insert(cell(pos));
                 }
+                // 处理核不导电也不占通道。
+                Role::Processor(_) => {}
                 Role::Device(kind) => {
                     if let Some(&id) = self.ids.get(&pos) {
                         out.devices.insert(id, (kind, cell(pos)));
@@ -200,16 +202,25 @@ impl Site {
 
     /// `pos` 所在网络的通道账。线缆和控制核看自己那张网，设备看它归属的那张。
     pub fn usage_at(&self, pos: BlockPos) -> Option<NetUsage> {
-        let topology = self.topology();
-        let label = match self.placed.get(&pos)? {
-            Role::Device(_) => self
+        let label = self.label_at(pos)?;
+        self.topology().usage.get(label).cloned()
+    }
+
+    /// `pos` 归属网络的序号。夹在几张网之间的设备归先发现的那张。
+    pub(crate) fn label_at(&self, pos: BlockPos) -> Option<usize> {
+        match self.placed.get(&pos)? {
+            Role::Device(_) | Role::Processor(_) => self
                 .layout()
                 .around(cell(pos))
-                .filter_map(|n| topology.labels.get(&n).copied())
-                .min()?,
-            Role::Line(..) | Role::Core => *topology.labels.get(&cell(pos))?,
-        };
-        topology.usage.get(label).cloned()
+                .filter_map(|n| self.labels().get(&n).copied())
+                .min(),
+            Role::Line(..) | Role::Core => self.labels().get(&cell(pos)).copied(),
+        }
+    }
+
+    /// 每个导电格所属网络的序号。
+    pub(crate) fn labels(&self) -> &BTreeMap<mw_vault::Cell, usize> {
+        &self.topology().labels
     }
 
     /// 编号对应的设备位置。
