@@ -1,14 +1,15 @@
 //! 最高档的天空和主光：按 mw-scene 的大气模型算出这一刻的光，写进着色器读的数据块，
-//! 并把天空画成一张全景贴图。只在日月方向或天气变了的时候重算。着色器在 `shaders/top/`。
+//! 并把天空画成一张全景贴图。日月方向每帧跟着走；颜色和全景在方向或天气变了一点以上才重算。着色器在 `shaders/top/`。
 use super::VoxelRenderer;
-use bytemuck::{Pod, Zeroable};
+use block::Block;
 use glam::Vec3;
 use mw_scene::voxel::atmosphere::{Atmosphere, CLEAR_SIZE, SPREAD_SIZE};
 use mw_scene::voxel::daylight::Daylight;
-use mw_scene::voxel::mist::Mist;
 use mw_scene::voxel::sky::SkyState;
 use wgpu::util::{DeviceExt, TextureDataOrder};
 use wgpu::*;
+
+mod block;
 
 const PANORAMA: TextureFormat = TextureFormat::Rgba16Float;
 const SIZE: [u32; 2] = [256, 128];
@@ -18,60 +19,8 @@ const SHADER: &str = concat!(
 );
 /// 第 0 组里从这个编号开始连续三项。
 const FIRST: u32 = 2;
-/// 日月看上去的角半径，弧度。比真实的大几倍，方块世界的视野里才像样。
-const SUN_RADIUS: f32 = 0.013;
-const MOON_RADIUS: f32 = 0.018;
-/// 方向变化小于它（弧度）时沿用上次的结果。
+/// 方向变化小于它（弧度）时颜色和全景沿用上次的结果。
 const STILL: f32 = 0.0004;
-
-/// 布局与 `shaders/top/daylight.wgsl` 的 `Daylight` 一致。
-#[repr(C)]
-#[derive(Clone, Copy, Pod, Zeroable)]
-struct Block {
-    sun: [f32; 4],
-    sun_light: [f32; 4],
-    moon: [f32; 4],
-    moon_light: [f32; 4],
-    main_light: [f32; 4],
-    cloud: [f32; 4],
-    night: [f32; 4],
-    mist: [f32; 4],
-    weather: [f32; 4],
-    haze: [f32; 4],
-    blush: [f32; 4],
-    sky: [[f32; 4]; 9],
-}
-
-impl Block {
-    fn new(day: &Daylight, sky: &SkyState) -> Self {
-        let mist = Mist::of(sky);
-        let with = |v: Vec3, w: f32| v.extend(w).to_array();
-        let height = day.sun.body.dir.y;
-        // 日落后天色慢慢暗透，星星才出来。
-        let t = ((0.02 - height) / 0.2).clamp(0., 1.);
-        let dark = t * t * (3. - 2. * t);
-        let led_by_sun = f32::from(day.sun.body.dir.y >= day.moon.body.dir.y);
-        Self {
-            sun: with(day.sun.body.dir, SUN_RADIUS),
-            sun_light: with(day.sun.body.light, led_by_sun),
-            moon: with(day.moon.body.dir, MOON_RADIUS),
-            moon_light: with(day.moon.body.light, dark),
-            main_light: with(mist.gilded(day.main.light), day.strength()),
-            cloud: with(day.cloud, day.overcast),
-            night: with(Daylight::night(), 0.),
-            mist: [mist.even, mist.low, mist.floor, mist.depth],
-            weather: [sky.storm, sky.mood.heaps, sky.mood.veils, day.rich],
-            haze: [
-                mist.haze,
-                mist.haze_depth,
-                sky.mood.dust,
-                f32::from(day.by_sun),
-            ],
-            blush: with(day.blush, 0.),
-            sky: day.sky.map(|c| with(c, 0.)),
-        }
-    }
-}
 
 struct Painter {
     pipeline: RenderPipeline,
@@ -84,7 +33,7 @@ pub(super) struct Heavens {
     sampler: Sampler,
     painter: Option<Painter>,
     now: Option<(SkyState, Daylight)>,
-    /// 数据块换过了，全景还没重画。
+    /// 颜色换过了，全景还没重画。
     stale: bool,
 }
 
@@ -186,10 +135,14 @@ impl Heavens {
                 && old.mood.near(&sky.mood)
         };
         if !self.now.as_ref().is_some_and(|(old, _)| near(old)) {
-            let day = Daylight::of(sky);
-            queue.write_buffer(&self.block, 0, bytemuck::bytes_of(&Block::new(&day, sky)));
-            self.now = Some((*sky, day));
+            self.now = Some((*sky, Daylight::of(sky)));
             self.stale = true;
+        }
+        // 太阳一格一格地挪，云上的亮处和光柱就会一顿一顿，所以方向每帧都换。
+        if let Some((_, day)) = &mut self.now {
+            day.turn(sky.sun_dir.into());
+            let block = Block::new(day, sky);
+            queue.write_buffer(&self.block, 0, bytemuck::bytes_of(&block));
         }
         let Some((_, day)) = &self.now else {
             return *sky;

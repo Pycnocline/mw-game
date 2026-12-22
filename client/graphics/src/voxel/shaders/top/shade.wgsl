@@ -9,10 +9,12 @@ fn shade_place(p: vec3<f32>) -> vec2<f32> {
     return p.xz + g.sun.xz * ((CLOUD_LOW - p.y) / g.sun.y);
 }
 
-// 按整格挪动，相机走动时影子边缘不闪。画水中倒影时视点翻到了水下，要抬回原处。
+// 按整格挪动，格子钉在飘着的云上：相机走动、云飘动时每一格看到的都是同一小块云，影子和光柱不会忽明忽暗。
+// 画水中倒影时视点翻到了水下，要抬回原处。
 fn shade_centre() -> vec2<f32> {
     let eye = g.eye_time.xyz + vec3(0., lens.planes.z, 0.);
-    return floor(shade_place(eye) / 8.) * 8.;
+    let drift = cloud_drift();
+    return floor((shade_place(eye) + drift) / 8.) * 8. - drift;
 }
 
 @fragment fn shade_fs(s: Sky) -> @location(0) vec4<f32> {

@@ -11,14 +11,18 @@ const CLOUD_HIGH = 420.;
 // 每格的消光系数。
 const CLOUD_THICK = 0.055;
 
+// 取云的噪声，每 1 重复一次。先折回 0..1：坐标数值大了，有的显卡取样时小数位不够，
+// 离出生点一万格的云就碎成一块块菱形。软件渲染看不出来，别处不要直接取 cloud_noise。
+fn cloud_grain(at: vec3<f32>) -> vec4<f32> { return textureSampleLevel(cloud_noise, cloud_repeat, fract(at), 0.); }
+
 fn cloud_drift() -> vec2<f32> { return vec2(g.eye_time.w * 1.6, g.eye_time.w * 0.5); }
 
 // 平面上一点有多少云，0 没有，1 最厚。阴天时盖满。
 fn cloud_cover(p: vec2<f32>) -> f32 {
     let q = p + cloud_drift();
     // 两层各转一个角度，周期错开，看不出重复。
-    let a = textureSampleLevel(cloud_noise, cloud_repeat, vec3(q * mat2x2(0.8, 0.6, -0.6, 0.8) / 2900., 0.3), 0.).r;
-    let b = textureSampleLevel(cloud_noise, cloud_repeat, vec3(q / 1150., 0.7), 0.).r;
+    let a = cloud_grain(vec3(q * mat2x2(0.8, 0.6, -0.6, 0.8) / 2900., 0.3)).r;
+    let b = cloud_grain(vec3(q / 1150., 0.7)).r;
     let n = a * 0.55 + b * 0.45;
     let grey = g.shadow.w;
     return smoothstep(0.42 - 0.45 * grey, 0.66 - 0.36 * grey, n);
@@ -32,11 +36,11 @@ fn cloud_density(p: vec3<f32>, cover: f32) -> f32 {
     let shape = cover * smoothstep(0., 0.10, h) * (1. - smoothstep(top * 0.45, top, h));
     if shape <= 0.02 { return 0.; }
     let q = p + vec3(cloud_drift(), 0.).xzy;
-    let body = textureSampleLevel(cloud_noise, cloud_repeat, q / 300., 0.).r;
+    let body = cloud_grain(q / 300.).r;
     let solid = body - (1. - shape);
     if solid <= 0. { return 0.; }
     // 细节只啃边缘，越往上越蓬松。
-    let fluff = textureSampleLevel(cloud_noise, cloud_repeat, q / 85., 0.).g;
+    let fluff = cloud_grain(q / 85.).g;
     return clamp((solid - (1. - fluff) * 0.22) * 3.5, 0., 1.);
 }
 

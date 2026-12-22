@@ -85,7 +85,7 @@ impl Stage {
         };
         match built {
             Ok((kit, voxels)) => {
-                self.temporal = Temporal::Ready(kit);
+                self.temporal = Temporal::Ready(Box::new(kit));
                 // 新算法还没有自己的贴图：让 [`Stage::fit`] 重建一遍，尺寸没变也不例外。
                 self.targets.temporal = None;
                 voxels

@@ -81,7 +81,7 @@ type Built = Result<(Kit, Option<PipelineSet>), String>;
 enum Temporal {
     Off,
     Building(Receiver<Built>),
-    Ready(Kit),
+    Ready(Box<Kit>),
     Failed(String),
 }
 

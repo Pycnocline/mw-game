@@ -107,7 +107,7 @@ fn air_clear(ray: Ray, low: f32) -> f32 {
 // 云层里的细缝：同一束日光经过的点取到同一处，所以连成一道道光柱。
 fn slit(p: vec3<f32>) -> f32 {
     let q = shade_place(p) + cloud_drift();
-    return smoothstep(0.45, 0.58, textureSampleLevel(cloud_noise, cloud_repeat, vec3(q / 240., 0.6), 0.).r);
+    return smoothstep(0.45, 0.58, cloud_grain(vec3(q / 240., 0.6)).r);
 }
 
 // 朝 `dir` 看去雾有多亮：四面的光，和日月直接照到时另加的光。

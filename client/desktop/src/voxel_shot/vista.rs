@@ -5,6 +5,7 @@
 //! 逗号隔开几种就各拍一遍，文件名后面加上算法和比例。
 //! `MW_STEPS=24` 先平移加转头走这么多帧再到机位，最后四帧各存一张（`路径-3.png` 到 `路径-0.png`），看移动时的画质；
 //! 站定后再拍 `路径.png`。`MW_TURN=3` 改成每帧转 3 度。
+//! `MW_FILM=200:60` 连拍 200 帧、每秒 60 帧，时间照常走，存成 `路径-000.png` 起；后面再接三项是每秒前进几格、转几度、比机位高几格。
 //! `MW_TRACE=0` 关掉体素光追，`MW_TRACE=96:2:2` 走 96 步、倒影每像素两条射线、两盏没有阴影图的灯查遮挡。
 //! `MW_MIRROR=1` 或方块名在机位四周搭一个倒影对照用的小院，`MW_MIRROR=lamps` 搭一间灯很多的暗屋。
 //! `MW_CARTS=3` 先让世界接着运转，等厂房里同时有这么多辆搬运车在跑（最多一分钟）。
@@ -24,6 +25,7 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 use take::{camera, tagged, take};
 
+mod film;
 mod take;
 
 /// 等区块加载完的上限；视距比平常远得多。
@@ -168,6 +170,15 @@ pub fn shoot(
         if let Some((voxels, _)) = gpu.voxels() {
             voxels.set_rain(0., &RainCover::default());
         }
+    }
+    if let Some(film) = film::Film::from_env()? {
+        let quality = match std::env::var("MW_UPSCALE") {
+            Ok(text) => quality(&text)?,
+            Err(_) => Quality::default(),
+        };
+        gpu.set_quality(quality);
+        let parts = (&mut gpu, &mut game, &mut weather);
+        return film.shoot(parts, at, size, quality.temporal, path);
     }
     let steps = std::env::var("MW_STEPS")
         .ok()

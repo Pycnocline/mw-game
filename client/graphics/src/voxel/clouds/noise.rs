@@ -117,4 +117,18 @@ mod tests {
             assert_eq!((all().min(), all().max()), (Some(&0), Some(&255)));
         }
     }
+
+    /// 离原点远时坐标数值很大，有的显卡直接取会丢小数位，云碎成菱形。软件渲染看不出来，只能查写法。
+    #[test]
+    fn shaders_wrap_coordinates_before_sampling() {
+        let shared = include_str!("../shaders/clouds.wgsl");
+        assert_eq!(shared.matches("(cloud_noise,").count(), 1);
+        assert!(shared.contains("textureSampleLevel(cloud_noise, cloud_repeat, fract(at), 0.)"));
+        for own in [
+            include_str!("../shaders/top/clouds.wgsl"),
+            include_str!("../shaders/top/air.wgsl"),
+        ] {
+            assert!(!own.contains("(cloud_noise,"), "改用 cloud_grain");
+        }
+    }
 }

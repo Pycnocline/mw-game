@@ -10,6 +10,8 @@ mod noise;
 
 /// 云图的格式：已乘覆盖率的显示颜色和覆盖率。
 pub(super) const SHEET: TextureFormat = TextureFormat::Rgba16Float;
+/// 云的远近和快慢，与云图同样大，最高档才有。运动信息通道读它。
+pub(super) const PACE: TextureFormat = TextureFormat::Rg16Float;
 /// 云图比画面缩小几倍：平时，与看不到天空时。
 const SCALE: u32 = 3;
 /// 最高档的云边更细。它按深度跳过看不到云的格子，不用再缩小整张。
@@ -28,6 +30,7 @@ pub(super) struct Clouds {
     /// 画云图时云图本身不能又被绑着读，用它顶替。
     blank: TextureView,
     sheet: Option<([u32; 2], TextureView)>,
+    pace: Option<TextureView>,
     /// 云影图，最高档才有。
     shade: Option<TextureView>,
     /// 天空加云的环境贴图，最高档才有。
@@ -131,6 +134,7 @@ impl Clouds {
             clamp: sampler(AddressMode::ClampToEdge),
             blank: sheet(device, [1, 1], SHEET),
             sheet: None,
+            pace: None,
             shade: top.then(|| sheet(device, [SHADE_EDGE; 2], SHADE)),
             mirror: top.then(|| Mirror::new(device)),
         }
@@ -138,6 +142,10 @@ impl Clouds {
 
     pub fn sheet(&self) -> Option<&TextureView> {
         self.sheet.as_ref().map(|(_, view)| view)
+    }
+
+    pub fn pace(&self) -> Option<&TextureView> {
+        self.pace.as_ref()
     }
 
     pub fn shade(&self) -> Option<&TextureView> {
@@ -180,6 +188,12 @@ impl VoxelRenderer {
         Some(sheet.0)
     }
 
+    /// 这一帧云的远近和快慢；没画云或不是最高档时为 `None`。
+    pub(crate) fn cloud_pace(&self) -> Option<&TextureView> {
+        let on = self.effects.has(Effects::CLOUDS);
+        self.shadow.as_ref().filter(|_| on)?.clouds.pace()
+    }
+
     /// 天空查询所在的渲染通道要带的查询集。
     pub(crate) fn sky_queries(&self) -> Option<&QuerySet> {
         self.sky_probe.set()
@@ -211,6 +225,7 @@ impl VoxelRenderer {
         let small = size.map(|v| v.div_ceil(scale));
         if shadow.clouds.sheet.as_ref().is_none_or(|s| s.0 != small) {
             shadow.clouds.sheet = Some((small, sheet(device, small, SHEET)));
+            shadow.clouds.pace = deferred.then(|| sheet(device, small, PACE));
             self.layouts.bind_shadow(device, shadow);
         }
     }
@@ -228,9 +243,8 @@ impl VoxelRenderer {
         else {
             return;
         };
-        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
-            label: Some("clouds"),
-            color_attachments: &[Some(RenderPassColorAttachment {
+        let target = |view| {
+            Some(RenderPassColorAttachment {
                 depth_slice: None,
                 view,
                 resolve_target: None,
@@ -238,7 +252,13 @@ impl VoxelRenderer {
                     load: LoadOp::Clear(Color::TRANSPARENT),
                     store: StoreOp::Store,
                 },
-            })],
+            })
+        };
+        let targets = [Some(view), shadow.clouds.pace()];
+        let targets: Vec<_> = targets.into_iter().flatten().map(target).collect();
+        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+            label: Some("clouds"),
+            color_attachments: &targets,
             ..Default::default()
         });
         pass.set_pipeline(pipeline);

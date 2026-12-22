@@ -18,7 +18,7 @@ fn turn() -> f32 {
 /// 走动时最后存这么多帧。
 const KEPT: u32 = 4;
 /// 静止时先画这么多帧，历史攒满。
-const SETTLED: u32 = 64;
+pub const SETTLED: u32 = 64;
 
 /// `MW_TILT` 把镜头再抬高这么多度，负数是下压；不设就是机位原样。
 fn tilt() -> f32 {
@@ -116,13 +116,21 @@ fn draw(
     moment: (f32, f32),
     save: &Path,
 ) -> Result<(), String> {
+    render(gpu, &camera(at, cubes, moment), size, save)
+}
+
+pub fn render(
+    gpu: &mut Renderer,
+    frame: &Frame<'_>,
+    size: [u32; 2],
+    save: &Path,
+) -> Result<(), String> {
     let ctx = egui::Context::default();
     let points = egui::vec2(size[0] as f32, size[1] as f32);
     let raw = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, points)),
         ..Default::default()
     };
-    let frame = camera(at, cubes, moment);
     let full = ctx.run_ui(raw, |_| {});
-    gpu.draw(&frame, &ctx, full, Some(save))
+    gpu.draw(frame, &ctx, full, Some(save))
 }

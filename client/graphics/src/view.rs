@@ -144,6 +144,8 @@ pub struct Reprojection {
     pub size_jitter: [f32; 4],
     /// 近、远裁剪面。
     pub planes: [f32; 4],
+    /// 本帧抖动后的裁剪坐标到以视点为原点的位置，取视线方向用。
+    pub aim: [f32; 16],
 }
 
 /// 帧间历史。
@@ -211,6 +213,7 @@ impl History {
             eye_was: was.eye.extend(was.seconds).to_array(),
             size_jitter: [size.x, size.y, offset.x, offset.y],
             planes: [NEAR, lens.far, 0., 0.],
+            aim: flat((shift.as_dmat4() * now_rel).inverse()),
         };
         self.last = Some(lens);
         self.cut = kept.is_none();
