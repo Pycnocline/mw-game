@@ -133,6 +133,7 @@ mw-space = { path = "crates/mw-space" }
 mw-space-store = { path = "crates/mw-space-store" }
 mw-space-walk = { path = "crates/mw-space-walk" }
 mw-motion = { path = "crates/mw-motion" }
+mw-physics = { path = "crates/mw-physics" }
 mw-vehicle = { path = "crates/mw-vehicle" }
 mw-fleet = { path = "crates/mw-fleet" }
 mw-vehicle-plan = { path = "crates/mw-vehicle-plan" }

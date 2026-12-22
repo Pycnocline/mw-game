@@ -60,6 +60,7 @@ python3 -B -m unittest discover -s tools
 | `mw-zone` | 无 |
 | `mw-ring` | 无 |
 | `mw-motion` | 无 |
+| `mw-physics` | `mw-motion`、`mw-ring`、`mw-space` |
 | `mw-space` | `mw-motion`、`mw-ring` |
 | `mw-space-store` | `mw-save`、`mw-world` |
 | `mw-vehicle` | `mw-motion`、第三方 `rapier3d` |

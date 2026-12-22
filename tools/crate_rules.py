@@ -69,6 +69,7 @@ CRATES = {
     "mw-oredist": ("crates/mw-oredist", {"mw-fluidfield", "mw-worldgen", "serde", "serde_json"}),
     "mw-pathfind": ("crates/mw-pathfind", set()),
     "mw-payload": ("crates/mw-payload", set()),
+    "mw-physics": ("crates/mw-physics", {"mw-motion", "mw-ring", "mw-space"}),
     "mw-plant-hall": ("crates/mw-plant-hall", {"mw-enclosure", "mw-world"}),
     "mw-plant-line": ("crates/mw-plant-line", {"mw-machine"}),
     "mw-player": ("crates/mw-player", {"glam", "mw-world"}),

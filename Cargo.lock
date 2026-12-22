@@ -1762,6 +1762,15 @@ name = "mw-payload"
 version = "0.2.0"
 
 [[package]]
+name = "mw-physics"
+version = "0.2.0"
+dependencies = [
+ "mw-motion",
+ "mw-ring",
+ "mw-space",
+]
+
+[[package]]
 name = "mw-plant-hall"
 version = "0.2.0"
 dependencies = [
