@@ -40,6 +40,17 @@ impl PowerBlocks {
         }
     }
 
+    /// 电池，或者烧物品的发电机。手摇和烧流体的不算。
+    pub(crate) fn is_portable(&self, block: BlockId) -> bool {
+        self.storages.contains_key(&block)
+            || !self.fluid_fuel.contains_key(&block)
+                && !self.manual.contains_key(&block)
+                && self
+                    .generators
+                    .get(&block)
+                    .is_some_and(|g| g.fuel.as_ref().is_some_and(|f| !f.values.is_empty()))
+    }
+
     pub(crate) fn fluid_fuel(&self, block: BlockId) -> Option<&crate::fuel_feed::FluidFuel> {
         self.fluid_fuel.get(&block)
     }

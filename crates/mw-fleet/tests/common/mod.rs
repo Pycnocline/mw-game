@@ -47,6 +47,11 @@ fn registry() -> Registry {
         ("base:vehicle_propeller", None),
         ("base:vehicle_fin", None),
         ("base:vehicle_burner", None),
+        ("base:vehicle_wing", None),
+        ("base:vehicle_rotor", None),
+        ("base:vehicle_gyro", None),
+        ("base:iron_block", tool(ToolKind::Pickaxe)),
+        ("base:copper_block", tool(ToolKind::Pickaxe)),
     ] {
         let mut d = BlockDef::solid(name, 0);
         d.harvest = harvest;
@@ -57,6 +62,9 @@ fn registry() -> Registry {
     let mut glass = BlockDef::solid("base:glass", 0);
     glass.translucent = true;
     r.register(glass).unwrap();
+    let mut torch = BlockDef::solid("base:torch", 0);
+    (torch.solid, torch.needs_support) = (false, true);
+    r.register(torch).unwrap();
     let mut water = BlockDef::solid("base:water", 0);
     (water.solid, water.liquid) = (false, true);
     r.register(water).unwrap();

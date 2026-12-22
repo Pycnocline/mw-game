@@ -82,6 +82,11 @@ impl Choices {
             })
     }
 
+    /// 有没有哪条配方归这种方块做。
+    pub fn has(&self, block: BlockId) -> bool {
+        self.0.get(&block).is_some_and(|s| !s.recipes.is_empty())
+    }
+
     /// Every recipe the machine's block can run, in table order.
     pub fn recipes(&self, m: &Machine) -> &[Recipe] {
         m.recipe_block()

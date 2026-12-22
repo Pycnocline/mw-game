@@ -46,6 +46,8 @@ pub struct Parked {
     pub core: BlockPos,
     /// 每一格从空间的哪里搬到世界的哪里。有内容的方块照此改位置。
     pub moved: Vec<Moved>,
+    /// 摆正时转过几个直角，按面做的设置要跟着转。每个直角把 +x 转到 -z。
+    pub turn: u8,
 }
 
 /// 清理残骸的结果。
@@ -53,8 +55,8 @@ pub struct Parked {
 pub struct Cleared {
     /// 放不下、拆成掉落物的方块。
     pub lost: Vec<Lost>,
-    /// 放回世界的方块。
-    pub moved: Vec<Moved>,
+    /// 放回世界的残骸。没有核心的，`core` 是范围正中那一格。
+    pub parked: Vec<Parked>,
 }
 
 impl Fleet {
@@ -123,6 +125,7 @@ impl Fleet {
                     return Ok(Parked {
                         core: origin.offset(moved),
                         moved: list,
+                        turn: turn.code(),
                     });
                 }
                 Err(CarryError::Unloaded(_)) => why = Stuck::Unloaded,
@@ -159,7 +162,7 @@ impl Fleet {
         for key in self.wrecks() {
             match self.park(world, spaces, catalog, key, free) {
                 Ok(parked) => {
-                    out.moved.extend(parked.moved);
+                    out.parked.push(parked);
                     continue;
                 }
                 Err(Stuck::NoRoom) => {}

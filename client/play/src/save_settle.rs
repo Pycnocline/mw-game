@@ -5,10 +5,12 @@
 //! 所以 [`Settled`] 记着它已经看过前几个，下一帧只交剩下的；容器按“还在不在”判断，重复无妨。
 
 use crate::base_state::{CHESTS_ID, FURNACES_ID};
+use crate::chests::Chests;
 use crate::dimension::DimensionInstance;
 use crate::dropped::Dropped;
 use crate::game::VoxelGame;
-use mw_world::{BlockId, BlockRegistry, WorldEvent};
+use mw_world::{BlockId, BlockPos, BlockRegistry, WorldEvent};
+use std::collections::BTreeMap;
 
 /// 一个维度里存档时提前结算、下一帧要接上的部分。
 #[derive(Debug, Default)]
@@ -18,11 +20,35 @@ pub(crate) struct Settled {
     seen: usize,
     /// 提前洒出的流体，地上存不住，留给下一帧交给宿主。
     spilled: Vec<Dropped>,
+    /// 刚上车的方块，从世界的哪格到哪个口袋：它在地上拆出来的东西跟着走，不掉在原地。
+    /// 只管到这一帧结束。
+    boarded: BTreeMap<BlockPos, BlockPos>,
     /// 上一帧是创造模式：拆掉的东西不还物品。
     pub creative: bool,
 }
 
 impl Settled {
+    /// 这些方块刚搬上载具，拆出来的东西改放进各自的口袋。
+    pub fn board(&mut self, moves: impl IntoIterator<Item = (BlockPos, BlockPos)>) {
+        self.boarded.extend(moves);
+    }
+
+    /// 从拆出来的东西里挑走该上车的，连同创造模式；流体带不走，留在返回值里。
+    pub fn stow(&self, chests: &mut Chests, mut drops: Vec<Dropped>) -> Vec<Dropped> {
+        for d in &mut drops {
+            if let Some(&to) = self.boarded.get(&d.pos) {
+                crate::pockets::stow(chests, to, std::mem::take(&mut d.items));
+            }
+        }
+        drops.retain(|d| !d.items.is_empty() || !d.fluids.is_empty());
+        drops
+    }
+
+    /// 这一帧的方块变化都分派完了。
+    pub fn landed(&mut self) {
+        self.boarded.clear();
+    }
+
     /// 取走提前洒出的流体。
     pub fn take_spilled(&mut self) -> Vec<Dropped> {
         std::mem::take(&mut self.spilled)
@@ -58,7 +84,7 @@ impl VoxelGame {
 impl DimensionInstance {
     /// 工厂必须先补齐：管线还不知道刚拆掉的箱子，箱子里的东西一旦先掉出来，
     /// 补齐时送到的货就进了没人要的旧箱子，或者从旧箱子里再取一遍。
-    fn settle_for_save(&mut self, registry: &dyn BlockRegistry, terrain_end: u32) {
+    pub(crate) fn settle_for_save(&mut self, registry: &dyn BlockRegistry, terrain_end: u32) {
         #[cfg(feature = "factory")]
         if let Some(state) = self.simulation.edit(mw_mod_machine::MACHINE_ID) {
             state.settle_factory();
@@ -100,6 +126,7 @@ impl DimensionInstance {
             return;
         }
         if let Some(state) = simulation.edit(mw_mod_drops::DROPS_ID) {
+            let drops = state.settled.stow(&mut state.base.chests, drops);
             let spilled = if state.settled.creative {
                 crate::creative::discard_items(drops)
             } else {
@@ -132,7 +159,7 @@ pub(crate) fn device_events<'a>(
 #[cfg(all(test, feature = "factory"))]
 mod tests {
     use super::*;
-    use mw_world::{BlockPos, ChunkPos};
+    use mw_world::ChunkPos;
 
     #[test]
     fn the_factory_gets_only_what_it_has_not_seen() {

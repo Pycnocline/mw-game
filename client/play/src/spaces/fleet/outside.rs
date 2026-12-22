@@ -66,7 +66,7 @@ impl VoxelGame {
             return false;
         };
         let hands = std::mem::take(&mut yard.outside.hands);
-        if yard.fleet.is_empty() || yard.driving.is_some() || self.riding().is_some() {
+        if yard.fleet.is_empty() || self.riding().is_some() {
             return false;
         }
         let (eye, way) = self.gaze();

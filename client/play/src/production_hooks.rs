@@ -102,6 +102,10 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
         changed
     }));
     hooks.push(Hook(DROPS_ID, PostSim, |p, f, _t| {
+        f.drops = p
+            .settled
+            .stow(&mut p.base.chests, std::mem::take(&mut f.drops));
+        p.settled.landed();
         if let Some(s) = f.survival.as_ref() {
             p.settled.creative = s.mode == Mode::Creative;
             let drops = std::mem::take(&mut f.drops);

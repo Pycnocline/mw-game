@@ -9,6 +9,9 @@ use std::fmt;
 /// 一辆载具最多多少格。
 pub const MOST: usize = 4096;
 
+/// 天然方块连成一片超过这么多格就是地面，不超过的算玩家搭上去的。
+const PATCH: usize = 256;
+
 /// 为什么不能出发。这时世界没有改动。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Stop {
@@ -73,6 +76,7 @@ pub(crate) fn gather(
     }
     let mut seen = BTreeSet::from([core]);
     let mut todo = vec![(core, false)];
+    let mut ground = BTreeSet::new();
     while let Some((at, cloth)) = todo.pop() {
         for d in near(cloth) {
             let n = at.offset(d);
@@ -88,6 +92,16 @@ pub(crate) fn gather(
             if !touching && !next {
                 continue;
             }
+            // 门和火把跟着它靠着的那一格走，自己不把别的方块连进来。
+            let from_leaning = world.block(at).is_some_and(|b| catalog.leans(b).is_some());
+            match catalog.leans(block) {
+                Some(way) if n.offset(way) != at => continue,
+                None if from_leaning => continue,
+                _ => {}
+            }
+            if catalog.wild(block) && is_ground(world, catalog, n, &mut ground) {
+                continue;
+            }
             if holds(n, block) {
                 return Err(Stop::Holds(n));
             }
@@ -99,6 +113,36 @@ pub(crate) fn gather(
         }
     }
     Ok(seen.into_iter().collect())
+}
+
+/// 这一格天然方块是不是地面的一部分。`ground` 记着已经认出来的地面。
+fn is_ground(
+    world: &dyn BlockAccess,
+    catalog: &Catalog,
+    from: BlockPos,
+    ground: &mut BTreeSet<BlockPos>,
+) -> bool {
+    if ground.contains(&from) {
+        return true;
+    }
+    let mut patch = BTreeSet::from([from]);
+    let mut todo = vec![from];
+    while let Some(at) = todo.pop() {
+        for n in DIRS.into_iter().map(|d| at.offset(d)) {
+            let block = world.block(n);
+            // 没加载的地方说不准，当作地面。
+            let far = block.is_none() || ground.contains(&n) || patch.len() > PATCH;
+            if far {
+                ground.append(&mut patch);
+                return true;
+            }
+            let joins = block.is_some_and(|b| catalog.wild(b) && catalog.cell(b).is_some());
+            if joins && patch.insert(n) {
+                todo.push(n);
+            }
+        }
+    }
+    false
 }
 
 /// 要看的邻格：六个面；气囊布再加十二条棱。

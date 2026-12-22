@@ -256,16 +256,19 @@ fn hull_floats_on_a_lake_with_air_below() {
 fn broken_off_arm_returns_to_the_world() {
     let mut y = Yard::new();
     let core = y.car(CAR);
-    // 右边用一格玻璃挑着一块木板，路边的石柱正好撞在玻璃上。
+    // 两边各用两格玻璃挑着一块木板，路边的石柱正好撞在右边的玻璃上。
     let (glass, planks) = (y.id("base:glass"), y.id("base:planks"));
-    y.set(core.offset([3, 0, 0]), glass);
-    for z in -1..2 {
-        y.set(core.offset([4, 0, z]), planks);
-        y.set(core.offset([5, 0, z]), planks);
+    for side in [-1, 1] {
+        for x in [3, 4] {
+            y.set(core.offset([side * x, 0, 0]), glass);
+        }
+        for z in -1..2 {
+            y.set(core.offset([side * 5, 0, z]), planks);
+        }
     }
     let stone = y.id("base:stone");
     for h in 1..7 {
-        y.set(BlockPos::new(CAR.x + 3, FLOOR + h, CAR.z - 30), stone);
+        y.set(BlockPos::new(CAR.x + 4, FLOOR + h, CAR.z - 30), stone);
     }
     let count = y.count();
     let key = y.launch(core, Heading::North).unwrap();

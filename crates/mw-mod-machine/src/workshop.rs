@@ -187,6 +187,11 @@ impl Workshop {
             .unwrap_or_default()
     }
 
+    /// 这种方块有没有加工配方。
+    pub fn has_recipes(&self, block: mw_world::BlockId) -> bool {
+        self.choices.has(block)
+    }
+
     /// 该位置的机器放进 `item` 时自动会做的配方（默认配方）。没有机器或不能加工该料为 `None`。
     pub fn default_recipe_at(&self, pos: BlockPos, item: u32) -> Option<u32> {
         self.read_machine(pos, |m| self.choices.default_for(m, item))

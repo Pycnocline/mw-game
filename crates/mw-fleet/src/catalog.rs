@@ -1,6 +1,8 @@
 //! 方块在载具上是什么：多重、多耐撞、是哪种部件，能不能被带走。
 use crate::heading::Heading;
 use mw_vehicle::{Cell, Part};
+use mw_world::body::{fill_block, Body};
+use mw_world::mount::support_face;
 use mw_world::{BlockDef, BlockId, BlockRegistry, StateKind, ToolKind, AIR, UNBREAKABLE};
 use std::collections::BTreeMap;
 
@@ -50,13 +52,17 @@ pub struct Catalog {
     liquid: Vec<bool>,
     tough: Vec<f32>,
     core: Vec<bool>,
+    /// 天然地形。
+    wild: Vec<bool>,
+    /// 靠着哪一侧的邻格站住；自己站得住的为空。
+    leans: Vec<Option<[i32; 3]>>,
     /// 有朝向的方块各转几个直角以后是哪一种，次序同 [`Heading::ALL`]。
     turned: BTreeMap<BlockId, [BlockId; 4]>,
     ahead: BTreeMap<BlockId, Heading>,
 }
 
 impl Catalog {
-    /// 读方块表。`natural` 说明哪些是天然地形，它们不会被带走。
+    /// 读方块表。`natural` 说明哪些是天然地形：连成大片的是地面，零星几块才算载具上的。
     #[must_use]
     pub fn read(
         registry: &dyn BlockRegistry,
@@ -70,9 +76,9 @@ impl Catalog {
                 .is_some_and(|d| family(registry, d) == CORE)
         };
         Self {
-            cells: ids()
-                .map(|id| cell(registry, id).filter(|_| !natural(id)))
-                .collect(),
+            cells: ids().map(|id| cell(registry, id)).collect(),
+            wild: ids().map(natural).collect(),
+            leans: ids().map(|id| leans(registry, id)).collect(),
             solid: ids().map(|id| registry.is_solid(id)).collect(),
             liquid: ids().map(|id| registry.is_liquid(id)).collect(),
             tough: ids().map(|id| toughness(registry, id)).collect(),
@@ -106,6 +112,8 @@ impl Catalog {
             tough: each()
                 .map(|b| b.map_or(f32::MAX, |b| self.toughness(b)))
                 .collect(),
+            wild: each().map(|b| b.is_none_or(|b| self.wild(b))).collect(),
+            leans: each().map(|b| self.leans(b?)).collect(),
             core: each().map(|b| b.is_some_and(|b| self.is_core(b))).collect(),
             turned: self
                 .turned
@@ -133,6 +141,16 @@ impl Catalog {
     #[must_use]
     pub fn is_core(&self, id: BlockId) -> bool {
         self.core.get(id.0 as usize).copied().unwrap_or(false)
+    }
+
+    /// 是不是天然地形。
+    pub(crate) fn wild(&self, id: BlockId) -> bool {
+        self.wild.get(id.0 as usize).copied().unwrap_or(true)
+    }
+
+    /// 门、火把这类要靠着哪一侧的邻格；自己站得住的返回 `None`。
+    pub(crate) fn leans(&self, id: BlockId) -> Option<[i32; 3]> {
+        self.leans.get(id.0 as usize).copied().flatten()
     }
 
     /// 核心朝着哪边开。椅背在放它的人那一侧，所以是放下时人看的方向。
@@ -176,6 +194,12 @@ fn ahead(registry: &dyn BlockRegistry, id: BlockId) -> Option<Heading> {
 
 /// 编号里的朝向次序是北、东、南、西，与 [`Heading::ALL`] 相同。
 fn turned(registry: &dyn BlockRegistry, id: BlockId) -> Option<[BlockId; 4]> {
+    if let Some(Body::Fill(link)) = registry.body(id) {
+        // 整机的占位格记着往哪边找主格，也要跟着转。
+        let turn = |by: u8| mw_world::body::turned(*link, (4 - by) % 4);
+        let all = [0, 1, 2, 3].map(|by| fill_block(registry, turn(by)).unwrap_or(id));
+        return (all != [id; 4]).then_some(all);
+    }
     let state = registry.def(id)?.state?;
     let now = u8::try_from(id.0.checked_sub(state.first.0)?).ok()?;
     let turn = |by: u8| match state.kind {
@@ -188,6 +212,11 @@ fn turned(registry: &dyn BlockRegistry, id: BlockId) -> Option<[BlockId; 4]> {
     };
     let all = [0, 1, 2, 3].map(|by| registry.variant(state.first, turn(by)).unwrap_or(id));
     (all != [id; 4]).then_some(all)
+}
+
+fn leans(registry: &dyn BlockRegistry, id: BlockId) -> Option<[i32; 3]> {
+    let needs = registry.def(id)?.needs_support;
+    needs.then(|| support_face(registry, id).normal())
 }
 
 fn toughness(registry: &dyn BlockRegistry, id: BlockId) -> f32 {
@@ -212,8 +241,8 @@ fn cell(registry: &dyn BlockRegistry, id: BlockId) -> Option<Cell> {
     if let Some((_, c)) = PARTS.iter().find(|(part, _)| *part == name) {
         return Some(*c);
     }
-    // 会自己掉下来的、流动的、长在地上的和挖不动的都留在原地。
-    if d.liquid || d.fluid.is_some() || d.falling || d.needs_support || d.break_ms == UNBREAKABLE {
+    // 流动的和挖不动的都留在原地。
+    if d.liquid || d.fluid.is_some() || d.break_ms == UNBREAKABLE {
         return None;
     }
     let mass = match d.harvest.map(|h| h.kind) {

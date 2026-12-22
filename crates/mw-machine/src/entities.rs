@@ -106,7 +106,8 @@ impl BlockEntities {
         self.gate = Some(gate);
     }
 
-    fn base(&self, block: BlockId) -> BlockId {
+    /// 朝向和外观变体归到它们的本名方块，配方按本名登记。
+    pub fn base(&self, block: BlockId) -> BlockId {
         self.bases.get(&block).copied().unwrap_or(block)
     }
 
@@ -118,6 +119,11 @@ impl BlockEntities {
     pub fn machine_at(&self, pos: BlockPos) -> Option<usize> {
         let at = |p: BlockPos| self.at.get(&p).copied();
         at(pos).or_else(|| at(self.bodies.home(pos)?))
+    }
+
+    /// 恰好以 `pos` 为主格的机器。
+    pub(crate) fn at(&self, pos: BlockPos) -> Option<usize> {
+        self.at.get(&pos).copied()
     }
 
     /// Saved state for positions whose machine does not exist yet.

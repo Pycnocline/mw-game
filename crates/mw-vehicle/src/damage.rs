@@ -1,9 +1,9 @@
 //! 撞击：把一次接触的总冲量摊到挨着的格子上，超过耐受的就碎。
 //!
 //! 用尖角撞比用平面撞更容易碎，因为分担的格子少。
-use crate::cell::Cell3;
+use crate::cell::{Cell3, Part, DIRS};
 use crate::craft::{Craft, CraftId};
-use crate::grid::mid;
+use crate::grid::{mid, Grid};
 use crate::skin::point;
 use crate::terrain::Ground;
 use crate::tune::Tune;
@@ -38,6 +38,10 @@ const LIMIT: usize = 512;
 const QUIET: f32 = 6.0;
 /// 攒下的冲量每步留多少。
 const FADE: f32 = 0.75;
+/// 车轮两格以内的格子耐撞多少倍：轻轻一碰就掉轮子的话，车会一头栽在地上，看着像没有重力。
+const AXLE: f32 = 8.0;
+/// 至少这么结实的才撑得住车轮，玻璃和布照旧一碰就碎。
+const FIRM: f32 = 40.0;
 /// 一次接触最多查这么大的范围，格。
 const SPAN: i32 = 48;
 
@@ -130,7 +134,7 @@ fn crush(s: &Scene, pair: &ContactPair, out: &mut Broken) {
                 let most = out.strain.entry(key).or_insert(0.0);
                 *most = most.max(sum);
                 held = held.max(sum * cells[i].len() as f32);
-                let Some(tough) = toughness(s, sides[i].craft, c).filter(|t| sum > *t) else {
+                let Some(tough) = limit(s, sides[i].craft, c).filter(|t| sum > *t) else {
                     continue;
                 };
                 let new = match sides[i].craft {
@@ -256,11 +260,28 @@ fn touching(
     out
 }
 
-/// 这一格多耐撞；不允许碎的返回 `None`。
+/// 这一格的材料多耐撞；不允许碎的返回 `None`。
 fn toughness(s: &Scene, side: Option<CraftId>, at: Cell3) -> Option<f32> {
     match side {
         Some(id) if s.tune.break_craft => Some(s.crafts.get(&id)?.grid.get(at)?.toughness),
         None if s.tune.break_ground => Some(s.ground.toughness(at)),
         _ => None,
     }
+}
+
+/// 要多大的冲量才碎：在 [`toughness`] 之上，撑着车轮的格子更结实。
+fn limit(s: &Scene, side: Option<CraftId>, at: Cell3) -> Option<f32> {
+    let own = toughness(s, side, at)?;
+    let grid = side.and_then(|id| s.crafts.get(&id)).map(|c| &c.grid);
+    let axle = own >= FIRM && grid.is_some_and(|g| near_wheel(g, at));
+    Some(if axle { own * AXLE } else { own })
+}
+
+/// 沿着相连的格子走两步以内有没有车轮。
+fn near_wheel(grid: &Grid, at: Cell3) -> bool {
+    let around = |c: Cell3| DIRS.map(|d| std::array::from_fn(|i| c[i] + d[i]));
+    let wheel = |c: Cell3| grid.get(c).is_some_and(|c| c.part == Part::Wheel);
+    around(at)
+        .into_iter()
+        .any(|next| wheel(next) || grid.get(next).is_some() && around(next).into_iter().any(wheel))
 }

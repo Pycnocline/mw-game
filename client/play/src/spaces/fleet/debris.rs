@@ -35,6 +35,7 @@ impl VoxelGame {
         for lost in &out.lost {
             self.drop_lost(lost.block, lost.at, survival);
         }
+        self.tidy_bodies(&out.lost, &out.split);
     }
 
     fn drop_lost(&mut self, block: BlockId, at: [f32; 3], survival: Option<&Survival<'_>>) {
@@ -51,15 +52,21 @@ impl VoxelGame {
         let Some(yard) = self.dim.spaces.yard.as_mut() else {
             return;
         };
-        if yard.fleet.is_empty() {
+        if yard.fleet.wrecks().is_empty() {
             return;
         }
+        self.settle_works();
+        let Some(yard) = self.dim.spaces.yard.as_mut() else {
+            return;
+        };
         let world = self.dim.streamer.world_mut();
         let spaces = &mut self.dim.spaces.spaces;
         let cleared = yard
             .fleet
             .clear_wrecks(world, spaces, &yard.catalog, &|b| free(&*registry, b));
-        self.move_cargo(&cleared.moved);
+        for parked in &cleared.parked {
+            self.move_cargo(&parked.moved, parked.turn, &[]);
+        }
         let out = Outcome {
             lost: cleared.lost,
             ..Outcome::default()

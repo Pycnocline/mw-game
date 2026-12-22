@@ -62,6 +62,11 @@ impl VoxelGame {
         if space.get(at) == AIR {
             return;
         }
+        let vehicle = self.dim.spaces.yard.as_ref();
+        let at = match vehicle.is_some_and(|y| y.fleet.pose(key).is_some()) {
+            true => self.strip_body(key, at),
+            false => at,
+        };
         if !self.can_unpack(key, at, survival.as_deref()) {
             notices.push(crate::i18n::tr("play.vehicle.bag_full"));
             return;
@@ -122,7 +127,11 @@ impl VoxelGame {
         notices: &mut Vec<String>,
     ) {
         if !self.dim.spaces.accepts(&*self.registry, key, block) {
-            notices.push(crate::i18n::tr("play.space.not_yet"));
+            let ring = self.dim.spaces.rings.contains_key(&key);
+            notices.push(crate::i18n::tr(match ring {
+                true => "play.space.not_yet",
+                false => "play.vehicle.no_fit",
+            }));
             return;
         }
         #[cfg(feature = "factory")]
@@ -151,7 +160,7 @@ impl VoxelGame {
     }
 
     /// 载具上改过一格后重算重量，挖断的部分分出去。改不了时把那一格换回 `old`，返回假。
-    fn reweigh(
+    pub(super) fn reweigh(
         &mut self,
         key: SpaceKey,
         at: BlockPos,
@@ -162,6 +171,7 @@ impl VoxelGame {
         let Some(yard) = host.yard.as_mut().filter(|y| y.fleet.pose(key).is_some()) else {
             return true;
         };
+        yard.works.touch(key);
         match yard.fleet.edited(&mut host.spaces, &yard.catalog, key, at) {
             Some(out) => {
                 self.settle_outcome(out, survival);

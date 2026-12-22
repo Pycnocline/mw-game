@@ -6,6 +6,7 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod aboard;
 mod alarms;
 mod blueprints;
 mod camera;
@@ -101,7 +102,7 @@ pub use mw_camera::{
     Actor as CameraActor, ActorKind as CameraActorKind, Scene as CameraScene,
     Volume as CameraVolume,
 };
-pub use mw_machine::{press_line, GridHealth, PowerClass};
+pub use mw_machine::{press_line, GridHealth, Haul, PowerClass};
 pub use mw_mod_camera::CameraView;
 pub use mw_mod_factory::{
     cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant,
