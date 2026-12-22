@@ -71,8 +71,10 @@ fn into_sky(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
     let amount = smoothstep(g.range.x, g.range.y, d);
     if amount <= 0. { return c; }
     let dir = to / d;
-    // 融进带云的天空：阴天的天边是云的颜色，不是云后面的天。
-    return mix(c, sky_mirror(normalize(vec3(dir.x, max(dir.y, 0.03), dir.z)), 0.), amount);
+    // 融进同一个像素上带云的天空，云不会被地形的轮廓切出台阶。云图是主画面的，
+    // 画水中倒影时方向对不上，改取环境贴图。
+    if lens.planes.z != 0. { return mix(c, sky_mirror(normalize(vec3(dir.x, max(dir.y, 0.03), dir.z)), 0.), amount); }
+    return mix(c, cloud_layer(g.eye_time.xyz, dir, sky_toward(dir)), amount);
 }
 
 @fragment fn heavens_fs(s: Sky) -> @location(0) vec4<f32> {

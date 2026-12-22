@@ -102,7 +102,7 @@ fn slit(p: vec3<f32>) -> f32 {
     let around = mix(level, ahead, 0.6) * sky * mix(vec3(1.), vec3(0.34, 0.42, 0.52), day.cloud.w);
     let c = dot(dir, g.sun.xyz);
     // 对着光看雾最亮。
-    let phase = 0.25 * mix(lobe(c, -0.1), min(lobe(c, 0.76), 14.), 0.55);
+    let phase = 0.25 * mix(lobe(c, -0.1), min(lobe(c, 0.76), mix(5., 14., day.cloud.w)), 0.55);
     let grey = day.cloud.w;
     let beam = through_grey(day.main_light.rgb) * phase;
     let jitter = air_jitter(cell);

@@ -26,28 +26,31 @@ fn smooth(a: f32, b: f32, x: f32) -> f32 {
     t * t * (3. - 2. * t)
 }
 
+/// 清晨最浓时那层霾在低处每格挡掉的光。
+const MORNING_HAZE: f32 = 0.0038;
+
 impl Mist {
     pub fn of(sky: &SkyState) -> Self {
         let [east, height, _] = sky.sun_dir;
-        // 夜里凉下来才起雾，日出后一两个小时散掉；傍晚只有一点。
+        // 夜里凉下来才起雾，日出后一两个小时散掉；傍晚太阳快落时才起一点。
         let risen = smooth(-0.35, 0., height);
         let morning = risen * (1. - smooth(0.45, 0.9, height)) * smooth(-0.2, 0.2, east);
-        let evening = risen * (1. - smooth(0.2, 0.75, height)) * (1. - smooth(-0.2, 0.2, east));
+        let evening = risen * (1. - smooth(0.05, 0.2, height)) * (1. - smooth(-0.2, 0.2, east));
         let night = 1. - smooth(-0.35, 0., height);
         let (wet, storm) = (sky.overcast.clamp(0., 1.), sky.storm.clamp(0., 1.));
         Self {
             even: 0.0005 + 0.0016 * wet + 0.0012 * storm,
-            low: 0.0010 + 0.0080 * morning + 0.0022 * evening + 0.0016 * night + 0.0014 * wet,
+            low: 0.0010 + 0.0055 * morning + 0.0022 * evening + 0.0016 * night + 0.0014 * wet,
             floor: FLOOR,
             depth: 13. + 9. * wet,
-            haze: 0.0055 * morning * (1. - wet) + 0.0022 * wet,
+            haze: MORNING_HAZE * morning * (1. - wet) + 0.0022 * wet,
             haze_depth: 80. - 40. * wet,
         }
     }
 
     /// 日光穿过晨霾后偏金，乘到直射光上。雨天的霾不带颜色。
     pub fn gilded(&self, light: Vec3, overcast: f32) -> Vec3 {
-        light * Vec3::new(1.04, 0.90, 0.66).powf(self.haze / 0.0055 * (1. - overcast))
+        light * Vec3::new(1.04, 0.90, 0.66).powf(self.haze / MORNING_HAZE * (1. - overcast))
     }
 
     /// 高度 `y` 处每格挡掉的光。着色器里有同一条公式。
