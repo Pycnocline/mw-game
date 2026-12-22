@@ -8,7 +8,7 @@
 //! - 注谐台（1 级每秒 5 谐）：灌刚 20、要刚 8，第 2 秒到齐，30 秒内必然完成；
 //! - 祭台：植物评分 3×4 + min(9,6)×2 = 24，每秒回复 24，30 秒共 720，启动成本 100 足够，启动记第 1 次；
 //! - 熬釜：基料速作，延时 ×2，增强 +1，出药 `base:potion_swift 2 1 0 1`；
-//! - 蒸馏器：2 束药草 100 毫升水通电 8 秒出 1 份药草精，30 秒内必然完成。
+//! - 蒸馏器：2 束药草 100 毫升水通电 8 秒出 1 份药草精，30 秒内必然完成并搬进出货盘。
 
 use crate::ctx::{advance_ms, goto, settle};
 use crate::factory::PLACE_Y;
@@ -138,10 +138,16 @@ pub fn verify(game: &mut VoxelGame) -> Result<Vec<String>, String> {
         text(cmd(game, BREW, 3, "finish", "")),
         "base:potion_swift 2 1 0 1",
     );
+    // 宿主把药草精搬进出货盘：蒸馏器窗口给出取走 1 份的按钮。
+    let tray = game.site_page_at(at(4)).and_then(|page| {
+        page.actions
+            .iter()
+            .find_map(|a| mw_play::parse_take(&a.key).map(|(item, n)| format!("{item} {n}")))
+    });
     check(
-        "蒸馏器取药草精",
-        num(cmd(game, STILL, 4, "collect", "")),
-        "1",
+        "蒸馏器出货盘里的药草精",
+        tray.ok_or_else(|| "出货盘是空的".into()),
+        "herb_extract 1",
     );
     lines.extend(crate::magic_team::verify(game));
     lines.extend(crate::magic_net::verify(game));

@@ -7,12 +7,15 @@
 //! 站点命令（宿主发 `<操作> x y z <参数>`）：
 //! `herbs 束数`、`water 毫升`（装料，超容量只收装得下的，输出实收量，4 字节小端）、
 //! `power 0|1`、`start`（原料够才扣并开始）、`collect`（取走药草精，输出份数，4 字节小端）。
+//! `store herb_bundle 件数`（玩家交来药草束，全部装得下才收）、
+//! `unload herb_extract 份数`（宿主把药草精搬进出货盘）。
 //! 拆除回执 `stock:herbs=…,water=…,extract=…`。
 
 use crate::tuning::{DISTILL_HERB_CAP, DISTILL_WATER_CAP_ML};
 use mw_rites::magic_ritual_circles_later::{
     Distillery, DISTILL_HERBS, DISTILL_MS, DISTILL_POWER, DISTILL_WATER_ML,
 };
+use mw_runtime::sites::world_link::Stocked;
 use mw_runtime::sites::{parse, Site};
 use std::num::NonZeroU64;
 
@@ -36,6 +39,23 @@ pub struct DistillView {
     pub demand_per_s: u64,
     /// 累计耗能，毫单位。
     pub used_milli: u64,
+}
+
+const HERB: &str = "herb_bundle";
+const EXTRACT: &str = "herb_extract";
+
+impl Stocked for DistillView {
+    fn stock(&self) -> Vec<(String, u64)> {
+        vec![(EXTRACT.to_owned(), u64::from(self.extract))]
+    }
+
+    fn accepts(&self, item: &str) -> u64 {
+        if item == HERB {
+            u64::from(DISTILL_HERB_CAP - self.herbs)
+        } else {
+            0
+        }
+    }
 }
 
 /// 一台药草蒸馏器。
@@ -86,6 +106,19 @@ impl Site for HerbDistillery {
             ("herbs", [n]) => {
                 let got = load(&mut self.herbs, DISTILL_HERB_CAP, parse(n)?);
                 Ok(got.to_le_bytes().to_vec())
+            }
+            ("store", [HERB, n]) => {
+                let n: u32 = parse(n)?;
+                if n > DISTILL_HERB_CAP - self.herbs {
+                    return Err("装不下".into());
+                }
+                self.herbs += n;
+                Ok(Vec::new())
+            }
+            ("unload", [EXTRACT, n]) => {
+                let n: u32 = parse(n)?;
+                self.extract = self.extract.checked_sub(n).ok_or("没有这么多药草精")?;
+                Ok(Vec::new())
             }
             ("water", [n]) => {
                 let got = load(&mut self.water_ml, DISTILL_WATER_CAP_ML, parse(n)?);

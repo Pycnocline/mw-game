@@ -278,6 +278,8 @@ fn install_pack_sites(
     if let Some(sites) = &mut state.sites {
         sites.set_world_sites(packs.world_sites);
         sites.watch_crafts::<mw_packs::EssenceNetView>(mw_packs::ESSENCE_NET_ID);
+        sites.watch_stock::<mw_packs::BrewView>(mw_packs::BREW_ID);
+        sites.watch_stock::<mw_packs::DistillView>(mw_packs::DISTILL_ID);
         crate::expedition::watch(sites);
         #[cfg(feature = "farm")]
         crate::farm_watch::watch(sites, registry);
