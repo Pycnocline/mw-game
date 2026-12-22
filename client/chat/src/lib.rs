@@ -9,6 +9,9 @@
 pub mod chat;
 pub mod command;
 pub mod complete;
+pub mod edit;
+mod edit_parse;
+mod edit_suggest;
 pub mod i18n;
 pub mod input;
 pub mod log;
@@ -20,6 +23,7 @@ pub use command::{
     Command, Coord, DietLevel, GameMode, RingOp, TimeOp, TimeValue, TpTarget, WaypointOp,
 };
 pub use complete::{Hint, Names};
+pub use edit::{EditBrushCmd, EditCmd};
 pub use input::InputLine;
 pub use log::{ChatLog, Kind, Line};
 pub use mw_core::names;

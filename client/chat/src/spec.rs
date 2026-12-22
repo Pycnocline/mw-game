@@ -218,6 +218,13 @@ pub const SPECS: &[Spec] = &[
         help: "chat.cmd.spawnpoint.help",
         privileged: true,
     },
+    Spec {
+        name: "edit",
+        aliases: &["e"],
+        usage: "/edit <subcmd> ... (or //<subcmd> ...)",
+        help: "chat.cmd.edit.help",
+        privileged: true,
+    },
 ];
 
 /// 按名字或别名找命令。
@@ -248,6 +255,9 @@ pub fn suggest(line: &str) -> Vec<String> {
 
 /// 同 [`suggest`]，但按是否允许作弊过滤顶层命令名和 `/help` 参数。
 pub fn suggest_for(line: &str, allow_cheats: bool) -> Vec<String> {
+    if let Some(out) = crate::edit::try_suggest(line, allow_cheats) {
+        return out;
+    }
     let Some(body) = line.strip_prefix('/') else {
         return Vec::new();
     };

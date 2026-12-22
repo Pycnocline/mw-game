@@ -8,7 +8,7 @@ fn usage(spec: &Spec) -> String {
     crate::i18n::tr_args("chat.err.usage", &[("usage", &u)])
 }
 
-fn coord(word: &str) -> Option<Coord> {
+pub(crate) fn coord(word: &str) -> Option<Coord> {
     if let Some(rest) = word.strip_prefix('~') {
         return if rest.is_empty() {
             Some(Coord::Rel(0.0))
@@ -25,7 +25,7 @@ fn coord(word: &str) -> Option<Coord> {
         .map(Coord::Abs)
 }
 
-fn switch(word: &str) -> Option<bool> {
+pub(crate) fn switch(word: &str) -> Option<bool> {
     let w = word.to_lowercase();
     if crate::i18n::matches_alias("chat.alias.on", &w) {
         Some(true)
@@ -154,7 +154,11 @@ fn waypoint(args: &[&str]) -> Option<WaypointOp> {
 
 /// 解析一行命令（带不带开头的 `/` 都行）。
 pub fn parse(line: &str) -> Result<Command, String> {
-    let line = line.trim().trim_start_matches('/');
+    let trimmed = line.trim();
+    if let Some(rest) = trimmed.strip_prefix("//") {
+        return crate::edit::parse_edit(rest);
+    }
+    let line = trimmed.trim_start_matches('/');
     let mut words = line.split_whitespace();
     let Some(head) = words.next() else {
         return Err(crate::i18n::tr("chat.err.empty"));
@@ -266,6 +270,7 @@ pub fn parse(line: &str) -> Result<Command, String> {
             _ => Err(bad()),
         },
         "spawnpoint" => no_args(Command::Spawnpoint),
+        "edit" => crate::edit::parse_edit_args(&args),
         "heal" => match args.as_slice() {
             [] => Ok(Command::Heal(None)),
             [n] => match n.parse::<u32>() {

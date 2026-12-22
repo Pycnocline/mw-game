@@ -59,6 +59,9 @@ pub struct VoxelGame {
     pub(crate) copied_recipe: Option<(Option<u32>, u16)>, // 扳手复制的配方（`None` 是自动）与各面进出
     pub(crate) swept: Option<mw_world::BlockPos>, // 按住右键时上一格做过的位置
     pub(crate) build: crate::build_tool::BuildTool,
+    pub(crate) sculpt: mw_sculpt::SculptSession,
+    pub(crate) sculpt_allowed: bool,
+    pub(crate) sculpt_attack_was_held: bool,
     pub(crate) chip_clip: crate::chip::ChipClip,
     /// 当前会话已解析的确定性玩法包装配计划。
     pub(crate) pack_plan: mw_runtime::PackPlan,

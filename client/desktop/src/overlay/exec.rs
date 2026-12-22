@@ -80,7 +80,9 @@ impl Overlay {
                 } else {
                     self.ok(tr_args("desk.exec.mode_same", &[("mode", &mode_name)]));
                 }
-                game.allow_flight(self.may_cheat(ui.mode() == Mode::Creative));
+                let ok = self.may_cheat(ui.mode() == Mode::Creative);
+                game.allow_flight(ok);
+                game.set_sculpt_allowed(ok);
             }
             Command::Tp(t) => self.teleport(t, here, game),
             Command::SetHome => {
@@ -176,7 +178,9 @@ impl Overlay {
             Command::Cheats(want) => {
                 let on = want.unwrap_or(!self.cheats);
                 self.set_cheats(on);
-                game.allow_flight(self.may_cheat(ui.mode() == Mode::Creative));
+                let ok = self.may_cheat(ui.mode() == Mode::Creative);
+                game.allow_flight(ok);
+                game.set_sculpt_allowed(ok);
                 self.ok(tr(if on {
                     "desk.exec.cheats_on"
                 } else {
@@ -226,6 +230,7 @@ impl Overlay {
             Command::Ring(op) => self.ring_command(op, game),
             Command::Vehicle(kind) => self.vehicle_command(kind, game),
             Command::Dim(name) => self.dim_command(name, game),
+            Command::Edit(op) => self.edit_command(op, game, ui),
             Command::Spawnpoint => {
                 game.set_respawn(Some(here));
                 self.ok(tr_args(

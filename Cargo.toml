@@ -106,6 +106,7 @@ mw-casting = { path = "crates/mw-casting" }
 mw-circuit = { path = "crates/mw-circuit" }
 mw-signal = { path = "crates/mw-signal" }
 mw-sandbox = { path = "crates/mw-sandbox" }
+mw-sculpt = { path = "crates/mw-sculpt" }
 mw-payload = { path = "crates/mw-payload" }
 mw-drops = { path = "crates/mw-drops" }
 mw-session = { path = "crates/mw-session" }

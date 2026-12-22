@@ -20,6 +20,7 @@ mod dimension;
 mod exec;
 mod exec_diet;
 mod exec_dim;
+mod exec_edit;
 mod exec_env;
 mod exec_ring;
 mod exec_vehicle;
@@ -248,6 +249,7 @@ impl Overlay {
     pub fn sync_permissions(&mut self, game: &mut mw_play::VoxelGame, creative: bool) {
         let ok = self.may_cheat(creative);
         game.allow_flight(ok);
+        game.set_sculpt_allowed(ok);
         self.chat.restrict_privileged = !ok;
     }
 
@@ -281,6 +283,8 @@ mod tests;
 mod tests_cmds;
 #[cfg(test)]
 mod tests_docks;
+#[cfg(test)]
+mod tests_edit;
 #[cfg(test)]
 mod tests_g3;
 #[cfg(test)]

@@ -59,6 +59,8 @@ impl Play {
             self.vui.ui.toggle_mode().map_or_else(
                 |e| e,
                 |m| {
+                    let ok = self.overlay.may_cheat(m == crate::survival::Mode::Creative);
+                    self.game.set_sculpt_allowed(ok);
                     let name = mw_ui::i18n::tr(m.label_key());
                     mw_ui::i18n::tr_args("desk.flow.mode_named", &[("mode", &name)])
                 },

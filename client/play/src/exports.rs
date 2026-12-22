@@ -44,6 +44,7 @@ pub use crate::registry_setup::default_items;
 pub use crate::remote::{decode_server_inventory, RemoteClick, RemoteCmd, Tell};
 pub use crate::remote_life::{RemoteActor, RemoteDrop};
 pub use crate::saving_meta::SaveNotice;
+pub use crate::sculpt::{SculptBrushRequest, SculptRequest};
 pub use crate::spaces::{DeckPose, RemoteDecks, RingPlan, Stance};
 pub use crate::survival::{Bindings, Hand, Mode, Survival};
 pub use mw_actions::base::locks as lock_ops;

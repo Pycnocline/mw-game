@@ -94,6 +94,7 @@ CRATES = {
     "mw-sandbox": ("crates/mw-sandbox", {"mw-items", "mw-world"}),
     "mw-save": ("crates/mw-save", {"mw-world"}),
     "mw-script": ("crates/mw-script", {"mlua", "mw-filter"}),
+    "mw-sculpt": ("crates/mw-sculpt", {"mw-world"}),
     "mw-session": ("crates/mw-session", set()),
     "mw-settle": ("crates/mw-settle", {"serde", "serde_json"}),
     "mw-signal": ("crates/mw-signal", set()),

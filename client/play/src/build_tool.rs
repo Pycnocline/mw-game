@@ -88,6 +88,9 @@ impl VoxelGame {
 
     /// 要画出来的框（最小角、最大角）：当前选区；没有选区而手里有蓝图时，是粘贴会占的范围。
     pub fn build_outline(&self) -> Option<([i32; 3], [i32; 3])> {
+        if let Some(outline) = self.sculpt_outline() {
+            return Some(outline);
+        }
         let tool = &self.build;
         if let Some(&a) = tool.corners.first() {
             let b = tool.corners.get(1).copied().unwrap_or(a);
@@ -160,6 +163,8 @@ impl VoxelGame {
     pub(crate) fn drop_selection(&mut self) {
         self.build.corners.clear();
         self.build.pasting = None;
+        self.sculpt.clear_selection();
+        self.sculpt.clear_history();
     }
 
     /// 选好的两个角，取走后选区清空；没选全时留着不动。
