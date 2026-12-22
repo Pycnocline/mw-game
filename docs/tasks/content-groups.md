@@ -8,13 +8,13 @@
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 农业与生物 bio | 29 | 609 | 609 | 14 | 15 |
 | 魔法 magic | 23 | 386 | 386 | 12 | 11 |
-| 电力 power | 22 | 264 | 264 | 15 | 7 |
+| 电力 power | 23 | 264 | 264 | 16 | 7 |
 | 物流 logistics | 15 | 154 | 257 | 10 | 5 |
 | 世界与采掘 world | 27 | 290 | 509 | 16 | 11 |
 | 工具与装备 tools | 40 | 425 | 814 | 9 | 31 |
 | 终局 endgame | 15 | 240 | 297 | 0 | 15 |
 | 工业核心 industry | 20 | 163 | 581 | 14 | 6 |
-| 合计 | 191 | 2531 | 3717 | 90 | 101 |
+| 合计 | 192 | 2531 | 3717 | 91 | 101 |
 
 ## 全部分组
 
@@ -122,6 +122,7 @@
 | `power-fusion-later` | power | later | 8 | 8 | hard | blocked | `mw-reactor` |
 | `power-grid-transmission` | power | first | 11 | 11 | easy | ready | `mw-gridstore` |
 | `power-grid-transmission-later` | power | later | 6 | 6 | hard | blocked | `mw-gridstore` |
+| `power-hand-crank` | power | first | 1 | 1 | easy | ready | `mw-thermal` |
 | `power-kinetic-renewables` | power | first | 7 | 7 | hard | ready | `mw-thermal` |
 | `power-large-turbines` | power | first | 8 | 8 | hard | ready | `mw-thermal` |
 | `power-long-range-transmission` | power | first | 28 | 28 | hard | ready | `mw-gridstore` |
@@ -129,7 +130,7 @@
 | `power-power-monitoring-later` | power | later | 12 | 12 | hard | blocked | `mw-gridstore` |
 | `power-pumped-storage` | power | first | 6 | 6 | hard | ready | `mw-gridstore` |
 | `power-steam-boilers` | power | first | 6 | 6 | hard | ready | `mw-thermal` |
-| `power-steam-boilers-later` | power | later | 10 | 10 | hard | blocked | `mw-thermal` |
+| `power-steam-boilers-later` | power | later | 9 | 9 | hard | blocked | `mw-thermal` |
 | `power-waste-to-power` | power | first | 9 | 9 | easy | ready | `mw-reactor` |
 | `tools-accessory-slots` | tools | first | 6 | 16 | medium | ready | `mw-gear` |
 | `tools-animated-doors-later` | tools | later | 18 | 22 | medium | blocked | `mw-items` |

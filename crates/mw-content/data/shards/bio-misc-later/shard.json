@@ -1,0 +1,287 @@
+{
+ "group": "bio-misc-later",
+ "entries": [
+  {
+   "id": "base:greenhouse_slot_timber_t4",
+   "kind": "block",
+   "tier": 4,
+   "provisional": true,
+   "fields": {
+    "class": "structure",
+    "role": "tree_slot",
+    "max_plants": 16,
+    "one_species": true,
+    "yields": [
+     "log",
+     "sapling"
+    ],
+    "keeps_sapling": true
+   }
+  },
+  {
+   "id": "base:greenhouse_slot_orchard_t4",
+   "kind": "block",
+   "tier": 4,
+   "provisional": true,
+   "fields": {
+    "class": "structure",
+    "role": "tree_slot",
+    "max_plants": 16,
+    "one_species": true,
+    "fruit_trees_only": true,
+    "yields": [
+     "base:wild_fruit",
+     "sapling"
+    ],
+    "keeps_sapling": true
+   }
+  },
+  {
+   "id": "base:animal_swine",
+   "kind": "entity",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "livestock",
+    "role": "animal",
+    "periodic_product": false,
+    "cull": [
+     [
+      "base:meat_raw",
+      3
+     ],
+     [
+      "base:hide",
+      1
+     ],
+     [
+      "base:bone_meal",
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "id": "base:wild_herd_swine",
+   "kind": "entity",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "livestock",
+    "role": "wild_herd",
+    "becomes": "base:animal_swine",
+    "stage": "adult",
+    "pen_required": true
+   }
+  },
+  {
+   "id": "base:fluid_protein",
+   "kind": "fluid",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "fluid",
+    "role": "fluid",
+    "made_from": [
+     "meat_egg"
+    ],
+    "used_by": "base:strain_culture",
+    "biomass_amount_pct": 50
+   }
+  },
+  {
+   "id": "base:fluid_fertilizer",
+   "kind": "fluid",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "fluid",
+    "role": "fertilizer",
+    "made_from": [
+     "base:fertilizer",
+     "base:water"
+    ],
+    "made_in": "mixer",
+    "fertilizer_per_unit": 1,
+    "accepted_by": [
+     "caretaker",
+     "greenhouse"
+    ]
+   }
+  },
+  {
+   "id": "base:fluid_maple_sap",
+   "kind": "fluid",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "fluid",
+    "role": "fluid",
+    "source": "sugar_maple",
+    "boils_into": "base:syrup_maple"
+   }
+  },
+  {
+   "id": "base:fluid_plant_oil",
+   "kind": "fluid",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "fluid",
+    "role": "fluid",
+    "pressed_from": "sunflower_kernel",
+    "industry_use_pending": [
+     "lubricant",
+     "fuel_stock"
+    ]
+   }
+  },
+  {
+   "id": "base:cookware_icebox",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "cookware",
+    "processes": [
+     "冻"
+    ],
+    "powered": false,
+    "per_use": [
+     [
+      "base:ice_shard",
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "id": "base:cookware_quern",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "cookware",
+    "processes": [
+     "磨"
+    ],
+    "consumed": false,
+    "turns": "grain",
+    "into": [
+     "flour",
+     "base:bran"
+    ]
+   }
+  },
+  {
+   "id": "base:cookware_steamer",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "cookware",
+    "processes": [
+     "蒸"
+    ]
+   }
+  },
+  {
+   "id": "base:cookware_churn",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "cookware",
+    "processes": [
+     "搅"
+    ],
+    "steps": [
+     [
+      "base:milk",
+      "base:cream"
+     ],
+     [
+      "base:cream",
+      "base:butter"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "base:strain_cellulose",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "strain",
+    "role": "strain",
+    "optimal_temp": 3,
+    "in_slot": true,
+    "consumed": false,
+    "machine": "base:culture_vat_t3",
+    "inputs_any": [
+     "base:sawdust",
+     "base:wood_pulp"
+    ],
+    "output": "base:biomass",
+    "byproduct": "base:fluid_ethanol"
+   }
+  },
+  {
+   "id": "base:strain_fixer",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "strain",
+    "role": "strain",
+    "optimal_temp": 2,
+    "in_slot": true,
+    "consumed": false,
+    "machine": "base:culture_vat_t3",
+    "inputs": [
+     "base:biomass",
+     "base:water"
+    ],
+    "output": "base:fluid_fertilizer"
+   }
+  },
+  {
+   "id": "base:strain_acetic",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "strain",
+    "role": "strain",
+    "optimal_temp": 3,
+    "in_slot": true,
+    "consumed": false,
+    "machine": "base:culture_vat_t3",
+    "inputs": [
+     "base:fluid_ethanol"
+    ],
+    "output": "base:vinegar"
+   }
+  },
+  {
+   "id": "base:strain_lactic",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "strain",
+    "role": "strain",
+    "optimal_temp": 2,
+    "in_slot": true,
+    "consumed": false,
+    "machine": "base:culture_vat_t3",
+    "inputs": [
+     "base:milk"
+    ],
+    "output": "base:cheese",
+    "bulk": true
+   }
+  }
+ ]
+}

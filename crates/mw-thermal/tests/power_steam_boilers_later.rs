@@ -24,10 +24,10 @@ fn num(s: &Shard, id: &str, key: &str) -> u64 {
 fn shard_covers_plan_exactly() {
     let s = shard();
     let cov = coverage(&s, &shard_plan(GROUP).unwrap());
-    // 手摇发电机 `hand_crank_t0` 已由 `power-hand-crank` 分组登记，计划里的 10 项在本分片只有 9 项。
-    assert_eq!(cov.missing, ["base:hand_crank_t0"]);
+    // 手摇发电机 `hand_crank_t0` 单列在 `power-hand-crank` 分组，不计在本分组里。
+    assert!(cov.missing.is_empty(), "{:?}", cov.missing);
     assert!(cov.extra.is_empty(), "{:?}", cov.extra);
-    assert_eq!(s.entries.len(), 10 - 1);
+    assert_eq!(s.entries.len(), 9);
 }
 
 #[test]

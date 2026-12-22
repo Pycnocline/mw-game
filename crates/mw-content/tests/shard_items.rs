@@ -16,7 +16,7 @@ const PREFIXES: [&str; 6] = [
     "bio-",
 ];
 /// 暂不接入的分组：其物品在 `data/catalog` 登记册里仍记为“尚未存在”，须与登记册同批改动。
-const NOT_WIRED: [&str; 0] = [];
+const NOT_WIRED: [&str; 1] = ["bio-misc-later"];
 
 /// 已接入的工具类后期分组；其余工具类分组（含首版）尚未接线。
 const TOOLS_WIRED: [&str; 31] = [

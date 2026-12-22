@@ -2244,8 +2244,10 @@
 "base:boiler_water_tank_t2",
 "base:steam"
 ],
+"power-hand-crank": [
+"base:hand_crank_t0"
+],
 "power-steam-boilers-later": [
-"base:hand_crank_t0",
 "base:steam_tank_t0",
 "base:water_pump_t0",
 "base:descaling_brush",

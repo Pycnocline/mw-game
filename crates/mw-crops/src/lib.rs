@@ -12,6 +12,7 @@ pub mod bio_cls_tool_later;
 pub mod bio_crop_crossing;
 pub mod bio_greenhouse_array;
 pub mod bio_misc;
+pub mod bio_misc_later;
 pub mod bio_themed_species;
 pub mod bio_wild_flora;
 mod codec;
