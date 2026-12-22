@@ -29,11 +29,12 @@ pub const TRIP: u64 = SLOTS * FULL * 60_000;
 pub const RESET: u64 = TRIP / 4;
 
 /// 一座池式堆芯的状态。
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Pool {
     fuel: u64,
     level: u64,
     target: u64,
+    limit: u64,
     heat: u64,
     tripped: bool,
 }
@@ -49,10 +50,23 @@ pub struct Step {
     pub tripped: bool,
 }
 
+impl Default for Pool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Pool {
-    /// 空堆芯，控制棒全插。
+    /// 空堆芯，控制棒全插，功率不受限。
     pub fn new() -> Self {
-        Self::default()
+        Self {
+            fuel: 0,
+            level: 0,
+            target: 0,
+            limit: FULL,
+            heat: 0,
+            tripped: false,
+        }
     }
 
     /// 堆芯里还有几件组件，没烧完的那件也算。
@@ -75,6 +89,16 @@ impl Pool {
     /// 设定的功率（千分比）。
     pub fn power_setting(&self) -> u64 {
         self.target / (FULL / 1000)
+    }
+
+    /// 限定功率（千分比），厂房条件不够时用。设定功率不变，限制放开后自己升回去。
+    pub fn set_limit(&mut self, permille: u64) {
+        self.limit = permille.min(1000) * (FULL / 1000);
+    }
+
+    /// 功率的上限（千分比），不受限时为 1000。
+    pub fn power_limit(&self) -> u64 {
+        self.limit / (FULL / 1000)
     }
 
     /// 控制棒现在的位置，0 到 [`FULL`]。水池的亮度读它。
@@ -101,7 +125,7 @@ impl Pool {
         if self.tripped {
             0
         } else {
-            self.target
+            self.target.min(self.limit)
         }
     }
 
@@ -165,7 +189,7 @@ impl Pool {
     /// 存档字节。
     pub fn encode(&self) -> Vec<u8> {
         let mut e = Enc::new(TAG);
-        for v in [self.fuel, self.level, self.target, self.heat] {
+        for v in [self.fuel, self.level, self.target, self.limit, self.heat] {
             e.word(v);
         }
         e.byte(self.tripped.into());
@@ -179,6 +203,7 @@ impl Pool {
             fuel: d.word()?,
             level: d.word()?,
             target: d.word()?,
+            limit: d.word()?,
             heat: d.word()?,
             tripped: d.flag()?,
         };
@@ -191,7 +216,9 @@ impl Pool {
         let ok = p.fuel <= SLOTS * ASSEMBLY
             && p.level <= FULL
             && p.target <= FULL
+            && p.limit <= FULL
             && p.target % (FULL / 1000) == 0
+            && p.limit % (FULL / 1000) == 0
             && heat_ok;
         ok.then_some(p).ok_or(DecodeError::Invalid)
     }

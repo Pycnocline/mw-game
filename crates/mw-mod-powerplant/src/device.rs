@@ -175,6 +175,14 @@ pub trait Device: Send + Sync {
         None
     }
 
+    /// 设备在不在合格的反应堆厂房里；只有池式大堆芯关心，不合格时限功率。
+    fn set_shelter(&mut self, _qualified: bool) {}
+
+    /// 需要反应堆厂房的设备现在是否算在合格的厂房里；不需要厂房的为 `None`。
+    fn shelter(&self) -> Option<bool> {
+        None
+    }
+
     /// 聚变环四个磁体格现在的方块名（不是磁体的格不列）；只有聚变环关心。
     fn set_magnets(&mut self, _magnets: &[&str]) {}
 

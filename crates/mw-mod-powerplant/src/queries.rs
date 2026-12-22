@@ -1,4 +1,4 @@
-//! 站点的只读查询：设备数、运转种类、堆芯燃料棒寿命、汽轮机进汽阀与聚变环充能，界面与测试读。
+//! 站点的只读查询：设备数、运转种类、堆芯燃料棒寿命、汽轮机进汽阀与聚变环充能，界面与测试读；以及宿主告知的厂房条件。
 
 use crate::kind::Kind;
 use crate::site::PowerPlantSite;
@@ -46,5 +46,25 @@ impl PowerPlantSite {
     pub fn fusion_charge(&self, pos: BlockPos) -> Option<(u64, bool)> {
         let rows = self.plants.rows.read().unwrap_or_else(|e| e.into_inner());
         rows.get(&pos)?.device.charge()
+    }
+
+    /// 更新需要反应堆厂房的设备。`qualified` 按控制器位置回答在不在合格的厂房里，
+    /// 厂房还在检测、一时说不准时回答 `None`，设备沿用上次的结论。
+    pub fn update_shelter(&self, qualified: impl Fn(BlockPos) -> Option<bool>) {
+        let mut rows = self.plants.rows.write().unwrap_or_else(|e| e.into_inner());
+        for (&pos, plant) in rows.iter_mut() {
+            let Some(before) = plant.device.shelter() else {
+                continue;
+            };
+            if let Some(now) = qualified(pos).filter(|&now| now != before) {
+                plant.device.set_shelter(now);
+            }
+        }
+    }
+
+    /// 需要反应堆厂房的设备现在是否算在合格的厂房里，按控制器位置；不需要厂房的为 `None`。
+    pub fn shelter(&self, pos: BlockPos) -> Option<bool> {
+        let rows = self.plants.rows.read().unwrap_or_else(|e| e.into_inner());
+        rows.get(&pos)?.device.shelter()
     }
 }

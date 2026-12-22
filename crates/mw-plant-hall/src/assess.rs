@@ -49,6 +49,9 @@ pub struct HallType {
     pub min_cleanliness: u8,
     /// 除过滤器外的能力条件。过滤风量由体积决定，不在此声明。
     pub needs: Vec<Need>,
+    /// 厂内有没有自己的生产线。没有的（反应堆大楼）只给里面的大型设备提供条件，
+    /// 不碰厂内任何出入口：那些口是设备自己的。
+    pub produces: bool,
 }
 
 /// 一项缺失。

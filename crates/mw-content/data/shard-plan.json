@@ -1012,6 +1012,7 @@
 "base:hot_steel",
 "base:cooling_steel",
 "base:plant_terminal_steel",
+"base:plant_terminal_reactor",
 "base:plant_exhaust",
 "base:steel_coke_oven_t3",
 "base:steel_blast_furnace_t3",

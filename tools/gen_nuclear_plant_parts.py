@@ -9,6 +9,7 @@ CONCRETE, ASPHALT, BASE = "concrete", "cooled_basalt", "vault_slate_brick"
 STEEL, HOT, COLD = "metal_block", "copper_block", "line_casing_t1"
 GRATE, RAIL, PANEL, LAMP = "floor_grate", "fence_steel", "vault_panel_lit_bright", "exp_lamp_on"
 BLUE, AIR = "deco_resolver_ring_lamp", "air"
+VENT, SHUTTER = "plant_exhaust", "door_shutter"
 cells = {}
 
 
@@ -59,7 +60,7 @@ def shell(x0, z0, x1, z1, y0, h, bands=(), pitch=8):
     """外墙：墙板、带形窗、白色壁柱、平屋顶与女儿墙。"""
     walls(x0, y0, z0, x1, h, z1, WALL)
     if y0 == 1:
-        walls(x0, 1, z0, x1, 2, z1, BASE)
+        walls(x0, 1, z0, x1, 2, z1, CONCRETE)
     for low, high in bands:
         walls(x0, low, z0, x1, high, z1, GLASS)
     for x in [*range(x0, x1 + 1, pitch), x1]:
@@ -81,6 +82,17 @@ def gate(x, z, half, h, along_x=True):
             frame = abs(d) > half or y > h
             at = (x + d, y, z) if along_x else (x, y, z + d)
             put(*at, HOT if frame else AIR)
+
+
+def sealed_gate(x, z, half, h):
+    """封闭的大门：玻璃幕墙中间开一道三格宽的卷帘门，厂房要靠它不漏风。"""
+    gate(x, z, half, h)
+    for d in range(-half - 1, half + 2):
+        for y in range(1, h + 2):
+            if abs(d) > half or y > h:
+                put(x + d, y, z, TRIM)
+            else:
+                put(x + d, y, z, SHUTTER if abs(d) <= 1 and y <= 4 else GLASS)
 
 
 def stairs(x, z, y0, y1, step):

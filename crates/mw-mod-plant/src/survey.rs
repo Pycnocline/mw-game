@@ -21,14 +21,14 @@ struct Found {
 }
 
 impl Found {
-    fn put(&mut self, pos: BlockPos, part: Option<Part>) {
+    fn put(&mut self, pos: BlockPos, part: Option<Part>, produces: bool) {
         match part {
             Some(Part::Provider {
                 capability, amount, ..
             }) => {
                 self.providers.insert(pos, (capability, amount));
             }
-            Some(Part::Port(kind)) => {
+            Some(Part::Port(kind)) if produces => {
                 self.ports.insert(pos, kind);
             }
             Some(Part::Device(index)) => {
@@ -43,6 +43,11 @@ impl Found {
         self.ports.remove(&pos);
         self.devices.remove(&pos);
     }
+}
+
+/// 这种厂房有没有自己的生产线；没有的不碰出入口。
+fn produces(catalog: &Catalog, kind: usize) -> bool {
+    catalog.halls.get(kind).is_some_and(|h| h.produces)
 }
 
 /// 该格是否在内部或紧贴内部。
@@ -114,6 +119,7 @@ impl Hall {
             self.survey = Some(survey);
             return 0;
         }
+        let produces = produces(catalog, self.kind);
         let Survey {
             census,
             found,
@@ -121,7 +127,7 @@ impl Hall {
         } = &mut survey;
         let spent = census.step(&formed.interior, budget, |pos| {
             if let Some(block) = world.block(pos) {
-                return found.put(pos, catalog.part(block));
+                return found.put(pos, catalog.part(block), produces);
             }
             // 少看一格就会把那边的设备当成拆掉，丢掉在制批次。
             *away = Some(pos);
@@ -161,7 +167,7 @@ impl Hall {
             found.clear(pos);
             if near(&formed.interior, pos) {
                 let here = world.block(pos).map(|b| catalog.part(b));
-                found.put(pos, here.unwrap_or(edited));
+                found.put(pos, here.unwrap_or(edited), produces(catalog, self.kind));
             }
         }
         self.dirty = false;

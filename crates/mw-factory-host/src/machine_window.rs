@@ -228,6 +228,11 @@ impl FactoryState {
         let faces = ind.read_machine(pos, |m| m.faces()).unwrap_or(0);
         // 发电机没有机器诊断，保持闲置且不给原因。
         let reason = if machine.is_some() { reason } else { 0 };
+        // 大堆芯不在合格的反应堆厂房里时限了功率，让玩家知道为什么。
+        let (state, reason) = match self.powerplants.shelter(pos) {
+            Some(false) => (WindowState::Idle, 7),
+            _ => (state, reason),
+        };
         let (progress, energy, inputs, outputs) = machine.unwrap_or_default();
         Some(MachineWindow {
             rev,

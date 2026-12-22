@@ -1296,6 +1296,7 @@ play.factory.missing.item = {name}（{have}/{need}）
 play.factory.missing.fluid = {name}（{have}/{need} 毫升）
 play.factory.missing.separator = 、
 play.factory.block.switched_off = 开关件信号不够，已停机
+play.factory.reactor_unsheltered = 限功率四分之一：需要封闭、排风够的反应堆厂房
 play.factory.gen_output = 出力 {now} / {max}
 play.factory.meter = 通过功率 {now}
 play.factory.meter_total.s10 = 最近 10 秒累计 {total}

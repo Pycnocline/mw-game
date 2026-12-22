@@ -19,7 +19,7 @@ pub const CELLS_PER_TICK: u64 = 20_000;
 const SMALL: u64 = 4_096;
 
 /// 外形还在检测，或厂内还没清点完。
-fn checking(rooms: &Rooms, hall: &Hall) -> bool {
+pub(crate) fn checking(rooms: &Rooms, hall: &Hall) -> bool {
     hall.survey.is_some() || rooms.get(hall.room).is_some_and(|r| r.checking())
 }
 

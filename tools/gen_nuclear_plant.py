@@ -9,8 +9,8 @@
 from pathlib import Path
 
 from gen_nuclear_plant_parts import (
-    AIR, ASPHALT, BASE, COLUMN, CONCRETE, GLASS, GRATE, HOT, PANEL, RAIL, ROOF, STEEL, TRIM, TRUSS,
-    box, cells, disc, gate, lamp_post, lattice_stack, put, shell, stairs, walls)
+    AIR, ASPHALT, BASE, COLD, COLUMN, CONCRETE, GLASS, GRATE, HOT, PANEL, RAIL, ROOF, STEEL, TRIM, TRUSS,
+    VENT, box, cells, disc, gate, lamp_post, lattice_stack, put, sealed_gate, shell, stairs, walls)
 from gen_nuclear_plant_pipes import big_loop, connect, small_loops
 from gen_nuclear_plant_units import grand_turbine, pool, storage
 from gen_nuclear_plant_yard import switchyard, water_side, yard
@@ -132,6 +132,24 @@ def fission_core(x, z):
             put(x + i, 2, z + dz, "shell_window")
 
 
+def hall_fittings(x0, x1, z0, z1):
+    """让大楼成为合格的反应堆厂房：地板底下再垫一层不漏的，屋顶排风扇，门边的厂房终端。"""
+    box(x0, -1, z0, x1, -1, z1, CONCRETE)
+    for x in range(x0 + 5, x1 - 3, 7):
+        for z in (z0 + 3, z1 - 3):
+            put(x, 21, z, VENT)
+    put(x0 + 34, 1, z1 - 1, PANEL)
+    put(x0 + 34, 2, z1 - 1, "plant_terminal_reactor")
+
+
+def seal_walls():
+    """冷却水管穿过反应堆大楼外墙的那几格换成穿墙套，别处不动。"""
+    for (x, y, z), key in cells.items():
+        if key == COLD and y > 0 and any(
+                (abs(x - cx) == 26 and -54 <= z <= -8) or (z in (-54, -8) and abs(x - cx) <= 26) for cx in UNITS):
+            cells[(x, y, z)] = TRIM
+
+
 def reactor_building(cx):
     x0, x1, z0, z1, cz = cx - 26, cx + 26, -54, -8, -31
     shell(x0, z0, x1, z1, 1, 20, ((13, 15),), pitch=13)
@@ -165,11 +183,13 @@ def reactor_building(cx):
     for x in range(x0 + 9, x1 - 8, 6):
         for z in (z0 + 7, z1 - 7):
             put(x, 31, z, PANEL)
-    gate(cx, z1, 4, 9)
+    sealed_gate(cx, z1, 4, 9)
+    hall_fittings(x0, x1, z0, z1)
     gate(cx, 2, 4, 9)
     for x in (cx - 18, cx - 12, cx + 12, cx + 18):  # 主蒸汽管跨到汽机厂房
         for dy in (0, 1):
             box(x, 17 + dy, z1 - 6, x + 1, 17 + dy, 3, HOT)
+            box(x, 17 + dy, z1, x + 1, 17 + dy, z1, TRIM)  # 穿墙套
         box(x - 1, 1, -3, x - 1, 16, -3, STEEL)
         box(x + 2, 1, -3, x + 2, 16, -3, STEEL)
         box(x - 1, 16, -3, x + 2, 16, -3, STEEL)
@@ -205,6 +225,7 @@ def main():
     water_side()
     switchyard()
     yard()
+    seal_walls()
     corners = sorted((cx + dx, z) for cx in UNITS for dx, z in CORES)
     big = [big_loop(s, p, g) for s, p, g in zip((-1, 1), pools, grands)]
     ports = [p for (steam, water, _), (inlets, drains) in zip(pools, grands)

@@ -3,7 +3,7 @@
 //! 位置都从方块数据里认控制器得来，管道的方向由 `nuclear_loop` 定；这里装燃料、装水、核对。
 //! 三分钟的实测：管道跑满后每套机组每秒往阵列里存 13,000 到 14,000 单位，上限是 14,400。
 
-use crate::ctx::{goto, settle};
+use crate::ctx::{advance_ms, goto, settle, wait_loaded};
 use crate::nuclear::{count_line, CENTER};
 use crate::nuclear_loop::{fed, fill_tank};
 use crate::plants::off;
@@ -61,7 +61,37 @@ fn stored(game: &mut VoxelGame, port: BlockPos) -> Option<u64> {
     Some(factory.plant.grid().stored(store))
 }
 
+/// 大楼从池底到天窗跨四层区块，核对用的加载范围上下只够三层；已载入的要再远一层才卸载，
+/// 所以先站在池边、再站到楼上，整座楼就都在了。走两秒让厂房检测完，看大堆芯算不算在合格的厂房里。
+fn is_sheltered(game: &mut VoxelGame, pool: BlockPos) -> Result<bool, String> {
+    let middle = cell(pool, [0, 0, 9]);
+    for (stand, heights) in [(0, [-14, 0, 16]), (17, [-14, 16, 34])] {
+        // 池心有一根通到顶的控制棒导柱，站偏三格，免得被顶到屋顶上去。
+        goto(game, off(middle, [3, stand, 0]))?;
+        for x in [-26, -13, 0, 13, 26] {
+            for y in heights {
+                for z in [-24, -12, 0, 12, 24] {
+                    wait_loaded(game, off(middle, [x, y, z]))?;
+                }
+            }
+        }
+    }
+    settle(game, 5);
+    advance_ms(game, 2_000);
+    Ok(game.reactor_shelter(pool) == Some(true))
+}
+
 impl Grand {
+    /// 两座反应堆大楼都要封闭、排风够，大堆芯才能开满。
+    pub(crate) fn halls(&self, game: &mut VoxelGame, when: &str) -> Result<String, String> {
+        let mut good = 0;
+        for &pool in &self.pools {
+            good += usize::from(is_sheltered(game, pool)?);
+        }
+        let what = format!("{when}在合格厂房里的大堆芯");
+        Ok(count_line(&what, good, PAIRS))
+    }
+
     /// 读数据时记下认得的方块。
     pub(crate) fn note(&mut self, name: &str, at: BlockPos) {
         match name {

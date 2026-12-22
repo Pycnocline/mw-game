@@ -74,6 +74,9 @@ pub fn status_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         let now = reading.power.to_string();
         return crate::i18n::tr_args("play.factory.meter", &[("now", &now)]);
     }
+    if (w.state, w.reason) == (WindowState::Idle, 7) {
+        return crate::i18n::tr("play.factory.reactor_unsheltered");
+    }
     match w.state {
         WindowState::Running => crate::i18n::tr("play.factory.running"),
         WindowState::Paused => {

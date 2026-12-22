@@ -46,6 +46,7 @@ fn catalog() -> Catalog {
             name: "wafer".into(),
             min_cleanliness: 90,
             needs: Vec::new(),
+            produces: true,
         }],
         devices: vec![DeviceSpec {
             hall: 0,

@@ -4,6 +4,7 @@
 //! 外壳、门、过滤单元和出入口是所有工厂共用的，在 `shared`。
 //! 方块表或物品表里没有的名字不会进对照表，所以可以先写工序、后补方块。
 
+mod nuclear;
 mod shared;
 mod silicon;
 mod steel;
@@ -15,8 +16,10 @@ use mw_world::BlockRegistry;
 
 use crate::Industry;
 
+pub(crate) use nuclear::REACTOR_HALL;
+
 /// 全部工厂。下标就是厂房类型编号。
-const PLANTS: [&Plant; 2] = [&silicon::PLANT, &steel::PLANT];
+const PLANTS: [&Plant; 3] = [&silicon::PLANT, &steel::PLANT, &nuclear::PLANT];
 
 /// 一座工厂。
 struct Plant {
@@ -29,6 +32,7 @@ struct Plant {
     /// 其他厂房条件。
     needs: &'static [Need],
     /// 工序。同一座工厂里前道的产物会自动留给后道。
+    /// 留空表示厂房只给里面的大型设备提供条件，不碰任何出入口。
     steps: &'static [Step],
 }
 
@@ -97,6 +101,7 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
             name: plant.name.into(),
             min_cleanliness: plant.clean,
             needs: plant.needs.to_vec(),
+            produces: !plant.steps.is_empty(),
         });
         if let Some(id) = block(plant.terminal) {
             out.parts.insert(id, Part::Terminal(hall));

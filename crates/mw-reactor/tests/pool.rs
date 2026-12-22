@@ -37,6 +37,22 @@ fn half_power_burns_half_the_fuel() {
     assert_eq!(p.advance(1_000, NO_LIMIT).taken, 8_000 * HEAT);
 }
 
+/// 限在四分之一：75 秒降下来后每秒 4,000 热；设定不变，放开后再走 75 秒回到满功率。
+#[test]
+fn a_limit_holds_power_down_without_touching_the_setting() {
+    let mut p = full();
+    p.set_limit(250);
+    p.advance(75_000, NO_LIMIT);
+    assert_eq!(
+        (p.power_setting(), p.power_limit(), p.heat_per_s()),
+        (1000, 250, 4_000)
+    );
+    assert_eq!(Pool::decode(&p.encode()), Ok(p.clone()));
+    p.set_limit(1000);
+    p.advance(75_000, NO_LIMIT);
+    assert_eq!(p.heat_per_s(), 16_000);
+}
+
 #[test]
 fn blocked_steam_trips_the_core_and_it_comes_back_by_itself() {
     let mut p = full();

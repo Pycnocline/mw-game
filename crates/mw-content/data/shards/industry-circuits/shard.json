@@ -467,6 +467,14 @@
    }
   },
   {
+   "id": "base:plant_terminal_reactor",
+   "kind": "block",
+   "fields": {
+    "role": "terminal",
+    "hall": "reactor"
+   }
+  },
+  {
    "id": "base:plant_exhaust",
    "kind": "block",
    "fields": {

@@ -39,6 +39,7 @@ fn fab() -> HallType {
                 per: Per::Cells(100),
             },
         ],
+        produces: true,
     }
 }
 

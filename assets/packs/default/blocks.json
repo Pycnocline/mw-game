@@ -18970,6 +18970,16 @@
       },
       "model": "faces"
     },
+    "base:plant_terminal_reactor": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_atom_glow",
+        "side": "tech_hull_machine_atom_glow",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:plant_terminal_steel": {
       "emission": 0.35,
       "faces": {

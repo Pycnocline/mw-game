@@ -1296,6 +1296,7 @@ play.factory.missing.item = {name} ({have}/{need})
 play.factory.missing.fluid = {name} ({have}/{need} mL)
 play.factory.missing.separator = , 
 play.factory.block.switched_off = Switched off: signal too weak
+play.factory.reactor_unsheltered = Limited to a quarter power: needs a sealed, vented reactor hall
 play.factory.gen_output = Output {now} / {max}
 play.factory.meter = Passing {now}
 play.factory.meter_total.s10 = Last 10 s: {total}

@@ -7,7 +7,7 @@ use mw_plant_hall::Capability;
 const FILTER_AIRFLOW: u64 = 500;
 
 /// 算作厂房外壳的方块：洁净壁板、通用厂房件，以及混凝土和玻璃。
-const WALLS: [&str; 10] = [
+const WALLS: [&str; 12] = [
     "cleanroom_panel",
     "plant_wall",
     "plant_roof",
@@ -16,9 +16,14 @@ const WALLS: [&str; 10] = [
     "plant_truss",
     "plant_siding",
     "plant_glass",
+    "plant_housing",
+    "shell_window",
     "concrete",
     "glass",
 ];
+
+/// 同样不漏的管线与设备外壳，方块名加 `_t0` 至 `_t7`，没有的档位跳过。
+const SEALED_PREFIXES: [&str; 4] = ["fluid_pipe", "cable", "shell", "fission_core_casing"];
 
 /// 门；开着的那种外观名字后面加 `_open`。
 const DOORS: [&str; 3] = ["cleanroom_door", "door_shutter", "door_steel"];
@@ -27,6 +32,12 @@ const DOORS: [&str; 3] = ["cleanroom_door", "door_shutter", "door_steel"];
 pub(super) fn parts(mut put: impl FnMut(&str, Part)) {
     for wall in WALLS {
         put(wall, Part::Wall);
+    }
+    // 管道和线缆自带密封套，可以直接穿墙；设备外壳围成的池子和堆芯井也不漏。
+    for tier in 0..=7 {
+        for prefix in SEALED_PREFIXES {
+            put(&format!("{prefix}_t{tier}"), Part::Wall);
+        }
     }
     for door in DOORS {
         put(door, Part::Door { open: false });

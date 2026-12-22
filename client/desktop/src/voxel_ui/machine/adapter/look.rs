@@ -11,7 +11,7 @@ pub(super) fn tone(win: &MachineWindow) -> Tone {
         _ if win.pumped.as_ref().is_some_and(|p| !p.formed) => Tone::Blocked,
         _ if win.generator.is_some() || readout_only(win) => Tone::Quiet,
         (WindowState::Running, _) => Tone::Running,
-        (WindowState::Paused, _) | (WindowState::Idle, 2 | 4 | 5) => Tone::Blocked,
+        (WindowState::Paused, _) | (WindowState::Idle, 2 | 4 | 5 | 7) => Tone::Blocked,
         (WindowState::Idle, 6) => Tone::Quiet,
         (WindowState::Idle, _) => Tone::Waiting,
     }

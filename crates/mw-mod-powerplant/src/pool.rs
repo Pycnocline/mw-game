@@ -3,7 +3,7 @@
 //! 燃烧、升降功率与自动停堆的规则全在 `mw_reactor::pool::Pool`，这里只做口与存档。
 //! 设备按固定的节拍（[`BEAT_MS`]）和口打交道，所以推进的步长不影响结果；一拍的蒸汽远小于一个口的罐容。
 
-use crate::balance::{RODS_PER_ASSEMBLY, STEAM_ML_PER_HEAT};
+use crate::balance::{RODS_PER_ASSEMBLY, STEAM_ML_PER_HEAT, UNSHELTERED_PERMILLE};
 use crate::device::{Beat, Device, Run, Supply, BEAT_MS};
 use crate::ports::Role;
 use mw_reactor::pool::{Pool, HEAT_PER_S, PER_MHEAT, SLOTS};
@@ -31,10 +31,11 @@ impl Default for PoolCore {
 }
 
 impl PoolCore {
-    /// 新堆芯，没有燃料，功率设在满档。
+    /// 新堆芯，没有燃料，功率设在满档；进合格的厂房之前按露天限功率。
     pub fn new() -> Self {
         let mut pool = Pool::new();
         pool.set_power(1000);
+        pool.set_limit(UNSHELTERED_PERMILLE);
         Self {
             pool,
             beat: Beat::default(),
@@ -133,6 +134,18 @@ impl Device for PoolCore {
     fn valve_range(&self) -> Option<(u64, u64, u64)> {
         let now = self.pool.power_setting() * FULL_STEAM_ML_S / 1000;
         Some((now, FULL_STEAM_ML_S, FULL_STEAM_ML_S))
+    }
+
+    fn set_shelter(&mut self, qualified: bool) {
+        self.pool.set_limit(if qualified {
+            1000
+        } else {
+            UNSHELTERED_PERMILLE
+        });
+    }
+
+    fn shelter(&self) -> Option<bool> {
+        Some(self.pool.power_limit() == 1000)
     }
 
     fn save(&self) -> Vec<u8> {

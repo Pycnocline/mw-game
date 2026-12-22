@@ -17,3 +17,5 @@ pub const STEAM_PORT_HEAT_PER_S: u64 = 100;
 pub const STEAM_ML_PER_HEAT: u64 = 2;
 /// 一件大堆芯燃料组件由几根新燃料棒拼成，烧完退回同样多的乏燃料棒。待平衡。
 pub const RODS_PER_ASSEMBLY: u64 = 9;
+/// 池式大堆芯不在合格的反应堆厂房里时，功率最多开到千分之几（暂定）。
+pub const UNSHELTERED_PERMILLE: u64 = 250;

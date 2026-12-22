@@ -5,6 +5,7 @@ use mw_mod_plant::{HallView, Stall};
 use mw_plant_line::Res;
 use mw_world::{BlockPos, World, WorldEvent};
 
+use crate::plants::REACTOR_HALL;
 use crate::FactoryState;
 
 impl FactoryState {
@@ -13,6 +14,9 @@ impl FactoryState {
         let gone = self
             .plant
             .on_events(&mut self.industry.shop.factory, world, events);
+        let halls = &self.plant.site;
+        self.powerplants
+            .update_shelter(|pos| halls.qualifies(pos, REACTOR_HALL));
         gone.into_iter()
             .map(|(pos, stock)| {
                 let mut out = Dropped {

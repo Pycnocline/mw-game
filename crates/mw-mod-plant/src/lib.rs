@@ -13,6 +13,7 @@ mod factory;
 mod hall;
 mod haul;
 mod save;
+mod shelter;
 mod site;
 mod stall;
 mod survey;

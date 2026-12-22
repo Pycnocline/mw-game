@@ -450,6 +450,24 @@
     {
       "file": "content",
       "section": "7",
+      "listed_as": "base:plant_terminal_reactor",
+      "ids": [
+        "base:plant_terminal_reactor"
+      ],
+      "name": "反应堆厂房终端",
+      "kind": "block",
+      "class": "structure",
+      "tier": "—",
+      "role": "围合反应堆厂房的终端，封闭且排风够时大堆芯才能开满",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:plant_terminal_reactor"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
       "listed_as": "base:plant_exhaust",
       "ids": [
         "base:plant_exhaust"

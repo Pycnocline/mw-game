@@ -180,6 +180,7 @@
 | base:hot_steel | 红热钢坯 | — | 刚出连铸机的钢坯，会发光 | circuits |
 | base:cooling_steel | 降温钢坯 | — | 轧制后慢慢变暗的钢坯 | circuits |
 | base:plant_terminal_steel | 炼钢厂房终端 | — | 围合厂房的终端，排风够了就开工 | circuits |
+| base:plant_terminal_reactor | 反应堆厂房终端 | — | 围合反应堆厂房的终端，封闭且排风够时大堆芯才能开满 | circuits |
 | base:plant_exhaust | 厂房排风扇 | — | 嵌在外壳里排走热气和烟尘 | circuits |
 | base:steel_coke_oven_t3 | 焦炉 | t3 | 厂房内设备，煤炼成焦炭，同时出煤气 | circuits |
 | base:steel_blast_furnace_t3 | 高炉 | t3 | 厂房内设备，铁矿和焦炭炼成铁水，出炉渣和煤气 | circuits |

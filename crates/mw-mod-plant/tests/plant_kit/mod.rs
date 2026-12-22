@@ -47,6 +47,7 @@ pub fn catalog() -> Catalog {
             name: "wafer".into(),
             min_cleanliness: 90,
             needs: Vec::new(),
+            produces: true,
         }],
         devices: vec![device(0), device(1)],
     }

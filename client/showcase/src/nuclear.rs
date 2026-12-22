@@ -190,6 +190,7 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
         .extend(nuclear_loop::start(game, CENTER, &cores)?);
     report.lines.extend(grand.counts()?);
     report.lines.extend(grand.start(game)?);
+    report.lines.push(grand.halls(game, "")?);
     for stand in [nuclear_loop::SMALL, nuclear_loop::BIG] {
         nuclear_loop::run_both_halves(game, CENTER, stand, WARM_MS)?;
     }
@@ -219,7 +220,7 @@ pub fn verify(game: &mut VoxelGame) -> Result<Vec<String>, String> {
     }
     advance_ms(game, 200);
     let before = readings(game, &cores, &turbines);
-    let mut lines = Vec::new();
+    let mut lines = vec![grand.halls(game, "读档后")?];
     for &at in &turbines {
         if let Err(e) = feed(game, at) {
             lines.push(format!("FAIL 读档后{e}"));

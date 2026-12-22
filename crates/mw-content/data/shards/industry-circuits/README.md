@@ -8,6 +8,7 @@
 | --- | --- |
 | `base:plant_terminal_wafer` | 晶圆厂终端，开工最低洁净度 90 |
 | `base:plant_filter_t1`..`_t3` | 嵌在外壳里的过滤单元：`purity_cap` 95、99、100，`airflow` 500（暂定） |
+| `base:plant_terminal_reactor` | 反应堆厂房终端，大堆芯在它的厂房里才能开满功率 |
 | `base:wafer_saw_t5`..`_t7`、`base:wafer_stepper_t5`..`_t7` | 厂房内设备（信息时代起）：硅棒切晶片、晶片与蒸馏水制芯片 |
 | `base:cleanroom_panel` | 洁净车间的密封围壁（无数值） |
 | `base:cleanroom_door` | `open_purity` 70：开门瞬间洁净度降到 70（原本更低则不变） |
