@@ -200,15 +200,17 @@ def ore(name):
     return img
 
 
-def storage(ramp_name, seed):
-    """Storage block: a framed plate in the material's ramp."""
+def storage(ramp_name, seed, lift=0):
+    """Storage block: a framed plate in the material's ramp. Bare metal takes `lift` 1, a tone lighter:
+    under the top shaders it shows only what it reflects, times this color."""
     ramp = RAMPS[ramp_name]
     img = new_tile()
     for y in range(TILE):
         for x in range(TILE):
             edge = x in (0, TILE - 1) or y in (0, TILE - 1)
             bevel = x in (1, TILE - 2) or y in (1, TILE - 2)
-            shade = 0 if edge else 3 if bevel else 2 if h(x, y, seed) > 0.25 else 1
+            mark = h((x + int(h(y, 3, seed) * 6)) // 5, y, seed) if lift else h(x, y, seed)  # metal has brushed strokes, not specks
+            shade = 0 if edge else 3 + lift if bevel else (2 if mark > 0.25 else 1) + lift
             img.putpixel((x, y), ramp[shade])
     return img
 
@@ -223,6 +225,6 @@ def terrain_tiles():
     }
     for name in ORES:
         tiles["ore_" + name] = ore(name)
-    for name, seed in (("copper", 241), ("iron", 251), ("coal", 261)):
-        tiles[name + "_block"] = storage(name, seed)
+    for name, ramp, seed, lift in (("copper", "copper", 241, 1), ("iron", "tin", 251, 1), ("coal", "coal", 261, 0)):
+        tiles[name + "_block"] = storage(ramp, seed, lift)
     return tiles

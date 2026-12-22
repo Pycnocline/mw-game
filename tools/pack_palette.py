@@ -15,8 +15,8 @@ def ramp(*colors):
 
 
 RAMPS = {
-    "slate": ramp("#34364a", "#484b62", "#5f647e", "#787e99", "#9399b2"),
-    "basalt": ramp("#22232f", "#30313f", "#40424f", "#53566a", "#686c82"),
+    "slate": ramp("#38373c", "#4d4c52", "#65656c", "#7f7f86", "#9a9aa0"),
+    "basalt": ramp("#252427", "#333236", "#444246", "#57575e", "#6d6d75"),
     "soil": ramp("#35272a", "#4c372f", "#664a39", "#826149", "#9d7b5c"),
     "leaf": ramp("#2a3f36", "#3b5b3c", "#52793f", "#72973f", "#99b552"),
     "herb": ramp("#2f3a26", "#46542f", "#606f36", "#80893f", "#a8a852"),  # wild plants: quieter than "leaf", close to the turf

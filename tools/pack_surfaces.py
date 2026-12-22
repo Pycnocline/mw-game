@@ -10,9 +10,6 @@ from pack_palette import save
 from pack_surface_rules import surface_of
 from pack_tech_blocks import surface_looks
 
-# Shipped so far. The rest follows once the renderer reads the maps and these look right in the game.
-SAMPLES = ("stone", "deco_stone_brick", "planks", "iron_block", "ore_gold", "sand", "silt", "dirt", "grass_top", "grass_side_overlay",
-           "leaves", "leaves_clump", "glass", "industrial_lamp", "lamp_glow", "generator_front", "tech_brass_control_heat_amber_t2")
 SCREEN = 0.35  # glow strength of signs, screens and lamp fields on blocks that do not light the world; the others use 1
 
 
@@ -25,20 +22,24 @@ def maps(tiles, blocks, classic_dir=None, painted=lambda name: True):
     def classic(name):
         return Image.open(source / (name + ".png")).convert("RGBA")
 
+    @lru_cache(None)
+    def own(name):
+        return Image.open(Path(tiles) / (name + ".png")).convert("RGBA")
+
     out = {}
     for path in sorted(Path(tiles).glob("*.png")):
         if not path.stem.endswith("_m"):
-            found = surface_of(path.stem, Image.open(path).convert("RGBA"), classic, painted(path.stem), looks)
+            found = surface_of(path.stem, own(path.stem), classic, own, painted(path.stem), looks)
             if found:
                 out[path.stem] = found
     return out
 
 
-def write_maps(tiles, found, names=SAMPLES):
+def write_maps(tiles, found):
     for old in Path(tiles).glob("*_m.png"):
         old.unlink()
-    for name in names:
-        save(found[name], Path(tiles) / (name + "_m.png"))
+    for name, img in found.items():
+        save(img, Path(tiles) / (name + "_m.png"))
 
 
 def _textures(value):

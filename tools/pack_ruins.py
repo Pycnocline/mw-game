@@ -4,7 +4,7 @@ and the descending stair. Deterministic pixel art on the 16 px tile; names match
 `docs/design/world/content.md`."""
 from pack_palette import RAMPS, TILE, fbm, h, new_tile, noise_tile, pick, ramp
 
-STONE = ramp("#2a2a3a", "#3e3e52", "#555468", "#6e6d82", "#8a889c")
+STONE = ramp("#2d2b31", "#413f47", "#58555d", "#716e77", "#8c8991")
 MORTAR = STONE[0]
 HULL_DARK = ramp("#14141e")[0]
 RUNES = {1: RAMPS["glow"], 2: RAMPS["amber"], 3: RAMPS["violet"]}  # door tier -> rune color

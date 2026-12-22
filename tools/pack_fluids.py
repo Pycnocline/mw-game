@@ -8,7 +8,7 @@ from pack_palette import TILE, fbm, h, new_tile, noise_tile, pick, ramp, vnoise_
 MELT = ramp("#7a1208", "#b02a0c", "#e0501a", "#ff8a2c", "#ffd05a")
 CRUST = ramp("#1a1012", "#2c1a18", "#44261e", "#603428", "#82482e")
 GLASS = ramp("#0e0a1a", "#1a1230", "#2a1e4a", "#3e2e6a", "#5e4a92")
-BASALT = ramp("#1c1c24", "#2a2a34", "#3a3a46", "#4e4e5c", "#66667a")
+BASALT = ramp("#1e1c1e", "#2d2b2e", "#3d3b3f", "#514f54", "#69676f")
 
 
 def lava_frames(frames=4, size=TILE):

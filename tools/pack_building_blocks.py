@@ -18,7 +18,7 @@ def _cubes():
     ceiling, floor = m.ashlar(m.VAULT, 407), m.tiles(m.VAULT, 409)
     return {
         "brick": m.bricks(m.BRICK, 411), "marble": m.veined(m.MARBLE, 413), "concrete": m.smooth(m.CONCRETE, 415),
-        "ceramic_tile": m.tiles(m.GLAZE, 417), "tile_ceramic": m.tiles(m.CREAM, 419), "metal_block": m.plate(STEEL, 421),
+        "ceramic_tile": m.tiles(m.GLAZE, 417), "tile_ceramic": m.tiles(m.CREAM, 419), "metal_block": m.plate([*STEEL[1:], RAMPS["pearl"][3]], 421),
         "kitchen_floor": m.tiles(WHITE, 423, 8, BLACK), "sponge": m.cobbles(m.SPONGE, 425),
         "floor_grate": m.grate(STEEL, 427), "dam_wall_block": m.ashlar(m.CONCRETE, 429),
         "vault_wall": vault, "vault_wall_cracked": m.cracked(vault, m.VAULT, 431),

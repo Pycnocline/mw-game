@@ -92,8 +92,8 @@ def tree_tiles():
 
 def topsoil_loam():
     img = noise_tile(RAMPS["soil"], 661, bias=-0.15, contrast=1.1)
-    _speckle(img, 662, (RAMPS["bark"][0], RAMPS["bark"][1]), 0.18)  # rich humus
-    _speckle(img, 664, (RAMPS["wood"][3],), 0.03)
+    _speckle(img, 662, (RAMPS["bark"][1],), 0.12)  # rich humus
+    _speckle(img, 664, (RAMPS["soil"][4],), 0.03)
     return img
 
 

@@ -1510,6 +1510,7 @@
       "model": "faces"
     },
     "base:boiler_small_t0": {
+      "emission": 0.35,
       "faces": {
         "down": "steam_boiler_top",
         "front": "steam_boiler_front",
@@ -31933,6 +31934,7 @@
       "model": "faces"
     },
     "base:solar_boiler_t0": {
+      "emission": 0.35,
       "faces": {
         "down": "steam_boiler_top",
         "front": "steam_boiler_front",

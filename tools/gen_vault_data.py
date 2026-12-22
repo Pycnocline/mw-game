@@ -14,8 +14,12 @@ from vault_items_data import ITEMS
 ROOT = Path(__file__).resolve().parent.parent
 
 
+# 目录里的物品底色是稳定数据，迁移夹具逐项核对；贴图调色改了，它不跟着变。
+SWATCHES = {"slate": (0x78, 0x7E, 0x99, 255)}
+
+
 def color(ramp):
-    r, g, b, _ = RAMPS[ramp][3]
+    r, g, b, _ = SWATCHES.get(ramp) or RAMPS[ramp][3]
     return r << 16 | g << 8 | b
 
 

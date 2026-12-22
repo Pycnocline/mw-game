@@ -89,8 +89,8 @@ def trees(size):
 
 def loam(size):
     g = _base(size, RAMPS["soil"], 661, -0.15, 1.1)
-    _flecks(g, (RAMPS["bark"][0], RAMPS["bark"][1]), 662, 0.18)
-    _flecks(g, (RAMPS["wood"][3],), 664, 0.03)
+    _flecks(g, (RAMPS["bark"][1],), 662, 0.12)
+    _flecks(g, (RAMPS["soil"][4],), 664, 0.03)
     return g.img
 
 
