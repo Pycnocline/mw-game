@@ -203,6 +203,7 @@ impl Motion {
             v.draw_moved_models(&mut pass);
             pass.set_pipeline(&self.sheets);
             v.draw_translucent_shapes(&mut pass);
+            v.draw_rain_mask(&mut pass);
         }
     }
 }

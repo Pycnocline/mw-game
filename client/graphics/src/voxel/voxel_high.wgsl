@@ -53,7 +53,9 @@ fn soft_clouds(dir: vec3<f32>, back: vec3<f32>, octaves: i32) -> vec3<f32> {
     let plane = dir.xz / (dir.y + 0.25);
     let p = plane * 2.2 + vec2(t * 0.012, t * 0.004);
     let n = fbm(p, octaves);
-    let cover = smoothstep(0.40, 0.66, n);
+    // Overcast skies close up: the gaps fill in and the lit tops go grey.
+    let grey = g.shadow.w;
+    let cover = smoothstep(0.40 - 0.38 * grey, 0.66 - 0.30 * grey, n);
     if cover <= 0. { return back; }
     // Sample a little toward the sun to darken the cloud's far side.
     let toward = fbm(p + g.sun.xz * 0.12, octaves);
@@ -62,6 +64,7 @@ fn soft_clouds(dir: vec3<f32>, back: vec3<f32>, octaves: i32) -> vec3<f32> {
         * mix(vec3(0.35, 0.38, 0.5), vec3(1., 0.97, 0.94), g.sun.w);
     let rose = mix(vec3(0.52, 0.36, 0.52), vec3(1., 0.70, 0.60), shade) * smoothstep(-0.2, 0.1, g.sun.y);
     var c = mix(day, rose, g.zenith.w * 0.85);
+    c = mix(c, g.horizon.rgb * mix(0.72, 1.12, shade), grey);
     c *= mix(1., 0.2, smoothstep(0.02, -0.2, g.sun.y));
     c = max(c, back * 1.25 + vec3(0.010, 0.012, 0.020));
     // Thin out toward the horizon so the deck fades into the haze.

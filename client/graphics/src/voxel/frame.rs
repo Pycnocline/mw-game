@@ -54,7 +54,7 @@ impl VoxelRenderer {
                 f32::from(self.shadow_on),
                 1. / shadow_size as f32,
                 shadow_radius,
-                0.,
+                sky.overcast,
             ],
         };
         queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&globals));
@@ -166,6 +166,7 @@ impl VoxelRenderer {
             &self.selection.translucent,
             self.indirect.as_ref().map(|args| args.translucent.buffer()),
         );
+        self.draw_rain(pass);
         mark(pass, crate::gpu_timer::TRANSLUCENT_END);
     }
 

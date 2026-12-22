@@ -55,6 +55,7 @@ struct Play {
     display: snapshot::Display,
     present: String,
     shaders: shaders::Shaders,
+    weather: view::WeatherView,
     start: Instant,
     locked: bool,
     mouse: Vec2,
@@ -133,7 +134,8 @@ impl Play {
         self.overlay
             .update(&self.game, dt, seconds as f64, self.vui.ui.paused());
         self.gpu.time_of_day = self.overlay.clock.fraction();
-        view::set_environment(&mut self.gpu, &out.environment);
+        self.weather
+            .update(&mut self.gpu, &self.game, out.camera.eye, dt);
         let stats = self.game.stats();
         self.sync_overlay();
         self.update_goal();

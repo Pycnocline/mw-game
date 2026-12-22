@@ -22,12 +22,12 @@ fn sky_glow(dir: vec3<f32>) -> vec3<f32> {
     let s2 = s * s;
     let s10 = s2 * s2 * s2 * s2 * s2;
     let s20 = s10 * s10;
-    return c + vec3(1., 0.72, 0.42) * (s10 * 0.16 + s20 * s20 * s20 * 0.12) * g.sun.w;
+    return c + vec3(1., 0.72, 0.42) * (s10 * 0.16 + s20 * s20 * s20 * 0.12) * g.sun.w * sun_through();
 }
 
 fn sun_disc(dir: vec3<f32>) -> vec3<f32> {
     let s = max(dot(dir, g.sun.xyz), 0.);
-    return vec3(1., 0.86, 0.62) * smoothstep(0.9993, 0.9996, s) * 1.5;
+    return vec3(1., 0.86, 0.62) * smoothstep(0.9993, 0.9996, s) * 1.5 * max(1. - g.shadow.w * 1.25, 0.);
 }
 
 struct Sky { @builtin(position) clip: vec4<f32>, @location(0) ndc: vec2<f32> }

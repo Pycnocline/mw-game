@@ -1,9 +1,15 @@
 //! 体素局的画面：材质包到纹理数组、准星目标的线框和裂纹、屏幕上的提示。
 
+use glam::Vec3;
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::Renderer;
 use mw_play::FrameOutput;
 use mw_scene::scene::{crack::crack, outline, Cube};
+use mw_scene::voxel::rain::RainCover;
+use mw_scene::voxel::sky::{SkyState, Weather};
+
+/// 每帧重算几行能不能淋到雨；一圈 32 行，八帧轮完。
+const RAIN_ROWS: i32 = 4;
 
 /// 打开体素渲染器。`shader_dir` 为空时用内置基础档。
 pub fn enable(
@@ -86,10 +92,38 @@ pub fn stall_cubes(stalls: &[(mw_world::BlockPos, mw_play::stall_marks::StallKin
         .collect()
 }
 
-/// 把环境快照转换为天空与日光参数交给体素渲染器。
+/// 游戏里的天气画面：换天气时慢慢过渡，并记着相机周围哪里能淋到雨。
+#[derive(Default)]
+pub struct WeatherView {
+    now: Option<Weather>,
+    cover: RainCover,
+}
+
+impl WeatherView {
+    /// 每帧调用。第一帧直接用当前天气，之后按 `dt` 秒过渡。
+    pub fn update(&mut self, gpu: &mut Renderer, game: &mw_play::VoxelGame, eye: Vec3, dt: f32) {
+        let env = game.environment_view();
+        let goal = Weather::of(&env);
+        let now = self.now.map_or(goal, |w| w.toward(goal, dt));
+        self.now = Some(now);
+        if now.rain > 0. {
+            self.cover.refresh(eye.to_array(), RAIN_ROWS, |cell| {
+                Some(game.light_at(cell.into())?.sky == 15)
+            });
+        } else {
+            self.cover.clear();
+        }
+        if let Some((voxels, _)) = gpu.voxels() {
+            voxels.sky_override = Some(SkyState::with_weather(&env, now));
+            voxels.set_rain(now.rain, &self.cover);
+        }
+    }
+}
+
+/// 把环境快照转换为天空与日光参数交给体素渲染器，天气不过渡，也不画雨。检查和测速用。
 pub fn set_environment(gpu: &mut Renderer, env: &mw_world::environment::EnvironmentView) {
     if let Some((voxels, _)) = gpu.voxels() {
-        voxels.sky_override = Some(mw_scene::voxel::sky::SkyState::from_environment(env));
+        voxels.sky_override = Some(SkyState::from_environment(env));
     }
 }
 

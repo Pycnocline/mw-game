@@ -24,8 +24,10 @@ impl Effects {
     pub const BLOOM: Self = Self(128);
     /// 按画面亮度慢慢调整的曝光，只有高档有。
     pub const EXPOSURE: Self = Self(256);
+    /// 下雨时的雨丝和水花，各档都有。
+    pub const RAIN: Self = Self(512);
     /// 全部打开，默认值。
-    pub const ALL: Self = Self(511);
+    pub const ALL: Self = Self(1023);
 
     /// 关掉 `other` 里的效果。
     #[must_use]
@@ -66,6 +68,7 @@ mod tests {
             ("SHAFTS", Effects::SHAFTS),
             ("BLOOM", Effects::BLOOM),
             ("EXPOSURE", Effects::EXPOSURE),
+            ("RAIN", Effects::RAIN),
         ] {
             let line = format!("const FX_{name} = {}u;", e.0);
             assert!(source.contains(&line), "{line}");

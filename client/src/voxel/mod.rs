@@ -14,6 +14,7 @@ pub mod light;
 pub mod mesh;
 pub mod models;
 pub mod parts_spec;
+pub mod rain;
 pub mod residency;
 pub mod resource;
 pub mod shadow;

@@ -22,7 +22,7 @@ struct Globals {
     zenith: vec4<f32>,      // w 黄昏强度
     horizon: vec4<f32>,
     light_vp: mat4x4<f32>,
-    shadow: vec4<f32>,      // x 阴影图有效，z 覆盖半径
+    shadow: vec4<f32>,      // x 阴影图有效，z 覆盖半径，w 阴天的程度
 }
 @group(0) @binding(0) var<uniform> g: Globals;
 @group(1) @binding(0) var scene_depth: texture_depth_2d;
@@ -73,7 +73,7 @@ fn sunlit(p: vec3<f32>) -> f32 {
         lit += sunlit(eye + dir * ((f32(k) + jitter) * step));
     }
     let phase = 0.35 + 0.65 * pow(max(dot(dir, g.sun.xyz), 0.), 4.);
-    return vec4(lit * step * STRENGTH * phase * g.sun.w, d, 0., 0.);
+    return vec4(lit * step * STRENGTH * phase * g.sun.w * (1. - g.shadow.w), d, 0., 0.);
 }
 
 @fragment fn add(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {

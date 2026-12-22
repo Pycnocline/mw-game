@@ -23,6 +23,7 @@ pub mod pack_load;
 mod pack_load_tests;
 pub(crate) mod pipeline_set;
 mod pipelines;
+mod rain;
 mod range_alloc;
 mod select;
 #[cfg(test)]
@@ -134,6 +135,7 @@ pub struct VoxelRenderer {
     pub fog: [f32; 2],
     /// Optional sky override derived from the authoritative environment snapshot.
     pub sky_override: Option<SkyState>,
+    rain: rain::Rain,
     pub pack_origin: String,
     /// 开着的效果，低档和高档的着色器会看。
     pub effects: effects::Effects,
@@ -211,6 +213,7 @@ impl VoxelRenderer {
             prepare_times: Default::default(),
             fog: [90., 150.],
             sky_override: None,
+            rain: rain::Rain::default(),
             pack_origin: used.origin.clone(),
             pack: used,
             effects: effects::Effects::ALL,

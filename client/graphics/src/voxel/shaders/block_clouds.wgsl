@@ -12,7 +12,7 @@ fn cloud_at(c: vec2<i32>) -> bool {
     let u = f * f * (3. - 2. * f);
     let n = mix(mix(cell_hash(i), cell_hash(i + vec2(1, 0)), u.x),
                 mix(cell_hash(i + vec2(0, 1)), cell_hash(i + vec2(1, 1)), u.x), u.y);
-    return n + (cell_hash(c + vec2(911, 357)) - 0.5) * 0.30 > 0.70;
+    return n + (cell_hash(c + vec2(911, 357)) - 0.5) * 0.30 > 0.70 - 0.45 * g.shadow.w;
 }
 
 // 一层有厚度的方块云。视线穿过云层时逐格走，最多四格，先碰到的面决定明暗。
@@ -46,7 +46,7 @@ fn block_clouds(at: vec3<f32>, dir: vec3<f32>, back: vec3<f32>) -> vec3<f32> {
     let rose = mix(vec3(0.86, 0.56, 0.62), vec3(1., 0.72, 0.62), min(side, 1.));
     let sunlit = smoothstep(-0.2, 0.1, g.sun.y);
     // 阴雨天地平线发灰，云跟着变暗。
-    let weather = clamp(dot(g.horizon.rgb, vec3(0.34)) * 1.5, 0.12, 1.);
+    let weather = clamp(dot(g.horizon.rgb, vec3(0.34)) * 1.5, 0.12, 1.) * (1. - 0.28 * g.shadow.w);
     var c = mix(day * weather, rose, g.zenith.w * 0.85) * mix(0.16, 1., sunlit);
     // 夜里云比天空略亮，不会成黑块。
     c = max(c, back * 1.25 + vec3(0.010, 0.012, 0.020));

@@ -32,6 +32,7 @@ impl Renderer {
             v.use_wide_pipelines(wide);
             v.prepare(&s.device, &s.queue, view, frame.eye, frame.seconds, &sky);
             v.draw_shadow(encoder);
+            v.prepare_rain(&s.device, self.stage.output(), wide);
             &*v
         });
         let timer = s.timer.as_ref();

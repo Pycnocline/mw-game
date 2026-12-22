@@ -77,6 +77,7 @@ impl Play {
             display: Default::default(),
             present: String::new(),
             shaders,
+            weather: Default::default(),
             start: Instant::now(),
             locked: false,
             mouse: Vec2::ZERO,

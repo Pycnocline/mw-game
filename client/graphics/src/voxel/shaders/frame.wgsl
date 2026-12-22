@@ -10,7 +10,7 @@ struct Globals {
     zenith: vec4<f32>,      // w 晨昏强度 0..1
     horizon: vec4<f32>,
     light_vp: mat4x4<f32>,
-    shadow: vec4<f32>,      // x 为 1 时阴影图有效，y 纹素边长，z 覆盖半径（格）
+    shadow: vec4<f32>,      // x 为 1 时阴影图有效，y 纹素边长，z 覆盖半径（格），w 阴天的程度 0..1
 }
 @group(0) @binding(0) var<uniform> g: Globals;
 
@@ -24,10 +24,15 @@ const FX_SHAFTS = 64u;
 // 后处理的两项由 post.wgsl 执行，着色器不看。
 const FX_BLOOM = 128u;
 const FX_EXPOSURE = 256u;
+// 雨由 rain.wgsl 单独画，关掉时不提交。
+const FX_RAIN = 512u;
 
 fn on(effect: u32) -> bool {
     return (u32(g.fog.w) & effect) != 0u;
 }
+
+// 太阳能透过云照下来多少。
+fn sun_through() -> f32 { return 1. - 0.92 * g.shadow.w; }
 
 fn to_linear(c: vec3<f32>) -> vec3<f32> {
     return c * c;
