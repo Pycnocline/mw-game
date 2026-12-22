@@ -20,11 +20,15 @@ pub(super) fn liveliness(area: f32) -> f32 {
     STILL + (1. - STILL) * t * t * (3. - 2. * t)
 }
 
-/// 一列区块：加载了几个，露天的水面有多少格。
+/// 各种水色分别有多少，按编号。
+pub(super) type Tones = [f32; 4];
+
+/// 一列区块：加载了几个，露天的水面有多少格，各种水色有多少。
 #[derive(Clone, Copy, Default)]
 struct Column {
     chunks: u32,
     open: f32,
+    tones: Tones,
 }
 
 /// 已加载的各列区块里有多少露天的水。
@@ -37,10 +41,11 @@ pub(super) struct Open {
 
 impl Open {
     /// 加载了区块 `key`，里面有 `open` 格露天的水。
-    pub fn add(&mut self, key: [i32; 3], open: f32) {
+    pub fn add(&mut self, key: [i32; 3], (open, tones): (f32, Tones)) {
         let column = self.columns.entry([key[0], key[2]]).or_default();
         column.chunks += 1;
         column.open += open;
+        (0..4).for_each(|k| column.tones[k] += tones[k]);
         self.changes += 1;
     }
 
@@ -54,11 +59,12 @@ impl Open {
     }
 
     /// 卸下区块 `key`，数目要与加载时相同。
-    pub fn remove(&mut self, key: [i32; 3], open: f32) {
+    pub fn remove(&mut self, key: [i32; 3], (open, tones): (f32, Tones)) {
         let place = [key[0], key[2]];
         if let Some(column) = self.columns.get_mut(&place) {
             column.chunks -= 1;
             column.open -= open;
+            (0..4).for_each(|k| column.tones[k] -= tones[k]);
             if column.chunks == 0 {
                 self.columns.remove(&place);
             }
@@ -71,10 +77,10 @@ impl Open {
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub(super) struct SeaMap {
-    /// 图的左上角是哪一列区块，后两项空着。
-    corner: [f32; 4],
-    /// 每列有几成像海，0 到 255，先横后竖。
-    cells: [[u8; EDGE]; EDGE],
+    /// 图的左上角是哪一列区块；第三项是远海的水面高度，由 `planar` 填。
+    pub corner: [f32; 4],
+    /// 每列有几成像海，再是第 1 到 3 种水色各占几成，都是 0 到 255。先横后竖。
+    cells: [[[u8; 4]; EDGE]; EDGE],
 }
 
 /// 相机周围的图，区块或相机所在的列变了才重算。
@@ -99,31 +105,37 @@ impl Seas {
         }
         self.made = Some((corner, open.changes));
         self.map.corner = [corner[0] as f32, corner[1] as f32, 0., 0.];
-        // 横竖各加一遍：每格是四周加载了几列、水有多少。
+        // 横竖各加一遍：每格是四周加载了几列、水有多少、各种水色有多少。
         const WIDE: usize = EDGE + 2 * AROUND;
-        let mut rows = vec![[[0f32; 2]; EDGE]; WIDE];
+        let mut rows = vec![[Sums::default(); EDGE]; WIDE];
         for (z, row) in rows.iter_mut().enumerate() {
             let at = |x: usize| {
                 let place = [(corner[0], x), (corner[1], z)].map(|(c, v)| c + v as i32);
                 let column = open.columns.get(&place.map(|v| v - AROUND as i32));
-                column.map_or([0.; 2], |c| [1., c.open.clamp(0., 256.) / 256.])
+                column.map_or(Sums::default(), |c| {
+                    let [a, b, d, e] = c.tones;
+                    [1., c.open.clamp(0., 256.) / 256., a, b, d, e]
+                })
             };
-            let line: [[f32; 2]; WIDE] = std::array::from_fn(at);
+            let line: [Sums; WIDE] = std::array::from_fn(at);
             *row = std::array::from_fn(|x| sum(&line[x..=x + 2 * AROUND]));
         }
         for (z, cells) in self.map.cells.iter_mut().enumerate() {
             for (x, cell) in cells.iter_mut().enumerate() {
-                let near: [[f32; 2]; 2 * AROUND + 1] = std::array::from_fn(|k| rows[z + k][x]);
-                *cell = (seaward(sum(&near)) * 255.).round() as u8;
+                let near: [Sums; 2 * AROUND + 1] = std::array::from_fn(|k| rows[z + k][x]);
+                let [columns, wet, tones @ ..] = sum(&near);
+                let water = tones.iter().sum::<f32>().max(1e-3);
+                let [_, a, b, c] = tones.map(|t| t / water);
+                *cell = [seaward([columns, wet]), a, b, c].map(|v| (v * 255.).round() as u8);
             }
         }
     }
 }
 
-fn sum(parts: &[[f32; 2]]) -> [f32; 2] {
-    parts
-        .iter()
-        .fold([0.; 2], |s, p| [s[0] + p[0], s[1] + p[1]])
+type Sums = [f32; 6];
+
+fn sum(parts: &[Sums]) -> Sums {
+    std::array::from_fn(|k| parts.iter().map(|p| p[k]).sum())
 }
 
 /// 四周一共 `columns` 列，水盖住其中 `wet` 列，有几成像海。什么都没加载的地方当清水。
@@ -146,6 +158,13 @@ mod tests {
         assert!(source.contains(&format!("const SEA_MAP = {EDGE};")));
     }
 
+    /// 第 `x` 列区块全是水时：零列往东是第 1 种水色，往西是原色。
+    fn full(x: i32) -> (f32, Tones) {
+        let mut tones = Tones::default();
+        tones[usize::from(x >= 0)] = 256.;
+        (256., tones)
+    }
+
     /// 视距 `view`、相机在 `eye` 列时，把世界加载好；`wet` 给出一格是不是水。
     fn loaded(view: i32, eye: [i32; 2], wet: impl Fn(i32, i32) -> bool) -> Open {
         let mut open = Open::default();
@@ -154,8 +173,9 @@ mod tests {
                 let (cx, cz) = (eye[0] + x, eye[1] + z);
                 let cells = (0..256).map(|k| (cx * 16 + k % 16, cz * 16 + k / 16));
                 let water = cells.filter(|&(x, z)| wet(x, z)).count() as f32;
-                open.add([cx, 3, cz], water);
-                open.add([cx, 4, cz], 0.);
+                let tones = full(cx).1.map(|v| v / 256. * water);
+                open.add([cx, 3, cz], (water, tones));
+                open.add([cx, 4, cz], Default::default());
             }
         }
         open
@@ -166,7 +186,21 @@ mod tests {
         let mut seas = Seas::new();
         seas.follow(open, eye.map(|v| v as f32 * 16. + 8.));
         let [x, z] = [0, 1].map(|k| (at[k] - seas.map.corner[k] as i32) as usize);
-        f32::from(seas.map.cells[z][x]) / 255.
+        f32::from(seas.map.cells[z][x][0]) / 255.
+    }
+
+    /// 第 1 种水色从零列往东才有，跨过去要平缓。
+    #[test]
+    fn tones_blend_over_several_chunks() {
+        let ocean = loaded(12, [0, 0], |_, _| true);
+        let mut seas = Seas::new();
+        seas.follow(&ocean, [8., 8.]);
+        let half = EDGE / 2;
+        let share: Vec<u8> = (half - 5..half + 5)
+            .map(|x| seas.map.cells[half][x][1])
+            .collect();
+        assert_eq!((share[0], share[9]), (0, 255));
+        assert!(share.windows(2).all(|w| w[0] <= w[1] && w[1] - w[0] < 40));
     }
 
     #[test]
@@ -202,12 +236,12 @@ mod tests {
         let mut open = loaded(4, [0, 0], |_, _| true);
         for x in -4..=4 {
             for z in -4..=4 {
-                open.remove([x, 3, z], 256.);
-                open.remove([x, 4, z], 0.);
+                open.remove([x, 3, z], full(x));
+                open.remove([x, 4, z], Default::default());
             }
         }
         assert!(open.columns.is_empty());
-        open.remove([0, 3, 0], 256.);
+        open.remove([0, 3, 0], full(0));
         assert_eq!(sea(&open, [0, 0], [0, 0]), 1., "没加载的地方当清水");
     }
 }

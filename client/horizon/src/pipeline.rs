@@ -39,7 +39,8 @@ pub fn source(samples: u32) -> String {
     format!(
         "@group(0) @binding(1) var depth: {kind};\n\
          fn depth_at(p: vec2<i32>) -> f32 {{ return textureLoad(depth, p, 0); }}\n\
-         fn depth_size() -> vec2<u32> {{ return textureDimensions(depth); }}\n{}",
+         fn depth_size() -> vec2<u32> {{ return textureDimensions(depth); }}\n{}\n{}",
+        mw_graphics::effect::WATER_BODY,
         include_str!("shader.wgsl")
     )
 }
@@ -66,7 +67,12 @@ impl Pipeline {
                 targets: &[Some(ColorTargetState {
                     format,
                     blend: (!top).then_some(BlendState::ALPHA_BLENDING),
-                    write_mask: ColorWrites::COLOR,
+                    // 最高档的 a 用来标出海面。
+                    write_mask: if top {
+                        ColorWrites::ALL
+                    } else {
+                        ColorWrites::COLOR
+                    },
                 })],
             }),
             primitive: PrimitiveState::default(),
@@ -90,6 +96,20 @@ impl Pipeline {
             samples,
             format,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn water_tones_match_the_near_water() {
+        let tones = |source: &str| {
+            let from = source.find("const WATER_TONE").expect("有水色表");
+            let end = source[from..].find(';').expect("以分号结尾");
+            source[from..from + end].to_string()
+        };
+        let near = tones(mw_graphics::voxel::pack::BUILTIN_TOP);
+        assert_eq!(tones(include_str!("shader.wgsl")), near);
     }
 }
 

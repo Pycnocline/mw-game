@@ -32,6 +32,7 @@ impl ChunkMesher for WaterToned {
     }
 
     fn decorate(&self, chunk: ChunkPos, mesh: &mut ChunkMesh) {
+        self.inner.decorate(chunk, mesh);
         let vertices = &mut mesh.translucent.vertices;
         if !vertices.iter().any(|v| v.texture == self.texture) {
             return;
@@ -41,7 +42,7 @@ impl ChunkMesher for WaterToned {
         };
         for v in vertices.iter_mut().filter(|v| v.texture == self.texture) {
             let t = water_tone_at(&tones, v.pos[0].round() as i32, v.pos[2].round() as i32);
-            v.flags |= t << WATER_TONE_SHIFT;
+            v.flags = v.flags & !(3 << WATER_TONE_SHIFT) | t << WATER_TONE_SHIFT;
         }
     }
 }
@@ -77,4 +78,34 @@ pub(crate) fn wrap_remote(
     source: Arc<dyn ChunkSource + Send + Sync>,
 ) -> Mesher {
     wrap_with(inner, registry, Box::new(move |c| source.water_tones(c)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_world::{Chunk, FaceCullMesher, World};
+    use mw_worldgen::Palette;
+
+    /// 单机包了两层，外层没有服务端的表；里层按种子算的水色要留得住。
+    #[test]
+    fn tones_from_the_seed_survive_a_source_without_a_table() {
+        let mut names = mw_world::Registry::new();
+        let water = Palette::register(&mut names).unwrap().water;
+        // 每字节两列，整块同一种水色。
+        let tinted = |tone: u8| -> Tones { Box::new(move |_| Some([tone * 17; 128])) };
+        let at = ChunkPos::new(0, 0, 0);
+        let mut world = World::new();
+        world.insert_chunk(at, Chunk::default());
+        world.set_block(mw_world::BlockPos::new(4, 4, 4), water);
+        let seen = |outer: Tones| {
+            let inner = wrap_with(Arc::new(FaceCullMesher), &names, tinted(2));
+            let mesher = wrap_with(inner, &names, outer);
+            let mut mesh = mesher.mesh(&world, &names, at);
+            mesher.decorate(at, &mut mesh);
+            let v = mesh.translucent.vertices[0];
+            v.flags >> WATER_TONE_SHIFT & 3
+        };
+        assert_eq!(seen(Box::new(|_| None)), 2);
+        assert_eq!(seen(tinted(1)), 1);
+    }
 }

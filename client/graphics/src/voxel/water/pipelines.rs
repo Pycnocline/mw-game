@@ -3,7 +3,7 @@ use crate::pipeline::{Output, DEPTH};
 use crate::voxel::{deferred, parts::INSTANCES, pipeline_set, spaces::PLACE_BINDING};
 use wgpu::*;
 
-use super::sunk;
+use super::{far, sunk};
 
 /// 几何贴图里记着天光和方块光的那一层。水面画完后改写成水面自己的，雾才不会按水底的明暗算。
 pub(super) const LIGHT: usize = 2;
@@ -11,6 +11,8 @@ pub(super) const LIGHT: usize = 2;
 /// 水面通道的管线。
 pub(crate) struct WaterPipelines {
     pub surface: RenderPipeline,
+    /// 加载范围之外的海。
+    pub far: RenderPipeline,
     pub first: RenderPipeline,
     pub last: RenderPipeline,
     /// 镜头在水里时全屏加上水的颜色。
@@ -77,7 +79,12 @@ pub(in crate::voxel) fn pipelines(
         let color = ColorTargetState {
             format: output.format,
             blend: (!solid).then_some(BlendState::ALPHA_BLENDING),
-            write_mask: ColorWrites::ALL,
+            // 半透明的面不改 a，远景通道拿它标出海面。
+            write_mask: if solid {
+                ColorWrites::ALL
+            } else {
+                ColorWrites::COLOR
+            },
         };
         // 水面另外写下自己受的天光和方块光。
         let both = [Some(color), Some(deferred::LAYERS[LIGHT].into())];
@@ -111,6 +118,7 @@ pub(in crate::voxel) fn pipelines(
     };
     WaterPipelines {
         surface: make("water_vs", "water_fs", true),
+        far: far::pipeline(device, module, layout, output),
         first: make("clear_vs", "clear_first", false),
         last: make("clear_vs", "clear_last", false),
         sunk: sunk::pipeline(device, module, layout, output),

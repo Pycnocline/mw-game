@@ -33,8 +33,10 @@ impl Renderer {
         };
         let images = &self.stage.targets;
         let sky = DayCycle::new(self.time_of_day).state();
+        let far_sea = self.effects.iter().find_map(|(_, e)| e.far_sea());
         let voxels = self.voxel.as_mut().filter(|v| v.has_chunks()).map(|v| {
             v.use_wide_pipelines(wide);
+            v.set_far_sea(far_sea);
             v.prepare(&s.device, &s.queue, view, frame.eye, frame.seconds, &sky);
             v.paint_heavens(&s.device, encoder);
             if let Some(day) = v.daylight() {

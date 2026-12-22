@@ -128,6 +128,7 @@ impl Planar {
             seas: *self.seas.map,
             ..Block::zeroed()
         };
+        block.seas.corner[2] = v.water.far.map_or(-ABSENT, |sea| sea.height);
         block.views.iter_mut().for_each(|out| out.eye[3] = ABSENT);
         let count = self.heights.iter().rposition(|h| h.is_some());
         let count = count.map_or(0, |last| last as u32 + 1);
@@ -158,11 +159,15 @@ impl Planar {
         let step = 1. - (-(now - self.then).max(0.) * EASE).exp();
         self.then = now;
         let before = self.lively;
-        self.lively = v.water.levels.lively(seen).map(|(height, want)| {
-            let old = before.iter().find(|l| (l[0] - height).abs() < 0.01);
-            let size = old.map_or(want, |l| l[1] + (want - l[1]) * step);
-            [height, size, 0., 0.]
-        });
+        self.lively = v
+            .water
+            .levels
+            .lively(seen, v.water.far)
+            .map(|(height, want)| {
+                let old = before.iter().find(|l| (l[0] - height).abs() < 0.01);
+                let size = old.map_or(want, |l| l[1] + (want - l[1]) * step);
+                [height, size, 0., 0.]
+            });
     }
 }
 

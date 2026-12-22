@@ -71,6 +71,12 @@ pub fn top_of_column(ctx: &GenCtx, x: i64, z: i64) -> (i64, BlockId) {
     }
 }
 
+/// 这一列水底的地面：最高实心方块的 y 和它是什么。
+pub fn bed_of_column(ctx: &GenCtx, x: i64, z: i64) -> (i64, BlockId) {
+    let c = column(ctx, &clay_field(), x, z);
+    (c.h, c.top)
+}
+
 /// 基岩、岩层、填充层、地表层和海平面以下的水。
 pub struct TerrainStage;
 

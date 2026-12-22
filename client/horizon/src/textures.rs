@@ -5,10 +5,16 @@ use wgpu::*;
 pub struct Textures {
     heights: Texture,
     colors: Texture,
+    beds: Texture,
+    waters: Texture,
     pub height_view: TextureView,
     pub color_view: TextureView,
+    pub bed_view: TextureView,
+    pub water_view: TextureView,
     /// 当前数据的原点和最高处；还没有数据时是 `None`。
     pub loaded: Option<([i32; 2], f32)>,
+    /// 当前数据里的水面有多大。
+    pub wet: f32,
 }
 
 fn texture(device: &Device, format: TextureFormat, levels: u32) -> Texture {
@@ -54,24 +60,31 @@ impl Textures {
     pub fn new(device: &Device) -> Self {
         let heights = texture(device, TextureFormat::R32Float, LEVELS);
         let colors = texture(device, TextureFormat::Rgba8Unorm, 1);
+        let beds = texture(device, TextureFormat::Rgba8Unorm, 1);
+        let waters = texture(device, TextureFormat::Rgba8Unorm, 1);
         let view = |t: &Texture| t.create_view(&TextureViewDescriptor::default());
         Self {
             height_view: view(&heights),
             color_view: view(&colors),
+            bed_view: view(&beds),
+            water_view: view(&waters),
+            beds,
+            waters,
             heights,
             colors,
             loaded: None,
+            wet: 0.,
         }
     }
 
     pub fn set(&mut self, queue: &Queue, field: &Field) {
-        write(
-            queue,
-            &self.colors,
-            0,
-            SIZE,
-            bytemuck::cast_slice(&field.colors),
-        );
+        for (to, from) in [
+            (&self.colors, &field.colors),
+            (&self.beds, &field.beds),
+            (&self.waters, &field.waters),
+        ] {
+            write(queue, to, 0, SIZE, bytemuck::cast_slice(from));
+        }
         let mut level = field.heights.clone();
         let mut side = SIZE;
         for mip in 0..LEVELS {
@@ -89,5 +102,6 @@ impl Textures {
         }
         let top = field.heights.iter().copied().fold(f32::MIN, f32::max);
         self.loaded = Some((field.origin, top));
+        self.wet = field.wet;
     }
 }

@@ -1,6 +1,7 @@
 //! 水面在哪些高度：上传区块时记下各个高度的水面，画的时候选出画面里最大的
 //! 一两个高度。一张平面倒影只能照着一个高度画。
-use super::seas::{liveliness, Open, STILL};
+use super::seas::{liveliness, Open, Tones, STILL};
+use crate::effect::FarSea;
 use crate::voxel::quads::quads;
 use glam::{Vec2, Vec3};
 use mw_scene::voxel::vertex::flags;
@@ -29,13 +30,13 @@ fn drawn(v: &ChunkVertex) -> f32 {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Sheet {
     height: f32,
-    area: f32,
-    /// 各块水面中心按面积加权的和，世界坐标的横竖两项。
-    spread: Vec2,
+    pub(super) area: f32,
+    /// 各块水面中心按面积加权的和，减过渲染原点的横竖两项。
+    pub(super) spread: Vec2,
     /// 天光按面积加权的和，全亮为 1。
     sky: f32,
-    /// 所在生态的水色编号。
-    tone: u8,
+    /// 各种水色分别占多少，按编号。盖在地下的水只算一点点。
+    tones: Tones,
 }
 
 /// 各区块里的水面，一个高度一项。
@@ -48,6 +49,13 @@ pub(in crate::voxel) struct Levels {
     pub(super) open: Open,
     /// 已加载的区块，没有水的也在内。
     pub(super) known: HashSet<[i32; 3]>,
+}
+
+/// 一个区块里露天的水面，和各种水色。
+fn whole(sheets: &[Sheet]) -> (f32, Tones) {
+    let tones = |k: usize| sheets.iter().map(|s| s.tones[k]).sum();
+    let open = sheets.iter().map(|s| s.sky).sum();
+    (open, std::array::from_fn(tones))
 }
 
 fn id(height: f32) -> i32 {
@@ -72,25 +80,30 @@ impl Levels {
             let middle = Vec2::new((a.x + c.x) * 0.5, (a.z + c.z) * 0.5);
             let corner = Vec2::new(key[0] as f32, key[2] as f32) * 16.;
             let spread = (corner + middle) * area;
+            let mut tones = Tones::default();
+            for v in v {
+                tones[usize::from(v.flags >> 4 & 3)] += (sky + 0.02 * area) / 4.;
+            }
             match found.iter_mut().find(|s| s.height == height) {
                 Some(s) => {
                     s.area += area;
                     s.spread += spread;
                     s.sky += sky;
+                    (0..4).for_each(|k| s.tones[k] += tones[k]);
                 }
                 None => found.push(Sheet {
                     height,
                     area,
                     spread,
                     sky,
-                    tone: v[0].flags >> 4 & 3,
+                    tones,
                 }),
             }
         }
         found.retain(|s| s.area > 0.);
         self.forget(&key);
         self.known.insert(key);
-        self.open.add(key, found.iter().map(|s| s.sky).sum());
+        self.open.add(key, whole(&found));
         if !found.is_empty() {
             for s in &found {
                 *self.totals.entry(id(s.height)).or_default() += s.area;
@@ -102,7 +115,7 @@ impl Levels {
     pub fn forget(&mut self, key: &[i32; 3]) {
         let sheets = self.sheets.remove(key).unwrap_or_default();
         if self.known.remove(key) {
-            self.open.remove(*key, sheets.iter().map(|s| s.sky).sum());
+            self.open.remove(*key, whole(&sheets));
         }
         for s in sheets {
             if let Some(sum) = self.totals.get_mut(&id(s.height)) {
@@ -114,24 +127,30 @@ impl Levels {
         }
     }
 
-    /// `at` 所在的区块里，高度离 `at` 不到半格的水面：画在多高，水色编号多少。
-    pub fn over(&self, at: Vec3) -> Option<(f32, u8)> {
+    /// `at` 所在的区块里，高度离 `at` 不到半格的水面画在多高。
+    pub fn over(&self, at: Vec3) -> Option<f32> {
         let key = |y: f32| [at.x, y, at.z].map(|v| (v / 16.).floor() as i32);
         // 水面正好在区块分界上时，它记在下面那个区块里。
         let near = [key(at.y), key(at.y - 1.)];
         let sheets = near.iter().filter_map(|k| self.sheets.get(k)).flatten();
         let off = |s: &&Sheet| (s.height - at.y).abs();
         let best = sheets.min_by(|a, b| off(a).total_cmp(&off(b)))?;
-        (off(&best) < 0.5).then_some((best.height, best.tone))
+        (off(&best) < 0.5).then_some(best.height)
     }
 
     /// 看得见的水里总面积最大的几个高度，和各自的波纹大小。空位的高度填非常低的值。
-    pub fn lively<const N: usize>(&self, seen: impl Iterator<Item = [i32; 3]>) -> [(f32, f32); N] {
-        let mut out: Vec<(f32, f32)> = Vec::new();
+    /// `far` 是加载范围之外的海，和同一高度的近处水算一片，看不看得见近处都一样。
+    pub fn lively<const N: usize>(
+        &self,
+        seen: impl Iterator<Item = [i32; 3]>,
+        far: Option<FarSea>,
+    ) -> [(f32, f32); N] {
+        let total = |h: f32| self.totals.get(&id(h)).copied().unwrap_or_default();
+        let whole = |sea: FarSea| (sea.height, sea.area + total(sea.height));
+        let mut out: Vec<(f32, f32)> = far.map(whole).into_iter().collect();
         for s in seen.filter_map(|key| self.sheets.get(&key)).flatten() {
             if !out.iter().any(|(h, _)| id(*h) == id(s.height)) {
-                let area = self.totals.get(&id(s.height)).copied().unwrap_or_default();
-                out.push((s.height, area));
+                out.push((s.height, total(s.height)));
             }
         }
         out.sort_by(|a, b| b.1.total_cmp(&a.1));
@@ -197,104 +216,4 @@ impl Levels {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn pond(y: f32, size: f32) -> MeshPart {
-        let corner = |x: f32, z: f32| ChunkVertex {
-            pos: [x, y, z],
-            normal: 2,
-            u: 0,
-            v: 0,
-            tile: 0,
-            block_light: 0,
-            sky_light: 255,
-            ao: 3,
-            flags: flags::LIQUID | flags::FINE_UV,
-        };
-        MeshPart {
-            vertices: vec![
-                corner(0., 0.),
-                corner(0., size),
-                corner(size, size),
-                corner(size, 0.),
-            ],
-            indices: vec![0, 1, 2, 0, 2, 3],
-        }
-    }
-
-    #[test]
-    fn a_sea_is_livelier_than_a_pond_and_unloading_is_undone() {
-        let mut levels = Levels::default();
-        let sea: Vec<_> = (0..20)
-            .flat_map(|x| (0..20).map(move |z| [x, 0, z]))
-            .collect();
-        sea.iter().for_each(|&k| levels.learn(k, &pond(4., 16.)));
-        levels.learn([0, 1, 0], &pond(4., 9.));
-        let seen = || [[0, 0, 0], [0, 1, 0]].into_iter();
-        let [a, b, none] = levels.lively(seen());
-        assert!((a.0 - 3.9).abs() < 1e-3 && a.1 > 0.99, "{a:?}");
-        assert!((b.0 - 19.9).abs() < 1e-3 && b.1 == STILL, "{b:?}");
-        assert!(none.0 < -1e5);
-        sea[1..].iter().for_each(|k| levels.forget(k));
-        let [first, _, _] = levels.lively::<3>(seen());
-        assert_eq!(first.1, STILL);
-        // 重复上传同一块不会越加越多。
-        levels.learn(sea[0], &pond(4., 16.));
-        assert_eq!(levels.totals[&id(3.9)], 256.);
-    }
-
-    #[test]
-    fn finds_the_drawn_surface_nearest_to_where_the_game_says_it_is() {
-        let mut levels = Levels::default();
-        // 顶面正好在区块分界上的水记在下面那个区块里。
-        let mut top = pond(16., 16.);
-        top.vertices.iter_mut().for_each(|v| v.flags |= 2 << 4);
-        levels.learn([0, 0, 0], &top);
-        levels.learn([0, 1, 0], &pond(4., 16.));
-        let near = |y| levels.over(Vec3::new(8., y, 8.)).map(|(h, t)| (id(h), t));
-        assert_eq!(near(16.), Some((id(15.9), 2)));
-        assert_eq!(near(19.875), Some((id(19.9), 0)));
-        assert_eq!(near(24.), None);
-        assert_eq!(levels.over(Vec3::new(20., 19.9, 8.)), None);
-    }
-
-    #[test]
-    fn keeps_the_two_largest_levels_below_the_eye_in_their_places() {
-        let mut levels = Levels::default();
-        levels.learn([0, 0, 0], &pond(4., 16.));
-        levels.learn([1, 1, 0], &pond(4., 16.));
-        let keys = || [[0, 0, 0], [1, 1, 0]].into_iter();
-        let ids = |got: [Option<f32>; 2]| got.map(|h| h.map(id));
-        let (low, high) = (Some(id(3.9)), Some(id(19.9)));
-        // 高处的水面在视点之上，照不出倒影。
-        let got = levels.choose(keys(), Vec3::new(8., 10., 8.), [None; 2]);
-        assert_eq!(ids(got), [low, None]);
-        // 升到两层之上，原来的一层位置不变。
-        let above = Vec3::new(24., 26., 8.);
-        assert_eq!(ids(levels.choose(keys(), above, got)), [low, high]);
-        assert_eq!(ids(levels.choose(keys(), above, [None; 2])), [high, low]);
-        // 盖在地下的水再近也让着露天的。
-        let mut cave = pond(4., 16.);
-        cave.vertices.iter_mut().for_each(|v| v.sky_light = 0);
-        levels.learn([1, 1, 0], &cave);
-        assert_eq!(ids(levels.choose(keys(), above, [None; 2]))[0], low);
-        // 屋里的小水池就在脚边，墙外的大海挤不掉它。
-        let mut indoor = Levels::default();
-        let sea: Vec<_> = (0..16)
-            .flat_map(|x| (2..18).map(move |z| [x, 0, z]))
-            .collect();
-        sea.iter().for_each(|&k| indoor.learn(k, &pond(4., 16.)));
-        let mut pool = pond(4., 6.);
-        pool.vertices.iter_mut().for_each(|v| v.sky_light = 0);
-        indoor.learn([0, 1, 0], &pool);
-        let all = sea.iter().copied().chain([[0, 1, 0]]);
-        let got = ids(indoor.choose(all, Vec3::new(3., 22., -3.), [None; 2]));
-        assert!(got.contains(&high) && got.contains(&low), "{got:?}");
-        // 低不到半格的流水不另算一层。
-        levels.learn([1, 1, 0], &MeshPart::default());
-        levels.learn([1, 0, 0], &pond(3.9, 16.));
-        let keys = || [[0, 0, 0], [1, 0, 0]].into_iter();
-        assert!(levels.choose(keys(), above, [None; 2])[1].is_none());
-    }
-}
+mod tests;

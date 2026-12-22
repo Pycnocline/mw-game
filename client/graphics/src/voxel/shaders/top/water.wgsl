@@ -14,15 +14,7 @@ struct WaveTable {
 // 画完水之后的深度，只有水前面那遍玻璃读。
 @group(2) @binding(6) var water_depth: texture_depth_2d;
 
-// 清水每米吸收多少，近岸水里的溶解物多吸走一些蓝。
-const ABSORB = vec3(0.32, 0.105, 0.080);
-// 每米向回散射多少，决定深水自己的颜色。
-const SCATTER = vec3(0.0045, 0.0075, 0.0075);
-// 河湖里有腐叶泡出的溶解物和细泥：蓝光吸得最多，水浑，看不深。
-const ABSORB_INLAND = vec3(0.42, 0.36, 0.50);
-const SCATTER_INLAND = vec3(0.0110, 0.0110, 0.0085);
-// 折射率之比与正对水面时的反光。
-const INTO_WATER = 0.75;
+// 正对水面时的反光。
 const MIRROR = 0.02;
 // 图里也没有的毫米级细纹，单个方向的坡度方差。
 const FINEST = 0.0004;
@@ -55,13 +47,10 @@ fn slope_at(p: vec2<f32>, width: f32, calm: vec4<f32>) -> Slope {
     return s;
 }
 
-// 这片水每米吸收加散射掉多少、向回散射多少。`sea` 为 1 是大海，0 是河湖。
-fn extinct_in(sea: f32, tone: vec3<f32>) -> vec3<f32> {
-    return mix(ABSORB_INLAND, ABSORB, sea) / tone + mix(SCATTER_INLAND, SCATTER, sea);
+fn extinct_of(i: Water) -> vec3<f32> {
+    let w = water_at(i.world);
+    return extinct_in(w.x, tone_of(w.yzw));
 }
-fn scatter_in(sea: f32, tone: vec3<f32>) -> vec3<f32> { return mix(SCATTER_INLAND, SCATTER, sea) * tone; }
-fn extinct_of(i: Water) -> vec3<f32> { return extinct_in(sea_at(i.world), i.tone); }
-fn scatter_of(i: Water) -> vec3<f32> { return scatter_in(sea_at(i.world), i.tone); }
 
 // 主光照到水面的辐照度。`main_light` 是白色方块的亮度，乘回圆周率。
 fn main_light() -> vec3<f32> { return day.main_light.rgb * 3.14159; }
@@ -95,10 +84,9 @@ struct Water {
     @builtin(position) clip: vec4<f32>,
     @location(0) world: vec3<f32>,
     @location(1) light: vec2<f32>, // 天光、方块光
-    @location(2) @interpolate(flat) tone: vec3<f32>,
-    @location(3) @interpolate(flat) facing: vec3<f32>,
-    @location(4) @interpolate(flat) wet: u32,
-    @location(5) near: vec3<f32>, // 相对相机，走到几十万格外也准
+    @location(2) @interpolate(flat) facing: vec3<f32>,
+    @location(3) @interpolate(flat) wet: u32,
+    @location(4) near: vec3<f32>, // 相对相机，走到几十万格外也准
 }
 
 // 液体的面：0 不是，1 顶面，2 其余的面。
@@ -121,8 +109,7 @@ fn wetness(flags: u32, tile: u32) -> u32 {
     // 侧面的上沿跟着水面走；整格高的上沿是水柱中间，上面还有水。
     if wet == 2u && fract(i.pos.y) > 0.001 { p.y -= 0.1; }
     p = settled(p);
-    return Water(on_film(p), p, vec2(f32(i.l.w), f32(i.l.z)) / 255.,
-        WATER_TONE[(flags >> 4u) & 3u], face_normal(i, inst), wet, p - g.eye_time.xyz);
+    return Water(on_film(p), p, vec2(f32(i.l.w), f32(i.l.z)) / 255., face_normal(i, inst), wet, p - g.eye_time.xyz);
 }
 
 // 从上面看水面反多少光。河湖比真水反得多：真水斜着看下去大半是暗的，水面和天色就分开了，
@@ -139,17 +126,20 @@ fn grain(at: vec2<f32>) -> f32 {
 // 深不见底时有多亮。要查阴影，一个像素算一次就够。
 fn water_glow(i: Water) -> vec3<f32> {
     let lit = received(i.world, vec3(0., 1., 0.), vec4(i.light, 0., 0.), 1.);
-    return scatter_of(i) * lit / fading(i);
+    let w = water_at(i.world);
+    return deep_glow(w.x, tone_of(w.yzw), lit);
 }
-fn fading(i: Water) -> vec3<f32> { return extinct_of(i) * 1.7; }
-fn filled(i: Water, path: f32) -> vec3<f32> { return 1. - exp(-fading(i) * path); }
+fn filled(i: Water, path: f32) -> vec3<f32> { return filled_in(extinct_of(i), path); }
 
 struct WaterSeen {
     @location(0) color: vec4<f32>,
     @location(1) light: vec4<f32>, // 几何贴图的受光那一层，雾要用
 }
 
-@fragment fn water_fs(i: Water) -> WaterSeen {
+@fragment fn water_fs(i: Water) -> WaterSeen { return water_seen(i, sea_at(i.world), vec4(0.)); }
+
+// `sea` 是有几成像海。`below` 的 a 不为 0 时，透过水面看见的就是它，不再去查水底；远海用。
+fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     // 以水面朝外的方向为 y 的坐标系，竖直的侧面和水平的水面用同一套算法。
     let up = i.facing;
     // 会动的格子可以倾斜，所以要投影到水面里再归一。
@@ -181,7 +171,7 @@ struct WaterSeen {
     // 比像素略宽，正好卡在像素边界上的短波才不会闪。
     let width = 1.4 * max(minor, len / f32(max(taps, 1)));
     // 侧面贴着水体往下淌，没有风吹出来的大起伏。
-    let calm = select(vec4(STILL), chop(liveliness(i.world.y), sea_at(i.world)), i.wet == 1u);
+    let calm = select(vec4(STILL), chop(liveliness(i.world.y), sea), i.wet == 1u);
     let sunny = day.main_light.r + day.main_light.b > 1e-5;
     let spread = light_spread();
     let away = normalize(v.xz + vec2(1e-5, 0.));
@@ -199,7 +189,6 @@ struct WaterSeen {
     var level = -1;
     if lively && i.wet == 1u { level = on_planar(i.world.y); }
     let rain = rain_on(i);
-    let sea = sea_at(i.world);
     var guess = OPEN_SKY;
     if level >= 0 { guess = planar_reach(level, i.world, reflect(to / far, up), 0.); }
     for (var k = 0; k < taps; k++) {
@@ -270,9 +259,10 @@ struct WaterSeen {
     }
 
     // 折射：一个像素里各段波面偏的方向不同，各看一次水底再平均，远处才不碎成一粒粒。
-    var under = vec3(0.);
-    let glow = water_glow(i);
-    let looks = clamp(taps, 1, LOOKS);
+    var under = below.rgb;
+    let looks = select(clamp(taps, 1, LOOKS), 0, below.a > 0.);
+    var glow = vec3(0.);
+    if looks > 0 { glow = water_glow(i); }
     for (var k = 0; k < looks; k++) {
         var lean = mean;
         if looks > 1 {
@@ -282,7 +272,7 @@ struct WaterSeen {
         }
         under += through_water(i, frame, v, to, normalize(vec3(-lean.x, 1., -lean.y)), 1.5 * len, bumpy, glow);
     }
-    under /= f32(looks);
+    under /= f32(max(looks, 1));
 
     var c = mix(under, mirrored, shine);
     if sparkle > 0. {

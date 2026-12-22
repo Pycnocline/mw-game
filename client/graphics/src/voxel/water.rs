@@ -6,6 +6,7 @@ use super::batch;
 use super::effects::Effects;
 use super::sky_probe::SkyProbe;
 use super::VoxelRenderer;
+use crate::effect::FarSea;
 use crate::gpu_timer::GpuTimer;
 use crate::pipeline::Output;
 use crate::targets;
@@ -19,6 +20,7 @@ use waves::Waves;
 use wgpu::*;
 
 mod caustics;
+mod far;
 mod groups;
 mod images;
 mod levels;
@@ -72,6 +74,8 @@ pub(super) struct Wet {
     pub live: Option<Water>,
     pub liquids: Liquids,
     pub levels: levels::Levels,
+    /// 远景通道留给水面来画的海。
+    pub far: Option<FarSea>,
     /// 调用方说镜头在水里。
     pub over: Option<Submerged>,
     /// 镜头头顶的水，见 `planar::Block::sunk`；不在水里为 `None`。
@@ -175,6 +179,7 @@ impl VoxelRenderer {
 
     fn any_translucent(&self) -> bool {
         self.water.sunk.is_some()
+            || self.water.far.is_some()
             || !self.selection.translucent.cmds.is_empty()
             || self.spaces.any_clear()
     }
@@ -263,6 +268,7 @@ impl VoxelRenderer {
                 water.probe.around(pass, |pass| {
                     self.draw_translucent(pass, &p.surface, water, 0);
                 });
+                self.draw_far_sea(pass, &p.far, water);
             });
             water.probe.resolve(encoder);
             if let Some(t) = timer {

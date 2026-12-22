@@ -3,7 +3,7 @@
 use mw_graphics::voxel::pack::Tier;
 use mw_graphics::voxel::textures::TileSet;
 use mw_graphics::Renderer;
-use mw_horizon::{Feed, Field, Horizon, CELL, ID, REACH};
+use mw_horizon::{Bed, Cell as Spot, Feed, Field, Horizon, CELL, ID, REACH};
 use mw_play::{FarTerrain, VoxelGame};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -29,7 +29,7 @@ thread_local! {
 }
 
 /// 每种方块顶面贴图里不透明像素的平均色。
-fn colors(game: &VoxelGame) -> HashMap<String, [u8; 4]> {
+fn colors(game: &VoxelGame) -> HashMap<String, [u8; 3]> {
     let blocks = game.tile_blocks();
     let (tiles, _) = crate::voxel_pack::tiles(&blocks, &game.tile_names());
     blocks
@@ -38,7 +38,7 @@ fn colors(game: &VoxelGame) -> HashMap<String, [u8; 4]> {
         .collect()
 }
 
-fn average(tiles: &TileSet, layer: usize) -> [u8; 4] {
+fn average(tiles: &TileSet, layer: usize) -> [u8; 3] {
     let mut sum = [0u64; 3];
     let mut count = 0;
     let pixels = tiles
@@ -52,14 +52,13 @@ fn average(tiles: &TileSet, layer: usize) -> [u8; 4] {
             *total += u64::from(v);
         }
     }
-    let [r, g, b] = sum.map(|v| (v / count.max(1)) as u8);
-    [r, g, b, 255]
+    sum.map(|v| (v / count.max(1)) as u8)
 }
 
 /// 后台线程：收中心点，算好一张远景发回来。发送端丢掉后自己退出。
 fn worker(
     terrain: FarTerrain,
-    colors: Arc<HashMap<String, [u8; 4]>>,
+    colors: Arc<HashMap<String, [u8; 3]>>,
 ) -> Result<(Sender<[i32; 2]>, Receiver<Field>), String> {
     let (ask, asked) = channel::<[i32; 2]>();
     let (done, ready) = channel();
@@ -72,24 +71,34 @@ fn worker(
                 }
                 let field = Field::build(Field::origin_around(center), |x, z| {
                     let paint = |name: &str, shade: u16| {
-                        let [r, g, b, a] =
-                            colors.get(name).copied().unwrap_or([128, 128, 128, 255]);
-                        let [r, g, b] = [r, g, b].map(|v| (u16::from(v) * shade / 100) as u8);
-                        [r, g, b, a]
+                        let color = colors.get(name).copied().unwrap_or([128; 3]);
+                        color.map(|v| (u16::from(v) * shade / 100) as u8)
                     };
                     let half = i64::from(CELL) / 2;
                     let corner = (i64::from(x) - half, i64::from(z) - half);
                     match terrain.canopy(corner.0, corner.1, CELL.into()) {
                         // 树叶贴图镂空，远看比平均色暗一些。
-                        Some((y, name)) => ((y + 1) as f32, paint(name, 92)),
+                        Some((y, name)) => Spot {
+                            top: (y + 1) as f32,
+                            color: paint(name, 92),
+                            water: None,
+                        },
                         None => {
                             let (y, name) = terrain.column(x.into(), z.into());
-                            if name.ends_with("water") {
-                                // 比真水面略低，和近处重叠的一圈由真水盖住；透明度零标记水面。
-                                let [r, g, b, _] = paint(name, 100);
-                                (y as f32 + 0.8, [r, g, b, 0])
-                            } else {
-                                ((y + 1) as f32, paint(name, 100))
+                            let water = name.ends_with("water").then(|| {
+                                let (bed, name, tone) = terrain.under_water(x.into(), z.into());
+                                Bed {
+                                    depth: (y - bed).clamp(0, 255) as u8,
+                                    color: paint(name, 100),
+                                    tone,
+                                }
+                            });
+                            // 水面比真的略低，和近处重叠的一圈由真水盖住。
+                            let above = if water.is_some() { 0.7 } else { 1. };
+                            Spot {
+                                top: y as f32 + above,
+                                color: paint(name, 100),
+                                water,
                             }
                         }
                     }
@@ -182,6 +191,8 @@ fn frame(game: &VoxelGame) {
         inbox.near = ((radius - 1).max(1) * 16) as f32;
         inbox.floor = Some(game.loaded_floor() as f32 + 16.);
         inbox.fog = fog_range(radius);
+        // 近处水面比整格低 0.225。
+        inbox.sea = (FarTerrain::SEA + 1) as f32 - 0.225;
         if let Ok(field) = state.ready.try_recv() {
             inbox.field = Some(field);
             state.waiting = false;

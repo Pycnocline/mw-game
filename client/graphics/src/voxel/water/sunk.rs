@@ -58,8 +58,8 @@ impl VoxelRenderer {
         self.water.sunk = over.and_then(|over| {
             let at = Vec3::new(eye.x, over.surface, eye.z);
             let drawn = self.water.levels.over(at);
-            let (surface, tone) = drawn.unwrap_or((over.surface, 0));
-            (eye.y < surface).then_some([surface, over.sky, over.lamp, f32::from(tone)])
+            let surface = drawn.unwrap_or(over.surface);
+            (eye.y < surface).then_some([surface, over.sky, over.lamp, 0.])
         });
     }
 

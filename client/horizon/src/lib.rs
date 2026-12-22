@@ -9,11 +9,11 @@ mod field;
 mod pipeline;
 mod textures;
 
-pub use field::{Field, CELL, REACH, SIZE};
+pub use field::{Bed, Cell, Field, CELL, REACH, SIZE};
 pub use pipeline::source;
 
 use glam::Vec3;
-use mw_graphics::effect::{FrameInputs, GeometryInputs, SceneEffect, SceneInputs};
+use mw_graphics::effect::{FarSea, FrameInputs, GeometryInputs, SceneEffect, SceneInputs};
 use pipeline::{Pipeline, Uniforms};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -51,6 +51,8 @@ pub struct Inbox {
     pub field: Option<Field>,
     /// 近处地形覆盖到的水平距离（方块）。
     pub near: f32,
+    /// 海面高度，与近处画出来的水面相同。
+    pub sea: f32,
     /// 近处地形往下覆盖到的高度，再低的地面由远景画；没有值表示一直到底。
     pub floor: Option<f32>,
     /// 雾起和雾满的距离，和近处地形一致。
@@ -66,8 +68,8 @@ pub type Feed = Rc<RefCell<Inbox>>;
 enum Target<'a> {
     /// 场景画完后叠在天空像素上，读场景深度。
     Over(&'a TextureView),
-    /// 最高档画进场景通道；带着天空环境贴图给海面反光。
-    Scene(&'a TextureView),
+    /// 最高档画进场景通道。
+    Scene,
 }
 
 /// 远景通道。
@@ -78,7 +80,6 @@ pub struct Horizon {
     pipeline: Option<Pipeline>,
     /// 最高档本帧备好的绑定组；有它时画进场景通道，不再事后叠加。
     ready: Option<BindGroup>,
-    sampler: Sampler,
 }
 
 impl Horizon {
@@ -95,14 +96,6 @@ impl Horizon {
             }),
             pipeline: None,
             ready: None,
-            // 环境贴图横向是一整圈，首尾相接。
-            sampler: device.create_sampler(&SamplerDescriptor {
-                label: Some("horizon sky"),
-                address_mode_u: AddressMode::Repeat,
-                mag_filter: FilterMode::Linear,
-                min_filter: FilterMode::Linear,
-                ..Default::default()
-            }),
         }
     }
 
@@ -120,7 +113,7 @@ impl Horizon {
             self.textures.set(queue, &field);
         }
         let (origin, top) = self.textures.loaded?;
-        let on_top = matches!(target, Target::Scene(_));
+        let on_top = matches!(target, Target::Scene);
         let fits = |p: &Pipeline| {
             p.top == on_top && p.samples == frame.samples && p.format == frame.format
         };
@@ -164,10 +157,12 @@ impl Horizon {
         ];
         match target {
             Target::Over(depth) => entries.push(entry(1, BindingResource::TextureView(depth))),
-            Target::Scene(mirror) => entries.extend([
-                entry(4, BindingResource::TextureView(mirror)),
-                entry(5, BindingResource::Sampler(&self.sampler)),
-            ]),
+            Target::Scene => {
+                let maps = [&self.textures.bed_view, &self.textures.water_view];
+                for (binding, map) in (4..).zip(maps) {
+                    entries.push(entry(binding, BindingResource::TextureView(map)));
+                }
+            }
         }
         Some(device.create_bind_group(&BindGroupDescriptor {
             label: Some("horizon"),
@@ -193,8 +188,15 @@ impl SceneEffect for Horizon {
             / 4.;
         let main = day.main_on_average();
         let light = [day.main.dir, main, day.sky_on(Vec3::Y), side];
-        let target = Target::Scene(geometry.sky_mirror);
-        self.ready = self.bind(device, queue, &geometry.frame, target, light);
+        self.ready = self.bind(device, queue, &geometry.frame, Target::Scene, light);
+    }
+
+    fn far_sea(&self) -> Option<FarSea> {
+        let inbox = self.feed.borrow();
+        // 刚送来、这一帧才上传的也算。
+        let area = inbox.field.as_ref().map_or(self.textures.wet, |f| f.wet);
+        let height = inbox.sea;
+        (area > 0.).then_some(FarSea { height, area })
     }
 
     fn draw(&self, pass: &mut RenderPass<'_>) {

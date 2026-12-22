@@ -1,10 +1,11 @@
 //! 不生成区块就取远处地表：供远景类画面使用，和世界生成用同一套规则。
 use crate::VoxelGame;
 use mw_world::{BlockId, BlockRegistry, Registry};
-use mw_worldgen::stages::top_of_column;
+use mw_worldgen::stages::{bed_of_column, top_of_column};
 use mw_worldgen::terrain::SEA_LEVEL;
 use mw_worldgen::trees::canopy_in;
 use mw_worldgen::versioning::{GeneratorPin, DEFAULT_PRESET};
+use mw_worldgen::water_tone::water_tone;
 use mw_worldgen::{Palette, WorldGen, FLAT_PRESET, FLAT_SURFACE};
 
 /// 高于这里不长树。
@@ -19,6 +20,9 @@ pub struct FarTerrain {
 }
 
 impl FarTerrain {
+    /// 海面那一格的高度。
+    pub const SEA: i64 = SEA_LEVEL;
+
     fn new(seed: i64, flat: bool) -> Option<Self> {
         let mut names = Registry::new();
         let palette = Palette::register(&mut names).ok()?;
@@ -36,6 +40,14 @@ impl FarTerrain {
         }
         let (y, id) = top_of_column(&self.gen.ctx(), x, z);
         (y, self.name(id))
+    }
+
+    /// 这一列水面以下的样子：水底地面的 `(y, 方块名)` 和水色编号。
+    pub fn under_water(&self, x: i64, z: i64) -> (i64, &str, u8) {
+        let ctx = self.gen.ctx();
+        let (y, id) = bed_of_column(&ctx, x, z);
+        let tone = water_tone(ctx.climate.biome(ctx.seed, x, z));
+        (y, self.name(id), tone)
     }
 
     /// 这一列的地面高度，水下是水底。

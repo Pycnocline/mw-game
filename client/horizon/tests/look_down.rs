@@ -5,7 +5,7 @@ use mw_graphics::voxel::effects::Effects;
 use mw_graphics::voxel::pack::ShaderPack;
 use mw_graphics::voxel::textures::TileSet;
 use mw_graphics::Renderer;
-use mw_horizon::{Feed, Field, Horizon, ID};
+use mw_horizon::{Cell, Feed, Field, Horizon, ID};
 use mw_scene::scene::Frame;
 use mw_scene::voxel::{ChunkMesh, ChunkVertex, MeshPart};
 
@@ -14,16 +14,24 @@ const GROUND: f32 = 64.;
 /// 一座小山：离正下方多远、顶多高。
 const HILL: (f32, f32) = (60., 120.);
 
+fn land(top: f32, color: [u8; 3]) -> Cell {
+    Cell {
+        top,
+        color,
+        water: None,
+    }
+}
+
 /// 正下方一百格以内是红的，再远是绿的；东边有一座蓝色小山。
 fn field() -> Field {
     Field::build(Field::origin_around([0, 0]), |x, z| {
         let (x, z) = (x as f32, z as f32);
         if (x - HILL.0).hypot(z) < 14. {
-            (HILL.1, [0, 0, 200, 255])
+            land(HILL.1, [0, 0, 200])
         } else if x.hypot(z) < 100. {
-            (GROUND, [200, 0, 0, 255])
+            land(GROUND, [200, 0, 0])
         } else {
-            (GROUND, [0, 200, 0, 255])
+            land(GROUND, [0, 200, 0])
         }
     })
 }
