@@ -6,6 +6,7 @@
 
 mod nuclear;
 mod pack;
+mod refinery;
 mod shared;
 mod silicon;
 mod steel;
@@ -20,11 +21,12 @@ use crate::Industry;
 pub(crate) use nuclear::REACTOR_HALL;
 
 /// 全部工厂。下标就是厂房类型编号。
-const PLANTS: [&Plant; 4] = [
+const PLANTS: [&Plant; 5] = [
     &silicon::PLANT,
     &steel::PLANT,
     &nuclear::PLANT,
     &pack::PLANT,
+    &refinery::PLANT,
 ];
 
 /// 一座工厂。
@@ -166,7 +168,9 @@ mod tests {
                 assert!(seen.insert(step.block), "{}", step.block);
                 assert!(step.ms > 0, "{}", step.block);
                 let made = step.outputs.len() + step.fluids_out.len();
-                assert!(made > 0, "{}", step.block);
+                // 只有火炬一类的设备可以只吃不产。
+                let burns = step.block.contains("flare") && !step.fluids_in.is_empty();
+                assert!(made > 0 || burns, "{}", step.block);
                 assert!(!step.graded || !step.outputs.is_empty(), "{}", step.block);
             }
         }

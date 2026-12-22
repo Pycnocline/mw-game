@@ -99,7 +99,7 @@ fn logic_part(key: &str, tier: u8) -> &'static str {
 /// 键里没写档位、或写的档位比时代早的机器，最早从哪个时代起：`(键的开头, 档位)`。
 /// 一至三档变压器不在内：炼铝的三档电解机要靠它们接电，改用铝会互相卡住。
 const ERA_FLOOR: &[(&str, u8)] = &[
-    // 电气时代：电网控制、储能、充电、燃油燃气发电、离心机。
+    // 电气时代：电网控制、储能、充电、燃油燃气发电、离心机、石油。
     ("grid_switch", 4),
     ("grid_meter", 4),
     ("grid_diode", 4),
@@ -112,6 +112,7 @@ const ERA_FLOOR: &[(&str, u8)] = &[
     ("chamber_oxidizer_", 4),
     ("fuel_cell_", 4),
     ("centrifuge_", 4),
+    ("pump_rig_", 4),
     // 信息时代：裂变、放射性、生物培养、机房。
     ("fission_", 5),
     ("enriched_reactor_", 5),

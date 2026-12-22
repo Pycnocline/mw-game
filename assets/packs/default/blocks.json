@@ -19809,6 +19809,16 @@
       },
       "model": "faces"
     },
+    "base:plant_terminal_refinery": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_heat_copper",
+        "side": "tech_hull_machine_heat_copper",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:plant_terminal_steel": {
       "emission": 0.35,
       "faces": {
@@ -21042,6 +21052,66 @@
     "base:reef_tundra_soil": {
       "faces": {
         "all": "reef_tundra_soil"
+      },
+      "model": "faces"
+    },
+    "base:refinery_atmos_tower_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_flame_amber_t4",
+        "side": "tech_hull_control_flame_amber_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces"
+    },
+    "base:refinery_cracker_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_flame_copper_t4",
+        "side": "tech_hull_control_flame_copper_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces"
+    },
+    "base:refinery_flare_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_flame_glow_t4",
+        "side": "tech_hull_control_flame_glow_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces"
+    },
+    "base:refinery_polymerizer_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_caster_steel_t4",
+        "side": "tech_hull_control_caster_steel_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces"
+    },
+    "base:refinery_reformer_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_press_violet_t4",
+        "side": "tech_hull_control_press_violet_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces"
+    },
+    "base:refinery_vacuum_tower_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_ore_violet_t4",
+        "side": "tech_hull_control_ore_violet_t4",
+        "up": "tech_hull_top_t4"
       },
       "model": "faces"
     },

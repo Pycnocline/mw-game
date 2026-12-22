@@ -757,6 +757,45 @@
    "output_cap": 0,
    "tanks_in": [],
    "tanks_out": []
+  },
+  {
+   "block": "base:pump_rig_t1",
+   "station": "pump_rig_t1",
+   "tier": 1,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [],
+   "tanks_out": [
+    4000
+   ]
+  },
+  {
+   "block": "base:pump_rig_t2",
+   "station": "pump_rig_t2",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [],
+   "tanks_out": [
+    8000
+   ]
+  },
+  {
+   "block": "base:pump_rig_t3",
+   "station": "pump_rig_t3",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [],
+   "tanks_out": [
+    16000
+   ]
   }
  ],
  "fluid_recipes": [
@@ -5256,6 +5295,48 @@
    ],
    "time_ms": 1000,
    "energy": 320
+  },
+  {
+   "key": "pump_crude_t1",
+   "station": "pump_rig_t1",
+   "inputs": [],
+   "outputs": [
+    [
+     "crude_oil",
+     500
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 40,
+   "source": true
+  },
+  {
+   "key": "pump_crude_t2",
+   "station": "pump_rig_t2",
+   "inputs": [],
+   "outputs": [
+    [
+     "crude_oil",
+     1000
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80,
+   "source": true
+  },
+  {
+   "key": "pump_crude_t3",
+   "station": "pump_rig_t3",
+   "inputs": [],
+   "outputs": [
+    [
+     "crude_oil",
+     2000
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 160,
+   "source": true
   }
  ]
 }

@@ -65,6 +65,7 @@ mod pack_hall;
 pub mod plants;
 mod port_tanks;
 pub mod reactors;
+mod refinery_hall;
 pub mod report;
 pub mod resolver;
 pub mod routing;

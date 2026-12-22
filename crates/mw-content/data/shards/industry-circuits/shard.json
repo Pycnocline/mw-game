@@ -528,6 +528,68 @@
    }
   },
   {
+   "id": "base:plant_terminal_refinery",
+   "kind": "block",
+   "fields": {
+    "role": "terminal",
+    "hall": "refinery"
+   }
+  },
+  {
+   "id": "base:refinery_atmos_tower_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "hall_device",
+    "makes": "naphtha"
+   }
+  },
+  {
+   "id": "base:refinery_vacuum_tower_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "hall_device",
+    "makes": "heavy_oil"
+   }
+  },
+  {
+   "id": "base:refinery_cracker_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "hall_device",
+    "makes": "light_oil"
+   }
+  },
+  {
+   "id": "base:refinery_reformer_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "hall_device",
+    "makes": "fuel_oil"
+   }
+  },
+  {
+   "id": "base:refinery_polymerizer_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "hall_device",
+    "makes": "base:plate_plastic"
+   }
+  },
+  {
+   "id": "base:refinery_flare_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "hall_device",
+    "makes": "light_gas"
+   }
+  },
+  {
    "id": "base:crystal_puller_t5",
    "kind": "block",
    "tier": 5,

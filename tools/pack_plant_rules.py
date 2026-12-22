@@ -14,6 +14,13 @@ steel_blast_furnace | hull control ore amber
 steel_converter | hull control ore copper
 steel_strand_caster | hull control caster amber
 steel_rolling_mill | hull control press glow
+plant_terminal_refinery | hull machine heat copper
+refinery_atmos_tower | hull control flame amber
+refinery_vacuum_tower | hull control ore violet
+refinery_cracker | hull control flame copper
+refinery_reformer | hull control press violet
+refinery_polymerizer | hull control caster steel
+refinery_flare | hull control flame glow
 crystal_puller | hull machine crystal teal
 wafer_cleaner | hull port drop water
 wafer_implanter | hull control beam crystal

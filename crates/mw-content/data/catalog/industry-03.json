@@ -1398,6 +1398,131 @@
       ]
     },
     {
+     "file": "content",
+     "section": "7",
+     "listed_as": "base:plant_terminal_refinery",
+     "ids": [
+      "base:plant_terminal_refinery"
+     ],
+     "name": "炼化厂房终端",
+     "kind": "block",
+     "class": "structure",
+     "role": "围合厂房的终端，排风够了就开工",
+     "origin": "circuits",
+     "phase": "first",
+     "existing": [
+      "base:plant_terminal_refinery"
+     ]
+    },
+    {
+     "file": "content",
+     "section": "7",
+     "listed_as": "base:refinery_atmos_tower_t4",
+     "ids": [
+      "base:refinery_atmos_tower_t4"
+     ],
+     "name": "常压塔",
+     "kind": "block",
+     "class": "structure",
+     "tier": "t4",
+     "role": "厂房内设备，原油分成轻气、石脑油、轻油和塔底残油",
+     "origin": "circuits",
+     "phase": "first",
+     "existing": [
+      "base:refinery_atmos_tower_t4"
+     ]
+    },
+    {
+     "file": "content",
+     "section": "7",
+     "listed_as": "base:refinery_vacuum_tower_t4",
+     "ids": [
+      "base:refinery_vacuum_tower_t4"
+     ],
+     "name": "减压塔",
+     "kind": "block",
+     "class": "structure",
+     "tier": "t4",
+     "role": "厂房内设备，塔底残油再分出重油和沥青",
+     "origin": "circuits",
+     "phase": "first",
+     "existing": [
+      "base:refinery_vacuum_tower_t4"
+     ]
+    },
+    {
+     "file": "content",
+     "section": "7",
+     "listed_as": "base:refinery_cracker_t4",
+     "ids": [
+      "base:refinery_cracker_t4"
+     ],
+     "name": "裂解炉",
+     "kind": "block",
+     "class": "structure",
+     "tier": "t4",
+     "role": "厂房内设备，重油加氢裂解成轻油",
+     "origin": "circuits",
+     "phase": "first",
+     "existing": [
+      "base:refinery_cracker_t4"
+     ]
+    },
+    {
+     "file": "content",
+     "section": "7",
+     "listed_as": "base:refinery_reformer_t4",
+     "ids": [
+      "base:refinery_reformer_t4"
+     ],
+     "name": "重整反应器",
+     "kind": "block",
+     "class": "structure",
+     "tier": "t4",
+     "role": "厂房内设备，石脑油重整成燃料油，顺带出氢",
+     "origin": "circuits",
+     "phase": "first",
+     "existing": [
+      "base:refinery_reformer_t4"
+     ]
+    },
+    {
+     "file": "content",
+     "section": "7",
+     "listed_as": "base:refinery_polymerizer_t4",
+     "ids": [
+      "base:refinery_polymerizer_t4"
+     ],
+     "name": "聚合釜",
+     "kind": "block",
+     "class": "structure",
+     "tier": "t4",
+     "role": "厂房内设备，轻气加催化剂聚合成塑料板",
+     "origin": "circuits",
+     "phase": "first",
+     "existing": [
+      "base:refinery_polymerizer_t4"
+     ]
+    },
+    {
+     "file": "content",
+     "section": "7",
+     "listed_as": "base:refinery_flare_t4",
+     "ids": [
+      "base:refinery_flare_t4"
+     ],
+     "name": "火炬",
+     "kind": "block",
+     "class": "structure",
+     "tier": "t4",
+     "role": "厂房内设备，烧掉用不完的轻气",
+     "origin": "circuits",
+     "phase": "first",
+     "existing": [
+      "base:refinery_flare_t4"
+     ]
+    },
+    {
       "file": "content",
       "section": "7",
       "listed_as": "base:crystal_puller_t5",
