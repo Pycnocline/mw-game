@@ -104,7 +104,7 @@ impl Daylight {
         let bodies = [sun.body, moon.body];
         let fill = gilded(dir.y, state.mood.dust).lerp(Vec3::ONE, overcast);
         // 太阳低时地面只剩天光，头顶烧红的云也在往下照；太阳高时它的份量不值一提。
-        let low = 1. - ((dir.y - 0.10) / 0.25).clamp(0., 1.);
+        let low = 1. - ((dir.y - 0.07) / 0.08).clamp(0., 1.);
         let cover = 0.4 * (state.mood.heaps + state.mood.veils) * low * (1. - overcast);
         let glowing = if lead == moon {
             (Vec3::ZERO, 0.)
