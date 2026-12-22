@@ -49,6 +49,8 @@ pub fn run(dir: &Path, args: &[OsString], compat: bool) -> Result<(), String> {
     view::fit_fog(&mut gpu, plan.radius);
     #[cfg(feature = "lab")]
     crate::lab::apply(&mut gpu, &game);
+    #[cfg(feature = "lab")]
+    crate::lab::wait_far(&game);
     let (series, notes) = route::run(&mut game, &mut gpu, &plan, dir)?;
     let info = gpu.gpu_report();
     let head = report::Head {

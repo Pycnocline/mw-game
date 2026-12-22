@@ -44,7 +44,7 @@ impl Image {
         Self::with(device, label, size, output, TextureUsages::TEXTURE_BINDING)
     }
 
-    fn with(
+    pub fn with(
         device: &Device,
         label: &str,
         size: [u32; 2],

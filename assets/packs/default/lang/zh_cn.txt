@@ -714,6 +714,7 @@ desk.hud.sprinting = 疾跑
 desk.hud.speed_scale = 速度 ×{scale}
 desk.hud.dbg_frame = 帧 {ms} ms  显卡 {gpu}  呈现 {present}
 desk.hud.dbg_scene = 场景 {w}×{h}  超分 {up}
+desk.hud.dbg_framegen = 插帧：真实 {real} 帧，送出 {sent} 帧
 desk.hud.upscale.on = 开
 desk.hud.upscale.xess = 开（XeSS-SR）
 desk.hud.upscale.off = 关

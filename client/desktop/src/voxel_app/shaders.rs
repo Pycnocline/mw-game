@@ -132,13 +132,18 @@ impl Play {
         } else {
             "off"
         };
-        mw_ui::i18n::tr_args(
+        let line = mw_ui::i18n::tr_args(
             "desk.hud.dbg_scene",
             &[
                 ("w", &w.to_string()),
                 ("h", &h.to_string()),
                 ("up", &mw_ui::i18n::tr(&format!("desk.hud.upscale.{state}"))),
             ],
-        )
+        );
+        #[cfg(feature = "lab")]
+        if let Some(sent) = crate::lab::frame_line(&self.gpu) {
+            return format!("{line} · {sent}");
+        }
+        line
     }
 }

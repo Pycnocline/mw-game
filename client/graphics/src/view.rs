@@ -125,6 +125,7 @@ pub struct Reprojection {
 pub struct History {
     last: Option<Lens>,
     index: u32,
+    cut: bool,
 }
 
 /// 一帧的抖动、重投影，以及历史是否要作废。
@@ -149,6 +150,11 @@ impl History {
     pub fn reset(&mut self) {
         self.last = None;
         self.index = 0;
+    }
+
+    /// 最近一帧和它之前的画面接不上：第一帧、传送或刚换过画质。
+    pub fn cut(&self) -> bool {
+        self.cut
     }
 
     /// 推进一帧。`render` 是绘制尺寸，`display` 是窗口尺寸。
@@ -179,6 +185,7 @@ impl History {
             planes: [NEAR, lens.far, 0., 0.],
         };
         self.last = Some(lens);
+        self.cut = kept.is_none();
         self.index = self.index.wrapping_add(1);
         Step {
             jitter,

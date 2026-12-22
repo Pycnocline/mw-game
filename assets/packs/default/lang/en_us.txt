@@ -714,6 +714,7 @@ desk.hud.sprinting = Sprinting
 desk.hud.speed_scale = Speed ×{scale}
 desk.hud.dbg_frame = Frame {ms} ms  GPU {gpu}  Present {present}
 desk.hud.dbg_scene = Scene {w}×{h}  Upscaling {up}
+desk.hud.dbg_framegen = Frame generation: {real} real, {sent} shown
 desk.hud.upscale.on = on
 desk.hud.upscale.xess = on (XeSS-SR)
 desk.hud.upscale.off = off

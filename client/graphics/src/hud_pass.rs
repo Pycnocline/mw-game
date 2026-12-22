@@ -5,11 +5,11 @@ use std::time::{Duration, Instant};
 use wgpu::*;
 
 impl Renderer {
-    /// 记录界面通道，返回回调附带的命令缓冲，和网格化、上传、记录三段耗时。
+    /// 记录界面通道；有生成帧时在它上面用同一份网格再叠一次。返回回调附带的命令缓冲，和网格化、上传、记录三段耗时。
     pub(crate) fn draw_hud(
         &mut self,
         encoder: &mut CommandEncoder,
-        target: &TextureView,
+        (target, extra_target): (&TextureView, Option<&TextureView>),
         ctx: &egui::Context,
         shapes: Vec<egui::epaint::ClippedShape>,
         pixels_per_point: f32,
@@ -32,20 +32,22 @@ impl Renderer {
         };
         let upload = t1.elapsed();
         let t2 = Instant::now();
-        let pass = encoder.begin_render_pass(&RenderPassDescriptor {
-            label: Some("hud"),
-            color_attachments: &[Some(RenderPassColorAttachment {
-                depth_slice: None,
-                view: target,
-                resolve_target: None,
-                ops: Operations {
-                    load: LoadOp::Load,
-                    store: StoreOp::Store,
-                },
-            })],
-            ..Default::default()
-        });
-        self.hud.render(&mut pass.forget_lifetime(), paint, &screen);
+        for view in [Some(target), extra_target].into_iter().flatten() {
+            let pass = encoder.begin_render_pass(&RenderPassDescriptor {
+                label: Some("hud"),
+                color_attachments: &[Some(RenderPassColorAttachment {
+                    depth_slice: None,
+                    view,
+                    resolve_target: None,
+                    ops: Operations {
+                        load: LoadOp::Load,
+                        store: StoreOp::Store,
+                    },
+                })],
+                ..Default::default()
+            });
+            self.hud.render(&mut pass.forget_lifetime(), paint, &screen);
+        }
         (extra, [mesh, upload, t2.elapsed()])
     }
 }

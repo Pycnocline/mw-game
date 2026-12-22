@@ -4,6 +4,8 @@ use crate::upscale::shared::{FEATURES as UPSCALE, STORAGE_TEXTURES};
 use crate::upscale::{open_device, Method, Source};
 use wgpu::*;
 
+mod window;
+
 /// 显卡与图形后端的详细参数，供诊断工具记录。不依赖任何遥测库。
 #[derive(Clone, Debug, Default)]
 pub struct GpuReport {
@@ -31,7 +33,10 @@ pub struct Screen {
     pub samples: u32,
     /// 这台设备能用的超分算法。
     pub upscalers: Source,
-    surface: Option<(Surface<'static>, SurfaceConfiguration)>,
+    /// 窗口画面和它的配置。画面借给呈现线程时只留配置。
+    surface: Option<(Option<Surface<'static>>, SurfaceConfiguration)>,
+    /// 画面借出期间，配置改动发给这里。
+    borrower: Option<window::Configure>,
     /// Present modes the surface supports, for choosing among them later.
     modes: Vec<PresentMode>,
 }
@@ -127,7 +132,7 @@ impl Screen {
             modes = caps.present_modes;
             config.present_mode = pick_mode(true, &modes);
             s.configure(&device, &config);
-            Some((s, config))
+            Some((Some(s), config))
         } else {
             None
         };
@@ -200,6 +205,7 @@ impl Screen {
             samples,
             upscalers,
             surface,
+            borrower: None,
             modes,
         })
     }
@@ -209,60 +215,6 @@ impl Screen {
         Output {
             format: self.format,
             samples: self.samples,
-        }
-    }
-
-    /// Whether the window frame can be copied out for a screenshot.
-    pub fn can_copy_surface(&self) -> bool {
-        self.surface
-            .as_ref()
-            .is_some_and(|(_, c)| c.usage.contains(TextureUsages::COPY_SRC))
-    }
-
-    /// Switches between synchronised presentation and the fastest unsynchronised
-    /// mode the surface offers. Returns the mode now in use.
-    pub fn set_vsync(&mut self, on: bool) -> PresentMode {
-        let mode = pick_mode(on, &self.modes);
-        if let Some((surface, config)) = &mut self.surface {
-            if config.present_mode != mode {
-                config.present_mode = mode;
-                surface.configure(&self.device, config);
-            }
-            return config.present_mode;
-        }
-        mode
-    }
-
-    pub fn present_mode(&self) -> Option<PresentMode> {
-        self.surface.as_ref().map(|(_, c)| c.present_mode)
-    }
-
-    pub fn resize(&mut self, size: [u32; 2]) {
-        let size = size.map(|v| v.clamp(1, self.device.limits().max_texture_dimension_2d));
-        if size == self.size {
-            return;
-        }
-        self.size = size;
-        if let Some((surface, config)) = &mut self.surface {
-            config.width = size[0];
-            config.height = size[1];
-            surface.configure(&self.device, config);
-        }
-    }
-
-    pub fn acquire(&self) -> Result<Option<SurfaceTexture>, String> {
-        let Some((surface, config)) = &self.surface else {
-            return Ok(None);
-        };
-        use CurrentSurfaceTexture as Frame;
-        match surface.get_current_texture() {
-            Frame::Success(t) | Frame::Suboptimal(t) => Ok(Some(t)),
-            Frame::Lost | Frame::Outdated => {
-                surface.configure(&self.device, config);
-                Ok(None)
-            }
-            Frame::Timeout | Frame::Occluded => Ok(None),
-            Frame::Validation => Err("获取窗口帧时图形校验失败".into()),
         }
     }
 }

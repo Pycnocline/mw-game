@@ -6,6 +6,7 @@ mod device_select;
 mod diagnostics;
 mod draw_times;
 pub mod effect;
+pub mod framegen;
 mod geometry;
 mod gpu_timer;
 pub mod grid;
@@ -65,6 +66,9 @@ pub struct Renderer {
     culler: Option<Box<dyn voxel::cull::ChunkCuller>>,
     /// 场景画完后叠加的附加通道。
     effects: Vec<(&'static str, Box<dyn effect::SceneEffect>)>,
+    /// 装上后两张真实帧之间多送一张生成的画面。
+    generation: Option<framegen::Generation>,
+    generation_problem: Option<String>,
     shots: capture::Shots,
     /// 离屏且不存图时画进这里，只有基准会用到。
     scratch: Option<Texture>,
@@ -117,6 +121,8 @@ impl Renderer {
             glow: false,
             culler: None,
             effects: Vec::new(),
+            generation: None,
+            generation_problem: None,
             shots: Default::default(),
             scratch: None,
             time_of_day: 0.45,
@@ -171,36 +177,44 @@ impl Renderer {
         file: Option<&Path>,
     ) -> Result<(), String> {
         self.set_egui_textures(&out.textures_delta.set);
-        let s = &self.screen;
         let t0 = Instant::now();
+        // 装了生成器时窗口画面在呈现线程手里，这里画进一份待送出的贴图。
+        let (clean, queued) = self.begin_generation().unzip();
+        let queued = queued.flatten();
+        let s = &self.screen;
         let present = s.acquire()?;
+        let window = queued.as_ref().or(present.as_ref().map(|p| &p.texture));
         let acquired = t0.elapsed();
         // Window frames are copied out once drawn; offscreen tools draw into their own texture.
         let snapshot = file
-            .filter(|_| present.is_none())
+            .filter(|_| window.is_none())
             .map(|_| capture::texture(&s.device, s.size, s.format));
-        let copy_out = self
-            .shots
-            .window_copy(file, present.is_some(), s.can_copy_surface());
-        if let Some(texture) = snapshot
-            .as_ref()
-            .or_else(|| present.as_ref().map(|p| &p.texture))
-            .or(self.scratch.as_ref())
-        {
+        let copy_out = self.shots.window_copy(
+            file,
+            window.is_some(),
+            queued.is_some() || s.can_copy_surface(),
+        );
+        if let Some(texture) = snapshot.as_ref().or(window).or(self.scratch.as_ref()) {
             let target = texture.create_view(&Default::default());
             let mut encoder = s.device.create_command_encoder(&Default::default());
             if let Some(t) = &s.timer {
                 t.begin(&mut encoder);
             }
             let t1 = Instant::now();
-            let earlier = self.scene(&mut encoder, frame, &target);
+            let earlier = self.scene(&mut encoder, frame, clean.as_ref().unwrap_or(&target));
+            let made = self.generate(&mut encoder, &target);
             let scene = t1.elapsed();
             let t2 = Instant::now();
-            let (extra, hud_parts) =
-                self.draw_hud(&mut encoder, &target, ctx, out.shapes, out.pixels_per_point);
+            let (extra, hud_parts) = self.draw_hud(
+                &mut encoder,
+                (&target, made.as_ref()),
+                ctx,
+                out.shapes,
+                out.pixels_per_point,
+            );
             let hud = t2.elapsed();
             let s = &self.screen;
-            let window = present.as_ref().filter(|_| copy_out).map(|p| &p.texture);
+            let window = window.filter(|_| copy_out);
             let readback =
                 capture::Shots::record(&s.device, &mut encoder, snapshot.as_ref(), window);
             let wrote = self.screen.timer.as_ref().is_some_and(|t| t.will_write());
@@ -215,11 +229,12 @@ impl Renderer {
             if let Some(t) = &mut self.screen.timer {
                 t.collect(&self.screen.device, wrote);
             }
-            let s = &self.screen;
             let t4 = Instant::now();
             if let Some(p) = present {
                 p.present();
             }
+            self.finish_generation();
+            let s = &self.screen;
             let prepare = self
                 .voxel
                 .as_ref()
