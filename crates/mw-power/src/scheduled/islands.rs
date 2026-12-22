@@ -23,7 +23,12 @@ pub(super) struct Islands {
 impl Islands {
     pub fn build(grid: &Grid) -> Option<Self> {
         let spec = grid.spec();
-        if spec.sources.len() < 256 || spec.nodes < 256 || spec.links.len() > spec.sources.len() {
+        // Removed sources keep their index until the save is reopened. They must
+        // not decide which plan runs, or a reload could change what is reported.
+        let live = (grid.topology().source_status.iter())
+            .filter(|&&s| s == TermStatus::Ok)
+            .count();
+        if live < 256 || spec.links.len() > live {
             return None;
         }
         let mut source = vec![EMPTY; spec.nodes];
@@ -42,7 +47,7 @@ impl Islands {
             }
         }
         let isolated = source.iter().filter(|&&i| i < EMPTY).count();
-        if isolated < spec.sources.len() / 2 {
+        if isolated < live / 2 {
             return None;
         }
         let mut nodes = 0;

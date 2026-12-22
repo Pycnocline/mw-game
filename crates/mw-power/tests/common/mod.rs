@@ -1,3 +1,5 @@
+pub mod forests;
+
 use mw_power::*;
 
 pub fn port(node: usize, tier: u8, width: u8, seq: u32) -> Port {

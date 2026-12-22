@@ -11,3 +11,4 @@
 | [region-workers.md](region-workers.md) | 世界模拟按区域子树多线程：分区、跨界两阶段更新、确定性、线程预算与基准 |
 | [background-factory.md](background-factory.md) | 单机工厂按固定节拍在后台推进：所有权移交、结清、画面快照、分步与验收 |
 | [power-dispatch-architecture.md](power-dispatch-architecture.md) | 配电统一调度架构：按拓扑选算法、缓存失效、跨分量调和、线程预算与演进路径（#1066 草案） |
+| [power-steady-flow.md](power-steady-flow.md) | 大电网先判定谁有电、再一次算出流量：依据、启用条件、停电原因的差别与实测 |

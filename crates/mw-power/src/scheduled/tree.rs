@@ -3,11 +3,14 @@
 //! Stores discharge as ordinary ranked supplies, then charge from what is left.
 mod charge;
 mod compact;
+mod direct;
 mod dispatch;
+mod grants;
 
 use crate::components::{Components, Graph};
-use crate::{AllocInput, Grid, Power, TermStatus};
+use crate::{Grid, LoadReq, Power, TermStatus};
 use compact::{Branch, Compact, Wire};
+pub(super) use grants::Grants;
 
 /// 深树上两种算法各有坏情况：分级计划每笔申请要沿父链走几遍，通用求解在
 /// 缆段大量卡住时会对每个负载试遍所有供给。一般情况通用求解更快，所以先
@@ -136,9 +139,10 @@ impl Tree {
 
     /// Give every requesting node its own place in the folded tree. Machines
     /// ask from the same nodes over and over, so this soon stops changing.
-    fn fold(&mut self, input: &AllocInput) {
+    /// Returns whether the folded numbering changed.
+    pub(super) fn fold(&mut self, loads: &[LoadReq], links: usize) -> bool {
         let mut stale = self.compact.index.is_empty();
-        for load in input.loads {
+        for load in loads {
             let Some(&at) = self.index.get(load.port.node) else {
                 continue;
             };
@@ -147,8 +151,13 @@ impl Tree {
             }
         }
         if stale {
-            self.compact = Compact::new(&self.wires, &self.pinned, input.spec.links.len());
+            self.compact = Compact::new(&self.wires, &self.pinned, links);
         }
+        stale
+    }
+
+    pub(super) fn is_deep(&self) -> bool {
+        self.deep
     }
 
     /// Where a grid node sits in the folded tree. Only for pinned nodes.

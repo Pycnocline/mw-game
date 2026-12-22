@@ -34,7 +34,7 @@ pub use grid::{FuelWindow, Grid, SourceIndex};
 pub use mesh::Ring;
 pub use regional_loop::RegionalLoop;
 pub use regions::RegionalGrid;
-pub use scheduled::{ScheduledFlow, StarDispatch};
+pub use scheduled::{ScheduledFlow, StarDispatch, SteadyFlow};
 pub use star::PageExecutor;
 pub use topology::{build_topology, Topology};
 pub use types::*;

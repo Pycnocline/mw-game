@@ -6,6 +6,7 @@
 
 use super::charge::charge;
 use super::compact::MAX_TOTAL;
+use super::direct::draw;
 use super::{Paths, Terminal, Tree, BUDGET, BUDGET_PER_ITEM, EMPTY, NONE};
 use crate::route::Method;
 use crate::shared::Pools;
@@ -40,7 +41,17 @@ struct Dispatch<'a> {
 
 impl Tree {
     pub(in crate::scheduled) fn solve(&mut self, input: &AllocInput) -> Option<Allocation> {
-        if self.deep && !self.gave_up {
+        self.solve_after(input, None)
+    }
+
+    /// 同 [`Self::solve`]，但先一次供上 `served` 记下的各节点申请之和，不占端口额度，
+    /// 再逐项处理 `input` 里的申请。`served` 须出自 [`Self::grants`]。不支持多端口储能。
+    pub(in crate::scheduled) fn solve_after(
+        &mut self,
+        input: &AllocInput,
+        served: Option<&[i64]>,
+    ) -> Option<Allocation> {
+        if served.is_none() && self.deep && !self.gave_up {
             let items = (input.spec.nodes + input.loads.len()) as u64;
             let budget = BUDGET + BUDGET_PER_ITEM * items;
             if let Some(found) = allocate_within(input, Method::Flow, budget) {
@@ -51,14 +62,7 @@ impl Tree {
         let mut total: Power = 0;
         let mut supplies = Vec::with_capacity(self.order.len());
         for &terminal in &self.order {
-            let (port, left) = match terminal {
-                Terminal::Source(i) => {
-                    let s = &input.spec.sources[i];
-                    (s.port, input.source_avail[i].min(s.max_output))
-                }
-                Terminal::Store(i) => (input.spec.stores[i].port, input.store_avail[i]),
-            };
-            let left = left.min(port.capacity());
+            let (port, left) = terminal.offer(input);
             if left != 0 {
                 total = total.checked_add(left)?;
                 supplies.push(Supply {
@@ -71,15 +75,36 @@ impl Tree {
         }
         // A single short source benefits from the general solver's
         // all-load shortfall cache.
-        if supplies.len() < 2 || total > MAX_TOTAL {
+        if (supplies.len() < 2 && served.is_none()) || total > MAX_TOTAL {
             return None;
         }
-        self.fold(input);
+        self.fold(input.loads, input.spec.links.len());
         let tree = &*self;
         let branches = tree.compact.branches.as_slice();
-        let mut active = Supplies::new(tree.compact.roots.len(), supplies.len());
-        for (rank, s) in supplies.iter_mut().enumerate() {
+        let mut out = Allocation {
+            source_out: vec![0; input.spec.sources.len()],
+            store_out: vec![0; input.spec.stores.len()],
+            store_in: vec![0; input.spec.stores.len()],
+            ..Allocation::default()
+        };
+        for s in &mut supplies {
             s.node = tree.place(s.node);
+        }
+        let mut state = vec![EMPTY; branches.len()];
+        if let Some(served) = served {
+            for s in &supplies {
+                *out.output(s.terminal) = s.left;
+            }
+            let flow = draw(&tree.compact, &mut supplies, served)?;
+            for s in &supplies {
+                *out.output(s.terminal) -= s.left;
+            }
+            for (state, flow) in state.iter_mut().zip(flow) {
+                state.flow = flow;
+            }
+        }
+        let mut active = Supplies::new(tree.compact.roots.len(), supplies.len());
+        for (rank, s) in supplies.iter().enumerate().filter(|(_, s)| s.left != 0) {
             active.append(branches[s.node].root as usize, rank);
         }
         let mut pools = Pools::discharge(input);
@@ -88,11 +113,11 @@ impl Tree {
                 pools.join(i, rank, branches[s.node].root as usize);
             }
         }
-        let mut paths = Paths {
-            branches,
-            state: vec![EMPTY; branches.len()],
-        };
+        let mut paths = Paths { branches, state };
         for (rank, s) in supplies.iter_mut().enumerate().rev() {
+            if s.left == 0 {
+                continue;
+            }
             s.next = std::mem::replace(&mut paths.state[s.node].local, rank as u32);
         }
         for i in (0..paths.state.len()).rev() {
@@ -105,15 +130,12 @@ impl Tree {
             trial: Vec::new(),
             pools,
         };
-        let mut out = Allocation {
-            source_out: vec![0; input.spec.sources.len()],
-            store_out: vec![0; input.spec.stores.len()],
-            store_in: vec![0; input.spec.stores.len()],
-            ..Allocation::default()
-        };
-        out.loads = crate::solve::serve(input, |load| {
-            dispatch.request(tree.place(load.port.node), load.demand, &mut out)
-        });
+        out.loads = crate::solve::serve_at(
+            input,
+            branches.len(),
+            |node| tree.place(node),
+            |load| dispatch.request(tree.place(load.port.node), load.demand, &mut out),
+        );
         // Charging adds to what delivery already uses and never reverses it.
         let mut used: Vec<i64> = dispatch.paths.state.iter().map(|s| s.flow.abs()).collect();
         charge(tree, input, &mut dispatch.supplies, &mut used, &mut out);
@@ -124,6 +146,15 @@ impl Tree {
             .map(|&at| used.get(at as usize).map_or(0, |&flow| flow as Power))
             .collect();
         Some(out)
+    }
+}
+
+impl Allocation {
+    fn output(&mut self, terminal: Terminal) -> &mut Power {
+        match terminal {
+            Terminal::Source(i) => &mut self.source_out[i],
+            Terminal::Store(i) => &mut self.store_out[i],
+        }
     }
 }
 

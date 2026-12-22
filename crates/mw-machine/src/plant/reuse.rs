@@ -1,6 +1,6 @@
 //! Reuse the electrical decision only. Every client and machine still sees the event.
 use super::Plant;
-use mw_power::{Allocation, Allocator, Grid, LoadReq, PageExecutor, ScheduledFlow};
+use mw_power::{Allocation, Allocator, Grid, LoadReq, PageExecutor, SteadyFlow};
 use std::sync::{Arc, Weak};
 
 #[derive(Default)]
@@ -9,7 +9,7 @@ pub(super) struct Decision {
     supply: Weak<()>,
     loads: Vec<LoadReq>,
     result: Arc<Allocation>,
-    plan: ScheduledFlow,
+    plan: SteadyFlow,
 }
 
 impl Plant {
@@ -43,7 +43,7 @@ impl Plant {
     fn cached(
         &mut self,
         loads: &[LoadReq],
-        allocate: impl FnOnce(&Grid, &dyn Allocator, &mut ScheduledFlow) -> Allocation,
+        allocate: impl FnOnce(&Grid, &dyn Allocator, &mut SteadyFlow) -> Allocation,
     ) -> Arc<Allocation> {
         if !self.allocator.supports_flow_windows() {
             return Arc::new(self.grid.allocate(self.allocator.as_ref(), loads));
