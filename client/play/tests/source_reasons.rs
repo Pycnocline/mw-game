@@ -30,7 +30,7 @@ fn a_stopped_power_source_says_why() {
     let (items, _) = default_items().unwrap();
     let feet = g.player().body.pos.floor().as_ivec3();
     let at = BlockPos::new(feet.x + 3, feet.y, feet.z);
-    let lid = at.offset([0, 3, 0]);
+    let lid = at.offset([0, 5, 0]);
     let [hub, wheel, stone] = ["base:wind_hub", "base:waterwheel_t0", "base:stone"]
         .map(|n| g.registry().lookup(n).unwrap());
     g.set_block(lid, stone).unwrap();

@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pack_rigs_ages
 import pack_rigs_chip
+import pack_rigs_early
 import pack_rigs_iron
 import pack_rigs_large
 import pack_rigs_medium
@@ -27,7 +28,7 @@ MANIFEST = {"format_version": 1, "id": "machine_rigs", "name": "Machine rigs", "
 def rigs():
     packs = (pack_rigs_small, pack_rigs_medium, pack_rigs_large, pack_rigs_ages, pack_rigs_vast, pack_rigs_works,
              pack_rigs_steel, pack_rigs_mill, pack_rigs_iron, pack_rigs_steelworks,
-             pack_rigs_chip, pack_rigs_package)
+             pack_rigs_chip, pack_rigs_package, pack_rigs_early)
     makers = {name: make for pack in packs for name, make in pack.RIGS.items()}
     if len(makers) != sum(len(pack.RIGS) for pack in packs):
         raise ValueError("two rigs share a name")

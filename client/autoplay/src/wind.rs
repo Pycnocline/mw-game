@@ -13,11 +13,13 @@ const PEAK: i32 = 160;
 const GROUND: i32 = 60;
 
 impl Bot {
-    /// 头顶一直到天上都是空的。地面以上没载入的当空的。
+    /// 头顶一直到天上都是空的。地面以上没载入的、风机自己占着的都当空的。
     pub(crate) fn open_sky(&self, p: BlockPos) -> bool {
         (1..=SKY.max(PEAK - p.y)).all(|y| {
             let name = self.name(p.offset([0, y, 0]));
-            (name.is_empty() && p.y + y > GROUND) || name.ends_with(":air")
+            (name.is_empty() && p.y + y > GROUND)
+                || name.ends_with(":air")
+                || name.starts_with("base:body_")
         })
     }
 

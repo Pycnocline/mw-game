@@ -51,6 +51,10 @@ impl Audit {
             if self.game.registry().def(block).is_none_or(|d| d.liquid) {
                 continue;
             }
+            // 区域建造器虽登记成方块，右键是对框选的区域施工，不会放下自己。
+            if mw_play::is_area_builder(&key) {
+                continue;
+            }
             total += 1;
             // 直接改方块不会带走门的上半扇，要一起清，否则整机没处放。
             for y in 0..2 {

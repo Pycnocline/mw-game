@@ -16,6 +16,27 @@ const ROW: &[(&str, i32)] = &[
     ("base:steam_engine_t2", 13),
 ];
 
+/// 开局和早期几档的机器，自西向东。
+const EARLY: [(&str, i32); 8] = [
+    ("wind_hub", 10),
+    ("assembler", 7),
+    ("assembler_t2", 5),
+    ("assembler_t3", 2),
+    ("alloyer_t1", -1),
+    ("alloyer_t2", -3),
+    ("alloyer_t3", -6),
+    ("alloyer_t4", -11),
+];
+
+/// `MW_DEMO=early`：在玩家南边摆出风机、装配机和合金炉，风机脚边放一台粉碎机。
+pub(super) fn early(game: &mut VoxelGame) {
+    let at = yard(game, [-16, 16], 12, [-6, 14]);
+    for (name, x) in EARLY {
+        put(game, name, at.offset([x, 0, 7]));
+    }
+    put(game, "crusher", at.offset([11, 0, 7]));
+}
+
 /// 玩家朝南看：前一排正面朝着玩家，后一排依次转向。
 pub(super) fn build(game: &mut VoxelGame) {
     let at = game.player().body.pos.floor().as_ivec3();

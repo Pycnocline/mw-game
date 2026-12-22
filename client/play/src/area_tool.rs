@@ -100,6 +100,11 @@ impl AreaWorld for Reach<'_> {
     }
 }
 
+/// `key` 是不是区域建造器：登记成方块，右键却是对框选的区域施工，不会放下自己。
+pub fn is_area_builder(key: &str) -> bool {
+    builder_tier(key).is_some()
+}
+
 fn refusal(e: AreaError) -> String {
     match e {
         AreaError::Busy(ms) => say("play.area.busy", &[("s", &ms.div_ceil(1000).to_string())]),

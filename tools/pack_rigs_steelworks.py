@@ -111,7 +111,7 @@ def caster():
     # ladle turret: two ladles change places every other cast
     tower = (46, 0, 128)
     still += [drum("y", tower, 20, (0, 196), "white", "graphite", sides=18), drum("y", tower, 24, (190, 198), "steel", "bright", sides=18)]
-    arm = [box(-8, 200, 118, 100, 210, 138, "hazard"), *ladle(CX, 128, 210, r=22, tall=40), *ladle(-6 + 14, 128, 210, r=20, tall=36, inside="soot")]
+    arm = [box(-1, 200, 118, 100, 210, 138, "hazard"), *ladle(CX, 128, 210, r=22, tall=40), *ladle(-6 + 14, 128, 210, r=20, tall=36, inside="soot")]
     still += [drum("y", (CX, 0, 128), 2.4, (206, 212), "brick", sides=8)]
     # the torch rides along with the slab while it cuts
     beat = 12

@@ -97,7 +97,7 @@ impl PowerBlocks {
             for (&pos, &terminal) in &self.at {
                 if matches!(terminal, Terminal::Source(_, b) if b == block) {
                     if sun {
-                        self.sky.add(pos);
+                        self.sky.add(pos, block);
                     } else {
                         self.sky.remove(pos);
                     }
@@ -232,7 +232,7 @@ impl PowerBlocks {
                     grid.add_fuel(i, e.min(fuel.tank));
                 }
                 if g.free.is_some_and(FreeModel::uses_sky) {
-                    self.sky.add(pos);
+                    self.sky.add(pos, new);
                 }
                 g.free.inspect(|f| f.seed(grid, i, max_output));
                 self.at.insert(pos, Terminal::Source(i, new));

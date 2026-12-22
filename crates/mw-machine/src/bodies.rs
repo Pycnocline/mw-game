@@ -112,6 +112,7 @@ impl Factory {
             if let Some(first) = blocks.state(id).map(|s| s.first).filter(|f| *f != id) {
                 self.alias_block(first, id);
             }
+            self.power.sky.note_body(id, cells);
             self.machines.bodies.kinds.insert(id, cells.clone());
         }
     }

@@ -95,7 +95,8 @@ def trim_tester():
         a = math.tau * k / 8
         x, z = 32 + 19 * math.cos(a), 36 + 19 * math.sin(a)
         turret += [drum("y", (x, 0, z), 1.6, (25, 34), "bright", sides=8), box(x - 1.4, 23.6, z - 1.4, x + 1.4, 25, z + 1.4, "graphite")]
-        turret.append(box(32 + 8 * math.cos(a) - 1, 31.6, 36 + 8 * math.sin(a) - 1, 32 + 16 * math.cos(a) + 1, 33, 36 + 16 * math.sin(a) + 1, "steel") if k % 2 == 0 else
+        (x0, x1), (z0, z1) = (sorted((c + 8 * d, c + 16 * d)) for c, d in ((32, math.cos(a)), (36, math.sin(a))))
+        turret.append(box(x0 - 1, 31.6, z0 - 1, x1 + 1, 33, z1 + 1, "steel") if k % 2 == 0 else
                       drum("y", (32 + 13 * math.cos(a), 0, 36 + 13 * math.sin(a)), 2, (30, 33), "steel", sides=10))
     return rig((6, 4, 4), group(solids), sockets, group(turret, spin("y", c, 8), when=RUN), lamp(90, 62, 50))
 

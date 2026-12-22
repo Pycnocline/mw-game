@@ -49,7 +49,7 @@ def crystal_puller():
         # cables and cooling water down the back
         drum("y", (66, 0, 70), 2, (4, 120), "copper", sides=10), drum("y", (72, 0, 70), 2, (4, 112), "steel", sides=10),
         box(50, 116, 68, 74, 120, 72, "graphite"),
-        *cabinet(60, 4.6, 2, 78, 46, 22), *console(63.5, 30, 2),
+        *cabinet(60, 4.6, 3.5, 78, 46, 22), *console(63.5, 30, 3.5),
         *cabinet(2, 4.6, 2, 16, 34, 20, "gray"), box(4, 12, 1.6, 14, 28, 2.1, "vent_white"),
     ]
     for x in (26, 54):

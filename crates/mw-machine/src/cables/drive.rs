@@ -85,10 +85,11 @@ impl Drives {
         let mut spare = Vec::new();
         let sources = self.at.iter().filter(|(_, &p)| p == Part::Source);
         for drive in sources.map(|(p, _)| p).filter(|p| loose.contains(p)) {
-            // Any cell of a machine that takes several leads to its main cell.
+            // Any cell of a machine that takes several leads to its main cell; a tall
+            // wind hub touches cells of its own.
             let next = self.reach(*drive, |n| {
                 let n = bodies.home(n).unwrap_or(n);
-                (loose.contains(&n) && !taken.contains(&n)).then_some(n)
+                (n != *drive && loose.contains(&n) && !taken.contains(&n)).then_some(n)
             });
             if let (Some(machine), Some(&node)) = (next, attach.get(drive)) {
                 attach.insert(machine, node);

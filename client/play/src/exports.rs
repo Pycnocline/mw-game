@@ -9,6 +9,7 @@ pub use crate::actors::{WANDERER_KIND, WANDERER_SPEC, WANDERER_TILE_BLOCK};
 pub use crate::actors_save::{
     decode_actor_names, encode_actor_names, ACTORS_DOMAIN, ACTOR_CLOCK_DOMAIN, ACTOR_NAMES_DOMAIN,
 };
+pub use crate::area_tool::is_area_builder;
 pub use crate::base_state::{BaseSnapshot, CHESTS_ID, FURNACES_ID};
 pub use crate::blocks::{Hotbar, HOTBAR_NAMES};
 pub use crate::chests::{Chest, ChestStack, Chests, SharedChest, CHEST_SLOTS};

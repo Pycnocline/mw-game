@@ -10,7 +10,9 @@ from pack_rig_tiles import tiles
 BLOCK_RIGS = {
     "press": "plate_bronze", "press_t2": "plate_iron", "press_t3": "plate_steam", "press_t4": "plate_electric",
     "crusher": "crusher", "smelting_furnace_t1": "kiln", "assembler_t4": "assembler", "lathe_t3": "lathe_1",
-    "steam_engine_t2": "steam_generator",
+    "steam_engine_t2": "steam_generator", "wind_hub": "windmill",
+    "assembler": "assembly_bench", "assembler_t2": "assembly_bench_iron", "assembler_t3": "assembly_turret",
+    "alloyer_t1": "alloy_hearth", "alloyer_t2": "alloy_hearth_iron", "alloyer_t3": "alloy_foundry", "alloyer_t4": "arc_furnace",
     "steel_coke_oven_t3": "coke_oven", "steel_blast_furnace_t3": "blast_furnace", "steel_converter_t3": "converter",
     "steel_strand_caster_t3": "strand_caster", "steel_rolling_mill_t3": "rolling_mill",
     "press_t5": "mill_stand", "mill_stand": "mill_stand",

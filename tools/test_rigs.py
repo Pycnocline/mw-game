@@ -1,4 +1,5 @@
 """Checks of the sample machine rigs: closed loops, known tiles, parts inside their cells."""
+import json
 import unittest
 
 try:
@@ -15,6 +16,22 @@ def curves(group):
         for body in op.values():
             if "curve" in body:
                 yield next(iter(op)), body["curve"]
+
+
+def looks_same_after(solids, axis, pivot, deg):
+    """Whether turning the solids about the axis by `deg` gives the same picture: every solid is
+    either a drum around the axis or one of a ring of equal ones."""
+    if deg % 360 == 0:
+        return True
+    rings, across = {}, [k for k in range(3) if k != "xyz".index(axis)]
+    for solid in solids:
+        turn = solid.get("turn")
+        if turn and turn["axis"] == axis and [turn["pivot"][k] for k in across] == [pivot[k] for k in across]:
+            shape = json.dumps({**solid, "turn": None}, sort_keys=True)
+            rings.setdefault(shape, set()).add(round(turn["deg"] % 360, 3))
+        elif "drum" not in solid or solid["drum"]["axis"] != axis or [solid["drum"]["at"][k] for k in across] != [pivot[k] for k in across]:
+            return False
+    return all({round((d + deg) % 360, 3) for d in ring} == ring for ring in rings.values())
 
 
 class RigTest(unittest.TestCase):
@@ -42,11 +59,15 @@ class RigTest(unittest.TestCase):
                     self.assertAlmostEqual(times[-1], curve["period"], msg=f"{name} {kind}")
 
     def test_swings_close_their_loop(self):
+        """A swing ends where it began, or a whole number of equal parts further on."""
         for name, rig in self.rigs.items():
             for group in rig["groups"]:
-                for kind, curve in curves(group):
-                    if kind == "swing" and curve["period"] >= 2 and "ore" not in str(group["solids"]):
-                        self.assertAlmostEqual(curve["keys"][0][1], curve["keys"][-1][1], places=5, msg=name)
+                for op in group.get("ops", []):
+                    swing = op.get("swing")
+                    if swing and swing["curve"]["period"] >= 2 and "ore" not in str(group["solids"]):
+                        keys = swing["curve"]["keys"]
+                        off = round(keys[-1][1] - keys[0][1], 5)
+                        self.assertTrue(looks_same_after(group["solids"], swing["axis"], swing["pivot"], off), f"{name}: {off}")
 
     def test_boxes_have_volume(self):
         for name, _, _, solid in self.solids():

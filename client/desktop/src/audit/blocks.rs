@@ -32,12 +32,14 @@ impl Audit {
         crate::audit::put(&mut self.game, at, id)?;
         self.idle(6);
         // 瞄实际形状的中心：充电垫这类矮方块，瞄格子中心会从上面越过去。
+        // 占好几格的机器给的是整台的外框，只取放下的这一格，否则会瞄到够不着的地方。
         let shape = self.game.outline_groups([at.x, at.y, at.z]);
         let (min, max) = shape
             .first()
             .and_then(|g| g.first())
             .map_or(([0.; 3], [1.; 3]), |&shape| shape);
-        let mid = (Vec3::from(min) + Vec3::from(max)) * 0.5;
+        let (min, max) = (Vec3::from(min), Vec3::from(max));
+        let mid = (min.clamp(Vec3::ZERO, Vec3::ONE) + max.clamp(Vec3::ZERO, Vec3::ONE)) * 0.5;
         self.aim(Vec3::new(at.x as f32, at.y as f32, at.z as f32) + mid);
         self.frame(&FrameInput::default());
         self.frame(&FrameInput {

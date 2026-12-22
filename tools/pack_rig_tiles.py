@@ -20,6 +20,7 @@ BRICK = ramp("#4b2620", "#74382a", "#96503a", "#b26a4c", "#cf8d69")
 WHITE = ramp("#7d8794", "#a5aeba", "#c4cbd4", "#dbe0e6", "#f6f8fa")
 GRAY = ramp("#4d5563", "#6b7483", "#87909f", "#a3abb8", "#c8cfd8")
 BLACK = ramp("#14161b", "#1d2027", "#282c35", "#373c47", "#535a68")
+CANVAS = ramp("#96794a", "#bf9f68", "#dcc08a", "#ecd7a8", "#f8ebca")
 LEATHER = ramp("#3a2219", "#573426", "#744a34", "#906246", "#b3855f")
 
 
@@ -183,6 +184,7 @@ def tiles():
         "white": _base(WHITE, 15, .25), "gray": _base(GRAY, 16, .3), "graphite": _base(BLACK, 17, .5),
         "vent": _vent(CAST), "vent_white": _vent(WHITE), "coil": _stripes(R["copper"], BRONZE, 1),
         "coil_across": _stripes(R["copper"], BRONZE, 1, True), "thread": _stripes(STEEL, CAST, 1),
+        "canvas": _base(CANVAS, 29, 1.2),
         "belt": _base(BLACK, 18, .8, 1), "hazard": _hazard(), "soot": _base(R["coal"], 19, 1, 1),
         "gauge": _gauge(), "screen": _screen(), "board": _board(),
         "fire": _glow(FIRE, 20), "hot": _glow(HOT, 21), "ember": _glow([R["amber"][0], R["amber"][1], R["coal"][1]], 22),

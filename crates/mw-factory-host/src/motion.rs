@@ -45,8 +45,15 @@ impl FactoryState {
             Some(_) => Motion::Idle,
             None => match self.industry.generator_status(pos) {
                 Some(g) if g.output > 0 => Motion::Run,
+                // 风吹着叶片就转，不管有没有机器在用它的力。
+                Some(_) if self.wind_turns(pos) => Motion::Run,
                 _ => Motion::Idle,
             },
         }
+    }
+
+    fn wind_turns(&self, pos: BlockPos) -> bool {
+        let factory = &self.industry.shop.factory;
+        factory.power.is_turning(factory.plant.grid(), pos)
     }
 }

@@ -4,6 +4,7 @@
 //! factory resets each solar source's output at every whole second of game time,
 //! so any slicing of time gives the same result.
 
+use mw_world::body::Cell;
 use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, WorldEvent, AIR, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -80,15 +81,22 @@ fn above(world: &dyn BlockAccess, pos: BlockPos, dy: i32) -> Option<BlockId> {
 const HEIGHT: i32 = u64::BITS as i32;
 
 #[derive(Default)]
-struct Shade(u64);
+struct Shade {
+    mask: u64,
+    /// How many cells right above belong to the machine itself.
+    own: i32,
+}
 
 impl Shade {
     fn set(&mut self, dy: i32, block: BlockId) {
+        if dy <= self.own {
+            return;
+        }
         let bit = 1 << (dy - 1);
         if block == AIR {
-            self.0 &= !bit;
+            self.mask &= !bit;
         } else {
-            self.0 |= bit;
+            self.mask |= bit;
         }
     }
 
@@ -107,6 +115,9 @@ impl Shade {
 pub(crate) struct PanelSky {
     chunks: BTreeMap<ChunkPos, BTreeMap<BlockPos, Shade>>,
     pending: BTreeSet<BlockPos>,
+    /// How far each tall machine reaches up from its main cell, so that it never
+    /// counts as its own roof.
+    tall: BTreeMap<BlockId, i32>,
 }
 
 impl PanelSky {
@@ -114,14 +125,23 @@ impl PanelSky {
         self.chunks.is_empty()
     }
 
-    pub fn add(&mut self, pos: BlockPos) {
+    /// Remember which cells `block` takes besides its main one.
+    pub fn note_body(&mut self, block: BlockId, cells: &[Cell]) {
+        let above = cells.iter().filter(|c| c.at[0] == 0 && c.at[2] == 0);
+        if let Some(top) = above.map(|c| c.at[1]).max() {
+            self.tall.insert(block, top);
+        }
+    }
+
+    pub fn add(&mut self, pos: BlockPos, block: BlockId) {
+        let own = self.tall.get(&block).copied().unwrap_or(0);
         self.chunks
             .entry(pos.chunk())
             .or_default()
             .entry(pos)
             .or_insert_with(|| {
                 self.pending.insert(pos);
-                Shade::default()
+                Shade { mask: 0, own }
             });
     }
 
@@ -142,12 +162,12 @@ impl PanelSky {
         self.chunks
             .values()
             .flatten()
-            .map(move |(pos, shade)| (*pos, shade.0 == 0 && known(pos)))
+            .map(move |(pos, shade)| (*pos, shade.mask == 0 && known(pos)))
     }
 
     pub fn mask(&self, pos: BlockPos) -> Option<u64> {
         let shade = self.chunks.get(&pos.chunk())?.get(&pos)?;
-        (!self.pending.contains(&pos)).then_some(shade.0)
+        (!self.pending.contains(&pos)).then_some(shade.mask)
     }
 
     pub fn restore(&mut self, pos: BlockPos, mask: u64) {
@@ -156,7 +176,7 @@ impl PanelSky {
             .get_mut(&pos.chunk())
             .and_then(|p| p.get_mut(&pos))
         {
-            shade.0 = mask;
+            shade.mask = mask;
             self.pending.remove(&pos);
         }
     }

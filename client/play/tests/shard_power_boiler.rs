@@ -106,7 +106,7 @@ fn wind_hub_follows_wind_and_needs_open_sky() {
 
 #[test]
 fn roofed_wind_hub_gives_nothing() {
-    use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, World, AIR};
+    use mw_world::{BlockRegistry, Chunk, ChunkPos, World, AIR};
     let g = game();
     let mut ind = Industry::new(g.registry()).unwrap();
     let mut w = World::new();
@@ -115,7 +115,9 @@ fn roofed_wind_hub_gives_nothing() {
     let hub = g.registry().lookup("base:wind_hub").unwrap();
     let stone = g.registry().lookup("base:stone").unwrap();
     w.set_block(at(0), hub);
-    w.set_block(BlockPos::new(0, 3, 1), stone);
+    // 风机自己占到主格上面第四格，再往上才算顶盖。
+    let hub_at = at(0);
+    w.set_block(hub_at.offset([0, 5, 0]), stone);
     let events = w.drain_events();
     ind.apply(&w, &events);
     for _ in 0..50 {
