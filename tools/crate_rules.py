@@ -110,6 +110,7 @@ CRATES = {
         "mw-rack", "mw-rack-site", "mw-save", "mw-vault", "mw-vault-site", "mw-world",
     }),
     "mw-vault-site": ("crates/mw-vault-site", {"mw-vault", "mw-world"}),
+    "mw-village": ("crates/mw-village", {"serde", "serde_json"}),
     "mw-vitals": ("crates/mw-vitals", set()),
     "mw-wear": ("crates/mw-wear", {"serde", "serde_json"}),
     "mw-wire": ("crates/mw-wire", {"mw-world"}),

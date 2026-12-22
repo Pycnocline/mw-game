@@ -1,0 +1,28 @@
+{
+ "offers": [
+  {"id": "farmer_wheat", "profession": "farmer", "side": "sell", "item": "produce_wheat", "count": 16, "price": 4, "daily_limit": 8, "gate": {"from": 0}},
+  {"id": "farmer_egg", "profession": "farmer", "side": "sell", "item": "egg", "count": 8, "price": 4, "daily_limit": 6, "gate": {"from": 0}},
+  {"id": "farmer_meat", "profession": "farmer", "side": "sell", "item": "raw_meat", "count": 8, "price": 5, "daily_limit": 6, "gate": {"from": 0}},
+  {"id": "farmer_seed", "profession": "farmer", "side": "buy", "item": "seed_wheat", "count": 8, "price": 3, "daily_limit": 4, "gate": {"from": 0}},
+  {"id": "farmer_sapling", "profession": "farmer", "side": "buy", "item": "sapling_oak", "count": 4, "price": 4, "daily_limit": 4, "gate": {"from": 0}},
+  {"id": "farmer_bread", "profession": "farmer", "side": "buy", "item": "bread", "count": 4, "price": 4, "daily_limit": 6, "gate": {"from": 0}},
+  {"id": "mason_cobble", "profession": "mason", "side": "sell", "item": "cobble", "count": 32, "price": 3, "daily_limit": 8, "gate": {"from": 0}},
+  {"id": "mason_sand", "profession": "mason", "side": "sell", "item": "sand", "count": 32, "price": 3, "daily_limit": 6, "gate": {"from": 0}},
+  {"id": "mason_clay", "profession": "mason", "side": "sell", "item": "clay", "count": 16, "price": 4, "daily_limit": 6, "gate": {"from": 0}},
+  {"id": "mason_slab", "profession": "mason", "side": "buy", "item": "stone_slab", "count": 16, "price": 4, "daily_limit": 4, "gate": {"from": 0}},
+  {"id": "mason_stairs", "profession": "mason", "side": "buy", "item": "stone_stairs", "count": 8, "price": 4, "daily_limit": 4, "gate": {"from": 0}},
+  {"id": "mason_lantern", "profession": "mason", "side": "buy", "item": "lantern", "count": 2, "price": 6, "daily_limit": 3, "gate": {"from": 1}},
+  {"id": "smith_coal", "profession": "smith", "side": "sell", "item": "coal", "count": 16, "price": 4, "daily_limit": 8, "gate": {"from": 0}},
+  {"id": "smith_copper_ore", "profession": "smith", "side": "sell", "item": "copper_ore", "count": 8, "price": 4, "daily_limit": 6, "gate": {"from": 0}},
+  {"id": "smith_iron_ore", "profession": "smith", "side": "sell", "item": "iron_ore", "count": 8, "price": 6, "daily_limit": 6, "gate": {"from": 1}},
+  {"id": "smith_torch", "profession": "smith", "side": "buy", "item": "torch", "count": 16, "price": 3, "daily_limit": 4, "gate": {"from": 0}},
+  {"id": "smith_shears", "profession": "smith", "side": "buy", "item": "shears", "count": 1, "price": 20, "daily_limit": 1, "gate": {"from": 2}},
+  {"id": "smith_copper", "profession": "smith", "side": "buy", "item": "copper_ingot", "count": 4, "price": 10, "daily_limit": 3, "gate": {"material": 1}},
+  {"id": "smith_iron", "profession": "smith", "side": "buy", "item": "iron_ingot", "count": 4, "price": 16, "daily_limit": 3, "gate": {"material": 2}},
+  {"id": "peddler_resin", "profession": "peddler", "side": "sell", "item": "specialty_resin_vine", "count": 4, "price": 6, "daily_limit": 4, "gate": {"from": 0}},
+  {"id": "peddler_crystal", "profession": "peddler", "side": "sell", "item": "specialty_red_crystal", "count": 4, "price": 8, "daily_limit": 4, "gate": {"from": 0}},
+  {"id": "peddler_berry", "profession": "peddler", "side": "sell", "item": "berry", "count": 16, "price": 3, "daily_limit": 6, "gate": {"from": 0}},
+  {"id": "peddler_dye", "profession": "peddler", "side": "buy", "item": "dye_violet", "count": 4, "price": 6, "daily_limit": 3, "gate": {"from": 0}},
+  {"id": "peddler_moss", "profession": "peddler", "side": "buy", "item": "specialty_frost_moss", "count": 2, "price": 8, "daily_limit": 2, "gate": {"from": 1}}
+ ]
+}

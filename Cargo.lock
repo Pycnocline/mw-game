@@ -1844,6 +1844,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-village"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-vitals"
 version = "0.2.0"
 
