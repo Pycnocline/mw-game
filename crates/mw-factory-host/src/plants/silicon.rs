@@ -10,7 +10,7 @@ use super::{Goods, Plant, Step};
 /// 光刻要求的最低洁净度。
 const CLEAN: u8 = 90;
 /// 每台排风扇管这么多格内部空间：刻蚀和清洗的废气要排走。
-const CELLS_PER_FAN: u64 = 400;
+const CELLS_PER_FAN: u64 = 2000;
 /// 每档设备每秒用电，乘以档位。
 const POWER_PER_TIER: u64 = 20;
 

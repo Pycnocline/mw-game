@@ -181,6 +181,7 @@ fn people(scene: &Scene, base: Vec3, seconds: f32) -> Vec<Avatar<'static>> {
         .zip(&scene.people)
         .map(|(id, &(feet, yaw, speed))| Avatar {
             id,
+            turn: Default::default(),
             feet: base + Vec3::from(feet) + Vec3::new(yaw.sin(), 0., -yaw.cos()) * speed * seconds,
             yaw,
             pitch: 0.,

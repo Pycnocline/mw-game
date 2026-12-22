@@ -35,5 +35,8 @@ mw-runtime.workspace = true
 mw-save.workspace = true
 mw-world.workspace = true
 
+[target.'cfg(not(any(target_arch = "wasm32", target_os = "android")))'.dependencies]
+mw-script.workspace = true
+
 [dev-dependencies]
 mw-content.workspace = true

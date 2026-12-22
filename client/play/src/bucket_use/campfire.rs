@@ -99,7 +99,7 @@ pub(crate) fn campfire(
     }
     let say = |out: &mut FrameOutput, key| out.notices.push(crate::i18n::tr(key));
     let Some(held) = s.inv.held() else {
-        return say(out, "play.campfire.hint");
+        return idle_by_fire(game, at, out);
     };
     let key = s.items.get(held.item).key.clone();
     let mut queue: VecDeque<Flame>;
@@ -120,7 +120,7 @@ pub(crate) fn campfire(
             s.inv.inv.set(slot, left);
         }
     } else {
-        return say(out, "play.campfire.hint");
+        return idle_by_fire(game, at, out);
     }
     game.utility.flames.retain(|b| b.at != at);
     let Some(first) = queue.pop_front() else {
@@ -135,4 +135,11 @@ pub(crate) fn campfire(
             next: queue,
         });
     }
+}
+
+/// 手里没有能撒进火里的东西：夜里就靠着火睡到天亮，白天只提示篝火怎么用。
+fn idle_by_fire(game: &mut VoxelGame, at: BlockPos, out: &mut FrameOutput) {
+    let note = game.rest_by_fire(at);
+    out.notices
+        .push(note.unwrap_or_else(|| crate::i18n::tr("play.campfire.hint")));
 }

@@ -130,6 +130,13 @@ pub struct Palette {
 }
 
 impl Palette {
+    /// 按方块名（如 `base:ore_tin`）查普通矿石；不是这几种矿返回 `None`。
+    pub fn ore_named(&self, block: &str) -> Option<BlockId> {
+        let name = block.strip_prefix("base:ore_")?;
+        let i = ORE_NAMES.iter().position(|n| *n == name)?;
+        Some(self.ore[i])
+    }
+
     /// 换上稀有矿规格（方块由调用方登记，编号自己查）。
     pub fn with_rare_ores(mut self, rare: Vec<RareOre>) -> Self {
         self.rare = rare;

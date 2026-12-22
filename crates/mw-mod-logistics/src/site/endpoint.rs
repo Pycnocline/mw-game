@@ -55,6 +55,16 @@ impl ItemStore for Guarded {
             .held(item)
     }
 
+    fn takeable(&self, item: u32) -> Option<u32> {
+        if !self.permit.allows() {
+            return None;
+        }
+        self.store
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .takeable(item)
+    }
+
     fn fill_level(&self) -> Option<(u32, u32)> {
         if !self.permit.allows() {
             return None;

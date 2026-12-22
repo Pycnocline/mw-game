@@ -29,6 +29,7 @@ const LAMP: [i32; 3] = [4, 1, 4];
 /// 拉杆、信号线与信号灯排成一行，灯要靠电路隔着线点亮。
 const LEVER: [i32; 3] = [1, 2, 1];
 const SIGNAL_LAMP: [i32; 3] = [1, 2, 3];
+const BELL: [i32; 3] = [2, 2, 1];
 
 fn make_save(dir: &Path) -> Result<Registry> {
     let names = [
@@ -51,6 +52,7 @@ fn make_save(dir: &Path) -> Result<Registry> {
         "base:signal_wire",
         "base:signal_lamp",
         "base:signal_lamp_on",
+        "base:desk_bell",
     ];
     let mut blocks = Registry::new();
     for n in names {
@@ -86,6 +88,7 @@ fn make_save(dir: &Path) -> Result<Registry> {
     put(LEVER, "base:lever");
     put([1, 2, 2], "base:signal_wire");
     put(SIGNAL_LAMP, "base:signal_lamp");
+    put(BELL, "base:desk_bell");
     store.begin_batch();
     store.put(ChunkPos::new(0, 0, 0), &chunk);
     store.flush()?;
@@ -160,6 +163,13 @@ async fn the_server_toggles_rotates_and_chisels_only_with_its_own_conditions() -
     }
     assert_eq!(lamp, "base:signal_lamp_on");
     assert_eq!(on_disk(LEVER)?, "base:lever_on");
+    // 门铃只传铃声：回执成功，地形修订与放置数都不动。
+    let before = click(c, 10, BELL).await?;
+    let again = click(c, 11, BELL).await?;
+    assert_eq!(
+        (again.revision, again.placements),
+        (before.revision, before.placements)
+    );
     u.handle.abort();
     Ok(())
 }

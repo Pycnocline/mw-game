@@ -41,6 +41,7 @@ CRATES = {
     "mw-filter": ("crates/mw-filter", set()),
     "mw-fluidfield": ("crates/mw-fluidfield", {"mw-save"}),
     "mw-gates": ("crates/mw-gates", set()),
+    "mw-forge-ring": ("crates/mw-forge-ring", {"mw-motion", "mw-ring", "mw-space-store", "mw-space-walk", "mw-structure", "mw-world"}),
     "mw-gear": ("crates/mw-gear", {"serde", "serde_json"}),
     "mw-genome": ("crates/mw-genome", {"serde", "serde_json"}),
     "mw-gridstore": ("crates/mw-gridstore", set()),

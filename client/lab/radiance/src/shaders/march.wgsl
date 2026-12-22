@@ -2,7 +2,7 @@
 struct Slot { chunk: vec3<i32>, filled: i32, mask: vec4<u32> }
 @group(0) @binding(6) var<storage, read> slots: array<Slot>;
 @group(0) @binding(7) var<storage, read> cells: array<u32>;
-@group(0) @binding(18) var<storage, read> materials: array<vec2<u32>>;
+@group(0) @binding(18) var<storage, read> materials: array<vec4<u32>>;
 
 const SPAN = vec3<i32>(16, 8, 16);
 
@@ -23,7 +23,8 @@ fn cell_at(v: vec3<i32>) -> u32 {
 }
 
 // 低 16 位是材质编号，0 是空气；更高的位是光照，不能拿整格是否为 0 判断。
-fn solid(cell: u32) -> bool { return (cell & 0xffffu) != 0u; }
+// 24 位是树叶，这里当空气，不挡光。
+fn solid(cell: u32) -> bool { return (cell & 0xffffu) != 0u && (cell & 0x1000000u) == 0u; }
 fn emission(cell: u32) -> u32 { return (materials[cell & 0xffffu].x >> 24u) & 15u; }
 
 fn block_filled(slot: i32, v: vec3<i32>) -> bool {

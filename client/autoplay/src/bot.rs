@@ -11,6 +11,7 @@ use mw_stream::StreamConfig;
 use mw_world::{BlockId, BlockPos, BlockRegistry};
 use std::collections::{BTreeMap, BTreeSet};
 use std::f32::consts::{PI, TAU};
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -39,6 +40,8 @@ pub struct Bot {
     pub kept: BTreeMap<String, u32>,
     /// 自己摆下的方块，找路时不许挖穿。
     pub mine: BTreeSet<[i32; 3]>,
+    /// 各处摆的是什么，走远了没载入也记得。
+    pub placed_as: BTreeMap<[i32; 3], String>,
     /// 上一帧的结果。
     pub last: Option<FrameOutput>,
     /// 本里程碑的截止时刻，累计秒数。
@@ -53,6 +56,13 @@ pub struct Bot {
     pub kitting: bool,
     /// 还没取回的遗物箱，和去过几次。
     pub graves: Vec<(BlockPos, u32)>,
+    /// 自己摆的箱子。
+    pub(crate) stashes: Vec<crate::stash::Stash>,
+    pub(crate) stowing: bool,
+    /// 正在浮上去换气。
+    pub(crate) surfacing: bool,
+    /// 走砸过的格和次数，找路时绕着点。
+    pub(crate) sore: BTreeMap<[i32; 3], u32>,
     held_attack: bool,
     /// 正在打，不再为别的怪打断自己。
     pub(crate) in_fight: bool,
@@ -64,9 +74,10 @@ pub struct Bot {
 pub type Stuck = String;
 
 impl Bot {
-    /// 用默认玩法包新开一局生存，不存档，等脚下的地形载入。
-    pub fn spawn(seed: i64, cfg: StreamConfig) -> Result<Self, String> {
-        let game = VoxelGame::open(None, seed, cfg)?;
+    /// 用默认玩法包在空目录 `dir` 里新开一局生存，等脚下的地形载入。
+    /// 一定要给目录：不存档的局走远了会忘掉改过的方块，摆下的机器就没了。
+    pub fn spawn(dir: &Path, seed: i64, cfg: StreamConfig) -> Result<Self, String> {
+        let game = VoxelGame::open(Some(dir.to_owned()), seed, cfg)?;
         let (items, recipes) = game.shared_catalog();
         let mut inv = PlayerInv::new();
         inv.sync(&items);
@@ -82,6 +93,7 @@ impl Bot {
             sense,
             kept: BTreeMap::new(),
             mine: BTreeSet::new(),
+            placed_as: BTreeMap::new(),
             last: None,
             deadline: f64::INFINITY,
             chasing: Vec::new(),
@@ -89,6 +101,10 @@ impl Bot {
             resting: false,
             kitting: false,
             graves: Vec::new(),
+            stashes: Vec::new(),
+            stowing: false,
+            surfacing: false,
+            sore: BTreeMap::new(),
             held_attack: false,
             in_fight: false,
             health: 0,
@@ -110,8 +126,7 @@ impl Bot {
 
     /// 眼睛的位置。
     pub fn eye(&self) -> Vec3 {
-        let p = self.game.player();
-        p.body.pos + Vec3::Y * p.cfg.eye_height
+        self.game.player().body.eye()
     }
 
     /// 脚所在的格。
@@ -174,6 +189,7 @@ impl Bot {
                 self.chasing
             );
         }
+        self.breathe();
         // 被远处射中也要还手，不能干站着挨打。
         if !self.in_fight && !died && self.foe_in_sight(if hurt { 11.0 } else { 4.0 }).is_some() {
             self.fight();

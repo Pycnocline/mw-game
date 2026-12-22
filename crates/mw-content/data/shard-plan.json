@@ -2115,7 +2115,9 @@
 "base:fission_steam_port_t3",
 "base:fission_signal_port_t3",
 "base:pool_core_controller_t6",
-"base:pool_core_grid_t6"
+"base:pool_core_grid_t6",
+"base:fuel_basin_controller_t6",
+"base:fission_rod_cooled"
 ],
 "power-fuel-generators": [
 "base:generator_t2",

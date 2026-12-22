@@ -6,8 +6,8 @@ use wgpu::*;
 
 /// 最高档连同时域抗锯齿和景深，每个窗口像素要占多少字节。`tests/room.rs` 按实际用量核对。
 const PER_PIXEL: u64 = 112;
-/// 不随窗口变的部分：阴影图、灯影图、云和环境贴图。
-const FIXED: u64 = 96 << 20;
+/// 不随窗口变的部分：阴影图、灯影图、云、环境贴图和倒影用的体素网格。
+const FIXED: u64 = 130 << 20;
 /// 试占时每像素 16 字节的贴图格式。
 const TRIAL: TextureFormat = TextureFormat::Rgba32Float;
 

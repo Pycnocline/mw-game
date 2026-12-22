@@ -136,8 +136,6 @@ impl Play {
         self.try_open_command(input.use_pressed && !input.movement.sneak, &out);
         self.tick_command(dt, &out);
         self.tick_crew(dt);
-        #[cfg(feature = "lab")]
-        crate::lab::chunks(&out, &self.game);
         crate::far_view::sync(&mut self.gpu, &self.game);
         view::upload(&mut self.gpu, &mut self.game, &mut out);
         self.on_life(&out, dt);

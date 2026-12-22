@@ -2,7 +2,7 @@
 //!
 //! 供料放在厂外的抽屉柜和水罐里，成品进厂外的抽屉柜。读档后成品继续变多才算通过。
 
-use crate::ctx::{advance_ms, goto, put, revive, settle};
+use crate::ctx::{advance_ms, goto, put, revive, settle, wait_loaded};
 use crate::plants::{block, off};
 use crate::ZoneReport;
 use mw_play::{ChestStack, VoxelGame};
@@ -44,10 +44,11 @@ pub struct Sample {
 }
 
 /// 全部样板厂房。
-pub const ALL: [&Sample; 3] = [
+pub const ALL: [&Sample; 4] = [
     &crate::chip_hall::SAMPLE,
     &crate::pack_hall::SAMPLE,
     &crate::steel_hall::SAMPLE,
+    &crate::works_hall::SAMPLE,
 ];
 
 fn item(game: &VoxelGame, key: &str) -> Result<mw_items::ItemId, String> {
@@ -61,6 +62,15 @@ impl Sample {
 
     fn center(&self) -> BlockPos {
         self.at([self.last[0] / 2, 1, self.last[2] / 2])
+    }
+
+    /// 站到厂房正中，把视距放到装得下整座厂房；返回原来的视距。
+    fn enter(&self, game: &mut VoxelGame) -> Result<i32, String> {
+        let old = game.view_distance();
+        let half = self.last[0].max(self.last[2]) / 2 / 16;
+        game.set_view_distance(old.max(half + 2), 1);
+        goto(game, self.at(self.last.map(|v| v / 2)))?;
+        Ok(old)
     }
 
     fn assemble(&self, game: &mut VoxelGame) -> Result<(), String> {
@@ -129,7 +139,7 @@ impl Sample {
     pub fn build(&self, game: &mut VoxelGame) -> Result<ZoneReport, String> {
         let center = self.center();
         revive(game);
-        goto(game, center)?;
+        let view = self.enter(game)?;
         self.assemble(game)?;
         settle(game, 5);
         for &(from, to) in self.arrows {
@@ -146,6 +156,7 @@ impl Sample {
             }
             n => format!("ok {}产出 {n} 件成品", self.name),
         };
+        game.set_view_distance(view, 1);
         Ok(ZoneReport {
             id: self.id.into(),
             center: [center.x, center.y, center.z],
@@ -156,12 +167,15 @@ impl Sample {
 
     /// 读档后接着推进，还要继续出成品。
     pub fn verify(&self, game: &mut VoxelGame) -> Result<Vec<String>, String> {
-        goto(game, self.center())?;
+        let view = self.enter(game)?;
+        wait_loaded(game, self.at([0; 3]))?;
+        wait_loaded(game, self.at(self.last))?;
         settle(game, 30);
         // 柜子可能早就满了，先搬空再看还出不出货。
         let kept = self.take_all(game)?;
         advance_ms(game, 30_000);
         let made = self.made(game)?;
+        game.set_view_distance(view, 1);
         let mark = if kept > 0 && made > 0 { "ok" } else { "FAIL" };
         Ok(vec![format!(
             "{mark} 读档后{}成品柜留有 {kept} 件，搬空后又产出 {made} 件",

@@ -89,6 +89,7 @@ mod tests {
         let lit = Material {
             albedo: [255, 200, 100],
             emission: 14,
+            ..Default::default()
         };
         vec![dark, lit]
     }

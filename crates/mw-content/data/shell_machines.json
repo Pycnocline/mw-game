@@ -1432,7 +1432,8 @@
   "fresh_milk",
   "nutrient",
   "resolver_medium_gas",
-  "resolver_medium_hot"
+  "resolver_medium_hot",
+  "hot_blast"
  ],
  "fluid_recipes": [
   {

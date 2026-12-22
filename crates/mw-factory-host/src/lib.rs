@@ -53,6 +53,8 @@ mod recipe_api;
 mod remote_use;
 mod residency;
 mod rules;
+pub use mw_filter::SCRIPT_PREFIX;
+pub use rules::select_rule;
 mod save;
 mod site_family;
 mod site_host;

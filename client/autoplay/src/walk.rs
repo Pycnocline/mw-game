@@ -40,6 +40,7 @@ impl Bot {
 
     fn travel(&mut self, aim: Vec3, there: &dyn Fn(&Bot, BlockPos) -> bool) -> Result<(), Stuck> {
         let mut bad = 0;
+        let (mut spot, mut idle) = (self.cell(), 0);
         while !there(self, self.cell()) {
             if self.late() {
                 return Err("超过时限".into());
@@ -55,6 +56,12 @@ impl Bot {
                 }
                 return Err("找不到路".into());
             };
+            // 原地打转，再算也是同一条路。
+            idle = if spot == self.cell() { idle + 1 } else { 0 };
+            spot = self.cell();
+            if idle > 12 {
+                return Err("原地走不动".into());
+            }
             let ahead = path.len();
             for i in 0..ahead {
                 if self.watch.is_some_and(|(b, n)| self.sense.count(b) > n) {
@@ -65,6 +72,8 @@ impl Bot {
                     .all(|s| s.to.y == path[i].to.y && s.fill.is_none());
                 if let Err(e) = self.step(path[i], run && ahead > i + 4) {
                     self.diary.note(format!("走不过去：{e}"));
+                    let to = path[i].to;
+                    *self.sore.entry([to.x, to.y, to.z]).or_default() += 1;
                     bad += 1;
                     break;
                 }
@@ -133,7 +142,7 @@ impl Bot {
         let goal = Vec3::new(to.x as f32 + 0.5, to.y as f32, to.z as f32 + 0.5);
         let deaths = self.diary.all.deaths;
         let floor = to.y.min(self.cell().y);
-        let wet = self.name(to).contains("water");
+        let wet = self.wet(to);
         for i in 0..80 {
             if self.diary.all.deaths > deaths {
                 return Err("路上死了".into());
@@ -156,7 +165,7 @@ impl Bot {
                 };
             // 在水里浮浮沉沉，高低放宽些。
             let bob = if wet { 1.1 } else { 0.6 };
-            if near && (p.y - goal.y).abs() < bob {
+            if near && (-0.6..bob).contains(&(p.y - goal.y)) {
                 return Ok(());
             }
             let look = p + flat.normalize_or_zero() * 4.0 + Vec3::Y * 1.6;
@@ -184,6 +193,8 @@ impl Bot {
                 };
             }
             input.movement.jump = goal.y > p.y + 0.1 && (wet || flat.length() < 1.3 || i > 20);
+            // 头没在水里就一直往上浮。
+            input.movement.jump |= self.under_water() && goal.y > p.y - 0.5;
             input.sprint_pressed = run && on > 0.95;
             input.movement.sprint = input.sprint_pressed;
             self.tick(input);
@@ -217,7 +228,13 @@ impl Bot {
                 return Ok(());
             }
         }
-        Err("垫脚没成功".into())
+        Err(format!(
+            "垫脚没成功：手里 {:?}，这格 {}，头上 {}，脚高 {:.2}",
+            self.inv.held().map(|s| self.items.get(s.item).key.clone()),
+            self.name(at),
+            self.name(at.offset([0, 2, 0])),
+            self.feet().y
+        ))
     }
 
     /// 探身到边上，贴着脚下那块的侧面往外接一块。

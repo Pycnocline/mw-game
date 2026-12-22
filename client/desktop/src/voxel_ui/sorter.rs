@@ -107,6 +107,10 @@ impl VoxelUi {
                 .collect(),
             if filter_pipe { FILTER_CAP } else { CAP },
         );
+        // 直插过滤器只收卡片规则。
+        if !inline_filter {
+            self.ui.ui.allow_list_code();
+        }
         self.sorter_at = Some((pos, exits));
         self.ui.notify(UiAction::Opened);
     }
@@ -148,6 +152,11 @@ impl VoxelUi {
             } else if let Err(e) = game.configure_pipe(pos, &spec) {
                 return tr_args("desk.vui.sorter_failed", &[("err", &e)]);
             }
+        }
+        if let Some(row) = choice.code {
+            let exit = row.checked_sub(1).map(|n| n as u8);
+            let rule = choice.rules.get(row).and_then(Option::as_deref);
+            self.show_script(pos, exit, rule);
         }
         tr("desk.vui.sorter_applied")
     }

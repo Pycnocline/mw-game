@@ -43,7 +43,6 @@ fn wood(vista: Vista, u: i64, v: i64) -> Option<Wood> {
             make(6, 1000, Species::Oak, (7, 3), (3, 3))
         }
         Vista::GoldenVillage if v > 90 => make(11, 420, Species::Oak, (4, 3), (3, 3)),
-        Vista::RedHeadland if u > 26 && v > 60 => make(18, 300, Species::Oak, (4, 3), (3, 2)),
         // 湖和朝着镜头的岸留空；林子一片一片的，阔叶与松树相间，高低不一。
         Vista::RainValley if ((u - 40) / 2).pow(2) + (v - 190).pow(2) < 62 * 62 => None,
         Vista::RainValley if v > 115 && bumps(60, 44, 6, u, v) > 1 => {

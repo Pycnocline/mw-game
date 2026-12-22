@@ -16,9 +16,11 @@ impl Station {
             e.str(k).u32(*n);
         }
         e.bytes(&self.bank.encode()).u32(self.genomes.len() as u32);
-        for g in &self.genomes {
+        for (g, female) in self.genomes.iter().zip(&self.female) {
+            e.u8(u8::from(*female));
             write_genome(&mut e, self.r.schema, g);
         }
+        e.u8(u8::from(self.pending_female));
         self.vat.encode(&mut e);
         self.lab.encode(&mut e);
         e.finish()
@@ -50,7 +52,9 @@ impl Station {
         if count > 256 {
             return Err("个体槽超限".into());
         }
+        let mut female = vec![];
         for _ in 0..count {
+            female.push(d.u8()? != 0);
             genomes.push(read_genome(
                 &mut d,
                 r.schema,
@@ -58,6 +62,7 @@ impl Station {
                 &mut RewriteLog::default(),
             )?);
         }
+        let pending_female = d.u8()? != 0;
         let vat = Vat::decode(&mut d)?;
         let lab = Lab::decode(&mut d)?;
         d.finish()?;
@@ -67,6 +72,8 @@ impl Station {
             lab,
             bank,
             genomes,
+            female,
+            pending_female,
             io,
             at,
             energy,

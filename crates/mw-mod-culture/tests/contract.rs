@@ -94,7 +94,7 @@ fn vat_and_sample_then_inject() {
             "inoculate 0 0 0 yeast",
             "stock 0 0 0 fruit_puree 40",
             "stock 0 0 0 water 40",
-            "stock 0 0 0 fluid_extract 120",
+            "stock 0 0 0 fluid_extract 4",
             &sample,
         ],
         15321,
@@ -117,7 +117,7 @@ fn vat_and_sample_then_inject() {
         &format!("inject 0 0 0 {target} work work100")
     ));
     assert!(snap(&w).lab_stall.is_some());
-    assert!(run(&mut w, 9, "stock 0 0 0 culture_medium 60"));
+    assert!(run(&mut w, 9, "stock 0 0 0 culture_medium 4"));
     w.advance(60000).unwrap();
     assert_eq!(snap(&w).genomes[0].genes[1].first, 1);
 }

@@ -6,12 +6,10 @@
 pub mod bench;
 mod radiance_feed;
 
-pub use radiance_feed::busy;
-
 use mw_graphics::Renderer;
 use mw_lab::{Session, EXPERIMENTS};
 use mw_lab_occlusion::Occlusion;
-use mw_play::{FrameOutput, VoxelGame};
+use mw_play::VoxelGame;
 use mw_ui::{menu::LabRow, Ui};
 use std::ffi::OsString;
 use std::path::Path;
@@ -129,7 +127,7 @@ pub fn apply(gpu: &mut Renderer, game: &VoxelGame) {
         s.session.fail(id, why);
     }
     let id = mw_lab_radiance::ID;
-    if let Err(why) = radiance_feed::apply(s.session.active(id), gpu, game) {
+    if let Err(why) = radiance_feed::apply(s.session.active(id), gpu) {
         eprintln!("间接光用不了：{why}");
         s.session.fail(id, why);
     }
@@ -137,11 +135,6 @@ pub fn apply(gpu: &mut Renderer, game: &VoxelGame) {
     crate::far_view::sync(gpu, game);
     drop(s);
     crate::voxel_view::fit_fog(gpu, game.view_distance());
-}
-
-/// 每帧在网格上传之前调用，给各实验送数据。
-pub fn chunks(out: &FrameOutput, game: &VoxelGame) {
-    radiance_feed::chunks(out, game);
 }
 
 /// 实验页要显示的各项。
