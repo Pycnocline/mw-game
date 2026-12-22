@@ -1975,6 +1975,7 @@ ui.perf.folder = 打开结果文件夹
 ui.perf.running = 正在测试…
 ui.perf.note = 平均帧数。只算画面，实际游戏还有界面和运算，会低一些。
 ui.perf.failed = 测试没有跑完：
+desk.perf.no_phone = 手机上暂时不能跑性能测试
 desk.perf.minutes = {m} 分 {s} 秒
 desk.perf.status_preparing = 已用 {elapsed}，正在准备测试场景
 desk.perf.status_left = 已用 {elapsed}，预计还要 {left}
