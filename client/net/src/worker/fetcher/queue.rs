@@ -19,6 +19,7 @@ pub(super) struct Queue {
     /// 在途的区块；值为假表示结果作废。
     flying: HashMap<ChunkPos, bool>,
     refreshing: bool,
+    urgent: Vec<ChunkPos>,
     pub(super) cooling: HashMap<ChunkPos, Instant>,
     pub(super) recent: HashMap<ChunkPos, Instant>,
     pub(super) center: Option<ChunkPos>,
@@ -65,6 +66,24 @@ impl Queue {
         }
         self.wanted = wanted;
         best
+    }
+
+    /// 刚改过、等着重取的区块。还有一份在途的等它回来再取。
+    pub(super) fn next_urgent(&mut self) -> Vec<ChunkPos> {
+        if !self.online {
+            return Vec::new();
+        }
+        let (ready, waiting): (Vec<_>, Vec<_>) = std::mem::take(&mut self.urgent)
+            .into_iter()
+            .enumerate()
+            .partition(|(i, p)| *i < BATCH && !self.flying.contains_key(p));
+        self.urgent = waiting.into_iter().map(|(_, p)| p).collect();
+        let ready: Vec<_> = ready.into_iter().map(|(_, p)| p).collect();
+        for p in &ready {
+            self.wanted.remove(p);
+            self.flying.insert(*p, true);
+        }
+        ready
     }
 
     /// 下一批复查；上一批回来之前为空。
@@ -118,7 +137,15 @@ impl Queue {
                     self.refresh.push_back((pos, view));
                 }
             }
+            Ask::Urgent(pos) => {
+                self.cooling.remove(&pos);
+                self.recent.remove(&pos);
+                if !self.urgent.contains(&pos) {
+                    self.urgent.push(pos);
+                }
+            }
             Ask::Forget(pos) => {
+                self.urgent.retain(|p| *p != pos);
                 self.wanted.remove(&pos);
                 self.recent.remove(&pos);
                 self.refresh.retain(|(p, _)| *p != pos);

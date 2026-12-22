@@ -29,6 +29,8 @@ pub(super) enum Ask {
     },
     /// 复查一个已装好的区块。
     Refresh(ChunkPos, Box<View>),
+    /// 刚改过的区块，插到所有下载前面取整块。
+    Urgent(ChunkPos),
     /// 主线程卸载了它，在途的结果也不要了。
     Forget(ChunkPos),
     /// 断线、换维度：清空并暂停，直到下一次 `Spawn`。
@@ -151,6 +153,7 @@ async fn run(
     // 新区块和复查分开，复查的那批不必等别处的地形载入。
     let mut jobs = JoinSet::new();
     let mut refresh = JoinSet::new();
+    let mut urgent = JoinSet::new();
     let mut spawn_serial = 0;
     loop {
         let job = |wanted| Job {
@@ -160,6 +163,10 @@ async fn run(
             ops: inputs.ops.clone(),
             wanted,
         };
+        let first = queue.next_urgent();
+        if !first.is_empty() {
+            urgent.spawn(job(first.into_iter().map(|p| (p, None)).collect()).run());
+        }
         while jobs.len() < BATCHES {
             let batch = queue.next_new();
             if batch.is_empty() {
@@ -183,9 +190,15 @@ async fn run(
                 if queue.handle(ask) {
                     jobs = JoinSet::new();
                     refresh = JoinSet::new();
+                    urgent = JoinSet::new();
                 }
             }
             Some(finished) = jobs.join_next(), if !jobs.is_empty() => {
+                if !hand_over(&mut queue, finished.unwrap_or_default(), &done) {
+                    return;
+                }
+            }
+            Some(finished) = urgent.join_next(), if !urgent.is_empty() => {
                 if !hand_over(&mut queue, finished.unwrap_or_default(), &done) {
                     return;
                 }

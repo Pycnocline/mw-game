@@ -86,3 +86,18 @@ fn forgotten_and_failed_chunks_are_dropped_or_cooled() {
     q.want(b, now);
     assert!(q.next_new().is_empty(), "断线时不发请求");
 }
+
+#[test]
+fn an_edited_chunk_is_refetched_ahead_of_downloads_and_after_the_stale_one() {
+    let mut q = online(ChunkPos::new(0, 0, 0), [12, 6]);
+    let now = Instant::now();
+    let p = ChunkPos::new(1, 0, 0);
+    q.want(p, now);
+    assert_eq!(q.next_new(), [p]);
+    q.handle(Ask::Forget(p));
+    q.handle(Ask::Urgent(p));
+    assert!(q.next_urgent().is_empty(), "旧的那份还在路上");
+    assert!(!q.finish(p, None, now));
+    assert_eq!(q.next_urgent(), [p]);
+    assert!(q.finish(p, None, now));
+}

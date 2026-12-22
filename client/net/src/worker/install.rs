@@ -35,6 +35,21 @@ impl Worker {
         }
     }
 
+    /// 马上重取整块。交给后台，下一条命令不必等它；没有后台任务（测试直接驱动）时原地取。
+    pub(super) async fn refetch_now(&mut self, pos: ChunkPos) {
+        if self.fetcher.is_some() {
+            self.stop_fetching(pos);
+            if let Some(fetcher) = &self.fetcher {
+                let _ = fetcher.ask.send(Ask::Urgent(pos));
+            }
+            return;
+        }
+        self.fetch_chunk(pos, true).await;
+        if !self.views.contains_key(&pos) {
+            self.collision.insert(pos);
+        }
+    }
+
     /// 让后台这个区块在途和排队的结果作废。
     pub(super) fn stop_fetching(&mut self, pos: ChunkPos) {
         if let Some(fetcher) = &self.fetcher {
