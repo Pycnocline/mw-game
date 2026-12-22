@@ -5,7 +5,8 @@
 
 CI 队列没有优先级设置，只能换先后：把排在这个 PR 前面、一个任务都还没开始的较低档运行
 取消后立刻重新触发，它们就排到后面去了。没有扣住不放的状态，不运行本工具时一切照旧。
-正在跑的、主干和打包的运行不动。规则见 docs/guides/collaboration.md。
+正在跑的、主干和打包的运行不动。取消后、重新触发前被掐断也不会丢：每次运行都先把打开的 PR
+当前提交上停在“已取消”的检查补触发。同一台机器只允许一个实例挪队列。规则见 docs/guides/collaboration.md。
 """
 
 import argparse
@@ -26,6 +27,8 @@ MAX_AGE_MINUTES = 60
 MAX_ATTEMPT = 2
 # 标题不像修复、新增又超过这么多行，多半是内容里夹带了修复。只提醒，不拦。
 MIXED_ADDITIONS = 300
+# 取消要过一阵才生效，负载高时不止一分钟。
+CANCEL_POLLS = 90
 # 推送后检查要过一会儿才出现。
 WAIT_RUNS_SECONDS = 90
 ROOT = Path(__file__).resolve().parents[1]
@@ -71,6 +74,14 @@ def may_yield(run, mine, heads, now):
     )
 
 
+def stranded(runs):
+    """被取消后没人接上的运行：每个工作流最新的那次停在已取消。"""
+    latest = {}
+    for run in sorted(runs, key=lambda r: r["id"]):
+        latest[run["workflow_id"]] = run
+    return [r for r in latest.values() if r["status"] == "completed" and r["conclusion"] == "cancelled"]
+
+
 def gh(*args, check=True):
     done = subprocess.run(["gh", "api", *args], cwd=ROOT, capture_output=True, text=True)
     if done.returncode:
@@ -114,12 +125,47 @@ def own_queue_time(repo, head):
         time.sleep(10)
 
 
+def rerun(repo, run):
+    """重新触发。别人已经触发过也算成功。"""
+    base = f"repos/{repo}/actions/runs/{run['id']}"
+    if gh("-X", "POST", f"{base}/rerun", check=False) is not None:
+        return True
+    now = gh(base, check=False)
+    return bool(now) and now["status"] != "completed"
+
+
+def recover(repo, heads, dry_run):
+    """补触发以前没接上的运行，返回个数。只看打开的 PR 的当前提交。"""
+    count = 0
+    for head in heads:
+        runs = pages(f"repos/{repo}/actions/runs?head_sha={head}&event=pull_request", "workflow_runs")
+        for run in stranded(runs):
+            print(f"补触发：{run['name']} · {run['head_branch']} · {run['id']}", flush=True)
+            if not dry_run and not rerun(repo, run):
+                print(f"没能重新触发：{run['id']}", flush=True)
+            count += 1
+    return count
+
+
+def take_lock():
+    """拿不到说明本机另一个实例正在挪。返回值要一直留着。"""
+    path = ROOT / "target" / "ci_front.lock"
+    path.parent.mkdir(exist_ok=True)
+    handle = path.open("w")
+    try:
+        import fcntl
+        fcntl.flock(handle, fcntl.LOCK_EX)
+    except ImportError:
+        pass  # 没有文件锁的系统上，重复触发由 rerun 兜住。
+    return handle
+
+
 def requeue(repo, run):
     """取消后立刻重新触发。返回是否排回去了。"""
     base = f"repos/{repo}/actions/runs/{run['id']}"
     if gh("-X", "POST", f"{base}/cancel", check=False) is None:
         return True  # 取消不掉说明它没受影响。
-    for _ in range(30):
+    for _ in range(CANCEL_POLLS):
         time.sleep(2)
         now = gh(base, check=False)
         if now and now["status"] == "completed":
@@ -128,7 +174,7 @@ def requeue(repo, run):
     if pull and all(p["state"] != "open" or p["head"]["sha"] != run["head_sha"] for p in pull):
         return True  # 期间推了新提交，新提交自己有检查。
     for _ in range(3):
-        if gh("-X", "POST", f"{base}/rerun", check=False) is not None:
+        if rerun(repo, run):
             return True
         time.sleep(5)
     print(f"没能重新触发，手动执行：gh api -X POST {base}/rerun", flush=True)
@@ -137,14 +183,22 @@ def requeue(repo, run):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("number", type=int, help="急修、提速或修复类 PR 号")
+    parser.add_argument("number", type=int, nargs="?", default=0, help="急修、提速或修复类 PR 号；不给就只做补触发")
     parser.add_argument("--dry-run", action="store_true", help="只列出会挪动的运行")
     args = parser.parse_args()
     repo = repo_name()
+    with take_lock():
+        return front(repo, args)
+
+
+def front(repo, args):
 
     opened = pages(f"repos/{repo}/pulls?state=open")
     heads = {p["head"]["sha"]: tier(p["title"], [x["name"] for x in p["labels"]]) for p in opened}
+    recover(repo, heads, args.dry_run)
     target = next((p for p in opened if p["number"] == args.number), None)
+    if not args.number:
+        return 0
     if target is None:
         print("PR 不在打开状态")
         return 2

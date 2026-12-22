@@ -3,7 +3,7 @@
 import unittest
 from datetime import datetime, timezone
 
-from ci_front import CONTENT, FIX, SPEED, URGENT, looks_mixed, may_yield, tier, untouched, waiting_since
+from ci_front import CONTENT, FIX, SPEED, URGENT, looks_mixed, may_yield, stranded, tier, untouched, waiting_since
 
 NOW = datetime(2030, 1, 1, 12, 0, tzinfo=timezone.utc)
 
@@ -50,6 +50,14 @@ class YieldTest(unittest.TestCase):
         heads = {"a": CONTENT}
         self.assertFalse(may_yield(run(created_at="2030-01-01T11:00:00Z"), FIX, heads, NOW))
         self.assertFalse(may_yield(run(run_attempt=3), FIX, heads, NOW))
+
+    def test_stranded(self):
+        def state(number, workflow, conclusion, status="completed"):
+            return {"id": number, "workflow_id": workflow, "status": status, "conclusion": conclusion}
+
+        runs = [state(1, "甲", "cancelled"), state(2, "甲", "success"), state(3, "乙", "cancelled"),
+                state(4, "丙", None, "queued")]
+        self.assertEqual([r["id"] for r in stranded(runs)], [3])
 
     def test_jobs(self):
         self.assertTrue(untouched([job("queued")]))
