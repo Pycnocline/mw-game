@@ -13,6 +13,7 @@ impl Worker {
     }
     pub(super) fn reset_scenes(&mut self) {
         self.wildlife = Default::default();
+        self.decks = Default::default();
         self.source.clear_cache();
         for pos in std::mem::take(&mut self.views).into_keys() {
             self.emit(SessionEvent::ChunkRevoked { pos });

@@ -2,6 +2,7 @@
 //!
 //! 一帧里依次经过：[`SceneEffect::prepare`]（主通道之前）、[`SceneEffect::light`]（最高档打光之前）、[`SceneEffect::draw`]（不透明之后、
 //! 天空之前，在场景通道里）、[`SceneEffect::record`]（场景全部画完之后）。用不到的不必实现。
+use crate::grid::VoxelGrid;
 use crate::Renderer;
 use glam::{Mat4, Vec3};
 use mw_scene::voxel::daylight::Daylight;
@@ -33,6 +34,8 @@ pub struct SceneInputs<'a> {
     pub color: &'a TextureView,
     /// 场景深度，采样数见 [`FrameInputs::samples`]。
     pub depth: &'a TextureView,
+    /// 体素网格，通道的 [`SceneEffect::needs_grid`] 为真时才保证有。
+    pub grid: Option<&'a VoxelGrid>,
 }
 
 impl Deref for SceneInputs<'_> {
@@ -57,12 +60,19 @@ pub struct GeometryInputs<'a> {
     pub material: &'a TextureView,
     /// 太阳、月亮和天空这一刻各来多少光。打光、间接光和远景都用它，颜色才一致。
     pub daylight: &'a Daylight,
+    /// 同 [`SceneInputs::grid`]。
+    pub grid: Option<&'a VoxelGrid>,
     /// 天空加云的环境贴图（逐级抹糊），横竖排法见 `shaders/top/mirror.wgsl`。
     pub sky_mirror: &'a TextureView,
 }
 
 /// 附加通道的实现方。
 pub trait SceneEffect {
+    /// 要不要读体素网格。没人要读时渲染器不建它。
+    fn needs_grid(&self) -> bool {
+        false
+    }
+
     /// 主通道之前：上传数据、做计算、备好 [`Self::draw`] 要的管线。
     fn prepare(
         &mut self,

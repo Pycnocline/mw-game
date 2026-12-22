@@ -1,18 +1,34 @@
 //! Wheels that drive a machine directly. Mechanical drive only knows turning or
-//! not: a driven wheel with any output gives the one machine a full port.
+//! not: a driven wheel with any output gives the one machine a full port of the
+//! machine's tier, up to what the wheel can carry.
 
-use super::{PowerBlocks, Terminal};
+use super::{GeneratorKind, PowerBlocks, Terminal};
 use crate::cables::Network;
+use crate::solar::FreeModel;
 use mw_power::{rated_power, Grid, Power};
 use mw_world::BlockPos;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// The tier of machine a direct drive can run.
+/// The tier of machine every wheel and wind hub can run directly.
 const DRIVE_TIER: u8 = 1;
+/// The tier a metal water wheel reaches.
+const METAL_WHEEL_TIER: u8 = 2;
+
+/// The highest machine tier a source of this kind drives: water wheels above the
+/// wooden one reach further than wind hubs.
+fn drive_cap(g: &GeneratorKind) -> u8 {
+    let water = matches!(g.free, Some(FreeModel::Flow { .. }));
+    if water && g.tier >= DRIVE_TIER {
+        METAL_WHEEL_TIER
+    } else {
+        DRIVE_TIER
+    }
+}
 
 #[derive(Default)]
 pub(super) struct Driven {
-    at: BTreeSet<BlockPos>,
+    /// Driving sources, with the tier each one runs its machine at.
+    at: BTreeMap<BlockPos, u8>,
     /// What terrain alone gives each water wheel, driven or not.
     natural: BTreeMap<BlockPos, Power>,
 }
@@ -20,10 +36,9 @@ pub(super) struct Driven {
 impl Driven {
     /// The output to hand the grid for a source giving `natural` on its own.
     pub(super) fn boost(&self, pos: BlockPos, natural: Power) -> Power {
-        if natural > 0 && self.at.contains(&pos) {
-            rated_power(DRIVE_TIER)
-        } else {
-            natural
+        match self.at.get(&pos) {
+            Some(&tier) if natural > 0 => rated_power(tier),
+            _ => natural,
         }
     }
 
@@ -48,27 +63,41 @@ impl PowerBlocks {
         }
     }
 
-    /// Take over which wheels drive a machine after the network was rebuilt. A
-    /// node with a battery on it is not a direct drive, or the battery would
-    /// charge from the boosted output.
-    pub(super) fn rebind_driven(&mut self, grid: &mut Grid, net: &Network) {
+    /// Take over which wheels drive a machine after the network was rebuilt.
+    /// `tiers` holds the tier of the machine on each grid node; other devices
+    /// count as tier 1. A node with a battery on it is not a direct drive, or the
+    /// battery would charge from the boosted output.
+    pub(super) fn rebind_driven(
+        &mut self,
+        grid: &mut Grid,
+        net: &Network,
+        tiers: &BTreeMap<usize, u8>,
+    ) {
         let stores: BTreeSet<usize> = self
             .at
             .iter()
             .filter(|(_, t)| matches!(t, Terminal::Store(..)))
             .filter_map(|(p, _)| net.attach.get(p).copied())
             .collect();
-        let next: BTreeSet<BlockPos> = net
+        let next: BTreeMap<BlockPos, u8> = net
             .driven
             .iter()
-            .filter(|p| net.attach.get(p).is_some_and(|n| !stores.contains(n)))
-            .copied()
+            .filter_map(|&p| {
+                let node = *net.attach.get(&p)?;
+                let &Terminal::Source(_, block) = self.at.get(&p)? else {
+                    return None;
+                };
+                let cap = drive_cap(self.generators.get(&block)?);
+                let machine = tiers.get(&node).copied().unwrap_or(DRIVE_TIER);
+                (!stores.contains(&node)).then_some((p, machine.clamp(DRIVE_TIER, cap)))
+            })
             .collect();
         let at = &self.at;
         self.drive.natural.retain(|p, _| at.contains_key(p));
         // Drives that stopped, plus every current one: a source added by the last
         // sync still has its own rating.
-        let touched: Vec<BlockPos> = self.drive.at.union(&next).copied().collect();
+        let touched: BTreeSet<BlockPos> =
+            self.drive.at.keys().chain(next.keys()).copied().collect();
         self.drive.at = next;
         for pos in touched {
             let Some(&Terminal::Source(i, block)) = self.at.get(&pos) else {
@@ -77,11 +106,9 @@ impl PowerBlocks {
             let Some(g) = self.generators.get(&block) else {
                 continue;
             };
-            let (tier, max_output) = if self.drive.at.contains(&pos) {
-                let floor = rated_power(DRIVE_TIER);
-                (g.tier.max(DRIVE_TIER), g.max_output.max(floor))
-            } else {
-                (g.tier, g.max_output)
+            let (tier, max_output) = match self.drive.at.get(&pos) {
+                Some(&drive) => (drive, g.max_output.max(rated_power(drive))),
+                None => (g.tier, g.max_output),
             };
             grid.set_source_rating(i, tier, max_output);
             // Wind hubs are refreshed every second; water wheels only when the

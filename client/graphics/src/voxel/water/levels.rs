@@ -1,10 +1,11 @@
 //! 水面在哪些高度：上传区块时记下各个高度的水面，画的时候选出画面里最大的
 //! 一两个高度。一张平面倒影只能照着一个高度画。
+use super::seas::{liveliness, Open, STILL};
 use crate::voxel::quads::quads;
 use glam::{Vec2, Vec3};
 use mw_scene::voxel::vertex::flags;
 use mw_scene::voxel::{ChunkVertex, MeshPart};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// 高度按这么多分之一格归并。
 const STEPS: f32 = 64.;
@@ -17,8 +18,6 @@ const NEAR: f32 = 16.;
 const APART: f32 = 0.6;
 /// 第二个高度至少要占到第一个的这么多，才值得多画一遍。
 const SECOND: f32 = 0.03;
-/// 最小的水塘波纹有多大，着色器里没列出高度的水也用它。
-pub(super) const STILL: f32 = 0.3;
 
 /// 水面实际画在多高，相对网格里记的高度。与 `shaders/top/water.wgsl` 的 `water_vs` 一致。
 fn drawn(v: &ChunkVertex) -> f32 {
@@ -45,16 +44,14 @@ pub(in crate::voxel) struct Levels {
     sheets: HashMap<[i32; 3], Vec<Sheet>>,
     /// 每个高度在已加载范围里一共有多大。
     totals: HashMap<i32, f32>,
+    /// 各处露天的水面，算水有多清。
+    pub(super) open: Open,
+    /// 已加载的区块，没有水的也在内。
+    known: HashSet<[i32; 3]>,
 }
 
 fn id(height: f32) -> i32 {
     (height * STEPS).round() as i32
-}
-
-/// 总面积 `area` 格的水面，波纹是大海的几分之几：风吹过的水面越长，浪越大。
-fn liveliness(area: f32) -> f32 {
-    let t = ((area.max(1.) / 1500.).log2() / (60000f32 / 1500.).log2()).clamp(0., 1.);
-    STILL + (1. - STILL) * t * t * (3. - 2. * t)
 }
 
 impl Levels {
@@ -92,6 +89,8 @@ impl Levels {
         }
         found.retain(|s| s.area > 0.);
         self.forget(&key);
+        self.known.insert(key);
+        self.open.add(key, found.iter().map(|s| s.sky).sum());
         if !found.is_empty() {
             for s in &found {
                 *self.totals.entry(id(s.height)).or_default() += s.area;
@@ -101,7 +100,11 @@ impl Levels {
     }
 
     pub fn forget(&mut self, key: &[i32; 3]) {
-        for s in self.sheets.remove(key).into_iter().flatten() {
+        let sheets = self.sheets.remove(key).unwrap_or_default();
+        if self.known.remove(key) {
+            self.open.remove(*key, sheets.iter().map(|s| s.sky).sum());
+        }
+        for s in sheets {
             if let Some(sum) = self.totals.get_mut(&id(s.height)) {
                 *sum -= s.area;
                 if *sum < 0.5 {

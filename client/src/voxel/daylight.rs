@@ -41,6 +41,8 @@ pub struct Daylight {
     pub moon: Shine,
     /// 投下影子的那一个：方向已抬到能投影的高度，亮度是云影之外的地方的。
     pub main: Body,
+    /// `main` 是太阳还是月亮。
+    pub by_sun: bool,
     /// 照到云上的光，不计云自己的遮挡。
     pub cloud: Vec3,
     /// 天光落在朝各方向的白面上的亮度，球谐系数，按 1、y、z、x、xy、yz、3z²−1、xz、x²−y² 排列。
@@ -100,6 +102,7 @@ impl Daylight {
             sun,
             moon,
             main,
+            by_sun: lead != moon,
             cloud,
             overcast,
             rich,

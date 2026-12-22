@@ -58,6 +58,7 @@ impl VoxelGame {
         }
         self.life_revive();
         self.life.pending = None;
+        self.life.revived = true;
         let dim = self.life.respawn_dim.clone();
         if !self.dims.contains(&dim) {
             self.life.respawn = None;

@@ -2036,6 +2036,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-forge-ring"
+version = "0.2.0"
+dependencies = [
+ "mw-motion",
+ "mw-ring",
+ "mw-space-store",
+ "mw-space-walk",
+ "mw-structure",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-gear"
 version = "0.2.0"
 dependencies = [
@@ -2616,6 +2628,7 @@ dependencies = [
  "mw-crew",
  "mw-factory-host",
  "mw-fleet",
+ "mw-forge-ring",
  "mw-hamlet",
  "mw-items",
  "mw-journal",
@@ -2769,6 +2782,7 @@ dependencies = [
  "mw-factory-host",
  "mw-fleet",
  "mw-fluidfield",
+ "mw-forge-ring",
  "mw-gear",
  "mw-genome",
  "mw-hamlet",

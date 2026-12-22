@@ -1,9 +1,9 @@
-//! 附着空间的单机接线：保管大环，按游戏时间算出它转到哪，让玩家走上去、在上面挖放。
+//! 附着空间的接线：保管大环，按游戏时间算出它转到哪，让玩家走上去、在上面挖放。
 //!
 //! 规则在 `mw-space-walk`，方块存放在 `mw-space-store`，姿态在 `mw-motion`。玩家在空间里时，
 //! 走路用格子坐标；一帧的其余部分（区块流、拾取、界面）看到的是换回主世界的坐标。
 //!
-//! 载具也在这里，见 `fleet`：单机的姿态由 `mw-fleet` 的物理给出，联机的由服务端给。大环还只有单机有。
+//! 载具也在这里，见 `fleet`：单机的姿态由 `mw-fleet` 的物理给出，联机的由服务端给。联机的大环见 `remote`。
 
 mod aim;
 mod draw;
@@ -12,6 +12,7 @@ mod fleet;
 #[cfg(feature = "factory")]
 mod forge;
 mod look;
+mod remote;
 mod ring;
 #[cfg(feature = "factory")]
 mod rotors;
@@ -20,6 +21,7 @@ mod walk;
 pub use aim::SpaceAim;
 pub use draw::{SpaceDraws, SpaceFrame};
 pub use fleet::{preset::PRESETS, DeckPose};
+pub use remote::RemoteDecks;
 pub use ring::RingPlan;
 
 use crate::game::VoxelGame;
@@ -62,6 +64,8 @@ pub(crate) struct SpaceHost {
     /// 上次核对时工厂结构的变化次数，没变就不用再核对。
     #[cfg(feature = "factory")]
     structures_seen: Option<u64>,
+    /// 服务端说有的东西，只有远程局才有。
+    told: Option<remote::Told>,
     /// 车队。
     yard: Option<fleet::Yard>,
     painter: draw::Painter,
@@ -118,7 +122,7 @@ impl SpaceHost {
             let (ring, inside) = decode_ring(space.note())
                 .ok_or_else(|| format!("存档里 {} 号附着空间的姿态读不出", key.0))?;
             host.attach(key, ring)?;
-            if let Some(owner) = ring::decode_owner(space.note()) {
+            if let Some(owner) = mw_forge_ring::decode_owner(space.note()) {
                 host.owners.insert(key, owner);
             }
             if let Some(inner) = inside {
@@ -144,7 +148,7 @@ impl SpaceHost {
             if let Some(space) = self.spaces.get_mut(key) {
                 let mut note = encode_ring(ring, inside.map(|s| s.inner).as_ref());
                 if let Some(owner) = self.owners.get(&key) {
-                    note.extend(ring::encode_owner(*owner));
+                    note.extend(mw_forge_ring::encode_owner(*owner));
                 }
                 space.set_note(note);
             }

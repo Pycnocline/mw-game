@@ -7,6 +7,7 @@
 //! 一张倒影只对一个水面高度成立，画面里有高低两片水时画两张。
 use super::images::Images;
 use super::looking::{uniform, Looking, PlanarCamera};
+use super::seas::{SeaMap, Seas};
 use super::turned::{turned, ROOM};
 use crate::gpu_timer::GpuTimer;
 use crate::view::{Rays, View};
@@ -49,10 +50,12 @@ impl Seen {
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Block {
     views: [Seen; 2],
-    /// 几个高度的水面各有多大的波纹：x 高度，y 比例。
+    /// 几个高度的水面：x 高度，y 波纹有多大。
     lively: [[f32; 4]; LEVELS],
     /// 镜头头顶的水：水面高度（不在水里时是 `ABSENT`）、天光、方块光、水色编号。
     sunk: [f32; 4],
+    /// 各处的水有几成像海。
+    seas: SeaMap,
 }
 
 pub(super) struct Planar {
@@ -63,6 +66,7 @@ pub(super) struct Planar {
     /// 各高度这一帧的波纹大小，和算它的时刻。
     lively: [[f32; 4]; LEVELS],
     then: f32,
+    seas: Seas,
 }
 
 /// 倒影画面的尺寸。
@@ -80,6 +84,7 @@ impl Planar {
             heights: [None; 2],
             lively: [[ABSENT, 0., 0., 0.]; LEVELS],
             then: 0.,
+            seas: Seas::new(),
         }
     }
 
@@ -109,6 +114,7 @@ impl Planar {
             slots.map(|slot| keys[slot as usize])
         };
         self.settle(v, seen());
+        self.seas.follow(&v.water.levels.open, [eye.x, eye.z]);
         self.heights = match v.water.sunk {
             _ if hidden => [None; 2],
             // 在水里只看得见头顶这一个水面。
@@ -118,6 +124,7 @@ impl Planar {
         let mut block = Block {
             lively: self.lively,
             sunk: v.water.sunk.unwrap_or([ABSENT, 0., 0., 0.]),
+            seas: *self.seas.map,
             ..Block::zeroed()
         };
         block.views.iter_mut().for_each(|out| out.eye[3] = ABSENT);

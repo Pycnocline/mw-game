@@ -38,7 +38,7 @@ impl VoxelGame {
         input.holds_block = held.is_some();
         crate::creative::prepare(&mut input, survival.as_deref());
         self.wear_effects(survival.as_deref());
-        let now_ms = self.dim.simulation.now_ms();
+        let now_ms = self.remote_space_ms();
         let own = survival.as_deref_mut();
         let mut out = self.walk(&input, dt, now_ms, (held, hand), own, &mut notes);
         self.aim_at_home(&mut out);
@@ -78,10 +78,18 @@ impl VoxelGame {
         let used = used
             || matches!(out.action, Some(UseAction::Use(c))
                 if self.pick_remote_chip(BlockPos::new(c.x, c.y, c.z), &mut notes));
-        // 门铃没有状态，只在本机提示。
-        let used = used
-            || matches!(out.action, Some(UseAction::Use(c))
-                if self.use_utility(BlockPos::new(c.x, c.y, c.z), &mut notes));
+        // 门铃没有状态：本机先响，再告诉服务端让附近的人听到。
+        let rang = match out.action {
+            Some(UseAction::Use(c)) if !used => {
+                let rang = self.use_utility(BlockPos::new(c.x, c.y, c.z), &mut notes);
+                if rang {
+                    self.push_remote_use(crate::remote::RemoteCmd::Interact { pos: c.to_array() });
+                }
+                rang
+            }
+            _ => false,
+        };
+        let used = used || rang;
         #[cfg(feature = "factory")]
         let used = used || self.pick_remote_card(out.action, survival.as_deref());
         let used =

@@ -71,6 +71,8 @@ fn enclose(s: &mut Site, vents: usize) {
     for x in -14..=-10 {
         s.put(at([x, 0, 6]), "fluid_pipe_t7");
     }
+    // 送乏燃料的物料管也一样。
+    s.put(at([13, 1, 6]), "pipe_t3");
     s.put(at(TERMINAL), "plant_terminal_reactor");
     s.flush();
 }

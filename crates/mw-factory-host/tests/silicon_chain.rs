@@ -6,31 +6,41 @@ use hall_kit::Hall;
 use mw_machine::Machine;
 use mw_world::BlockPos;
 
-const TERMINAL: BlockPos = BlockPos::new(3, 2, 7);
+const TERMINAL: BlockPos = BlockPos::new(2, 2, 2);
 const IN: BlockPos = BlockPos::new(1, 2, 3);
-const OUT: BlockPos = BlockPos::new(13, 2, 3);
 
-/// 内部 11×4×7 共 308 格，装满过滤和一台排风扇；流体口从 z=4 起沿西墙排开。
-fn build(hall: &mut Hall, terminal: &str, fluids: &[&str], devices: &[&str]) {
-    hall.shell(BlockPos::new(13, 6, 9), &["cleanroom_panel"]);
-    for x in [4, 6, 8] {
-        hall.put(BlockPos::new(x, 6, 5), "plant_filter_t3");
+/// 东墙上的出料口。
+fn out(far: BlockPos) -> BlockPos {
+    BlockPos::new(far.x, 2, 3)
+}
+
+/// 设备都是足尺寸整机，一行排不下就两行；四面各留一格过道，顶上每 24 格一只过滤单元，
+/// 隔开放 6 台排风扇。流体口从 z=4 起沿西墙排开，东墙接三路电。返回外壳最远一格。
+fn build(hall: &mut Hall, terminal: &str, fluids: &[&str], devices: &[&str]) -> BlockPos {
+    let far = hall.line_up(devices).offset([2, 1, 2]);
+    hall.shell(far, &["cleanroom_panel"]);
+    for x in (3..far.x).step_by(4) {
+        for z in (3..far.z).step_by(6) {
+            hall.put(BlockPos::new(x, far.y, z), "plant_filter_t3");
+        }
     }
-    hall.put(BlockPos::new(10, 6, 5), "plant_exhaust");
+    for x in (5..).step_by(4).take(6) {
+        hall.put(BlockPos::new(x, far.y, 5), "plant_exhaust");
+    }
     hall.put(IN, "port_item_in");
-    hall.put(OUT, "port_item_out");
+    hall.put(out(far), "port_item_out");
     for z in (4..).take(fluids.len()) {
         hall.put(BlockPos::new(1, 2, z), "port_fluid_in_t1");
     }
-    hall.put(BlockPos::new(13, 2, 5), "port_energy_t7");
-    hall.put(BlockPos::new(14, 2, 5), "cable_t7");
-    hall.put(BlockPos::new(15, 2, 5), "creative_source");
-    hall.put(TERMINAL, terminal);
-    for (x, device) in (3..).zip(devices) {
-        hall.put(BlockPos::new(x, 2, 4), device);
+    for y in [2, 4, 6] {
+        hall.put(BlockPos::new(far.x, y, 5), "port_energy_t7");
+        hall.put(BlockPos::new(far.x + 1, y, 5), "cable_t7");
+        hall.put(BlockPos::new(far.x + 2, y, 5), "creative_source");
     }
+    hall.put(TERMINAL, terminal);
     hall.flush();
     hall.run(100);
+    far
 }
 
 fn load(hall: &mut Hall, goods: &[(&str, u32)], fluids: &[(&str, u32)]) {
@@ -67,7 +77,7 @@ fn sand_becomes_chips() {
         ("oxygen", 200),
     ];
     let names = fluids.map(|f| f.0);
-    build(&mut hall, "plant_terminal_wafer", &names, &devices);
+    let out = out(build(&mut hall, "plant_terminal_wafer", &names, &devices));
     // 先等净化到顶再投料，良率才是满的。
     hall.run(120_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
@@ -75,7 +85,7 @@ fn sand_becomes_chips() {
     load(&mut hall, &[("sand", 6)], &fluids);
     hall.run(240_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
-    assert_eq!(hall.output(OUT, "chip_g2"), 64, "{view:?}");
+    assert_eq!(hall.output(out, "chip_g2"), 64, "{view:?}");
     for kept in [
         "boule_silicon",
         "wafer_blank",
@@ -84,7 +94,7 @@ fn sand_becomes_chips() {
         "wafer_filmed",
         "wafer_g2",
     ] {
-        assert_eq!(hall.output(OUT, kept), 0, "{kept}");
+        assert_eq!(hall.output(out, kept), 0, "{kept}");
     }
 }
 
@@ -104,7 +114,7 @@ fn chips_become_packaged_parts() {
     ];
     let fluids = [("molten_tin", 160), ("naphtha", 100)];
     let names = fluids.map(|f| f.0);
-    build(&mut hall, "plant_terminal_pack", &names, &devices);
+    let out = out(build(&mut hall, "plant_terminal_pack", &names, &devices));
     hall.run(120_000);
     let goods = [
         ("copper_plate", 2),
@@ -117,6 +127,6 @@ fn chips_become_packaged_parts() {
     load(&mut hall, &goods, &fluids);
     hall.run(120_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
-    let made = ["ic_g2", "ic_g3", "ic_g4", "lead_frame", "ic_molded"].map(|k| hall.output(OUT, k));
+    let made = ["ic_g2", "ic_g3", "ic_g4", "lead_frame", "ic_molded"].map(|k| hall.output(out, k));
     assert_eq!(made, [8, 4, 4, 0, 0], "{view:?}");
 }

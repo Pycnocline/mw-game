@@ -45,6 +45,7 @@ pub(super) struct AuthorityState {
     pub(super) srv_sessions: SessionServer,
     pub(super) chat: ChatHub,
     pub(super) angling: super::fishing::Angling,
+    pub(super) bells: super::bell::Bells,
     pub(super) srv_world: ServerWorldState,
     blocks: Arc<NameTable>,
     pub(super) items: Arc<NameTable>,

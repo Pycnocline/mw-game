@@ -46,10 +46,13 @@ fn foliage(albedo: vec3<f32>, through: vec3<f32>, along: f32) -> vec3<f32> {
 // 叶片反射的颜色。透过去的光不再反射回来，越薄反射越少。
 fn leaf_shown(s: Skin) -> vec3<f32> { return s.albedo * (1. - 0.35 * s.thin); }
 
+// 是绿叶还是花瓣，1 为绿叶。
+fn greenness(c: vec3<f32>) -> f32 { return smoothstep(0.05, 0.3, 1. - max(c.r * 0.8, c.b) / max(c.g, 1e-3)); }
+
 // 光穿过叶片会被多吸收一次，颜色更浓。反射和透射加起来不超过照进来的光。
 fn leaf_light(s: Skin) -> vec3<f32> {
     let top = max(max(s.albedo.r, s.albedo.g), max(s.albedo.b, 1e-3));
-    let green = smoothstep(0.05, 0.3, 1. - max(s.albedo.r * 0.8, s.albedo.b) / max(s.albedo.g, 1e-3));
+    let green = greenness(s.albedo);
     // 叶绿素吸红光和蓝光，透过来的比叶面更绿。
     let rich = s.albedo * sqrt(s.albedo / top) * mix(vec3(1.), vec3(0.6, 1., 0.8), green) * s.thin * 3.2;
     let room = (1. - leaf_shown(s)) * 0.7;
@@ -77,7 +80,9 @@ fn material_direct(s: Skin, v: vec3<f32>, l: vec3<f32>, light: vec3<f32>) -> vec
         let ahead = max(along, 0.);
         let a4 = ahead * ahead * ahead * ahead;
         let shown = leaf_shown(s);
-        let clump = foliage(shown, through, along) + through * a4 * a4 * 2.5;
+        // 顶端的花瓣最薄，光散得开，偏离太阳三四十度仍然透亮。
+        let petal = (1. - greenness(s.albedo)) * smoothstep(0.35, 0.8, s.thin);
+        let clump = foliage(shown, through, along) + through * a4 * mix(a4 * 2.5, 9., petal);
         // 一半按整丛算，一半按这片叶子自己的朝向算，画面里仍分得出一片片叶子。
         let blade = shown * max(nl, 0.) + through * max(-nl, 0.);
         body = mix(blade, clump, 0.6);

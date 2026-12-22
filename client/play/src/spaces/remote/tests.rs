@@ -1,0 +1,91 @@
+//! 服务端的清单怎么变成能走的环，以及时间怎么对。
+use super::*;
+use mw_forge_ring::{encode_owner, pave, Forge};
+use mw_space_store::Spaces;
+use mw_space_walk::encode_ring;
+use mw_world::{BlockDef, BlockId};
+use std::time::Duration;
+
+#[test]
+fn the_clock_runs_on_and_never_turns_back() {
+    let t0 = Instant::now();
+    let at = |ms: u64| t0 + Duration::from_millis(ms);
+    let mut clock = Clock::default();
+    assert_eq!(clock.show(at(0)), 0);
+    clock.sync(50_000, at(0));
+    assert_eq!(clock.show(at(700)), 50_700);
+    // 服务端慢了四分之一秒：一秒里慢慢让掉一半，不倒退。
+    clock.sync(50_750, at(1000));
+    let mut last = 0;
+    for ms in (1000..=2000).step_by(10) {
+        let now = clock.show(at(ms));
+        assert!(now > last, "{ms}");
+        last = now;
+    }
+    assert_eq!(last, 51_875);
+    // 差得太多（睡觉跳过了夜晚）就直接跳。
+    clock.sync(900_000, at(2000));
+    assert_eq!(clock.show(at(2100)), 900_100);
+}
+
+#[test]
+fn rings_follow_the_list() {
+    let mut registry = Registry::new();
+    let [a, b] = ["t:a", "t:b"].map(|n| registry.register(BlockDef::solid(n, 1)).unwrap());
+    let registry = Arc::new(registry);
+    let mut host = SpaceHost::remote(&registry, Arc::new(|t| t as u16)).unwrap();
+    let pack = |skin: [BlockId; 3], extra: Option<BlockPos>| {
+        let mut spaces = Spaces::new();
+        let key = spaces.create(wrap());
+        let space = spaces.get_mut(key).unwrap();
+        pave(space, skin);
+        if let Some(at) = extra {
+            space.set(at, b);
+        }
+        space.pack(&*registry)
+    };
+    let forge = Forge {
+        controller: BlockPos::new(8, 70, 58),
+        facing: Facing::ALL[1],
+    };
+    let mut note = encode_ring(&forge.ring(), None);
+    note.extend(encode_owner(forge.controller));
+    let mut decks = RemoteDecks {
+        now_ms: 60_000,
+        received: Instant::now(),
+        rings: vec![(5, note)],
+        forges: vec![([8, 70, 58], 1), ([0; 3], 9)],
+    };
+    let key = SpaceKey(5);
+
+    // 方块还没到，先不放。
+    host.list(&decks).unwrap();
+    assert!(host.rings.is_empty());
+    host.fill(key, &pack([a; 3], None)).unwrap();
+    host.list(&decks).unwrap();
+    assert_eq!(host.owners.get(&key), Some(&forge.controller));
+    let told = host.told.as_ref().unwrap();
+    assert_eq!(told.forges, [(forge.controller, forge.facing)]);
+    host.now_ms = 60_000;
+    let turned = host.placed(key).unwrap();
+    assert_eq!(turned, forge.ring().placed(Time::from_ms(60_000)).unwrap());
+
+    // 重连后再来一份：只有不同的格子算改动。
+    let on = BlockPos::new(3, 0, 3);
+    host.fill(key, &pack([a; 3], Some(on))).unwrap();
+    let space = host.spaces.get_mut(key).unwrap();
+    assert_eq!(space.get(on), b);
+    assert_eq!(space.take_changes().len(), 1);
+    host.fill(key, &pack([a; 3], None)).unwrap();
+    assert_eq!(host.spaces.get(key).unwrap().get(on), AIR);
+
+    // 清单里没有的环收走，同一张表里的载具不动。
+    let car = SpaceKey(9);
+    let cells = [(BlockPos::new(0, 0, 0), a)];
+    host.spaces.restore(car, &cells, Vec::new());
+    decks.rings.clear();
+    host.list(&decks).unwrap();
+    assert!(host.rings.is_empty() && host.spaces.get(key).is_none());
+    assert!(host.spaces.get(car).is_some());
+    assert!(host.fill(key, b"bad").is_err());
+}

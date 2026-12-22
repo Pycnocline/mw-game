@@ -84,6 +84,7 @@ pub(super) enum SimRequest {
     },
     VaultQuery(super::vault_query::Query),
     CargoQuery(super::cargo_query::Query),
+    DecksQuery(super::decks_query::Query),
     VehicleQuery(super::vehicle_query::Query),
 }
 
@@ -219,6 +220,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
         }
         SimRequest::VaultQuery(q) => q.respond(st),
         SimRequest::CargoQuery(q) => q.respond(st),
+        SimRequest::DecksQuery(q) => q.respond(st),
         SimRequest::VehicleQuery(q) => q.respond(st),
         SimRequest::DeathQuery {
             ticket,

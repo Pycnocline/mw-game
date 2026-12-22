@@ -8106,7 +8106,8 @@
         "side": "tech_hull_machine_crystal_teal_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "crystal_puller"
     },
     "base:crystal_seed": {
       "faces": {
@@ -9577,7 +9578,8 @@
         "side": "tech_hull_control_crane_glow_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "die_bonder"
     },
     "base:dining_table": {
       "faces": {
@@ -12282,7 +12284,8 @@
         "side": "tech_hull_port_filter_violet_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "tube_furnace"
     },
     "base:fish_pond_t1": {
       "emission": 0.35,
@@ -12455,7 +12458,8 @@
         "side": "tech_hull_control_crane_glow_t6",
         "up": "tech_hull_top_t6"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "flip_bonder"
     },
     "base:floodlight": {
       "emission": 0.35,
@@ -13431,7 +13435,8 @@
         "side": "tech_hull_control_press_glow_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "frame_stamper"
     },
     "base:free_essence_vent": {
       "emission": 0.35,
@@ -13537,6 +13542,41 @@
         "front": "tech_hull_machine_link_violet",
         "side": "tech_hull_machine_link_violet",
         "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:fuel_basin_controller_t6": {
+      "faces": {
+        "down": "plant_controller_top",
+        "front": "plant_controller_front",
+        "side": "plant_controller_side",
+        "up": "plant_controller_top"
+      },
+      "model": "faces"
+    },
+    "base:fuel_basin_controller_t6_lit": {
+      "faces": {
+        "down": "plant_controller_lit_top",
+        "front": "plant_controller_lit_front",
+        "side": "plant_controller_lit_side",
+        "up": "plant_controller_lit_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 4
+      },
+      "model": "faces"
+    },
+    "base:fuel_basin_controller_t6_ready": {
+      "faces": {
+        "down": "plant_controller_ready_top",
+        "front": "plant_controller_ready_front",
+        "side": "plant_controller_ready_side",
+        "up": "plant_controller_ready_top"
+      },
+      "light": {
+        "color": "#7ef0ff",
+        "level": 2
       },
       "model": "faces"
     },
@@ -17908,7 +17948,8 @@
         "side": "tech_hull_port_press_teal_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "mold_press"
     },
     "base:moon_sensor": {
       "emission": 0.35,
@@ -39082,7 +39123,8 @@
         "side": "tech_hull_control_chip_glow_t7",
         "up": "tech_hull_top_t7"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "stack_bonder"
     },
     "base:stalactite": {
       "faces": {
@@ -41241,7 +41283,8 @@
         "side": "tech_hull_machine_target_crystal_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "trim_tester"
     },
     "base:trophy_plaque": {
       "faces": {
@@ -44405,7 +44448,8 @@
         "side": "tech_hull_port_drop_water_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "wash_bench"
     },
     "base:wafer_etcher_t5": {
       "emission": 0.35,
@@ -44415,7 +44459,8 @@
         "side": "tech_hull_control_orbit_glow_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "etch_cluster"
     },
     "base:wafer_etcher_t6": {
       "emission": 0.35,
@@ -44425,7 +44470,8 @@
         "side": "tech_hull_control_orbit_glow_t6",
         "up": "tech_hull_top_t6"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "etch_cluster"
     },
     "base:wafer_etcher_t7": {
       "emission": 0.35,
@@ -44435,7 +44481,8 @@
         "side": "tech_hull_control_orbit_glow_t7",
         "up": "tech_hull_top_t7"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "etch_cluster"
     },
     "base:wafer_implanter_t5": {
       "emission": 0.35,
@@ -44445,7 +44492,8 @@
         "side": "tech_hull_control_beam_crystal_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "implanter"
     },
     "base:wafer_saw_t5": {
       "emission": 0.35,
@@ -44455,7 +44503,8 @@
         "side": "tech_pearl_machine_saw_steel_t5",
         "up": "tech_pearl_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "wire_saw"
     },
     "base:wafer_saw_t6": {
       "emission": 0.35,
@@ -44465,7 +44514,8 @@
         "side": "tech_pearl_machine_saw_steel_t6",
         "up": "tech_pearl_top_t6"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "wire_saw"
     },
     "base:wafer_saw_t7": {
       "emission": 0.35,
@@ -44475,7 +44525,8 @@
         "side": "tech_pearl_machine_saw_steel_t7",
         "up": "tech_pearl_top_t7"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "wire_saw"
     },
     "base:wafer_stepper_t5": {
       "emission": 0.35,
@@ -44485,7 +44536,8 @@
         "side": "tech_hull_machine_wafer_glow_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "exposure_machine"
     },
     "base:wafer_stepper_t6": {
       "emission": 0.35,
@@ -44495,7 +44547,8 @@
         "side": "tech_hull_machine_wafer_glow_t6",
         "up": "tech_hull_top_t6"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "exposure_machine"
     },
     "base:wafer_stepper_t7": {
       "emission": 0.35,
@@ -44505,7 +44558,8 @@
         "side": "tech_hull_machine_wafer_glow_t7",
         "up": "tech_hull_top_t7"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "exposure_machine"
     },
     "base:warehouse": {
       "faces": {
@@ -45119,7 +45173,8 @@
         "side": "tech_hull_port_link_amber_t5",
         "up": "tech_hull_top_t5"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "wire_bonder"
     },
     "base:wire_drawer_t1": {
       "faces": {
