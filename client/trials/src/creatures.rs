@@ -1,8 +1,8 @@
 //! 看生物的场景：几种敌怪和牲畜放在有矮墙、石柱和深坑的场地里。
 
 use crate::scenes::{at, fill, stand};
-use mw_play::{VoxelGame, ANIMAL_DAIRY_KIND, ANIMAL_FOWL_KIND};
 use mw_play::MOB_WANDERER_KIND;
+use mw_play::{VoxelGame, ANIMAL_DAIRY_KIND, ANIMAL_FOWL_KIND};
 use mw_runtime::Residency;
 
 /// 放出的生物：种类和相对出生点的 `(x, z)`。
