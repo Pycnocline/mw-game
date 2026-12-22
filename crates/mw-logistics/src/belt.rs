@@ -172,27 +172,6 @@ impl Line {
         }
     }
 
-    // Neither end is touched when the entry cannot pull and every packet
-    // stays in transit. A packet already waiting must retry even for dt = 0.
-    pub(crate) fn advance_in_flight(&mut self, dt: u64, pumped: bool) -> bool {
-        if (!pumped && self.entry_free()) || dt > u64::from(u32::MAX) {
-            return false;
-        }
-        let ms = dt as u32;
-        if self
-            .slots
-            .iter()
-            .zip(&self.segs)
-            .any(|(slot, seg)| slot.is_some_and(|s| seg.service_ms.saturating_sub(s.elapsed) <= ms))
-        {
-            return false;
-        }
-        if ms > 0 {
-            self.step(ms);
-        }
-        true
-    }
-
     fn step(&mut self, ms: u32) {
         self.now_ms += u64::from(ms);
         for (s, g) in self.slots.iter_mut().zip(&self.segs) {
@@ -286,5 +265,6 @@ impl Line {
     }
 }
 
+mod quiet;
 mod state;
 pub use state::{LineState, SlotState};

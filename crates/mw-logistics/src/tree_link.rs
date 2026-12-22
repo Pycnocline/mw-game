@@ -10,6 +10,7 @@
 //! [`ItemStore`] for the source and one per target, in the order of [`TreeLink::target_cells`].
 
 mod fork;
+mod idle;
 mod pump;
 mod settings;
 mod state;
@@ -19,7 +20,7 @@ use crate::belt::Line;
 use crate::client::Shared;
 use crate::grid::MotorPort;
 use crate::junction::Junction;
-use crate::net_tree::{End, Segment as Seg, Start, Tree};
+use crate::net_tree::{End, Start, Tree};
 use crate::pump::Pump;
 use crate::store::{ItemStore, Nothing};
 use crate::tier::{Class, Material, PipeRules, Size, TierRules};
@@ -29,9 +30,15 @@ use mw_power::{LoadReq, Power as Watts, PowerClient};
 use mw_world::BlockPos;
 use std::sync::{Arc, Mutex};
 
+/// What a segment starts and ends at. Its cells stay with the scanned tree.
+struct Joint {
+    from: Start,
+    to: End,
+}
+
 /// A running branching run.
 pub struct TreeLink {
-    segs: Vec<Seg>,
+    segs: Vec<Joint>,
     lines: Vec<Line>,
     forks: Vec<(BlockPos, ForkBuf)>,
     source: Shared<dyn ItemStore>,
@@ -41,6 +48,9 @@ pub struct TreeLink {
     pump: Option<Pump>,
     /// Grid port of a motor pump.
     motor: Option<MotorPort>,
+    /// Never coast: the reference for tests.
+    #[cfg(test)]
+    in_full: bool,
 }
 
 impl TreeLink {
@@ -111,7 +121,14 @@ impl TreeLink {
             })
             .collect();
         Ok(Self {
-            segs: tree.segments.clone(),
+            segs: tree
+                .segments
+                .iter()
+                .map(|s| Joint {
+                    from: s.from,
+                    to: s.to,
+                })
+                .collect(),
             lines,
             forks,
             source,
@@ -119,6 +136,8 @@ impl TreeLink {
             now_ms: 0,
             pump: None,
             motor: None,
+            #[cfg(test)]
+            in_full: false,
         })
     }
 
@@ -185,21 +204,6 @@ impl TreeLink {
             .count()
     }
 
-    fn refresh_free(&self) {
-        for (f, b) in &self.forks {
-            let mut b = lock(b);
-            let held = b.held.map(|s| s.item);
-            let mut k = 0;
-            for (i, s) in self.segs.iter().enumerate() {
-                if s.from == Start::Fork(*f) {
-                    b.free[k] =
-                        self.lines[i].entry_free() && held.is_none_or(|it| self.has_room(i, it));
-                    k += 1;
-                }
-            }
-        }
-    }
-
     /// Moves every line to `t` in segment order, then lets cargo settle across forks at `t`.
     fn step_to(&mut self, t: u64) {
         for _ in 0..=self.segs.len() {
@@ -241,6 +245,9 @@ impl TreeLink {
     }
 
     fn advance_to(&mut self, now: u64) {
+        if self.coast_to(now) {
+            return;
+        }
         // Settle first: cargo that became available since the last call starts moving now,
         // which creates the events the loop below walks through.
         self.step_to(self.now_ms);

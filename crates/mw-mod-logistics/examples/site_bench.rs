@@ -97,6 +97,15 @@ impl Site {
         t.elapsed().as_secs_f64() * 1e3
     }
 
+    /// 卸掉一条线所在的区块再原样载回，返回两次处理的总毫秒数。
+    fn reload(&mut self, at: BlockPos) -> f64 {
+        let pos = at.chunk();
+        let chunk = self.world.remove_chunk(pos).unwrap();
+        let gone = self.flush();
+        self.world.insert_chunk(pos, chunk);
+        gone + self.flush()
+    }
+
     fn fill(&mut self) {
         for (i, &p) in self.lines.iter().enumerate() {
             if i % 2 == 1 {
@@ -169,4 +178,14 @@ fn main() {
             site.digest()
         );
     }
+    let mut spent: Vec<f64> = (0..edits)
+        .map(|n| site.reload(site.lines[n * 7_919 % site.lines.len()]))
+        .collect();
+    spent.sort_by(f64::total_cmp);
+    println!(
+        "scene=reload_chunk edits={edits} p50_ms={:.4} max_ms={:.4} digest={:016x}",
+        spent[spent.len() / 2],
+        spent[spent.len() - 1],
+        site.digest()
+    );
 }

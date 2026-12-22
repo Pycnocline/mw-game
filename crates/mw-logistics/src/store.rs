@@ -7,7 +7,9 @@ use crate::{Blocked, FluidId, ItemId, Stack};
 /// were accepted; the caller keeps the rest.
 pub trait ItemStore: Send + Sync {
     fn give(&mut self, stack: Stack) -> u32;
-    /// Removes up to `max` items from the first slot passing `filter`.
+    /// Removes up to `max` items from the first slot passing `filter`. A `take`
+    /// that returns nothing must leave the store as it was: how often an idle line
+    /// asks within one instant is not fixed.
     fn take(&mut self, max: u32, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack>;
     /// Equivalent to `take(max, &|_| true)`. Stores may skip empty ranges.
     fn take_any(&mut self, max: u32) -> Option<Stack> {

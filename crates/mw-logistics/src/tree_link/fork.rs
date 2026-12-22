@@ -1,7 +1,9 @@
 //! The fork buffer and the stores that connect lines to it.
 
+use super::TreeLink;
 use crate::client::Shared;
 use crate::junction::Junction;
+use crate::net_tree::Start;
 use crate::store::ItemStore;
 use crate::{ItemId, Stack};
 use std::sync::{Arc, Mutex};
@@ -88,5 +90,25 @@ impl ItemStore for Ref {
             .write()
             .unwrap_or_else(|e| e.into_inner())
             .take(max, filter)
+    }
+}
+
+impl TreeLink {
+    /// Notes at every fork with a packet which exits could take it.
+    pub(super) fn refresh_free(&self) {
+        for (f, b) in &self.forks {
+            let mut b = lock(b);
+            // Only a held packet asks which exits are free.
+            let Some(held) = b.held.map(|s| s.item) else {
+                continue;
+            };
+            let mut k = 0;
+            for (i, s) in self.segs.iter().enumerate() {
+                if s.from == Start::Fork(*f) {
+                    b.free[k] = self.lines[i].entry_free() && self.has_room(i, held);
+                    k += 1;
+                }
+            }
+        }
     }
 }
