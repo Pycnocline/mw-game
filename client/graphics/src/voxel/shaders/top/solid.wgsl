@@ -75,6 +75,8 @@ const LEAF_ROUGH = 0.7;
 const BESIDE_FLAME = 0.88;
 // 一株花草最底下比顶端暗这么多。
 const ROOT_SHADE = 0.55;
+// 阳光竖直穿过一格高的草，被挡掉的程度（取指数）。草丛之间已经在阴影图里互相投影，这里只补同一丛里的。
+const TUFT_DENSE = 0.2;
 
 @fragment fn solid_fs(i: Solid) -> Layers { return solid_layers(i); }
 
@@ -152,13 +154,17 @@ fn solid_layers(i: Solid) -> Layers {
     o.albedo = vec4(tex.rgb, f32(select(i.face, TURNED, slant && !sways && i.face != LOFTY)) / 255.);
     var ao = i.light.z;
     var thin = thinness(fine.z) * select(0., 1., on(FX_LEAVES));
-    if slant && sways && (i.flags & CARD) != CARD {
-        // 根部埋在草丛里，照不到天。
-        let high = 1. - fract(i.uv.y);
-        ao *= mix(ROOT_SHADE, 1., smoothstep(0., 0.8, high));
+    let sunk = below_tip(i.flags, i.uv);
+    if slant && sways && sunk >= 0. {
+        // 根部埋在草丛里，照不到天。草片的顶点已经带了这份遮蔽。
+        if (i.flags & CARD) != CARD { ao *= mix(1., ROOT_SHADE, smoothstep(0.2, 1., sunk)); }
         // 草尖和花穗又薄又没有别的叶子挡着，透过来的光最多。
-        thin = min(thin * mix(0.35, 1.7, smoothstep(0.1, 0.9, high)), 1.);
+        thin = min(thin * mix(1.7, 0.15, smoothstep(0., 0.6, sunk)), 1.);
+        // 太阳越低，光要横穿越多的草才照到下半截，逆光时只有草尖亮。
+        sun *= exp(-TUFT_DENSE * max(sunk - 0.1, 0.) / max(g.sun.y, 0.1));
     }
+    // 树叶方块的一整面是许多朝向杂乱的叶子，不会整块反光。
+    if thin > 0. && !slant { rough = 1.; }
     // 缝里照不到多少天光，侧壁还要再减一些，凹凸在阴影里也看得出来。
     let gap = fine.w * fine.w * (1. - 0.25 * steep);
     o.shape = vec4(fold(n), ao * gap, sun);

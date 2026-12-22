@@ -51,8 +51,8 @@ fn card_vertex(v: &RawVertex) -> ChunkVertex {
     }
 }
 
-/// The cover level from which on a grass card is drawn, 1 to 3; 0 for cards
-/// that are always drawn (leaf clumps, tall plants).
+/// The cover level from which on a grass card is drawn, 1 to 3. Tall plants are
+/// always drawn and have 4; leaf clumps and petals have 0.
 pub fn card_rank(v: &ChunkVertex) -> u8 {
     v.u / FINE_UV_STEPS as u8
 }
@@ -151,7 +151,7 @@ mod tests {
 
     #[test]
     fn a_card_keeps_its_rank_in_u() {
-        for rank in 0..=3u8 {
+        for rank in 0..=4u8 {
             let raw: Vec<RawVertex> = [0.25, 31. / 32., 31. / 32., 0.25]
                 .map(|u| RawVertex {
                     pos: [0.; 3],

@@ -3,6 +3,7 @@
 
 const SEEK_STEPS = 36;
 const SEEK_FAR = 48.;     // 最远找多少格
+const GRAZE = 1.6;        // 从背后擦过时，相距不超过步长的几倍仍算映到了它
 const SEEK_ROUGH = 0.34;  // 比这更粗糙的面倒影糊成一片，不必在画面里找
 const EARTH = vec3(0.13, 0.12, 0.085); // 没画出来的地面，按草地和泥土的平均颜色算
 
@@ -33,16 +34,20 @@ fn lit_at(uv: vec2<f32>) -> vec3<f32> {
 }
 
 // 从 `from_here` 沿 `dir` 找画面里挡在路上的东西。a 是找到的把握，靠近画面边缘时变小。
+// 远处一步跨好几格，会从树冠这类零碎的东西里漏过去，漏掉的像素映出亮天空，成了一片碎点。
+// 所以从背后不远处擦过时先记下它，后面没有更准的就用它。近处步子细，漏不过去，不放宽，
+// 不然栏杆、电线旁边会拖出一条假影子。
 fn seek(from_here: vec3<f32>, dir: vec3<f32>) -> vec4<f32> {
     var low = 0.;
     var high = 0.;
     var in_front = true; // 上一步还在东西前面
+    var grazed = vec3(0.); // 擦过的东西在画面哪里，z 是把握
     for (var k = 0; k < SEEK_STEPS; k++) {
         // 越远步子越大。
         let part = (f32(k) + 0.7) / f32(SEEK_STEPS);
         high = 0.06 + SEEK_FAR * part * part;
         let s = on_screen(from_here + dir * high);
-        if s.z < lens.planes.x || any(s.xy <= vec2(0.)) || any(s.xy >= vec2(1.)) { return vec4(0.); }
+        if s.z < lens.planes.x || any(s.xy <= vec2(0.)) || any(s.xy >= vec2(1.)) { break; }
         let behind = s.z > depth_at(s.xy);
         if behind && in_front {
             var near = low;
@@ -56,16 +61,17 @@ fn seek(from_here: vec3<f32>, dir: vec3<f32>) -> vec4<f32> {
             // 还差得远，说明是从它背后经过，接着找。
             let past = hit.z - depth_at(hit.xy);
             let thick = 0.12 + (far - near) * 2. + hit.z * 0.006;
-            if past < thick {
-                let edge = min(min(hit.x, 1. - hit.x), min(hit.y, 1. - hit.y));
-                let end = 1. - smoothstep(0.7, 1., far / SEEK_FAR);
-                return vec4(lit_at(hit.xy), smoothstep(0., 0.08, edge) * end);
-            }
+            let edge = min(min(hit.x, 1. - hit.x), min(hit.y, 1. - hit.y));
+            let sure = smoothstep(0., 0.08, edge) * (1. - smoothstep(0.7, 1., far / SEEK_FAR));
+            if past < thick { return vec4(lit_at(hit.xy), sure); }
+            let close = sure * (1. - smoothstep(0., max(high - low - 0.6, 0.) * GRAZE + 1e-4, past - thick));
+            if close > grazed.z { grazed = vec3(hit.xy, close); }
         }
         in_front = !behind;
         low = high;
     }
-    return vec4(0.);
+    if grazed.z <= 0. { return vec4(0.); }
+    return vec4(lit_at(grazed.xy), grazed.z);
 }
 
 // 天空和地面在反射方向上的样子。越粗糙，天空和地平线都越模糊。

@@ -49,12 +49,15 @@ fn leaf_shown(s: Skin) -> vec3<f32> { return s.albedo * (1. - 0.35 * s.thin); }
 // 光穿过叶片会被多吸收一次，颜色更浓。反射和透射加起来不超过照进来的光。
 fn leaf_light(s: Skin) -> vec3<f32> {
     let top = max(max(s.albedo.r, s.albedo.g), max(s.albedo.b, 1e-3));
-    let rich = s.albedo * sqrt(s.albedo / top) * s.thin * 3.2;
+    let green = smoothstep(0.05, 0.3, 1. - max(s.albedo.r * 0.8, s.albedo.b) / max(s.albedo.g, 1e-3));
+    // 叶绿素吸红光和蓝光，透过来的比叶面更绿。
+    let rich = s.albedo * sqrt(s.albedo / top) * mix(vec3(1.), vec3(0.6, 1., 0.8), green) * s.thin * 3.2;
     let room = (1. - leaf_shown(s)) * 0.7;
     let part = room / max(rich, vec3(1e-4));
     // 三个通道一起缩小能保住颜色，各自截断则更亮，但最亮的通道截得最狠，粉花会透出绿光。各取一半。
+    // 绿叶截掉绿色就成了黄色，只用前一种。
     let kept = rich * min(min(part.r, part.g), min(part.b, 1.));
-    return mix(min(rich, room), kept, 0.5);
+    return mix(min(rich, room), kept, mix(0.5, 1., green));
 }
 
 // 粗糙的非金属表面坑洼多，斜着的反光大半又被旁边的坑洼挡住。
@@ -99,7 +102,9 @@ fn material_direct(s: Skin, v: vec3<f32>, l: vec3<f32>, light: vec3<f32>) -> vec
     let lit = reflectance(rough, max(abs(nl), 1e-3));
     let gloss = fresnel * spread * shape * up * rebounds(f0, seen) * select(unblocked(s), 1., s.thin > 0.);
     // 一张面片代表许多朝向不同的叶子，不会整片同时反光；太阳低、迎着光看时，叶面都斜斜地反光，连成亮带。
-    let shine = select(1., mix(0.3, 1., e * e * e), s.thin > 0.);
+    // 只有薄的草尖露在外面，下半截被别的草挡着；整面都是乱叶子的（粗糙度 1）几乎不反光。
+    let bare = smoothstep(0.2, 0.8, s.thin) * (1. - smoothstep(0.8, 0.95, s.rough));
+    let shine = select(1., mix(0.1, mix(0.3, 1., e * e * e), bare), s.thin > 0.);
     // 布、绒毛和草皮竖着许多细丝，斜着看时细丝的侧面被照亮。
     let nap = select(smoothstep(0.86, 0.95, s.rough), 0.6, s.thin > 0.) * (1. - s.metal);
     let fuzz = 0.5 * (1. - nh * nh) / max(up + nv - up * nv, 0.05) * up * nap * mix(0.35, 1., e * e);
@@ -130,8 +135,16 @@ fn soaked(s: Skin, wet: f32, pool: f32) -> Skin {
     // 只是潮了还不反光，表面裹上一层水才变光滑。
     let film = smoothstep(0.6, 1., damp);
     // 叶子上的水聚成珠子，不会铺成一层，整片叶子不像镜面。
-    o.rough = mix(s.rough, min(s.rough, select(0.3, 0.55, s.thin > 0.)), film * 0.85);
+    o.rough = mix(s.rough, min(s.rough, select(0.3, select(0.55, 1., s.rough > 0.95), s.thin > 0.)), film * 0.85);
     o.rough = mix(o.rough, 0.06, pool);
     o.metal = s.metal * (1. - pool);
     return o;
+}
+
+// 花草上的一点比顶端低几格；树叶和花瓣不分上下，返回 -1。
+// 草片的 u 整数部分记着从哪一档起画：1 到 3 是装饰草，一张贴图上下叠两条，每条一格高；4 是两格高的植物，整张两格高。
+fn below_tip(flags: u32, uv: vec2<f32>) -> f32 {
+    if (flags & CARD) != CARD { return fract(uv.y); }
+    if uv.x >= 4. { return uv.y * 2.; }
+    return select(-1., fract(uv.y * 2.), uv.x > 1.);
 }
