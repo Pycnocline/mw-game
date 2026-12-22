@@ -1,13 +1,14 @@
 //! 网关线程与权威线程共享的数据：地图列、迷雾、设备令牌和监听地址。
 
-use super::cameras::ServerCameras;
 use super::commands::{WebOps, WebSink};
 use super::fog::FogStore;
 use super::marks::Mark;
 use super::provider::{Overview, ServerMap, DIM};
 use super::receipt::WebReceipt;
 use super::snapshot::Snapshots;
-use mw_console_gateway::{serve_until, CameraHub, Gateway, MapService, ServeConfig, Services};
+use mw_console_gateway::{
+    serve_until, CameraBoard, CameraHub, Gateway, MapService, ServeConfig, Services,
+};
 use mw_map_world::{BlockSource, ColumnStore};
 use std::collections::BTreeMap;
 use std::net::{SocketAddr, TcpListener};
@@ -49,7 +50,7 @@ impl WebSetup {
 pub struct Shared {
     map: Arc<ServerMap>,
     service: Arc<MapService>,
-    cameras: Arc<ServerCameras>,
+    cameras: Arc<CameraBoard>,
     hub: Arc<CameraHub>,
     gateway: Arc<Gateway>,
     addr: SocketAddr,
@@ -76,10 +77,12 @@ impl Shared {
         })
         .unwrap_or_default();
         let version = Arc::new(AtomicU64::new(1));
+        let cameras = Arc::new(CameraBoard::default());
         let map = Arc::new(ServerMap {
             columns: Arc::new(columns),
             fog: Arc::new(fog),
             marks: Arc::default(),
+            cameras: cameras.clone(),
             version: version.clone(),
         });
         let service = Arc::new(MapService::new(map.clone(), TILES_PER_SECOND));
@@ -88,7 +91,6 @@ impl Shared {
         let addr = listener.local_addr().map_err(|e| e.to_string())?;
         let stop = Arc::new(AtomicBool::new(false));
         let ops = Arc::new(WebOps::default());
-        let cameras = Arc::new(ServerCameras::default());
         let hub = Arc::new(CameraHub::new(cameras.clone()));
         let snapshots = Arc::new(Snapshots::default());
         let services = Arc::new(Services {
@@ -126,7 +128,7 @@ impl Shared {
         }))
     }
 
-    pub(super) fn cameras(&self) -> &ServerCameras {
+    pub(super) fn cameras(&self) -> &CameraBoard {
         &self.cameras
     }
 
@@ -166,7 +168,7 @@ impl Shared {
 
     /// 设置谁能看监控画面；设置前谁都看不到。
     pub(crate) fn set_camera_viewers(&self, viewers: impl Fn(u64) -> bool + Send + 'static) {
-        self.cameras.set_viewers(Box::new(viewers));
+        self.cameras.set_allowed(viewers);
     }
 
     /// 网页指令队列，权威线程每刻取走。

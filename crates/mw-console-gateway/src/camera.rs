@@ -25,11 +25,29 @@ pub struct CameraInfo {
     pub powered: bool,
 }
 
+/// A camera that was listed and is gone (broken or taken down).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LostCamera {
+    /// The id it had.
+    pub id: String,
+    /// Its name.
+    pub name: String,
+    /// Where it stood.
+    pub pos: [i32; 3],
+    /// Game time it was noticed missing.
+    pub game_ms: u64,
+}
+
 /// What the host tells the gateway about cameras.
 pub trait CameraProvider: Send + Sync {
     /// Cameras `account` is allowed to watch. This is the only permission
     /// check: a camera that is not listed cannot be opened.
     fn cameras(&self, account: u64) -> Vec<CameraInfo>;
+    /// Recently removed cameras, newest first, for accounts allowed to see
+    /// them.
+    fn lost(&self, _account: u64) -> Vec<LostCamera> {
+        Vec::new()
+    }
     /// Block names, indexed by the block ids used in frames.
     fn block_names(&self) -> Vec<String>;
 }
@@ -141,7 +159,13 @@ impl CameraHub {
             .into_iter()
             .map(|c| json!({"id": c.id, "name": c.name, "pos": c.pos, "powered": c.powered}))
             .collect();
-        json!({"cameras": cameras, "blocks": self.provider.block_names()})
+        let lost: Vec<Value> = self
+            .provider
+            .lost(account)
+            .into_iter()
+            .map(|c| json!({"name": c.name, "pos": c.pos, "game_ms": c.game_ms}))
+            .collect();
+        json!({"cameras": cameras, "lost": lost, "blocks": self.provider.block_names()})
     }
 
     pub(crate) fn allowed(&self, account: u64, id: &str) -> bool {

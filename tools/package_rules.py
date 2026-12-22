@@ -57,7 +57,7 @@ PACKAGES = CRATES | WIRING | APPS
 
 # 只允许出现在开发依赖里的边。
 TEST_ONLY = {
-    "mw-desktop": {"mw-network", "mw-rehearsal", "tempfile", "tokio"},
+    "mw-desktop": {"mw-network", "mw-rehearsal", "pollster", "tempfile", "tokio", "wgpu"},
     "mw-endgame": {"mw-content", "serde_json"},
     "mw-factory-host": {"mw-content"},
     "mw-headless": {"mw-circuit", "mw-factory-host", "mw-logistics", "mw-signal", "mw-zone"},
@@ -66,6 +66,7 @@ TEST_ONLY = {
     "mw-magic": {"mw-content", "serde_json"},
     "mw-migrate": {"mw-world"},
     "mw-mod-worldext": {"serde_json"},
+    "mw-voyage": {"mw-world"},
     "mw-net": {"glam", "mw-items", "mw-play", "mw-player", "mw-save", "mw-scene", "mw-stream", "tempfile"},
     "mw-packs": {"mw-vehicle-plan"},
     "mw-pathfind": {"mw-logistics"},

@@ -4,6 +4,7 @@ mod blast;
 mod client;
 mod crew;
 mod domain;
+mod feet;
 #[cfg(feature = "combat")]
 mod hostile;
 mod kinds;

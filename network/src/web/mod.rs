@@ -14,6 +14,7 @@ mod receipt;
 mod shared;
 mod snapshot;
 
+pub(crate) use cameras::actor;
 pub use commands::{Action, Job, WebOps};
 pub use fog::FogStore;
 pub use marks::{Mark, MarkStore};

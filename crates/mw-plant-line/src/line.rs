@@ -21,6 +21,8 @@ pub struct Conditions {
     pub open: BTreeMap<GroupId, Vec<(Res, u64)>>,
     /// 出料口外面堵着的货：留在待发里，不耽误别的货出门。
     pub held: BTreeSet<Res>,
+    /// 在制批次每刻比平时多推进的毫秒数；用电按刻算，不随它变。
+    pub extra_ms: u64,
 }
 
 /// 一间厂房的工位组与物料账。
@@ -191,6 +193,7 @@ impl Line {
             &mut self.ledger,
             &self.consumed,
             conditions.power,
+            TICK_MS + conditions.extra_ms,
         );
         let ledger = &mut self.ledger;
         flow(

@@ -50,9 +50,10 @@ let (items, recipes) = catalog.build()?;
 底座的物品和配方在 `crates/mw-sandbox/data/themes/` 下按主题分文件，例如 `building.json`（建筑）、`signal.json`（信号电路）、`tools.json`（工具）。加一件物品只改它所属的主题文件：
 
 - `items` 写物品，`recipes` 写配方。没有配方的物品在 `sources` 里写明来处，例如“钓鱼”。
-- 不用改任何测试里的数量。各测试从主题文件里数底座条目，再核对其余内容包的固定数量。
+- 不用改任何测试里的数量，内容包的物品、方块和配方也一样。测试核对的是登记表里的每一条都装进了游戏。
 - 新主题：新建文件，并在 [`themes.rs`](../../crates/mw-sandbox/src/themes.rs) 的列表末尾加一行。合并按列表顺序，编号随之而定。
 - 删除或改名已有物品时，同时改 `crates/mw-sandbox/tests/known_items.txt`。这份名单只防误删，加物品不用改。
+- 内容包另有三份同类名单：`crates/mw-content/tests/` 下的 `known_items.txt`、`known_recipes.txt`，和 `client/play/tests/known_names.txt`。删除或改名时才改；新加的条目可以补进去，补了才防得住以后误删。
 
 图标、中英文名称和方块外观仍在资源包里，漏掉会由对应检查报错。
 

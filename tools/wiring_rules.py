@@ -175,7 +175,7 @@ WIRING = {
         "mw-mod-machine", "mw-mod-physics", "mw-mod-player", "mw-mod-power",
         "mw-mod-structure", "mw-mod-terrain", "mw-mod-vault", "mw-mod-vitals",
         "mw-pack-host", "mw-packs", "mw-player", "mw-player-store", "mw-power", "mw-migrate", "mw-runtime",
-        "mw-casting", "mw-ruins", "mw-hamlet", "mw-sandbox", "mw-village",
+        "mw-casting", "mw-ruins", "mw-hamlet", "mw-sandbox", "mw-village", "mw-voyage",
         "mw-save", "mw-scene", "mw-stream", "mw-trace", "mw-vault", "mw-vault-host", "mw-vault-site",
         "mw-vehicle-plan", "mw-vitals", "mw-world", "mw-worldgen", "mw-transport",
     }),

@@ -112,18 +112,6 @@ impl<'a> Legacy<'a> {
 mod tests {
     use super::*;
 
-    #[cfg(feature = "factory")]
-    fn base_items() -> std::collections::BTreeSet<String> {
-        let (items, _) = mw_sandbox::builtin().unwrap();
-        items.ids().map(|id| items.get(id).key.clone()).collect()
-    }
-
-    #[cfg(feature = "factory")]
-    fn placeholders_owned_by(base: &std::collections::BTreeSet<String>) -> usize {
-        let blocks = mw_content::logistics_blocks::logistics_blocks();
-        blocks.iter().filter(|b| base.contains(&b.key)).count()
-    }
-
     #[cfg(all(
         feature = "factory",
         feature = "vault",
@@ -133,6 +121,7 @@ mod tests {
     ))]
     #[test]
     fn frozen_order_matches_all_24_builtin_combinations() {
+        let (content, _) = mw_content::default_items().unwrap();
         for mask in 0..32 {
             if mask & 3 == 2 {
                 continue;
@@ -149,91 +138,31 @@ mod tests {
             crate::packs::append_builtin_packs(&mut packs, &ids);
             let (items, _) =
                 crate::registry_setup::build_catalog(mask & 1 != 0, mask & 2 != 0, &packs).unwrap();
-            // 冻结之后加的底座物品，直接从主题文件里认，加物品不用改这里。
-            let base = base_items();
-            let ever = table(31, true);
-            let new_base = |k: &str| base.contains(k) && !ever.contains(&k);
-            // 玩法包后加的食物、堆肥和树苗同样在旧表之外。
-            const FARMING: &str = "bread raw_meat cooked_egg compost sapling_oak sapling_birch \
-                sapling_pine sapling_steam";
-            // 库网五至七级组件与盘、巨库方块（共 15 项）是冻结之后新增的。
-            let is_high_tier_vault = |k: &str| {
-                k.starts_with("vault_bulk_")
-                    || (k.starts_with("vault_disk_") || k.starts_with("vault_part_"))
-                        && ["_5", "_6", "_7"].iter().any(|t| k.ends_with(t))
-            };
-            let added = |k: &str| {
-                k == "linkage"
-                    || new_base(k)
-                    || matches!(k, "drive_shaft" | "gearbox" | "conveyor" | "robot_arm")
-                    || is_high_tier_vault(k)
-                    || FARMING.split_whitespace().any(|t| t == k)
-            };
-            let all: Vec<_> = items.ids().map(|id| items.get(id).key.as_str()).collect();
-            let keys: Vec<_> = all.iter().copied().filter(|k| !added(k)).collect();
-            // 农耕包另有面包、堆肥和四种树苗。
-            let foods = 6 * usize::from(mask & 4 != 0) + 2 * usize::from(mask & 8 != 0);
-            assert_eq!(
-                all.len() - keys.len(),
-                base.iter().filter(|k| new_base(k)).count()
-                    + usize::from(mask & 1 != 0) // 工厂包的联动件
-                    + 15 * usize::from(mask & 2 != 0)
-                    + foods
-                    + 4 * (mask & 1),
-                "组合 {mask}"
-            );
-            // 冻结的旧顺序是前缀；工厂开启时其后追加 507+13 个工业分片物品（含洁净车间，减去 10 个与旧表重复而改作别名的）、225+6 个机器壳放置物品、
-            // 47 个物流方块放置物品和 2 个热锭物品；机器壳里最后一个是手摇发电机。
-            // 后期（-later）分组再追加：56 个分片物品、145 个机器壳放置物品、44 个物流占位方块放置物品（推导见 mw-content 的 legacy_catalog 测试）；世界类后期分组再加 45 个分片物品。
-            // 工具类后期分组（31 个）再追加：107 + 46 个分片物品、49 + 91 个占位方块放置物品；战斗包（mask 第 16 位）先装入骨头，同名分片物品不再追加，少 1。
-            // 生物类后期分组再追加 223 个分片物品（各组 item 条目合计），其占位方块的放置物品计入下面的 54。
-            // 生物类首期 14 个分组再追加 189 个分片物品（194 减去归属玩法包的 5 个），其 91 个占位方块的放置物品计入物流项（推导见 mw-content 的 legacy_catalog 测试）。
-            // 终局与魔法分组再追加：item 条目 98 + 180，block 条目的放置物品 149 + 126（魔法 block 129 减去玩法模块声明的 3 个）（推导见 mw-content 的 legacy_catalog 测试）。
-            const EXTRA: usize = (98 + 180) + (149 + 126) + 2; // 末尾 2 是控制器与控制线缆
+            // 旧表里的每一件都在，先后次序不变。之后加的物品插在哪里、有多少都可以。
             let frozen = table(mask, true);
-            let extra = if mask & 1 != 0 {
-                (507 + 13 + 56 + 45 + 107 + 46 + 223 + 189 - 10)
-                    + (225 + 6 + 1 + 145)
-                    // 与底座物品同名的占位方块由底座登记，算在上面的底座物品里。
-                    + (51 + 44 + 49 + 91 + 54 + 91 - placeholders_owned_by(&base))
-                    + 2
-                    // 混合粉物品：玻璃配料、硅还原混料、硫煤混粉。
-                    + 3
-                    // 放置物品（方块状态包）：指挥台与工程仓、载具部件、监控探头（工厂开关带它）。
-                    + (2 + 10 + 1)
-                    // 六种整车。
-                    + 6
-                    // 通用机柜与 22 种插槽部件（同在方块状态包）。
-                    + 23
-                    // 空电池一至三级（充电垫配方的输入）。
-                    + 3
-                    // 机房产出的算力单元。
-                    + 1
-                    // 玄武岩粉（终局配方登记的新物品）。
-                    + 1
-                    // 三档批量钻机；三档并行熔炉与机壳；大堆芯的控制器与格架、整机汽轮机组与水池的控制器、冷却燃料棒；终局提量中间件三个。
-                    + 3 + 4 + 5 + 3
-                    // 压板线的四种部件：机架、加热炉、冷却段、卷取机；足尺寸钢铁厂的五台设备。
-                    + 4 + 5
-                    + EXTRA
-                    // 晶圆厂房：厂房方块 28 个，去掉旧洁净舱控制器 4 个、洁净室蓝图 1 个、五代晶片与芯片 2 个。
-                    + 28
-                    // 芯片工序：设备与终端 15 个，中间品与成品芯片 11 种。
-                    + 15
-                    + 11
-                    - 6
-                    - 1
-                    // 同频箱物品在原有各包之后单独追加，不挪动旧编号。
-                    + 1
-                    - usize::from(mask & 16 != 0)
-            } else {
-                0
-            };
-            assert_eq!(keys.len(), frozen.len() + extra, "组合 {mask}");
-            if mask & 1 != 0 {
-                assert_eq!(keys.last().copied(), Some("freq_chest"), "组合 {mask}");
+            let old: std::collections::BTreeSet<_> = frozen.iter().copied().collect();
+            let keys: Vec<_> = items
+                .ids()
+                .map(|id| items.get(id).key.as_str())
+                .filter(|k| old.contains(k))
+                .collect();
+            assert_eq!(frozen, keys, "组合 {mask}");
+            // 关掉的包不会漏进来：别的包的旧物品不在表里。骨头这类内容包也登记的，随工厂包进来。
+            let foreign: Vec<_> = table(31, true)
+                .into_iter()
+                .filter(|k| !old.contains(k) && items.id(k).is_some())
+                .filter(|k| mask & 1 == 0 || content.id(k).is_none())
+                .collect();
+            assert!(foreign.is_empty(), "组合 {mask} 多出 {foreign:?}");
+            // 工厂和库网都开时，内容包的物品一件不少。
+            let lost = content
+                .ids()
+                .map(|id| content.get(id).key.as_str())
+                .find(|k| items.id(k).is_none());
+            if mask & 3 == 3 {
+                assert_eq!(lost, None, "组合 {mask}");
             }
-            assert_eq!(frozen, keys[..frozen.len()], "组合 {mask}");
+            assert_eq!(items.id("freq_chest").is_some(), mask & 1 != 0);
         }
     }
 

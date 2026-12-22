@@ -34,6 +34,7 @@ HUMUS = ramp("#1f1712", "#30231a", "#443222", "#5a442e", "#765c40")
 STRAW = ramp("#8a6a24", "#b08c32", "#d0ae48", "#e6ca66", "#f6e494")
 # name: (vein ramp, seed)
 ORES = {"bauxite": (RAMPS["copper"], 721), "chromium": (RAMPS["zinc"], 723), "clay": (ramp("#6a5a64", "#8a7884", "#a896a2", "#c4b4be", "#ded2d8"), 725),
+        "tungsten": (RAMPS["lead"], 729),
         "uranium": (ramp("#2a5a1c", "#418a24", "#62b832", "#92e052", "#ccff94"), 727)}
 OUTCROPS = {"titanium": (RAMPS["tin"], 731), "tungsten": (RAMPS["lead"], 733), "iridium": (RAMPS["quartz"], 735),
             "reef_crystal": (RAMPS["frost"], 737), "reef_slag": (RAMPS["amber"], 739)}
