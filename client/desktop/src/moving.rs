@@ -11,6 +11,7 @@ use mw_scene::voxel::figure::{figure_meshes, FigureDraw, Person, Style, Walkers}
 use mw_scene::voxel::parts::PartFrame;
 use mw_scene::voxel::rig::crowd::{Crowd, Viewpoint};
 use mw_scene::voxel::{actor_mesh, drops, ChunkMesh};
+use std::collections::BTreeMap;
 use std::time::Instant;
 
 /// 这一帧要画的玩家。
@@ -20,8 +21,8 @@ pub struct People {
     pub seen: Vec<Person>,
     /// 第一人称时的自己：只投影子、进倒影。
     pub unseen: Option<Person>,
-    /// 本机手里东西的键，取手持模型用。
-    pub holding: Option<String>,
+    /// 各人手里东西的键，按 [`Person::id`]，自己是 0。取手持模型用。
+    pub holding: BTreeMap<u64, String>,
 }
 
 /// 外观。`MW_FIGURE=smith|ranger|suit` 换着看。
@@ -61,10 +62,10 @@ impl Cast {
             .zip(self.walkers.update(dt, &all))
             .map(|(&person, pose)| game.figure_draw(person, pose, style))
             .collect();
-        let outline = self.outline.of(people.holding.as_deref());
         for draw in &mut draws {
             if matches!(draw.person.held, Some(drops::DropShape::Sprite { .. })) {
-                draw.held_outline.clone_from(outline);
+                let key = people.holding.get(&draw.person.id);
+                draw.held_outline = key.map_or_else(Vec::new, |k| self.outline.of(k));
             }
         }
         let unseen = draws.split_off(people.seen.len());

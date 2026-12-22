@@ -29,7 +29,7 @@ fn fixed_frames_and_invalid_moves() {
         body[3..7].copy_from_slice(&bad.to_le_bytes());
         assert!(PlayerMove::open(&seal(WIRE_VERSION, Kind::PlayerMove, &body)).is_err());
     }
-    let snapshot = bytes("4d5701000c3002010000000000000000000000000000000000000000000107014100000000000000000000000000000000000000000017c75545");
+    let snapshot = bytes("4d5701000c31020100000000000000000000000000000000000000000001070141000000000000000000000000000000000000000000007c26a5d5");
     let expected = Presence {
         lease: 2,
         sequence: 1,
@@ -39,6 +39,7 @@ fn fixed_frames_and_invalid_moves() {
             name: "A".into(),
             pose: PlayerPose::default(),
         }],
+        held: None,
     };
     assert_eq!(expected.seal().unwrap(), snapshot);
     assert_eq!(Presence::open(&snapshot).unwrap(), expected);
@@ -46,6 +47,7 @@ fn fixed_frames_and_invalid_moves() {
     let body = open(&snapshot).unwrap().2;
     let mut duplicate = body.to_vec();
     duplicate[23] = 2;
+    duplicate.pop();
     duplicate.extend(&body[24..]);
     let mut control = body.to_vec();
     control[26] = b'\n';
@@ -122,6 +124,7 @@ fn a_full_view_of_riders_fits_one_reply() {
         sequence: u64::MAX,
         pose,
         players,
+        held: None,
     };
     let frame = full.seal().unwrap();
     assert!(frame.len() <= 32 << 10, "{}", frame.len());
@@ -132,4 +135,22 @@ fn a_full_view_of_riders_fits_one_reply() {
         pose: Some(pose),
     };
     assert!(longest.seal().unwrap().len() < 97);
+}
+
+#[test]
+fn held_items_ride_along_only_when_told() {
+    let mut reply = Presence {
+        lease: 2,
+        sequence: 1,
+        pose: PlayerPose::default(),
+        players: Vec::new(),
+        held: None,
+    };
+    let quiet = reply.seal().unwrap();
+    reply.held = Some(vec![(7, "tool_pickaxe".into()), (9, "stone".into())]);
+    let told = reply.seal().unwrap();
+    assert_eq!(Presence::open(&told).unwrap(), reply);
+    assert!(told.len() < quiet.len() + 32);
+    reply.held = Some(vec![(9, "stone".into()), (7, "stone".into())]);
+    assert!(reply.seal().is_err(), "号要升序");
 }

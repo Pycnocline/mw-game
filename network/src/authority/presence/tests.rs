@@ -46,6 +46,21 @@ fn authorization_range_and_lease_are_all_required() -> Result<()> {
         )?;
     }
     assert_eq!(st.visible(PlayerId(1), &a).len(), 1);
+    // 别人手里的东西按服务端背包告知，只在变化时发。
+    st.players.admit(PlayerId(2), None, [0.; 3], 0);
+    st.players.give(PlayerId(2), "stone", 1, 0)?;
+    let lease = st.presence.0[&PlayerId(1)].lease;
+    let report = |st: &mut AuthorityState, sequence| {
+        let pose = Some(st.presence.0[&PlayerId(1)].pose);
+        let input = PlayerMove {
+            lease,
+            sequence,
+            pose,
+        };
+        st.update_presence(&a, &DimScope::main(), input)
+    };
+    assert_eq!(report(&mut st, 2)?.held, Some(vec![(2, "stone".into())]));
+    assert_eq!(report(&mut st, 3)?.held, None);
     // 同坐标但在另一个维度的玩家互不可见；回到同一维度后恢复。
     let deep = DimensionId::parse("expedition:deep").unwrap();
     st.dims.declare(deep.clone());

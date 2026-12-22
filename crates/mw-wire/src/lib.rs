@@ -23,6 +23,8 @@ pub use environment::*;
 pub use frame::*;
 pub use items::*;
 pub use presence::*;
+mod held;
+pub use held::HeldList;
 pub use receiver::*;
 pub use spectacle::*;
 pub use table::*;

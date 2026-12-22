@@ -141,7 +141,7 @@ mod policy_log;
 mod pool;
 mod presence;
 mod publish;
-pub use mw_wire::{Aboard, LiftDir, PlayerMove, PlayerPose, Presence, VisiblePlayer};
+pub use mw_wire::{Aboard, HeldList, LiftDir, PlayerMove, PlayerPose, Presence, VisiblePlayer};
 pub(crate) use presence::PRESENCE_REQUEST;
 mod queue;
 mod recovery;

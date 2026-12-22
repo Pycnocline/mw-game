@@ -148,7 +148,7 @@ impl Reel {
         self.moving.people = crate::moving::People {
             seen,
             unseen,
-            holding: None,
+            holding: Default::default(),
         };
         gpu.add_turned(&view::space_marks(game));
         let level = (game.player().look.direction(), Vec3::Y);

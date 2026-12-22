@@ -2,6 +2,7 @@
 
 use crate::hand::assets::Assets;
 use mw_scene::voxel::held::{Grip, Quad};
+use std::collections::BTreeMap;
 
 /// 托着的小东西缩小一些，长柄工具按原大伸出手去。
 const CARRIED: f32 = 0.62;
@@ -10,18 +11,17 @@ const CARRIED: f32 = 0.62;
 pub struct Outline {
     /// 读不出材质包时只试一次。
     assets: Option<Option<Assets>>,
-    key: String,
-    quads: Vec<Quad>,
+    made: BTreeMap<String, Vec<Quad>>,
 }
 
 impl Outline {
-    pub fn of(&mut self, key: Option<&str>) -> &Vec<Quad> {
-        let key = key.unwrap_or_default();
-        if self.key != key {
-            key.clone_into(&mut self.key);
-            self.quads = self.load(key).unwrap_or_default();
+    pub fn of(&mut self, key: &str) -> Vec<Quad> {
+        if let Some(quads) = self.made.get(key) {
+            return quads.clone();
         }
-        &self.quads
+        let quads = self.load(key).unwrap_or_default();
+        self.made.insert(key.to_owned(), quads.clone());
+        quads
     }
 
     fn load(&mut self, key: &str) -> Option<Vec<Quad>> {

@@ -17,6 +17,8 @@ const LEASE: Duration = Duration::from_millis(3500);
 pub(super) struct Peers {
     connected: bool,
     visible: BTreeMap<u64, Track>,
+    /// 谁手里拿着什么，物品键带 `base:`。
+    held: BTreeMap<u64, String>,
 }
 
 struct Track {
@@ -35,13 +37,31 @@ impl Peers {
     pub(super) fn connection(&mut self, state: &SessionState) {
         self.connected = matches!(state, SessionState::Connected { .. });
         if !self.connected {
-            self.visible.clear();
+            self.forget();
         }
+    }
+
+    fn forget(&mut self) {
+        self.visible.clear();
+        self.held.clear();
+    }
+
+    /// 服务端发来的手持名单，整份替换。
+    pub(super) fn hold(&mut self, list: Vec<(u64, String)>) {
+        let keyed = list
+            .into_iter()
+            .map(|(id, key)| (id, format!("base:{key}")));
+        self.held = keyed.collect();
+    }
+
+    /// 宿主按它取第三人称的手持模型。
+    pub(super) fn holding(&self) -> &BTreeMap<u64, String> {
+        &self.held
     }
 
     /// 换维度：旧维度里的玩家不再可见，等新维度的可见集合到达。
     pub(super) fn dimension_changed(&mut self) {
-        self.visible.clear();
+        self.forget();
     }
 
     pub(super) fn send(&mut self, game: &VoxelGame, session: Option<&NetSession>) {
@@ -49,7 +69,7 @@ impl Peers {
             return;
         };
         if !self.connected || !game.remote_ready() {
-            self.visible.clear();
+            self.forget();
             session.set_pose(None);
             return;
         }
@@ -152,6 +172,7 @@ impl Peers {
                 let person = Person {
                     turn,
                     pace: Some(t.pace),
+                    held: self.held.get(&id).map(|key| game.held_shape_of(key)),
                     pitch: step.pitch[0] + (step.pitch[1] - step.pitch[0]) * alpha,
                     swimming: wet,
                     ..Person::standing(id, feet, yaw)

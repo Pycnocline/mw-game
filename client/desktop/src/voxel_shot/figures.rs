@@ -108,7 +108,7 @@ pub(super) fn lineup(gpu: &mut Renderer, game: &VoxelGame) {
         let people = crate::moving::People {
             seen,
             unseen: Some(game.own_person(false)),
-            holding: Some("base:tool_pickaxe".into()),
+            holding: [(7, "base:tool_pickaxe".into())].into(),
         };
         walking.show(gpu, game, &people, STEP, Vec::new());
     }

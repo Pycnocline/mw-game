@@ -97,8 +97,11 @@ impl Play {
         let mut people = crate::moving::People {
             seen: Vec::new(),
             unseen: None,
-            holding: self.game.holding().map(str::to_owned),
+            holding: self.peers.holding().clone(),
         };
+        if let Some(key) = self.game.holding() {
+            people.holding.insert(0, key.to_owned());
+        }
         match (out.vitals.dead, self.shows_self()) {
             (true, _) => {}
             (false, true) => people.seen.push(me),

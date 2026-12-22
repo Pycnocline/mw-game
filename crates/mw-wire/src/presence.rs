@@ -1,7 +1,7 @@
 //! 移动提议与可见玩家全量帧。身份仅由服务端从票据解析，移动帧不携带姓名或玩家号。
 use crate::{
     codec::{bytes, put, Input},
-    open, try_seal, Kind, WireError,
+    held, open, try_seal, HeldList, Kind, WireError,
     WireError::BadRun,
     WIRE_VERSION,
 };
@@ -82,6 +82,8 @@ pub struct Presence {
     pub pose: PlayerPose,
     /// 该请求者可见的其他玩家。
     pub players: Vec<VisiblePlayer>,
+    /// 他们手里拿着什么；没变化时为空。
+    pub held: Option<HeldList>,
 }
 
 /// 允许短的可打印姓名，拒绝空白、控制字符和双向文本覆盖。
@@ -247,6 +249,7 @@ impl Presence {
             bytes(&mut out, player.name.as_bytes());
             player.pose.write(&mut out)?;
         }
+        held::write(&mut out, self.held.as_ref())?;
         try_seal(WIRE_VERSION, Kind::Presence, &out)
     }
 
@@ -275,12 +278,14 @@ impl Presence {
                 pose: PlayerPose::read(&mut input)?,
             });
         }
+        let held = held::read(&mut input)?;
         input.end()?;
         Ok(Self {
             lease,
             sequence,
             pose,
             players,
+            held,
         })
     }
 }

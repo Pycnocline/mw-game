@@ -51,6 +51,7 @@ impl Play {
                     self.peers
                         .apply(&mut self.game, correction, players, received);
                 }
+                SessionEvent::Held(list) => self.peers.hold(list),
                 SessionEvent::Vehicles(frame) => self.install_vehicles(&frame),
                 #[cfg(feature = "factory")]
                 SessionEvent::Motions(told) => self.game.tell_motions(&told),

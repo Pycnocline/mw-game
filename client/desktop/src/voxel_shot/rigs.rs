@@ -156,7 +156,7 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
                 voxels.set_parts(device, &parts);
             }
             let walking = crate::moving::People {
-                holding: None,
+                holding: Default::default(),
                 seen: people(&scene, base.as_vec3(), t - shot.from),
                 unseen: None,
             };
