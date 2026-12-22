@@ -4,10 +4,10 @@ use std::collections::BTreeSet;
 
 /// 世界里直接挖得到、砍得到的原料。
 const RAW: &str = "log cobble sand coal stone glass copper_ore iron_ore tin_ore zinc_ore \
-                   nickel_ore quartz ore_sulfur";
+                   nickel_ore quartz ore_sulfur clay";
 
 /// 组件已经能在生存里造出来的最高档。给更高档补上材料来源后把它调大。
-const REACHABLE_TIER: u8 = 3;
+const REACHABLE_TIER: u8 = 5;
 
 /// 连同流体配方一起推到不动点，返回拿得到的物品键。
 fn reachable() -> BTreeSet<String> {
@@ -92,4 +92,18 @@ fn every_shell_item_is_reachable_from_raw_resources() {
         .map(|s| s.key)
         .collect();
     assert!(missing.is_empty(), "从原料够不到的机器壳：{missing:?}");
+}
+
+#[test]
+fn aluminum_titanium_and_silicon_have_a_survival_source() {
+    let have = reachable();
+    for k in [
+        "ingot_aluminum",
+        "plate_aluminum",
+        "ingot_titanium",
+        "plate_titanium",
+        "boule_silicon",
+    ] {
+        assert!(have.contains(k), "从原料够不到 {k}");
+    }
 }
