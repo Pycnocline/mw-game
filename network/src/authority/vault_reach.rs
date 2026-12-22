@@ -10,15 +10,37 @@ pub(super) fn reaches(st: &AuthorityState, player: PlayerId, pos: [i32; 3]) -> b
     super::factory_query::in_reach(st, player, pos) || through_pocket(st, player, pos)
 }
 
-fn through_pocket(st: &AuthorityState, player: PlayerId, pos: [i32; 3]) -> bool {
-    let point = st.factory.as_ref().is_some_and(|f| f.vault_is_point(pos));
+/// 够得着但不是站在跟前：靠的是随身终端。
+pub(super) fn only_by_pocket(st: &AuthorityState, player: PlayerId, pos: [i32; 3]) -> bool {
+    !super::factory_query::in_reach(st, player, pos) && through_pocket(st, player, pos)
+}
+
+/// 站在终端跟前查看时，带着随身终端就绑定这张网并充满。
+pub(super) fn dock(st: &mut AuthorityState, player: PlayerId, pos: [i32; 3]) {
+    if !super::factory_query::in_reach(st, player, pos) || !carried(st, player) {
+        return;
+    }
+    if let Some(f) = st.factory.as_mut() {
+        f.vault_dock(player.0, pos);
+    }
+}
+
+fn carried(st: &AuthorityState, player: PlayerId) -> bool {
     let Some(core) = st.players.core(player) else {
         return false;
     };
-    let carried = st.players.registry().id(POCKET_ITEM).is_some_and(|id| {
+    st.players.registry().id(POCKET_ITEM).is_some_and(|id| {
         let modes = [Mode::Survival, Mode::Creative];
         modes.iter().any(|&m| core.inv(m).inv.count(id) > 0)
-    });
+    })
+}
+
+fn through_pocket(st: &AuthorityState, player: PlayerId, pos: [i32; 3]) -> bool {
+    let point = st
+        .factory
+        .as_ref()
+        .is_some_and(|f| f.vault_is_point(pos) && f.vault_accepts(player.0, pos));
+    let carried = carried(st, player);
     let feet = super::factory_query::feet_of(st, player);
     point
         && carried

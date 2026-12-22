@@ -7,6 +7,32 @@ use mw_world::{BlockAccess, BlockPos, BlockRegistry};
 use std::collections::BTreeMap;
 
 impl FactoryHost {
+    /// 玩家的随身终端连不连 `pos` 所在的网。
+    pub(in crate::authority) fn vault_accepts(&self, who: u64, pos: [i32; 3]) -> bool {
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        let vault = self.vault.as_ref();
+        vault.is_some_and(|v| v.net.pocket_accepts(who, at))
+    }
+
+    pub(in crate::authority) fn vault_dock(&mut self, who: u64, pos: [i32; 3]) {
+        if let Some(v) = self.vault.as_mut() {
+            v.net
+                .pocket_dock(who, BlockPos::new(pos[0], pos[1], pos[2]));
+        }
+    }
+
+    pub(in crate::authority) fn vault_charged(&self, who: u64) -> bool {
+        self.vault
+            .as_ref()
+            .is_some_and(|v| v.net.pocket_charge(who) > 0)
+    }
+
+    pub(in crate::authority) fn vault_spend(&mut self, who: u64) {
+        if let Some(v) = self.vault.as_mut() {
+            v.net.pocket_spend(who);
+        }
+    }
+
     /// `pos` 处是不是无线接入点。
     pub(in crate::authority) fn vault_is_point(&self, pos: [i32; 3]) -> bool {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);

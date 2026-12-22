@@ -45,7 +45,9 @@ pub use mw_rack_site::CabinetView;
 pub use net::VaultNet;
 pub use op::{VaultOp, MAX_MOVE_QTY, MAX_ORDER_QTY};
 pub use order::{OrderState, OrderView, PlanRow, PlanView};
-pub use pocket::{distance_squared, in_reach_of_point, POCKET_ITEM, POCKET_RADIUS, POINT_BLOCK};
+pub use pocket::{
+    distance_squared, in_reach_of_point, POCKET_CHARGE, POCKET_ITEM, POCKET_RADIUS, POINT_BLOCK,
+};
 pub use ports::{PortUse, PORT_BATCH, PORT_PERIOD_MS};
 pub use providers::{CardView, ProviderView};
 pub use remote::{RemoteLine, RemoteOrder, TerminalView, MAX_LINES};

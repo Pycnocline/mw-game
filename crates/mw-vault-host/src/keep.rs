@@ -97,7 +97,7 @@ impl Keeps {
 }
 
 impl VaultNet {
-    fn same_net(&self, a: BlockPos, b: BlockPos) -> bool {
+    pub(crate) fn same_net(&self, a: BlockPos, b: BlockPos) -> bool {
         let site = self.site();
         a == b || site.net_of(a).is_some_and(|n| Some(n) == site.net_of(b))
     }

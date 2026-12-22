@@ -35,6 +35,10 @@ fn network(game: &mut VoxelGame) -> Result<(), String> {
     place(game, -5, 1, -6, "vault_port_ext")?;
     place(game, -5, 1, -5, "chest")?;
     place(game, -7, 1, -6, "vault_wireless_point")?;
+    // 线缆背面：库存信号口经信号线点灯。
+    place(game, -4, 1, -8, "vault_port_signal")?;
+    place(game, -4, 1, -9, "signal_wire")?;
+    place(game, -4, 1, -10, "signal_lamp")?;
     settle(game, 10);
     let rack = at(-4, 1, -6);
     let disk = disk_for("vault_disk_1").ok_or("没有这种盘")?;
@@ -43,6 +47,10 @@ fn network(game: &mut VoxelGame) -> Result<(), String> {
         .racks()
         .insert(rack, 0, disk)
         .map_err(|_| "盘插不进去".to_owned())?;
+    let cobble = game.items().id("cobble").ok_or("没有物品 cobble")?;
+    let port = at(-4, 1, -8);
+    let vault = game.vault().ok_or("库网没有启用")?;
+    vault.use_port(port, "base:vault_port_signal", Some(cobble));
     stock(game, -5, 1, -5, &["cobble", "plank", "torch", "dirt"])
 }
 

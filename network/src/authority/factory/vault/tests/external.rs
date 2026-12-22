@@ -62,6 +62,13 @@ fn the_pocket_terminal_reaches_a_wireless_point_from_further_away() {
     st.players.commit_stage(stage, 0);
     assert!(reaches(&st, far, POINT));
     assert!(!reaches(&st, far, TERM), "只认接入点");
+    use crate::authority::vault_reach::{dock, only_by_pocket};
+    assert!(only_by_pocket(&st, far, POINT));
+    // 站得远不算到了跟前，不绑定也不充电。
+    let host = st.factory.as_mut().unwrap();
+    host.vault_spend(far.0);
+    dock(&mut st, far, POINT);
+    assert!(st.factory.as_ref().unwrap().vault_charged(far.0));
     assert!(st
         .factory
         .as_mut()

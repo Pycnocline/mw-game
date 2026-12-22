@@ -52,6 +52,11 @@ impl VoxelGame {
         let p = self.dim.simulation.edit(mw_mod_vault::VAULT_ID)?;
         let items = p.base.items.clone();
         let vault = p.vault.as_mut()?;
+        // 经随身终端打开的窗口，没电就不能动货。
+        let remote = vault.pocket_is_remote(term);
+        if remote && !vault.pocket_spend(0) {
+            return Some(Ok(0));
+        }
         let disks = vault.put(term, medium, key, n)?;
         let stored = *disks.as_ref().unwrap_or(&0);
         if medium != Medium::Item || stored >= n {
@@ -84,6 +89,9 @@ impl VoxelGame {
         let p = self.dim.simulation.edit(mw_mod_vault::VAULT_ID)?;
         let items = p.base.items.clone();
         let vault = p.vault.as_mut()?;
+        if vault.pocket_is_remote(term) && !vault.pocket_spend(0) {
+            return Some(Ok(0));
+        }
         let disks = vault.take(term, medium, key, n, limit)?;
         let got = *disks.as_ref().unwrap_or(&0);
         let want = n.min(limit);

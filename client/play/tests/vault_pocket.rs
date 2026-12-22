@@ -63,4 +63,25 @@ fn the_pocket_terminal_opens_the_network_only_within_range() {
     g.set_block(far, point);
     settle(&mut g, &mut s, 5);
     assert_eq!(open(&mut g, &mut s).0, None);
+
+    // 挪回跟前，直接右键终端：绑定这张网；经随身终端取一次扣一格电。
+    g.set_block(far, air);
+    assert!(g.set_block(at(0), point).is_some());
+    settle(&mut g, &mut s, 5);
+    let v = g.vault().unwrap();
+    v.racks()
+        .insert(at(2), 0, mw_play::disk_for("vault_disk_1").unwrap())
+        .unwrap();
+    assert!(v.pocket_dock(0, at(0)));
+    assert_eq!(v.pocket_charge(0), 2_000);
+    let dirt = items.id("dirt").unwrap().0;
+    assert_eq!(g.vault_put_item(at(0), dirt, 3), 3);
+    assert_eq!(open(&mut g, &mut s).0, Some(at(0)));
+    assert_eq!(g.vault_take_item(at(0), dirt, 1), 1);
+    let v = g.vault().unwrap();
+    assert_eq!(v.pocket_charge(0), 1_999);
+    while v.pocket_spend(0) {}
+    assert_eq!(g.vault_take_item(at(0), dirt, 1), 0, "没电不能取");
+    assert!(g.vault().unwrap().pocket_dock(0, at(0)), "到跟前充满");
+    assert_eq!(g.vault_take_item(at(0), dirt, 1), 1);
 }

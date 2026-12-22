@@ -111,6 +111,9 @@ impl VoxelGame {
                     #[cfg(feature = "vault")]
                     {
                         w.opened_vault = self.vault_window_target(p, survival.as_deref());
+                        if let Some(at) = w.opened_vault {
+                            self.dock_pocket(at, survival.as_deref(), &mut w.notes);
+                        }
                     }
                     w.bench = self.dim.streamer.world().block(p)
                         == self.registry().lookup("base:workbench");
