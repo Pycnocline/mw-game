@@ -12,7 +12,7 @@
 use super::drive::{state_of, DriveState, CLOCKWORK};
 use super::*;
 use mw_logistics::conduit::Part;
-use mw_logistics::junction::NOTHING;
+use mw_logistics::junction::{listed, NOTHING};
 use mw_logistics::net_tree::{Start, Tree};
 use mw_logistics::pump::{Drive, MAX_TURNS};
 use mw_logistics::tree_link::TreeLink;
@@ -53,7 +53,7 @@ pub(super) fn exit_list(
         (None, None) => Vec::new(),
         (Some(l), None) | (None, Some(l)) => l.clone(),
         (Some(a), Some(b)) => {
-            let both: Vec<u32> = a.iter().copied().filter(|i| b.contains(i)).collect();
+            let both: Vec<u32> = a.iter().copied().filter(|&i| listed(b, i)).collect();
             if both.is_empty() {
                 vec![NOTHING]
             } else {

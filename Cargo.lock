@@ -646,6 +646,7 @@ version = "0.2.0"
 dependencies = [
  "mw-camera",
  "mw-content",
+ "mw-filter",
  "mw-gridstore",
  "mw-items",
  "mw-logistics",
@@ -669,6 +670,10 @@ dependencies = [
  "mw-save",
  "mw-world",
 ]
+
+[[package]]
+name = "mw-filter"
+version = "0.2.0"
 
 [[package]]
 name = "mw-fluidfield"

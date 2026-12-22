@@ -92,6 +92,28 @@ pub const FILTER_PREFIX: &str = "filter:";
 /// 分拣名单的前缀：`list:<出口序号>:<键>,<键>`，空名单清除这个出口的名单。
 pub const LIST_PREFIX: &str = "list:";
 
+/// 规则卡片的前缀：`rule:in:<规则>` 设入口，`rule:<出口序号>:<规则>` 设分拣出口。
+/// 规则文本见 `mw-filter`。
+pub const RULE_PREFIX: &str = "rule:";
+
+/// 规则卡片的设置文本，`exit` 为 `None` 表示入口。
+pub fn rule_item(exit: Option<u8>, rule: &str) -> String {
+    match exit {
+        Some(n) => format!("{RULE_PREFIX}{n}:{rule}"),
+        None => format!("{RULE_PREFIX}in:{rule}"),
+    }
+}
+
+/// [`rule_item`] 的逆：不是这种编码为 `None`。
+pub fn parse_rule(item: &str) -> Option<(Option<u8>, &str)> {
+    let (slot, rule) = item.strip_prefix(RULE_PREFIX)?.split_once(':')?;
+    let exit = match slot {
+        "in" => None,
+        n => Some(n.parse().ok()?),
+    };
+    Some((exit, rule))
+}
+
 /// 汽轮机进汽阀的前缀：`valve:<毫升/秒>`，作用在汽轮机控制器上。
 pub const VALVE_PREFIX: &str = "valve:";
 

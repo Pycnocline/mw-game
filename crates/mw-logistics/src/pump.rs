@@ -106,7 +106,7 @@ impl Pump {
             return Err(Blocked::ReceiverFull);
         }
         let wl = &self.whitelist;
-        let pass = |i: ItemId| wl.is_empty() || wl.contains(&i);
+        let pass = |i: ItemId| wl.is_empty() || crate::junction::listed(wl, i);
         let got = src
             .take(crate::belt::PACKET, &pass)
             .ok_or(Blocked::SourceEmpty)?;

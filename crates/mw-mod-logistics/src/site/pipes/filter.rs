@@ -44,11 +44,13 @@ impl Pipes {
         if list.len() > max {
             return Err(FilterError::TooLong);
         }
-        let changed = if list.is_empty() {
-            self.filters.remove(&cell).is_some()
-        } else {
-            self.filters.insert(cell, list.clone()) != Some(list)
-        };
+        let ruled = self.rules.remove(&(cell, ENTRY_SLOT)).is_some();
+        let changed = ruled
+            | if list.is_empty() {
+                self.filters.remove(&cell).is_some()
+            } else {
+                self.filters.insert(cell, list.clone()) != Some(list)
+            };
         self.touch(changed, cell);
         Ok(())
     }
@@ -62,6 +64,7 @@ impl Pipes {
     pub(super) fn forget_filter(&mut self, cell: BlockPos) {
         self.filters.remove(&cell);
         self.limits.remove(&cell);
+        self.rules.retain(|k, _| k.0 != cell);
     }
 
     /// 重建后把名单落到碰过的线的入口上。一条线里多格有名单时取最先扫到的那一格。
@@ -92,6 +95,8 @@ impl Pipes {
         let rows: Vec<_> = self
             .filters
             .iter()
+            // 规则算出的名单不存，读档时按规则原文重算。
+            .filter(|(p, _)| !self.rules.contains_key(&(**p, ENTRY_SLOT)))
             .filter_map(|(p, l)| {
                 let names: Option<Vec<String>> = l.iter().map(|&i| name(i)).collect();
                 Some((*p, names?))

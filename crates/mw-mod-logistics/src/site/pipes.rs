@@ -63,6 +63,8 @@ pub struct Pipes {
     filters: BTreeMap<BlockPos, Vec<u32>>,
     /// 分拣管各出口的名单，键是岔口格和出口序号。
     lists: BTreeMap<(BlockPos, u8), Vec<u32>>,
+    /// 规则卡片的原文，键是格子和名单位置（出口序号，或 [`ENTRY_SLOT`]）。
+    rules: BTreeMap<(BlockPos, u8), String>,
     /// 特殊管件的种类（过滤管、限量管、抽取管）。
     specials: BTreeMap<BlockPos, Special>,
     /// 限量管上设的每种物品上限。
@@ -112,6 +114,7 @@ impl Pipes {
             item_count: item_count as u32,
             filters: BTreeMap::new(),
             lists: BTreeMap::new(),
+            rules: BTreeMap::new(),
             specials: BTreeMap::new(),
             limits: BTreeMap::new(),
             parts: BTreeMap::new(),
@@ -149,6 +152,7 @@ mod route_net;
 mod route_push;
 mod route_run;
 mod route_save;
+mod rules;
 mod special;
 mod tree_settings;
 mod trees;
@@ -159,3 +163,4 @@ pub use filter::FilterError;
 pub use lists::{MAX_EXITS, MAX_ITEMS};
 pub use node_flight::NodeCargo;
 pub use route::{RouteError, RouteReport, MAX_ORDERS, ROUTE_INTERVAL_MS};
+pub use rules::ENTRY_SLOT;

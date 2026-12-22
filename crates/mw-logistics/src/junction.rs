@@ -10,6 +10,18 @@ use crate::{Blocked, ItemId};
 
 pub const MAX_LIST: usize = 6;
 
+/// Lists longer than this come from a rule and are kept ascending, so they are searched by halving.
+const SCAN_MAX: usize = 16;
+
+/// Whether `item` is on `list`. A list longer than sixteen items must be ascending.
+pub fn listed(list: &[ItemId], item: ItemId) -> bool {
+    if list.len() > SCAN_MAX {
+        list.binary_search(&item).is_ok()
+    } else {
+        list.contains(&item)
+    }
+}
+
 /// A list holding only this item lets nothing through: no real item has this number.
 pub const NOTHING: ItemId = ItemId::MAX;
 
@@ -56,7 +68,7 @@ impl Junction {
         can_accept: &dyn Fn(usize) -> bool,
     ) -> Result<usize, Blocked> {
         let listed: Vec<u32> = (0..self.lists.len())
-            .filter(|&i| self.lists[i].contains(&item))
+            .filter(|&i| listed(&self.lists[i], item))
             .map(|i| i as u32)
             .collect();
         let pool = if listed.is_empty() {

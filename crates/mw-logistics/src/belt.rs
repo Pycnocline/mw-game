@@ -4,6 +4,7 @@
 //! instant segments settle downstream first, so a freed segment can refill
 //! but a packet never crosses two segments at the same time.
 
+use crate::junction::listed;
 use crate::store::ItemStore;
 use crate::{ItemId, Stack};
 
@@ -214,14 +215,14 @@ impl Line {
         let max = self.segs[0].packet;
         let packet = match self.limit {
             None if wl.is_empty() => src.take_any(max),
-            None => src.take(max, &|i| wl.contains(&i)),
+            None => src.take(max, &|i| listed(wl, i)),
             Some(cap) => {
                 // Only items the far end still has room for are pulled, so an item
                 // that hit its cap never keeps the others from entering.
                 let room = |i: ItemId| {
                     cap.saturating_sub(dst.held(i).unwrap_or(0).saturating_add(self.cargo_of(i)))
                 };
-                let got = src.take(max, &|i| (wl.is_empty() || wl.contains(&i)) && room(i) > 0);
+                let got = src.take(max, &|i| (wl.is_empty() || listed(wl, i)) && room(i) > 0);
                 got.and_then(|st| {
                     let keep = st.count.min(room(st.item));
                     if keep < st.count {

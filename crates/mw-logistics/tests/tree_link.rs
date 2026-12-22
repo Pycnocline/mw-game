@@ -279,11 +279,11 @@ fn a_root_limiter_cuts_a_pump_packet_to_2_of_4_and_returns_the_rest() {
 }
 
 #[test]
-fn a_composed_exit_list_may_hold_nine_items_and_can_close_the_exit() {
+fn a_composed_exit_list_is_not_capped_and_can_close_the_exit() {
     let mut r = run(0, 4);
-    let nine: Vec<u32> = (1..=9).collect();
-    assert!(r.link.set_exit_list(at(3, 0), 0, nine));
-    assert!(!r.link.set_exit_list(at(3, 0), 0, (1..=10).collect()));
+    // 规则卡片算出的名单可以很长；岔口只有两个出口，序号越界仍拒绝。
+    assert!(r.link.set_exit_list(at(3, 0), 0, (1..=100).collect()));
+    assert!(!r.link.set_exit_list(at(3, 0), 5, vec![1]));
     assert!(r
         .link
         .set_exit_list(at(3, 0), 0, vec![mw_logistics::junction::NOTHING]));

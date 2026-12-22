@@ -11,6 +11,7 @@ const ITEMS: &str = "pipes_items";
 const FLUIDS: &str = "pipes_fluids";
 const FILTERS: &str = "pipes_filters";
 const LISTS: &str = "pipes_lists";
+const RULES: &str = "pipes_rules";
 const LIMITS: &str = "pipes_limits";
 const DRIVES: &str = "pipes_drives";
 const TREES: &str = "pipes_trees";
@@ -41,6 +42,9 @@ impl Industry {
             .map_err(|e| e.to_string())?;
         store
             .write_state(LISTS, &lists)
+            .map_err(|e| e.to_string())?;
+        store
+            .write_state(RULES, &self.pipes.save_rules())
             .map_err(|e| e.to_string())?;
         store
             .write_state(LIMITS, &self.pipes.save_limits())
@@ -136,6 +140,15 @@ impl Industry {
             }
             Ok(None) => {}
             Err(e) => eprintln!("存档里的分拣名单读取失败，已跳过：{e}"),
+        }
+        match store.read_state(RULES) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self.load_rules(&bytes) {
+                    eprintln!("存档里的管线规则读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的管线规则读取失败，已跳过：{e}"),
         }
         match store.read_state(LIMITS) {
             Ok(Some(bytes)) => {

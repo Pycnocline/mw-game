@@ -9,9 +9,9 @@ use crate::configure_route::Route;
 use crate::industry::Industry;
 use crate::inline_host::InlineEdit;
 use mw_mod_factory::{
-    parse_cover, parse_filter, parse_inline, parse_limit, parse_list, parse_node,
+    parse_cover, parse_filter, parse_inline, parse_limit, parse_list, parse_node, parse_rule,
 };
-use mw_mod_logistics::site::{CoverCfg, Covers};
+use mw_mod_logistics::site::{CoverCfg, Covers, ENTRY_SLOT};
 use mw_world::BlockPos;
 
 /// 解析后的设置。
@@ -20,6 +20,8 @@ enum Parsed {
     Filter(Vec<u32>),
     /// 分拣名单：出口序号与物品。
     List(u8, Vec<u32>),
+    /// 规则卡片：名单位置、原文与判定出的物品。
+    Rule(u8, String, Vec<u32>),
     /// 限量管的每种物品上限。
     Limit(u32),
     /// 传输节点的提速件数。
@@ -55,6 +57,14 @@ impl Industry {
         if let Some((exit, keys)) = parse_list(spec) {
             return Ok(Parsed::List(exit, self.resolve(&keys)?));
         }
+        if let Some((exit, text)) = parse_rule(spec) {
+            let slot = exit.unwrap_or(ENTRY_SLOT);
+            return Ok(Parsed::Rule(
+                slot,
+                text.to_owned(),
+                self.select_items(text)?,
+            ));
+        }
         if let Some(cap) = parse_limit(spec) {
             return Ok(Parsed::Limit(cap));
         }
@@ -81,6 +91,10 @@ impl Industry {
                     && exit < mw_mod_logistics::site::MAX_EXITS
                     && ids.len() <= mw_mod_logistics::site::MAX_ITEMS
             }
+            Ok(Parsed::Rule(slot, ..)) => {
+                self.pipes.has_cell(cell)
+                    && (slot == ENTRY_SLOT || slot < mw_mod_logistics::site::MAX_EXITS)
+            }
             Ok(Parsed::Limit(_)) => self.pipes.is_limiter(cell),
             Ok(Parsed::Node(kits)) => {
                 self.pipes.is_node(cell) && kits <= mw_mod_logistics::site::MAX_KITS
@@ -100,6 +114,7 @@ impl Industry {
         match self.parse_config(spec)? {
             Parsed::Filter(ids) => self.pipes.set_filter(cell, &ids),
             Parsed::List(exit, ids) => self.pipes.set_list(cell, exit, &ids),
+            Parsed::Rule(slot, text, ids) => self.pipes.set_rule(cell, slot, &text, &ids),
             Parsed::Limit(cap) => self.pipes.set_limit(cell, cap),
             Parsed::Node(kits) => self.pipes.set_node_kits(cell, kits),
             Parsed::Route(op) => return self.configure_route(cell, op),
@@ -133,11 +148,21 @@ impl Industry {
         if self.pipes().is_route(cell) {
             return self.route_config_of(cell);
         }
+        // 按规则设的名单可能有几千项，回显规则原文，不展开。
+        let entry_rule = self.pipes.rule_at(cell, ENTRY_SLOT);
+        let entry = if entry_rule.is_some() {
+            &[]
+        } else {
+            self.pipes.filter_at(cell)
+        };
         let mut out = vec![format!(
             "{}{}",
             mw_mod_factory::FILTER_PREFIX,
-            keys(self.pipes.filter_at(cell)).join(",")
+            keys(entry).join(",")
         )];
+        if let Some(text) = entry_rule {
+            out.push(mw_mod_factory::rule_item(None, text));
+        }
         if self.pipes.is_limiter(cell) {
             out.push(mw_mod_factory::limit_item(
                 self.pipes.limit_at(cell).unwrap_or(0),
@@ -150,6 +175,10 @@ impl Industry {
             out.push(self.cover_text(face, c));
         }
         for (_, exit, ids) in self.pipes.lists().filter(|r| r.0 == cell) {
+            if let Some(text) = self.pipes.rule_at(cell, exit) {
+                out.push(mw_mod_factory::rule_item(Some(exit), text));
+                continue;
+            }
             out.push(format!(
                 "{}{exit}:{}",
                 mw_mod_factory::LIST_PREFIX,

@@ -38,6 +38,7 @@ mw-worldgen = { path = "crates/mw-worldgen" }
 mw-runtime = { path = "crates/mw-runtime" }
 mw-actions = { path = "crates/mw-actions" }
 mw-factory-host = { path = "crates/mw-factory-host" }
+mw-filter = { path = "crates/mw-filter" }
 mw-mod-factory = { path = "crates/mw-mod-factory" }
 mw-mod-power = { path = "crates/mw-mod-power" }
 mw-mod-structure = { path = "crates/mw-mod-structure" }
