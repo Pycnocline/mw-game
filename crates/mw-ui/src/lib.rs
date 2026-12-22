@@ -25,6 +25,7 @@ pub mod machine;
 mod machine_ctx;
 pub mod machine_recipe;
 pub mod machine_spec;
+mod machine_status;
 pub mod machine_valve;
 pub mod menu;
 pub mod metal;

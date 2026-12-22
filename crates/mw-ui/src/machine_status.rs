@@ -1,0 +1,75 @@
+//! 机器窗口顶部的状态条：色块加一句话，说明在做什么或为什么停。
+
+use crate::draw::{Align, DrawList, Rect};
+use crate::theme::*;
+use crate::widgets::tooltip;
+
+/// 状态条高度，连同它下面的间距。
+pub(crate) const BAR_SPACE: f32 = 26.0;
+
+/// 状态的性质，决定色块颜色。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Tone {
+    /// 在生产。
+    Running,
+    /// 等玩家放料或选配方。
+    Waiting,
+    /// 出了问题：没电、堵了、档位不够。
+    Blocked,
+    /// 停机或没有可说的。
+    #[default]
+    Quiet,
+}
+
+/// 按字符估宽截断，中文按一个字号、其余按一半多一点算。
+fn clipped(text: &str, width: f32) -> (String, bool) {
+    let mut used = 0.0;
+    for (at, c) in text.char_indices() {
+        used += if c.is_ascii() { 0.6 } else { 1.0 } * TEXT_SIZE;
+        if used > width - TEXT_SIZE {
+            return (format!("{}…", &text[..at]), true);
+        }
+    }
+    (text.to_owned(), false)
+}
+
+pub(crate) fn draw(
+    out: &mut DrawList,
+    bar: Rect,
+    tone: Tone,
+    text: &str,
+    pointer: (f32, f32),
+    screen: (f32, f32),
+) {
+    let color = match tone {
+        Tone::Running => GOOD,
+        Tone::Waiting => ENERGY,
+        Tone::Blocked => WARN,
+        Tone::Quiet => TEXT_DIM,
+    };
+    out.fill(Rect::new(bar.x, bar.y, 5.0, bar.h), color);
+    let (short, cut) = clipped(text, bar.w - 10.0);
+    out.text(
+        bar.x + 10.0,
+        bar.y + (bar.h - TEXT_SIZE) / 2.0,
+        short,
+        TEXT_SIZE,
+        TEXT,
+        Align::Left,
+    );
+    if cut && bar.contains(pointer.0, pointer.1) {
+        tooltip(out, text, pointer.0, pointer.1, screen);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn long_reasons_are_cut_and_short_ones_kept() {
+        assert_eq!(clipped("运转中", 300.0), ("运转中".to_owned(), false));
+        let (short, cut) = clipped(&"缺料".repeat(40), 200.0);
+        assert!(cut && short.ends_with('…') && short.chars().count() < 20);
+    }
+}

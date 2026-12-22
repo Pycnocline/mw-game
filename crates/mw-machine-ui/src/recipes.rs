@@ -28,6 +28,8 @@ pub fn recipe_pick(
                 .first()
                 .map_or_else(|| format!("#{id}"), |(o, _)| item_def_name(items.get(*o))),
             tip: format!("{} → {}", list(items, &inputs), list(items, &outputs)),
+            inputs,
+            outputs,
         })
         .collect();
     (!options.is_empty()).then_some(RecipePick { options, current })

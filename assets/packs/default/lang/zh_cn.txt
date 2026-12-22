@@ -43,7 +43,15 @@ ui.inv.trinket.charm = 护符
 
 ui.machine.sort = 整理
 ui.machine.recipe_auto = 自动
-ui.machine.recipe_hint = 点击切换配方，右键反向
+ui.machine.recipe_hint = 点击选择配方
+ui.machine.recipe_list = 选择配方
+ui.machine.recipe_close = 右键或 Esc 返回
+ui.machine.readout = 每批 {secs} 秒 · 每分钟 {rate} 件 · 功率 {power}
+ui.machine.readout_idle = 还没开工
+ui.machine.readout_time = 每批 {secs} 秒
+ui.machine.gen_running = 发电中
+ui.machine.gen_no_fuel = 缺燃料：往格子里放燃料
+ui.machine.gen_standby = 待机：电网暂时不需要
 ui.machine.recipe_auto_tip = 按库存里有的料自动选配方
 
 ui.label.title = 管线标签 {tag}

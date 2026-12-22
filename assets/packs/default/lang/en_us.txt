@@ -43,7 +43,15 @@ ui.inv.trinket.charm = Charm
 
 ui.machine.sort = Sort
 ui.machine.recipe_auto = Auto
-ui.machine.recipe_hint = Click to change recipe, right-click to go back
+ui.machine.recipe_hint = Click to choose a recipe
+ui.machine.recipe_list = Choose Recipe
+ui.machine.recipe_close = Right click or Esc to go back
+ui.machine.readout = {secs} s per batch · {rate}/min · power {power}
+ui.machine.readout_idle = Not started
+ui.machine.readout_time = {secs} s per batch
+ui.machine.gen_running = Generating
+ui.machine.gen_no_fuel = Out of fuel: put fuel in the slot
+ui.machine.gen_standby = Standby: grid does not need power
 ui.machine.recipe_auto_tip = Picks a recipe from what is in the machine
 
 ui.label.title = Conduit Label {tag}

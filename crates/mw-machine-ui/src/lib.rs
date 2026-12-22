@@ -6,6 +6,7 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod chest;
+mod readout;
 mod recipes;
 
 pub use recipes::{recipe_pick, RecipeRow};
@@ -15,7 +16,7 @@ use std::collections::BTreeMap;
 
 use mw_items::{Inventory, ItemId, ItemRegistry, ItemStack};
 use mw_machine::{Machine, MachineView, Status};
-use mw_ui::machine::{GaugeKind, GaugeSpec, MachineModel, MachineSpec, SlotRole, SlotSpec};
+use mw_ui::machine::{GaugeKind, GaugeSpec, MachineModel, MachineSpec, SlotRole, SlotSpec, Tone};
 use mw_ui::machine_recipe::RecipePick;
 use mw_ui::machine_valve::ValveSetting;
 use mw_ui::Rect;
@@ -252,6 +253,15 @@ impl MachineModel for MachineAdapter<'_> {
         self.note
             .clone()
             .or_else(|| Some(status_text(self.machine.status())))
+    }
+
+    fn tone(&self) -> Tone {
+        readout::tone(self.machine.status())
+    }
+
+    fn readout(&self) -> Option<String> {
+        let batches = self.machine.batches();
+        Some(readout::line(batches.first(), self.pick.as_ref()))
     }
 
     fn accepts(&self, slot: usize, item: ItemId) -> bool {

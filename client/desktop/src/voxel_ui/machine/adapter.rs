@@ -6,7 +6,7 @@ use mw_machine_ui::{fill, layout, recipe_pick, totals, IN_SLOTS, OUT_SLOTS};
 use mw_play::window_text::{meter_lines, outage_lines, pumped_lines, status_text};
 use mw_play::{MachineWindow, WindowState};
 use mw_ui::i18n::{item_def_name, tr_args};
-use mw_ui::machine::{MachineModel, MachineSpec, ROW_HEIGHT};
+use mw_ui::machine::{MachineModel, MachineSpec, Tone, ROW_HEIGHT};
 use mw_ui::machine_recipe::RecipePick;
 use mw_ui::machine_valve::ValveSetting;
 use std::collections::BTreeMap;
@@ -52,6 +52,9 @@ pub(super) struct Adapter {
     pub(super) shape: Shape,
     fuels: Vec<ItemId>,
     status: String,
+    tone: Tone,
+    /// 只有加工机器有读数行。
+    readout: Option<String>,
     /// 断电记录仪的逐条文字。
     rows: Vec<String>,
     gauges: [(u64, u64); 2],
@@ -64,6 +67,24 @@ pub(super) struct Adapter {
     /// 进汽阀按钮的设定与本次窗口里点出的进汽量。
     valve: Option<ValveSetting>,
     pub(super) valve_set: Option<u64>,
+}
+
+fn tone(win: &MachineWindow) -> Tone {
+    match (win.state, win.reason) {
+        _ if win.generator.is_some() || readout_only(win) => Tone::Quiet,
+        (WindowState::Running, _) => Tone::Running,
+        (WindowState::Paused, _) | (WindowState::Idle, 2 | 4 | 5) => Tone::Blocked,
+        (WindowState::Idle, 6) => Tone::Quiet,
+        (WindowState::Idle, _) => Tone::Waiting,
+    }
+}
+
+fn readout(duration_ms: u64) -> String {
+    if duration_ms == 0 {
+        return mw_ui::i18n::tr("ui.machine.readout_idle");
+    }
+    let secs = format!("{:.1}", duration_ms as f64 / 1000.0);
+    tr_args("ui.machine.readout_time", &[("secs", &secs)])
 }
 
 fn ids(items: &ItemRegistry, stacks: &[(String, u32)]) -> Vec<(u32, u32)> {
@@ -170,6 +191,9 @@ impl Adapter {
             shape,
             fuels,
             status,
+            tone: tone(win),
+            readout: (shape == Shape::Machine && !readout_only(win))
+                .then(|| readout(win.progress.1)),
             rows: lines,
             gauges,
             shown_in,
@@ -215,6 +239,14 @@ impl Adapter {
 }
 
 impl MachineModel for Adapter {
+    fn tone(&self) -> Tone {
+        self.tone
+    }
+
+    fn readout(&self) -> Option<String> {
+        self.readout.clone()
+    }
+
     fn spec(&self) -> &MachineSpec {
         &self.spec
     }

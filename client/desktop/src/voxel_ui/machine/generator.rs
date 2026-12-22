@@ -3,8 +3,8 @@
 use crate::voxel_ui::{title, VoxelUi};
 use mw_items::{Inventory, ItemId, ItemStack};
 use mw_play::{GeneratorFuel, VoxelGame};
-use mw_ui::i18n::tr;
-use mw_ui::machine::{GaugeKind, GaugeSpec, MachineModel, MachineSpec, SlotRole, SlotSpec};
+use mw_ui::i18n::{tr, tr_args};
+use mw_ui::machine::{GaugeKind, GaugeSpec, MachineModel, MachineSpec, SlotRole, SlotSpec, Tone};
 use mw_ui::{Rect, UiAction};
 use mw_world::BlockPos;
 
@@ -31,10 +31,16 @@ struct GeneratorAdapter {
     tank: GeneratorFuel,
     spec: MachineSpec,
     slots: Inventory,
+    /// 当前出力与最大出力。
+    output: (u64, u64),
 }
 
 impl GeneratorAdapter {
-    fn new(game: &VoxelGame, tank: GeneratorFuel, title: &str) -> Self {
+    fn new(game: &mut VoxelGame, pos: BlockPos, tank: GeneratorFuel, title: &str) -> Self {
+        let output = game
+            .industry()
+            .and_then(|i| i.generator_status(pos))
+            .map_or((0, 0), |g| (g.output, g.max_output));
         let fuels = tank
             .fuel_keys
             .iter()
@@ -45,6 +51,7 @@ impl GeneratorAdapter {
             tank,
             spec: layout(title),
             slots: Inventory::new(1),
+            output,
         }
     }
 }
@@ -62,6 +69,29 @@ impl MachineModel for GeneratorAdapter {
     fn gauge(&self, _index: usize) -> (u64, u64) {
         (self.tank.fuel, self.tank.cap.max(1))
     }
+    fn status(&self) -> Option<String> {
+        Some(tr(match self.tone() {
+            Tone::Running => "ui.machine.gen_running",
+            Tone::Waiting => "ui.machine.gen_no_fuel",
+            _ => "ui.machine.gen_standby",
+        }))
+    }
+    fn tone(&self) -> Tone {
+        if self.output.0 > 0 {
+            Tone::Running
+        } else if self.tank.fuel == 0 {
+            Tone::Waiting
+        } else {
+            Tone::Quiet
+        }
+    }
+    fn readout(&self) -> Option<String> {
+        let (now, max) = (self.output.0.to_string(), self.output.1.to_string());
+        let out = tr_args("play.factory.gen_output", &[("now", &now), ("max", &max)]);
+        let (fuel, cap) = (self.tank.fuel.to_string(), self.tank.cap.to_string());
+        let tank = tr_args("play.factory.gen_fuel", &[("fuel", &fuel), ("cap", &cap)]);
+        Some(format!("{out} · {tank}"))
+    }
     fn accepts(&self, _slot: usize, item: ItemId) -> bool {
         self.fuels.contains(&item)
     }
@@ -75,7 +105,7 @@ impl VoxelUi {
         };
         let name = title(game, pos);
         let capacity = self.ui.player().inv.len();
-        let adapter = GeneratorAdapter::new(game, tank, &name);
+        let adapter = GeneratorAdapter::new(game, pos, tank, &name);
         self.ui.ui.open_machine(&adapter, capacity);
         self.machine = Some(pos);
         self.ui.notify(UiAction::Opened);
@@ -99,7 +129,7 @@ impl VoxelUi {
             return None;
         };
         let ui = &mut self.ui;
-        let mut adapter = GeneratorAdapter::new(game, tank, &name);
+        let mut adapter = GeneratorAdapter::new(game, pos, tank, &name);
         let full = ctx.run_ui(raw.take().unwrap_or_default(), |root| {
             let c = root.ctx();
             ui.run_with(c, Some(&mut adapter));

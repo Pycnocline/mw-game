@@ -1,10 +1,10 @@
-//! 机器窗口的配方按钮：左键循环、右键倒退，当前选择画在按钮上。
+//! 机器窗口的配方按钮：点开列表，一次点选，当前选择画在按钮上。
 
 use mw_items::{Inventory, PlayerInv};
 use mw_ui::machine::{GaugeSpec, MachineModel, MachineSpec, SlotRole, SlotSpec};
 use mw_ui::machine_recipe::{RecipeOption, RecipePick};
 use mw_ui::slots::Region;
-use mw_ui::{Button, Data, DrawList, Screen, Settings, Ui, UiEvent};
+use mw_ui::{Button, Data, DrawList, Key, Screen, Settings, Ui, UiEvent};
 mod common;
 use common::*;
 
@@ -33,6 +33,8 @@ impl MachineModel for Picky {
             id,
             label: format!("配方{id}"),
             tip: String::new(),
+            inputs: Vec::new(),
+            outputs: Vec::new(),
         };
         Some(RecipePick {
             options: vec![option(4), option(8)],
@@ -46,7 +48,7 @@ impl MachineModel for Picky {
 }
 
 #[test]
-fn the_recipe_button_cycles_on_left_click_and_goes_back_on_right_click() {
+fn the_recipe_button_opens_a_list_and_one_click_picks_a_recipe() {
     let w = world();
     let d = Data {
         items: &w.items,
@@ -82,35 +84,49 @@ fn the_recipe_button_cycles_on_left_click_and_goes_back_on_right_click() {
         .0;
     let (ox, oy) = (slot.x - 40.0, slot.y - 6.0);
     let (bx, by) = (ox + 130.0 + 46.0, oy + 58.0 + 11.0);
-    let mut click = |ui: &mut Ui, m: &mut Picky, button| {
-        ui.event(&UiEvent::Move { x: bx, y: by }, &d, &mut p, Some(m));
+    let press = |ui: &mut Ui, m: &mut Picky, p: &mut PlayerInv, at: (f32, f32)| {
+        ui.event(&UiEvent::Move { x: at.0, y: at.1 }, &d, p, Some(m));
+        let button = Button::Left;
         ui.event(
             &UiEvent::Press {
                 button,
                 shift: false,
             },
             &d,
-            &mut p,
+            p,
             Some(m),
         );
     };
-    click(&mut ui, &mut m, Button::Left);
-    click(&mut ui, &mut m, Button::Left);
-    click(&mut ui, &mut m, Button::Left);
-    click(&mut ui, &mut m, Button::Right);
-    assert_eq!(m.chosen, [Some(4), Some(8), None, Some(8)]);
-    let mut out = DrawList::default();
-    let Screen::Machine(s) = &ui.screen else {
-        panic!()
+    let panel = |ui: &Ui, m: &Picky, p: &PlayerInv| {
+        let mut out = DrawList::default();
+        let Screen::Machine(s) = &ui.screen else {
+            panic!()
+        };
+        s.draw(&d, p, m, &mut out);
+        out
     };
-    s.draw(&d, &p, &m, &mut out);
-    let text: Vec<_> = out
-        .cmds
-        .iter()
-        .filter_map(|c| match c {
-            mw_ui::DrawCmd::Text { text, .. } => Some(text.as_str()),
-            _ => None,
-        })
-        .collect();
-    assert!(text.contains(&"配方8"), "{text:?}");
+    let center = |list: &DrawList, label: &str| {
+        list.cmds
+            .iter()
+            .find_map(|c| match c {
+                mw_ui::DrawCmd::Text { x, y, text, .. } if text == label => Some((*x, *y + 6.0)),
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("missing {label}: {:?}", list.texts().collect::<Vec<_>>()))
+    };
+
+    // 点按钮打开列表，再点第二条配方：直接选中，不用轮着点。
+    press(&mut ui, &mut m, &mut p, (bx, by));
+    let list = panel(&ui, &m, &p);
+    let second = center(&list, "配方8");
+    press(&mut ui, &mut m, &mut p, second);
+    assert_eq!(m.chosen, [Some(8)]);
+    assert!(panel(&ui, &m, &p).texts().any(|t| t == "配方8"));
+
+    // Esc 只关列表，不关窗口，也不改选择。
+    press(&mut ui, &mut m, &mut p, (bx, by));
+    ui.event(&UiEvent::Key(Key::Escape), &d, &mut p, Some(&mut m));
+    assert!(matches!(ui.screen, Screen::Machine(_)));
+    assert!(!panel(&ui, &m, &p).texts().any(|t| t == "配方4"));
+    assert_eq!(m.chosen, [Some(8)]);
 }
