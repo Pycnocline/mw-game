@@ -436,7 +436,7 @@
    "tier": 2,
    "slots": 1,
    "width": 1,
-   "input_cap": 0,
+   "input_cap": 64,
    "output_cap": 64,
    "tanks_in": [
     4000
@@ -462,7 +462,7 @@
    "tier": 3,
    "slots": 1,
    "width": 1,
-   "input_cap": 0,
+   "input_cap": 64,
    "output_cap": 64,
    "tanks_in": [
     4000
@@ -488,7 +488,7 @@
    "tier": 4,
    "slots": 1,
    "width": 1,
-   "input_cap": 0,
+   "input_cap": 64,
    "output_cap": 64,
    "tanks_in": [
     4000
@@ -514,7 +514,7 @@
    "tier": 5,
    "slots": 1,
    "width": 1,
-   "input_cap": 0,
+   "input_cap": 64,
    "output_cap": 64,
    "tanks_in": [
     4000
@@ -2513,6 +2513,79 @@
     [
      "gear_brass",
      1
+    ]
+   ],
+   "time_ms": 2000,
+   "energy": 80
+  },
+  {
+   "key": "cast_casing_t2",
+   "station": "caster_t2",
+   "items": [
+    [
+     "casing_t1",
+     1
+    ]
+   ],
+   "inputs": [
+    [
+     "molten_bronze",
+     600
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "casing_t2",
+     1
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 160
+  },
+  {
+   "key": "cast_casing_t3",
+   "station": "caster_t2",
+   "items": [
+    [
+     "casing_t2",
+     1
+    ]
+   ],
+   "inputs": [
+    [
+     "molten_brass",
+     700
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "casing_t3",
+     1
+    ],
+    [
+     "powder_brass",
+     1
+    ]
+   ],
+   "time_ms": 5000,
+   "energy": 200
+  },
+  {
+   "key": "melt_brass_scrap",
+   "station": "melter_t2",
+   "items": [
+    [
+     "powder_brass",
+     1
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_brass",
+     100
     ]
    ],
    "time_ms": 2000,

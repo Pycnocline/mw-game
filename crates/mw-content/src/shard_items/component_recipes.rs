@@ -19,6 +19,8 @@ const METALS: [[&str; 3]; 7] = [
 ];
 /// 组件线控制器的最低档与最高档。
 pub const LINE_TIERS: std::ops::RangeInclusive<u8> = 3..=7;
+/// 改走新工艺的组件：不再用装配机和组件线，配方在化工表里（铸造机，带下一档作底坯）。
+const RECAST: [&str; 2] = ["casing_t2", "casing_t3"];
 /// 装配一件与一批四件的工时（毫秒）。
 pub const PIECE_MS: u64 = 4000;
 /// 组件线一批的工时（毫秒）。
@@ -57,7 +59,10 @@ pub fn component_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         let station = line_station(tier.max(*LINE_TIERS.start()));
         for (name, need) in parts(tier) {
             let piece = format!("{name}_t{tier}");
-            if !exists(&piece) || !need.iter().all(|(k, _)| exists(k)) {
+            if RECAST.contains(&piece.as_str())
+                || !exists(&piece)
+                || !need.iter().all(|(k, _)| exists(k))
+            {
                 continue;
             }
             let id = format!("{PROVISIONAL_PREFIX}part_{piece}");

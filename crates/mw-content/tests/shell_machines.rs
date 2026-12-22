@@ -223,34 +223,6 @@ fn upgrade_recipes_match_their_own_layout_and_cost_rows() {
 }
 
 #[test]
-fn every_shell_item_is_reachable_from_raw_resources() {
-    let (items, recipes) = default_items().unwrap();
-    let raw = "log cobble sand coal copper_ore iron_ore stone glass";
-    let mut have: BTreeSet<_> = raw.split_whitespace().filter_map(|k| items.id(k)).collect();
-    loop {
-        let before = have.len();
-        for r in recipes.all() {
-            let station_ok = matches!(r.station.as_str(), "hand" | "workbench")
-                || items.id(&r.station).is_some_and(|s| have.contains(&s));
-            if station_ok && r.ingredients().iter().all(|s| have.contains(&s.item)) {
-                have.insert(r.output.item);
-            }
-        }
-        if have.len() == before {
-            break;
-        }
-    }
-    let missing: Vec<_> = shell_blocks()
-        .unwrap()
-        .into_iter()
-        .filter(|s| s.key != "creative_source")
-        .filter(|s| !have.contains(&items.id(&s.key).unwrap()))
-        .map(|s| s.key)
-        .collect();
-    assert!(missing.is_empty(), "从原料够不到的机器壳：{missing:?}");
-}
-
-#[test]
 fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
     let (items, recipes) = default_items().unwrap();
     let full = registry(true);

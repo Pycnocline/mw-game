@@ -2,6 +2,7 @@
 //!
 //! 有行为映射且有上一档同类机器的壳（高档加工机、储能、光伏）给工作台升级配方：
 //! 中心放上一档机器，外圈放本档电缆、铁板、齿轮与电路板，数量取自 [`super::balance`]。
+//! 二、三档加工机另用一个同档机壳顶掉一块铁板。
 //! 其余壳（控制器、端口、外壳、结构件等）暂无结构行为，给装配机配方使其可获得，
 //! 材料与工时按档位递增。编号前缀与机器配方相同，为 `shardm_shell_`。
 
@@ -79,7 +80,12 @@ fn predecessor(key: &str) -> Option<String> {
     }
 }
 
-fn upgrade(key: &str, pred: &str) -> Option<Value> {
+/// 升级时要用同档机壳的档位。更高档的机壳材料在生存里还拿不到，先不接。
+const CASED_TIERS: [u8; 2] = [2, 3];
+/// 不用机壳的系列：浇铸机壳本身要靠它们供电。
+const UNCASED: &[&str] = &["solar_panel", "battery"];
+
+fn upgrade(key: &str, pred: &str, exists: &impl Fn(&str) -> bool) -> Option<Value> {
     let tier = shell_tier(key);
     let cable = format!("cable_t{tier}");
     let cells: Vec<char> = if key.starts_with("solar_panel") {
@@ -94,6 +100,14 @@ fn upgrade(key: &str, pred: &str) -> Option<Value> {
         v.extend(std::iter::repeat_n('C', circuits as usize));
         v.extend(std::iter::repeat_n('G', gears as usize));
         v.extend(std::iter::repeat_n('P', plates as usize));
+        if CASED_TIERS.contains(&tier)
+            && !UNCASED.iter().any(|f| key.starts_with(f))
+            && exists(&format!("casing_t{tier}"))
+        {
+            if let Some(last) = v.last_mut() {
+                *last = 'H';
+            }
+        }
         v
     };
     let mut grid = ['M'; 9];
@@ -101,10 +115,13 @@ fn upgrade(key: &str, pred: &str) -> Option<Value> {
         grid[slot] = c;
     }
     let row = |r: usize| grid[r * 3..r * 3 + 3].iter().collect::<String>();
+    let mut parts = json!({"M": pred, "K": cable, "C": "circuit", "G": "gear", "P": "iron_plate"});
+    if grid.contains(&'H') {
+        parts["H"] = json!(format!("casing_t{tier}"));
+    }
     Some(json!({"id": format!("{PROVISIONAL_PREFIX}shell_{key}"),
         "station": "workbench", "shape": [row(0), row(1), row(2)],
-        "key": {"M": pred, "K": cable, "C": "circuit", "G": "gear", "P": "iron_plate"},
-        "output": {"item": key, "count": 1}}))
+        "key": parts, "output": {"item": key, "count": 1}}))
 }
 
 fn assembled(key: &str) -> Value {
@@ -140,7 +157,7 @@ pub fn shell_recipes(
             .then(|| predecessor(key))
             .flatten()
             .filter(|p| exists(p))
-            .and_then(|p| upgrade(key, &p));
+            .and_then(|p| upgrade(key, &p, exists));
         match upgraded {
             Some(r) => {
                 count.workbench += 1;
