@@ -38,13 +38,33 @@ fn water_at(c: &Craft, p: Vector, ground: &dyn Ground) -> Water {
 }
 
 impl World {
+    fn query_broad(&self) -> rp::DefaultBroadPhase {
+        let handles: Vec<_> = self.colliders.iter().map(|(h, _)| h).collect();
+        let mut bp = rp::DefaultBroadPhase::new();
+        let params = rp::IntegrationParameters {
+            dt: self.dt,
+            ..Default::default()
+        };
+        bp.update(
+            &params,
+            &self.colliders,
+            &self.bodies,
+            &handles,
+            &[],
+            &mut Vec::new(),
+        );
+        bp
+    }
+
     /// 推进一个固定步长，返回这一步发生的事。
     pub fn step(&mut self, ground: &dyn Ground) -> Vec<Event> {
         self.now += 1;
-        self.load(ground);
+        let fresh_terrain = self.load(ground);
+        // 仅当本步刚装入地形时用只读临时粗筛供车轮射线查询，不提前改动窄筛或休眠岛状态。
+        let temp_bp = fresh_terrain.then(|| self.query_broad());
         let ids: Vec<CraftId> = self.crafts.keys().copied().collect();
         for &id in &ids {
-            self.push(id, ground);
+            self.push(id, ground, temp_bp.as_ref());
         }
         for &id in &ids {
             self.press(id);
@@ -96,10 +116,11 @@ impl World {
         }
     }
 
-    /// 装地形：脚下的马上装，半秒后才到的分几步装。
-    fn load(&mut self, ground: &dyn Ground) {
+    /// 装地形：脚下的马上装，半秒后才到的分几步装。返回本步是否新装或替换了地形碰撞体。
+    fn load(&mut self, ground: &dyn Ground) -> bool {
         let (now, dt) = (self.now, self.dt);
         let mut spare = AHEAD;
+        let mut changed = false;
         let mut crafts = std::mem::take(&mut self.crafts);
         for c in crafts.values_mut() {
             let b = &self.bodies[c.body];
@@ -124,18 +145,21 @@ impl World {
                 want.extend(&near);
                 terrain.hold(&mut c.chunks, want, now);
                 for &k in &near {
-                    terrain.fill(&mut parts, ground, k);
+                    changed |= terrain.fill(&mut parts, ground, k);
                 }
             }
             let (terrain, mut parts) = self.parts();
             while spare > 0 {
                 let Some(k) = c.todo.pop() else { break };
-                spare -= usize::from(terrain.fill(&mut parts, ground, k));
+                let filled = terrain.fill(&mut parts, ground, k);
+                changed |= filled;
+                spare -= usize::from(filled);
             }
         }
         self.crafts = crafts;
         let (terrain, mut parts) = self.parts();
         terrain.tidy(&mut parts, ground, now);
+        changed
     }
 
     /// 把车轮压在别的载具上的力交给那辆。
@@ -161,7 +185,7 @@ impl World {
         }
     }
 
-    fn push(&mut self, id: CraftId, ground: &dyn Ground) {
+    fn push(&mut self, id: CraftId, ground: &dyn Ground, temp_bp: Option<&rp::DefaultBroadPhase>) {
         let dt = self.dt;
         let tune = self.crafts.get(&id).map_or(self.tune, |c| {
             let com = self.bodies[c.body].center_of_mass();
@@ -190,9 +214,8 @@ impl World {
         if !c.wheels.is_empty() {
             let filter = rp::QueryFilter::default().exclude_rigid_body(c.body);
             let dispatch = self.narrow.query_dispatcher();
-            let query =
-                self.broad
-                    .as_query_pipeline(dispatch, &self.bodies, &self.colliders, filter);
+            let broad = temp_bp.unwrap_or(&self.broad);
+            let query = broad.as_query_pipeline(dispatch, &self.bodies, &self.colliders, filter);
             let bodies = &self.bodies;
             let colliders = &self.colliders;
             let push = c.works.wheel_push(&tune);

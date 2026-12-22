@@ -78,6 +78,8 @@ impl VoxelGame {
         self.dim.spaces.stash = Some(Stash {
             inner,
             shown: Some(outer_carried),
+            on_ground: self.player.body.on_ground,
+            crouching: self.player.body.crouching,
         });
     }
 }

@@ -26,6 +26,29 @@ pub struct Wheel {
     pub(crate) grab: Option<Vector>,
 }
 
+impl Wheel {
+    /// 从存档字段重建车轮状态（不携带求解器内部句柄或临时抓地锚点）。
+    #[must_use]
+    pub const fn restored(
+        cell: Cell3,
+        droop: f32,
+        steer: f32,
+        roll: f32,
+        ground: bool,
+        slip: f32,
+    ) -> Self {
+        Self {
+            cell,
+            droop,
+            steer,
+            roll,
+            ground,
+            slip,
+            grab: None,
+        }
+    }
+}
+
 /// 射线碰到的地面。
 pub(crate) struct Touch {
     pub far: f32,

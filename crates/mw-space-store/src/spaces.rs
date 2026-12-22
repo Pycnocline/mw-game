@@ -63,6 +63,18 @@ impl Spaces {
         self.all.get(&key)
     }
 
+    /// 该编号是否曾分配并被合法拆除（不同于从未存在过的编号）。
+    #[must_use]
+    pub fn is_removed(&self, key: SpaceKey) -> bool {
+        key.0 < self.next && !self.all.contains_key(&key)
+    }
+
+    /// 下一个将要分配的空间编号上限。
+    #[must_use]
+    pub fn next_key(&self) -> u32 {
+        self.next
+    }
+
     /// 改一个空间。
     pub fn get_mut(&mut self, key: SpaceKey) -> Option<&mut Space> {
         self.all.get_mut(&key)

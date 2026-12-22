@@ -84,7 +84,13 @@ pub struct RemoteDecks {
 impl SpaceHost {
     /// 远程局的空表，内容等服务端发来。
     pub(crate) fn remote(registry: &Arc<Registry>, slots: SlotMap) -> Result<Self, String> {
-        let mut host = Self::open(registry, None, slots)?;
+        let mut host = Self::open(
+            registry,
+            None,
+            slots,
+            mw_worldgen::dimension::DimensionId::main().as_str(),
+            0,
+        )?;
         host.told = Some(Told::default());
         Ok(host)
     }
@@ -196,6 +202,8 @@ impl SpaceHost {
                 look,
             },
             shown: None,
+            on_ground: false,
+            crouching: false,
         });
         true
     }

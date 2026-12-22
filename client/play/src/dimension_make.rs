@@ -54,6 +54,7 @@ impl DimMaker {
         let mut made = DimensionInstance::open(
             registry,
             seed,
+            def.id.as_str(),
             scoped.as_mut(),
             self.packs.config_for(def.id.as_str()),
             source,

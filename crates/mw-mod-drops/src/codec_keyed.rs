@@ -135,6 +135,9 @@ pub(crate) fn restore(
     if has_locs {
         let mut seen = std::collections::BTreeSet::new();
         let m = r.u32()? as usize;
+        if m > sys.drops.len() || m > r.0.len() / 16 {
+            return Err("掉落物位置表计数超限或数据被截断".into());
+        }
         for _ in 0..m {
             let id = r.u64()?;
             let dim = r.text()?.to_owned();

@@ -125,7 +125,11 @@ fn decode_root(bytes: &[u8]) -> Result<Spaces, SaveError> {
         revision: r.u64().map_err(corrupt)?,
         all: BTreeMap::new(),
     };
-    for _ in 0..r.u32().map_err(corrupt)? {
+    let count = r.u32().map_err(corrupt)? as usize;
+    if count > bytes.len() / 16 {
+        return Err(corrupt("空间数量超出目录长度"));
+    }
+    for _ in 0..count {
         let key = SpaceKey(r.u32().map_err(corrupt)?);
         let (x, z) = (r.u32().map_err(corrupt)?, r.u32().map_err(corrupt)?);
         let wrap = match (x, z) {
@@ -178,12 +182,20 @@ pub(crate) fn decode_page(
 ) -> Result<(), SaveError> {
     let mut r = Reader::new(bytes);
     let mut names = Vec::new();
-    for _ in 0..r.u32().map_err(corrupt)? {
+    let name_count = r.u32().map_err(corrupt)? as usize;
+    if name_count > bytes.len() / 4 {
+        return Err(corrupt("方块名称数量超出页长度"));
+    }
+    for _ in 0..name_count {
         names.push(r.str().map_err(corrupt)?.to_string());
     }
     let remap = NameTable::from_names(names).remap_to(registry);
     missing.extend(remap.missing().iter().cloned());
-    for _ in 0..r.u32().map_err(corrupt)? {
+    let chunk_count = r.u32().map_err(corrupt)? as usize;
+    if chunk_count > bytes.len() / 16 {
+        return Err(corrupt("区块数量超出页长度"));
+    }
+    for _ in 0..chunk_count {
         let at = r.pos().map_err(corrupt)?;
         if page_of(at) != page || space.normalize(at) != at || at.chunk().origin() != at {
             return Err(corrupt("区块位置不对"));

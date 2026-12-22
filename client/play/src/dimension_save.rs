@@ -92,7 +92,10 @@ impl DimensionInstance {
         if let Err(e) = self.circuit.save(store) {
             problems.push(format!("{}：{e}", mw_circuit::DOMAIN));
         }
-        if let Err(e) = self.spaces.save(store) {
+        if let Err(e) = self
+            .spaces
+            .save(store, self.simulation.now_ms(), &self.dim_id)
+        {
             problems.push(format!("{}：{e}", mw_space_store::DOMAIN));
         }
         if let Err(e) = self.works.save(store) {

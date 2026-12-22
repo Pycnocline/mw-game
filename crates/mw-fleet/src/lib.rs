@@ -41,6 +41,7 @@ pub use gather::{Stop, MOST};
 pub use heading::Heading;
 pub use mirror::Playback;
 pub use moving::{Gear, Moving};
+pub use note::{decode_note, VehicleNote, NOTE_VERSION};
 pub use park::{Cleared, Parked, Stuck};
 pub use pocket::{pocket, pocketed, PINNED};
 pub use run::Outcome;

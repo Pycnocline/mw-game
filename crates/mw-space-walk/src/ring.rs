@@ -1,10 +1,11 @@
 //! 一座大环怎么摆、怎么转，单机和服务端共用；以及它在空间附加数据里的写法。
 //!
 //! 附加数据是一行一项的文本：摆放、转动，以及单机存档时玩家站在它的哪里。
-use glam::Vec3;
-use mw_motion::{Act, Drive, DriveState, Quat, Rig, Seat, Time};
+use crate::ring_decode::decode_ring_state;
+use crate::ring_save::{encode_ring_state, RingSaveState, SavedRingPlayer};
+use mw_motion::{Act, Drive, Rig, Seat, Time};
 use mw_physics::{frame_sample_from_rig, FrameSample};
-use mw_player::{Carried, Look};
+use mw_player::Carried;
 use mw_ring::RingShape;
 use mw_space::{Grid, Hold, Placed};
 
@@ -78,89 +79,34 @@ impl Ring {
     }
 }
 
-/// 写成空间的附加数据。`inside` 是玩家站在这座环上时的格子坐标。
+/// 写成空间的附加数据（版本 2，保留非零速度与上一帧位置）。
 #[must_use]
 pub fn encode_ring(ring: &Ring, inside: Option<&Carried>) -> Vec<u8> {
-    let Seat { at, turn } = ring.seat;
-    let d = ring.drive.state();
-    let mut text = format!(
-        "seat {} {}\ndrive {} {} {} {} {} {}\n",
-        join(&at),
-        join(&turn.0),
-        d.start_ms,
-        d.over_ms,
-        d.from,
-        d.rate,
-        d.target,
-        d.to
-    );
-    if let Some(c) = inside {
-        let look = [c.look.yaw, c.look.pitch].map(f64::from);
-        let feet = c.pos.as_dvec3().to_array();
-        text += &format!("player {} {}\n", join(&feet), join(&look));
-    }
-    text.into_bytes()
+    encode_ring_state(&RingSaveState {
+        version: crate::ring_save::RING_NOTE_VERSION,
+        ring: *ring,
+        time_ms: None,
+        dim: None,
+        player: inside.copied().map(SavedRingPlayer::from_carried),
+        extensions: Vec::new(),
+        migrated_from_legacy: false,
+        unrecovered_fields: Vec::new(),
+    })
 }
 
-fn join(v: &[f64]) -> String {
-    let parts: Vec<String> = v.iter().map(f64::to_string).collect();
-    parts.join(" ")
-}
-
-/// 解出摆放和玩家位置。有缺项、数目不对或不是有限值时返回 `None`。
+/// 解出摆放和玩家运动状态（保留非零速度；旧档缺速度时按零迁移）。有缺项、数目不对或不是有限值时返回 `None`。
 #[must_use]
 pub fn decode_ring(bytes: &[u8]) -> Option<(Ring, Option<Carried>)> {
-    let text = std::str::from_utf8(bytes).ok()?;
-    let line = |name: &str| {
-        let mut lines = text.lines().filter_map(|l| l.split_once(' '));
-        lines.find(|(k, _)| *k == name).map(|(_, v)| v)
-    };
-    let [x, y, z, a, b, c, d] = numbers(line("seat")?)?;
-    let (start, rest) = line("drive")?.split_once(' ')?;
-    let (over, rest) = rest.split_once(' ')?;
-    let [from, rate, target, to] = numbers(rest)?;
-    let drive = Drive::try_from(DriveState {
-        start_ms: start.parse().ok()?,
-        over_ms: over.parse().ok()?,
-        from,
-        rate,
-        target,
-        to,
-    });
-    let ring = Ring {
-        seat: Seat {
-            at: [x, y, z],
-            turn: Quat([a, b, c, d]),
-        },
-        drive: drive.ok()?,
-    };
-    let inside = match line("player") {
-        None => None,
-        Some(v) => {
-            let [x, y, z, yaw, pitch] = numbers(v)?.map(|v: f64| v as f32);
-            let pos = Vec3::new(x, y, z);
-            Some(Carried {
-                pos,
-                previous: pos,
-                vel: Vec3::ZERO,
-                look: Look { yaw, pitch },
-            })
-        }
-    };
-    Some((ring, inside))
-}
-
-fn numbers<const N: usize>(text: &str) -> Option<[f64; N]> {
-    let list: Option<Vec<f64>> = text
-        .split(' ')
-        .map(|v| v.parse().ok().filter(|v: &f64| v.is_finite()))
-        .collect();
-    list?.try_into().ok()
+    let state = decode_ring_state(bytes).ok()?;
+    Some((state.ring, state.player.map(|p| p.carried)))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use glam::Vec3;
+    use mw_motion::Quat;
+    use mw_player::Look;
 
     #[test]
     fn notes_round_trip_and_reject_damage() {
@@ -173,8 +119,8 @@ mod tests {
         };
         let inside = Carried {
             pos: Vec3::new(3.7, 0.0, 9.1),
-            previous: Vec3::new(3.7, 0.0, 9.1),
-            vel: Vec3::ZERO,
+            previous: Vec3::new(3.5, 0.1, 9.0),
+            vel: Vec3::new(2.5, -1.25, 0.75),
             look: Look {
                 yaw: 1.3,
                 pitch: -0.4,
@@ -184,11 +130,16 @@ mod tests {
         let (back, who) = decode_ring(&bytes).unwrap();
         assert_eq!(back, ring);
         let who = who.unwrap();
-        assert_eq!((who.pos, who.look.yaw), (inside.pos, inside.look.yaw));
+        assert_eq!(who.pos, inside.pos);
+        assert_eq!(who.previous, inside.previous);
+        assert_eq!(who.vel, inside.vel);
+        assert_eq!(who.look.yaw, inside.look.yaw);
         assert!(decode_ring(&encode_ring(&ring, None)).unwrap().1.is_none());
         let text = String::from_utf8(bytes).unwrap();
         assert!(decode_ring(text.replace("seat", "sea").as_bytes()).is_none());
         assert!(decode_ring(text.replace("200", "nan").as_bytes()).is_none());
+        assert!(decode_ring(text.replace("2.5", "inf").as_bytes()).is_none());
+        assert!(decode_ring(text.replace("version 2", "version 99").as_bytes()).is_none());
         assert!(decode_ring(b"").is_none());
     }
 }

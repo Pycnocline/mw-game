@@ -149,6 +149,7 @@ mod placement;
 #[cfg(feature = "factory")]
 mod plates;
 mod player_host;
+mod player_motion;
 mod player_record;
 mod pocket;
 mod pockets;

@@ -1,6 +1,7 @@
 //! 起局结果：区块来源、玩家位置与存档句柄。
 
 use super::Saving;
+use crate::player_motion::PlayerMotionSave;
 use crate::player_record::PlayerRecordLoad;
 use glam::Vec3;
 use mw_runtime::profile::WorldProfile;
@@ -15,6 +16,8 @@ pub struct Opened {
     pub seed: i64,
     pub source: Arc<dyn ChunkSource + Send + Sync>,
     pub feet: Vec3,
+    /// 从 `player.motion` 解码或旧档迁移的完整运动状态（新世界为 `None`）。
+    pub player_motion: Option<PlayerMotionSave>,
     /// 出生点的脚底位置，/spawn 回到这里。
     pub spawn: Vec3,
     /// 存档里的玩家自定义重生点（没有时为 `None`）。

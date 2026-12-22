@@ -139,6 +139,7 @@ mod tests {
         DimensionInstance::open(
             &g.registry,
             9,
+            mw_worldgen::dimension::DimensionId::main().as_str(),
             None,
             PackConfig::from_flags(false, false, false, false, false),
             Arc::new(Uniform(fill)),

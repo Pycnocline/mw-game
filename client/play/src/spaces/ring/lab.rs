@@ -167,6 +167,8 @@ impl VoxelGame {
         self.dim.spaces.stash = Some(crate::spaces::Stash {
             inner: carried,
             shown: None,
+            on_ground: false,
+            crouching: false,
         });
         Ok(())
     }

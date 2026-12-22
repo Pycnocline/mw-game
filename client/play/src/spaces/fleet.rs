@@ -93,9 +93,9 @@ impl Yard {
         })
     }
 
-    /// 认领读出来的载具，返回读不懂的。
-    pub fn restore(&mut self, spaces: &Spaces) -> Vec<SpaceKey> {
-        let unread = self.fleet.restore(spaces, &self.catalog);
+    /// 认领读出来的载具并校验维度标识，返回读不懂或跨维度的编号。
+    pub fn restore_in(&mut self, spaces: &Spaces, expected_dim: &str) -> Vec<SpaceKey> {
+        let unread = self.fleet.restore_in(spaces, &self.catalog, expected_dim);
         self.works = works::Works::restored(self.fleet.keys());
         unread
     }

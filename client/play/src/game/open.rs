@@ -153,9 +153,11 @@ impl VoxelGame {
             None
         };
         let dims = DimensionTable::for_game(palette_copy, &effective, opened.seed, &cfg, &slots);
-        let dim = DimensionInstance::open(
+        let main_dim_id = mw_worldgen::dimension::DimensionId::main();
+        let mut dim = DimensionInstance::open(
             &registry,
             opened.seed,
+            main_dim_id.as_str(),
             opened.saving.as_mut(),
             effective,
             opened.source,
@@ -163,7 +165,25 @@ impl VoxelGame {
             Arc::new(move |id| mapper.slot(id)),
         )?;
         let bindings = Bindings::new(&*registry, &dim.simulation.state().base.items);
-        let player = Player::new(opened.feet, PlayerConfig::default());
+        let mut player = Player::new(opened.feet, PlayerConfig::default());
+        if let Some(m) = opened.player_motion {
+            if !m.migrated_from_legacy && m.dim == main_dim_id.as_str() {
+                match m.space {
+                    None => {
+                        player.carry(m.carried);
+                        player.body.on_ground = m.on_ground;
+                        player.body.crouching = m.crouching;
+                    }
+                    Some(sp) => {
+                        let key = mw_space_store::SpaceKey(sp);
+                        if dim.spaces.note_missing_space(key) {
+                            player.carry(m.carried);
+                            player.body.vel = glam::Vec3::ZERO;
+                        }
+                    }
+                }
+            }
+        }
         let mut life = Life::new();
         life.dom.register_foods(&dim.simulation.state().base.items);
         life.respawn = opened.respawn;

@@ -24,6 +24,8 @@ mod habitat_walk;
 mod push;
 mod rider;
 mod ring;
+mod ring_decode;
+mod ring_save;
 mod view;
 
 pub use cabin::{leave_cabin_mover, step_cabin_occupant, CabinDeck, CabinOccupant, OccupantMode};
@@ -36,4 +38,9 @@ pub use habitat_constraint::{
 };
 pub use rider::{Nearby, Outcome, Rider};
 pub use ring::{decode_ring, encode_ring, Ring};
+pub use ring_decode::decode_ring_state;
+pub use ring_save::{
+    encode_ring_state, legacy_ring_recovery, LegacyRecovery, LegacyRecoveryReason, RingDecodeError,
+    RingSaveState, SavedRingPlayer, RING_NOTE_VERSION,
+};
 pub use view::SpaceView;

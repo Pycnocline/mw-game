@@ -54,6 +54,21 @@ impl Rider {
         self.external_gravity
     }
 
+    /// 设置 `120 Hz` 固定物理子步余量（秒；非有限或负值归零）。
+    pub fn set_substep_accum(&mut self, accum: f32) {
+        self.substep_accum = if accum.is_finite() && accum >= 0.0 {
+            accum
+        } else {
+            0.0
+        };
+    }
+
+    /// 当前 `120 Hz` 固定物理子步余量（秒）。
+    #[must_use]
+    pub fn substep_accum(&self) -> f32 {
+        self.substep_accum
+    }
+
     /// 使用 `mw-physics` 随体系与库仑接触摩擦在大环内推进玩家（`120 Hz` 固定子步）。
     ///
     /// 与 `#2453` 站姿平滑完全分开；无支撑时不强制贴地、转向或刹停。

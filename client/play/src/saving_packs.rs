@@ -114,14 +114,21 @@ impl PackSnapshot<'_> {
     }
 }
 
-/// 更新玩家位置与可选玩法包记录，供同一次元数据提交写入。重生点由 `saving::respawn` 写入。
+/// 更新玩家位置、运动状态与可选玩法包记录，供同一次元数据提交写入。重生点由 `saving::respawn` 写入。
 pub(super) fn update_player_meta(
     m: &mut WorldMeta,
     feet: glam::Vec3,
+    motion: Option<&crate::player_motion::PlayerMotionSave>,
     packs: Option<PackSnapshot<'_>>,
 ) {
     m.records
         .insert("player".into(), format!("{} {} {}", feet.x, feet.y, feet.z));
+    if let Some(motion) = motion {
+        m.records.insert(
+            crate::player_motion::PLAYER_MOTION_KEY.into(),
+            motion.encode(),
+        );
+    }
     if let Some(saved) = packs {
         saved.write(m);
     }

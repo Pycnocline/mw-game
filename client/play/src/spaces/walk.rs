@@ -44,7 +44,13 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for Loaded<'_, W, R> {
 impl SpaceHost {
     /// 一帧开头：玩家还在上一帧交出去的位置，就换回格子坐标；被传送走了就算离开空间。
     fn restore(&mut self, player: &mut Player) {
-        let Some(Stash { inner, shown }) = self.stash.take() else {
+        let Some(Stash {
+            inner,
+            shown,
+            on_ground,
+            crouching,
+        }) = self.stash.take()
+        else {
             return;
         };
         // 脚下的载具放回了世界，或撞没了：人留在主世界的原处。
@@ -55,6 +61,8 @@ impl SpaceHost {
         }
         let Some(shown) = shown else {
             player.carry(inner);
+            player.body.on_ground = on_ground;
+            player.body.crouching = crouching;
             return;
         };
         if player.body.pos != shown.pos {
@@ -90,6 +98,8 @@ impl SpaceHost {
         self.stash = Some(Stash {
             inner,
             shown: Some(shown),
+            on_ground: player.body.on_ground,
+            crouching: player.body.crouching,
         });
     }
 }
