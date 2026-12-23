@@ -10,12 +10,16 @@ use crate::{BlockId, BlockRegistry, ChunkPos, NameTable, AIR, CHUNK_VOLUME};
 use std::collections::{HashMap, HashSet};
 use std::io::{self, ErrorKind, Read};
 
+/// 单条区块记录的字节上限（1 MiB）。
 pub const MAX_BYTES: usize = 1024 * 1024;
 const VERSION: u8 = 2;
 
+/// 读出的区块及其位置。
 #[derive(Debug)]
 pub struct Loaded {
+    /// 区块坐标。
     pub pos: ChunkPos,
+    /// 区块内容。
     pub chunk: Chunk,
     /// Removed blocks are air in memory. Callers may reject a lossy import.
     pub missing: Vec<String>,

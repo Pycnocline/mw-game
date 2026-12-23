@@ -23,12 +23,20 @@ use crate::world::{BlockAccess, World, WorldEvent};
 pub enum Fall {
     /// 方块从 `from` 落到了 `to`。
     Moved {
+        /// 原位置。
         from: BlockPos,
+        /// 落到的新位置。
         to: BlockPos,
+        /// 落下的方块编号。
         block: BlockId,
     },
     /// 方块落到非整格方块上碎了，原位置已清成空气；调用方给出对应的物品。
-    Broke { at: BlockPos, block: BlockId },
+    Broke {
+        /// 被清成空气的位置。
+        at: BlockPos,
+        /// 碎掉的方块编号。
+        block: BlockId,
+    },
 }
 
 /// 待检查的格子。按 y 从低到高处理，一整根沙柱会自下而上依次落下，不会互相卡住。
@@ -52,6 +60,7 @@ fn supports(reg: &dyn BlockRegistry, id: BlockId) -> bool {
 }
 
 impl Gravity {
+    /// 创建空的待查表。
     pub fn new() -> Self {
         Self::default()
     }

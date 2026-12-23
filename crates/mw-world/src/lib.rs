@@ -1,12 +1,18 @@
 //! 体素世界核心：方块注册、区块存储、加载规划、变更事件和网格数据。
 //!
-//! 本包不依赖任何图形、窗口或运行框架库，也不依赖其他项目模块。
+//! 职责：登记方块与流体、存储和编辑区块、规划区块加载与卸载、重力与支撑等方块规则、
+//! 光照传播，以及把区块变成纯顶点数据。
+//! 不做：地形生成（由 [`ChunkSource`] 的实现提供）、图形绘制与显卡资源（渲染器消费
+//! [`ChunkMesh`]）、玩家与玩法规则，以及存档文件的读写（这里只做字节编码）。
+//! 依赖边界：本包的 Cargo.toml 不声明任何依赖，不依赖图形、窗口或运行框架库，
+//! 也不依赖其他项目包。
+//!
 //! 地形生成、渲染、玩家和玩法包都通过下面的小接口接入：
 //! - [`BlockRegistry`]：按编号查询方块属性。
 //! - [`BlockAccess`]：只读查询世界中的方块。
 //! - [`ChunkSource`]：按区块坐标提供初始内容（地形生成实现它）。
 //! - [`ChunkMesher`]：把区块变成纯顶点数据（渲染器消费它）。
-#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+#![warn(missing_docs)]
 
 pub mod block;
 pub mod body;
@@ -35,6 +41,7 @@ mod light_rows;
 mod links;
 pub mod loader;
 pub mod lod;
+mod lod_face;
 mod lod_lid;
 mod lod_light;
 mod lod_liquid;
@@ -65,6 +72,7 @@ pub mod special;
 pub mod spectacle;
 mod stair_boxes;
 pub mod state;
+mod state_info;
 pub mod support;
 mod textures;
 pub mod tilt;
@@ -73,6 +81,7 @@ pub mod tool;
 pub mod walk;
 mod water_tones;
 pub mod world;
+mod world_event;
 mod world_light;
 mod world_share;
 

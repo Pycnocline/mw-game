@@ -35,10 +35,12 @@ pub struct FluidSim {
 }
 
 impl FluidSim {
+    /// 创建空的待更新表。
     pub fn new() -> Self {
         Self::default()
     }
 
+    /// 还有几格等待更新，含尚未到期的。
     pub fn pending(&self) -> usize {
         self.due.len()
     }

@@ -19,7 +19,9 @@ use crate::world::{BlockAccess, World, WorldEvent};
 /// 一个因失去支撑而掉落的方块；原位置已清成空气（含水方块清回水）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Broke {
+    /// 被清掉的位置，清成空气；含水时清回水。
     pub at: BlockPos,
+    /// 掉落的方块编号。
     pub block: BlockId,
 }
 
@@ -55,6 +57,7 @@ pub fn can_stand(
 }
 
 impl Support {
+    /// 创建空的待查表。
     pub fn new() -> Self {
         Self::default()
     }

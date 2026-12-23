@@ -23,6 +23,7 @@ pub struct Tilt {
 }
 
 impl Tilt {
+    /// 不倾斜。
     pub const NONE: Tilt = Tilt {
         dir: 0,
         deg: 0,
@@ -30,10 +31,12 @@ impl Tilt {
         shift: [0; 3],
     };
 
+    /// 是否不倾斜，即角度为 0 且没有平移。
     pub fn is_none(&self) -> bool {
         self.deg == 0 && self.shift == [0; 3]
     }
 
+    /// 检查参数范围；超出时返回说明原因的错误。
     pub fn validate(&self) -> Result<(), String> {
         let ok = self.dir < 4
             && self.deg <= MAX_DEG

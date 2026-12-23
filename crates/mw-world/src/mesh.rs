@@ -31,6 +31,7 @@ pub const WATER_TONE_SHIFT: u8 = 4;
 /// 顶点。位置为相对区块原点的局部坐标，渲染器用区块原点平移。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Vertex {
+    /// 位置，相对区块原点，单位为方块。
     pub pos: [f32; 3],
     /// 贴图坐标，单位为方块：单格面为 0..1，合并面为 0..宽、0..高，渲染器应重复平铺。
     /// 带 [`FLAG_LIQUID_SURFACE`] 的面这里放流向：x、z 两个方向每秒流几格，静水为 0。
@@ -54,11 +55,14 @@ pub struct Vertex {
 /// 一个区块的网格。索引为三角形列表，逆时针为正面。
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct MeshData {
+    /// 顶点表。
     pub vertices: Vec<Vertex>,
+    /// 三角形索引，每三个一组。
     pub indices: Vec<u32>,
 }
 
 impl MeshData {
+    /// 是否没有任何三角形。
     pub fn is_empty(&self) -> bool {
         self.indices.is_empty()
     }
@@ -67,7 +71,9 @@ impl MeshData {
 /// 一个区块的两组网格：不透明先画，半透明关闭深度写入后由远到近画。
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ChunkMesh {
+    /// 不透明部分，先画。
     pub opaque: MeshData,
+    /// 半透明部分，后画。
     pub translucent: MeshData,
 }
 

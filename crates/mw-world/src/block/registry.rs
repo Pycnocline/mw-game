@@ -22,6 +22,7 @@ impl Default for Registry {
 }
 
 impl Registry {
+    /// 创建注册表，已登记空气（编号 0）。
     pub fn new() -> Self {
         let air = BlockDef {
             solid: false,

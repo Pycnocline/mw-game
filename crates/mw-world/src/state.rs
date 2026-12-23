@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use crate::block::{BlockDef, BlockId, BlockRegistry, Registry};
 use crate::coords::Face;
+pub use crate::state_info::StateInfo;
 
 /// 每格的分辨率：盒子坐标以 1/32 格为单位。
 pub const UNITS: u8 = 32;
@@ -14,16 +15,20 @@ pub const UNITS: u8 = 32;
 /// 坐标轴对齐的盒子，单位 1/32 格，0..=32。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Aabb {
+    /// 最小角，各轴 0..=32，单位 1/32 格。
     pub min: [u8; 3],
+    /// 最大角，各轴 0..=32，单位 1/32 格。
     pub max: [u8; 3],
 }
 
 impl Aabb {
+    /// 整格的盒子。
     pub const FULL: Aabb = Aabb {
         min: [0; 3],
         max: [UNITS; 3],
     };
 
+    /// 由两个角点创建，单位 1/32 格。
     pub const fn new(min: [u8; 3], max: [u8; 3]) -> Self {
         Self { min, max }
     }
@@ -85,6 +90,7 @@ pub enum StateKind {
 }
 
 impl StateKind {
+    /// 族内变体数。
     pub fn variants(self) -> u8 {
         match self {
             StateKind::Facing4 => 4,
@@ -116,15 +122,6 @@ impl StateKind {
             StateKind::Hanging => &["", "hanging"],
         }
     }
-}
-
-/// 方块在状态族里的位置。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct StateInfo {
-    /// 族内第一个变体的编号。
-    pub first: BlockId,
-    pub kind: StateKind,
-    pub index: u8,
 }
 
 /// 放置时的环境，用来选择变体。

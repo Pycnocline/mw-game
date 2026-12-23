@@ -13,7 +13,9 @@ use crate::world::BlockAccess;
 /// 一个带六面纹理的盒子。纹理顺序同 [`Face::ALL`]。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct PartBox {
+    /// 盒子范围，单位 1/32 格。
     pub aabb: Aabb,
+    /// 六面纹理槽位，顺序同 `Face::ALL`。
     pub textures: [u32; 6],
     /// 倾斜（挂墙的火把）；大多数盒子是 [`Tilt::NONE`]。
     pub tilt: Tilt,
@@ -32,7 +34,9 @@ pub const MAX_ARM_BOXES: usize = 8;
 /// 臂由加载器用 [`rotate_arm`] 从 +X 方向的一份定义旋转得到。
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Arms {
+    /// 连接组编号，须小于 32。
     pub group: u8,
+    /// 朝 `Face::ALL` 各方向伸出的臂盒子。
     pub boxes: [Vec<PartBox>; 6],
 }
 
@@ -94,6 +98,7 @@ impl PartsShape {
         &self.core
     }
 
+    /// 连接臂；没有连接臂的形状为 `None`。
     pub fn arms(&self) -> Option<&Arms> {
         self.arms.as_ref()
     }

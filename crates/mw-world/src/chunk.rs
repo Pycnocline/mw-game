@@ -47,6 +47,7 @@ impl Chunk {
         }
     }
 
+    /// 读取区块内局部位置 `p` 的方块编号。
     #[inline]
     pub fn get(&self, p: LocalPos) -> BlockId {
         match &self.data {

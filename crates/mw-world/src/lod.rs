@@ -6,11 +6,12 @@
 
 use std::collections::HashMap;
 
-use crate::block::{BlockId, BlockRegistry, AIR, WHITE};
+use crate::block::{BlockId, BlockRegistry, AIR};
 use crate::coords::{BlockPos, ChunkPos, Face, CHUNK_SIZE};
 use crate::face::{emit_quad, FaceInfo};
 use crate::finish::{face_texture, MeshDetail};
-use crate::mesh::{ChunkMesh, ChunkMesher, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE};
+use crate::lod_face::face_info;
+use crate::mesh::{ChunkMesh, ChunkMesher};
 use crate::world::BlockAccess;
 use crate::{lod_lid, lod_liquid};
 
@@ -44,6 +45,7 @@ impl LodMesher {
         }
     }
 
+    /// 粗格边长，单位为方块，2 的幂（2、4、8 等）。
     pub fn step(&self) -> i32 {
         self.step
     }
@@ -268,33 +270,5 @@ impl LodMesher {
         // 压在冰下的液面不起伏，与细网格一致。
         info.flags &= lod_lid::calm(registry, nid);
         Some((info, translucent, drop))
-    }
-}
-
-/// 粗格某个面的属性。
-fn face_info(
-    world: &dyn BlockAccess,
-    registry: &dyn BlockRegistry,
-    id: BlockId,
-    cell: [i32; 3],
-    face: Face,
-    s: i32,
-) -> FaceInfo {
-    let light = crate::lod_light::outside(world, registry, cell, face, s);
-    let (sky, block) = (light.sky * 17, light.block * 17);
-    let mut flags = 0;
-    if registry.emission(id) > 0 {
-        flags |= FLAG_EMISSIVE;
-    }
-    if registry.is_liquid(id) && face == Face::PosY {
-        flags |= FLAG_LIQUID_SURFACE;
-    }
-    FaceInfo {
-        texture: 0, // 由调用方按坡面规则填
-        flags,
-        ao: [0; 4],
-        sky: [sky; 4],
-        block: [block; 4],
-        tint: [WHITE; 4],
     }
 }

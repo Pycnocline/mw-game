@@ -80,6 +80,7 @@ pub struct ModelLayer {
 }
 
 impl ModelLayer {
+    /// 创建登记处：未指定方块时，所有不透明整格方块都按 `fit` 铺贴图。
     pub fn new(fit: Fit) -> Self {
         Self {
             set: Default::default(),
@@ -134,6 +135,7 @@ pub struct ModelMesher {
 }
 
 impl ModelMesher {
+    /// 包住 `inner`，登记过的整体由 `layer` 决定画法。
     pub fn new(inner: Arc<dyn ChunkMesher + Send + Sync>, layer: ModelLayer) -> Self {
         Self { inner, layer }
     }

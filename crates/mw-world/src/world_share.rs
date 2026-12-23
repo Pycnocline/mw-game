@@ -13,9 +13,13 @@ use crate::world::World;
 /// 一个区块的共享句柄：方块、光照和光照修订号。
 #[derive(Clone)]
 pub struct SharedChunk {
+    /// 区块坐标。
     pub pos: ChunkPos,
+    /// 方块内容的共享句柄。
     pub chunk: Arc<Chunk>,
+    /// 光照的共享句柄；没有光照时为 `None`。
     pub light: Option<Arc<LightRows>>,
+    /// 取得时的光照修订号。
     pub light_revision: u64,
     /// 区块参与上次光照计算时的方块内容，供增量光照比对编辑。
     pub lit: Option<Arc<Chunk>>,

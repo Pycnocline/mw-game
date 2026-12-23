@@ -8,9 +8,11 @@ use crate::chunk::Chunk;
 use crate::chunk_map::ChunkMap;
 use crate::coords::{BlockPos, ChunkPos, Face, CHUNK_VOLUME};
 use crate::light_rows::LightRows;
+pub use crate::world_event::WorldEvent;
 
 /// 只读查询。未加载区块返回 `None`，调用方自行决定如何处理。
 pub trait BlockAccess {
+    /// 方块编号；区块未加载时为 `None`。
     fn block(&self, pos: BlockPos) -> Option<BlockId>;
 
     /// 该格的光照。默认实现视为全天光、无方块光，供不带光照的世界使用。
@@ -53,25 +55,15 @@ pub trait BlockAccess {
 /// 一格的光照，各 0..=15。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Light {
+    /// 天光，0..=15。
     pub sky: u8,
+    /// 方块光，0..=15。
     pub block: u8,
 }
 
 /// 写入用的整块光照，每格一字节：高四位天光，低四位方块光，下标同 [`crate::LocalPos::index`]。
 /// 世界里按行去重存放，读出的是 [`LightRows`]。
 pub type LightData = Box<[u8; CHUNK_VOLUME]>;
-
-/// 世界发出的事件，按发生顺序由 [`World::drain_events`] 取走。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum WorldEvent {
-    BlockChanged {
-        pos: BlockPos,
-        old: BlockId,
-        new: BlockId,
-    },
-    ChunkLoaded(ChunkPos),
-    ChunkUnloaded(ChunkPos),
-}
 
 /// 单个世界。同一时刻只应有一个写入者，见运行架构。
 #[derive(Default)]
@@ -124,14 +116,17 @@ impl BlockAccess for World {
 }
 
 impl World {
+    /// 创建空世界。
     pub fn new() -> Self {
         Self::default()
     }
 
+    /// 区块是否已加载。
     pub fn is_loaded(&self, pos: ChunkPos) -> bool {
         self.chunks.contains_key(&pos)
     }
 
+    /// 已加载区块的只读引用；未加载时为 `None`。
     pub fn chunk(&self, pos: ChunkPos) -> Option<&Chunk> {
         self.chunks.get(&pos).map(|c| &**c)
     }
@@ -140,10 +135,12 @@ impl World {
         self.chunks.get(&pos)
     }
 
+    /// 已加载区块数。
     pub fn loaded_count(&self) -> usize {
         self.chunks.len()
     }
 
+    /// 已加载区块的坐标，顺序不定。
     pub fn loaded(&self) -> impl Iterator<Item = ChunkPos> + '_ {
         self.chunks.keys().copied()
     }

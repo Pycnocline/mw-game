@@ -86,15 +86,22 @@ pub const CHUNK_VOLUME: usize = (CHUNK_SIZE * CHUNK_SIZE * CHUNK_SIZE) as usize;
 /// 六个面。顺序固定，可作数组下标。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Face {
+    /// 正 X 面，朝 +x。
     PosX,
+    /// 负 X 面，朝 -x。
     NegX,
+    /// 正 Y 面，朝上。
     PosY,
+    /// 负 Y 面，朝下。
     NegY,
+    /// 正 Z 面，朝 +z。
     PosZ,
+    /// 负 Z 面，朝 -z。
     NegZ,
 }
 
 impl Face {
+    /// 六个面的全部取值，次序同变体声明。
     pub const ALL: [Face; 6] = [
         Face::PosX,
         Face::NegX,
@@ -121,6 +128,7 @@ impl Face {
         }
     }
 
+    /// 相对的面。
     pub fn opposite(self) -> Face {
         match self {
             Face::PosX => Face::NegX,
@@ -136,20 +144,26 @@ impl Face {
 /// 世界方块坐标，可为负。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct BlockPos {
+    /// x 坐标，可为负。
     pub x: i32,
+    /// y 坐标，向上为正，可为负。
     pub y: i32,
+    /// z 坐标，可为负。
     pub z: i32,
 }
 
 impl BlockPos {
+    /// 由三个坐标创建。
     pub const fn new(x: i32, y: i32, z: i32) -> Self {
         Self { x, y, z }
     }
 
+    /// 平移 `d` 格得到的新坐标。
     pub fn offset(self, d: [i32; 3]) -> Self {
         Self::new(self.x + d[0], self.y + d[1], self.z + d[2])
     }
 
+    /// 朝 `face` 方向相邻的一格。
     pub fn neighbor(self, face: Face) -> Self {
         self.offset(face.normal())
     }
@@ -173,12 +187,16 @@ impl BlockPos {
 /// 区块坐标，单位为区块。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct ChunkPos {
+    /// 区块 x 坐标。
     pub x: i32,
+    /// 区块 y 坐标。
     pub y: i32,
+    /// 区块 z 坐标。
     pub z: i32,
 }
 
 impl ChunkPos {
+    /// 由三个区块坐标创建。
     pub const fn new(x: i32, y: i32, z: i32) -> Self {
         Self { x, y, z }
     }
@@ -192,6 +210,7 @@ impl ChunkPos {
         )
     }
 
+    /// 朝 `face` 方向相邻的区块。
     pub fn neighbor(self, face: Face) -> Self {
         let n = face.normal();
         Self::new(self.x + n[0], self.y + n[1], self.z + n[2])
@@ -222,12 +241,16 @@ impl ChunkPos {
 /// 区块内局部坐标，每轴 0..16。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct LocalPos {
+    /// 区块内 x 坐标，0..16。
     pub x: u8,
+    /// 区块内 y 坐标，0..16。
     pub y: u8,
+    /// 区块内 z 坐标，0..16。
     pub z: u8,
 }
 
 impl LocalPos {
+    /// 由三个区块内坐标创建；每轴须小于 16，调试构建中检查。
     pub fn new(x: u8, y: u8, z: u8) -> Self {
         debug_assert!(
             (x as i32) < CHUNK_SIZE && (y as i32) < CHUNK_SIZE && (z as i32) < CHUNK_SIZE
@@ -242,6 +265,7 @@ impl LocalPos {
             | self.x as usize
     }
 
+    /// 由线性下标还原局部坐标，与 `index` 互逆。
     pub fn from_index(i: usize) -> Self {
         let m = CHUNK_SIZE as usize - 1;
         Self::new(

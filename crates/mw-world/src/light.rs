@@ -49,6 +49,7 @@ fn idx(x: usize, y: usize, z: usize) -> usize {
     (y * N + z) * N + x
 }
 
+/// 默认光照引擎：对脏区块重算周围 3×3×3 区块范围的光照，见模块说明。
 #[derive(Clone, Copy, Debug, Default)]
 pub struct FloodLight;
 

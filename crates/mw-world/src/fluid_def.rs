@@ -6,22 +6,27 @@ use crate::block::{BlockDef, BlockId, Registry, UNBREAKABLE};
 /// 流体的物理分类，供移动手感、呼吸/伤害和画面叠加读取，不再按方块名称匹配。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum FluidClass {
+    /// 水类流体。
     #[default]
     Water,
+    /// 熔岩类流体。
     Lava,
 }
 
 /// 方块所属的流体类别与液位。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FluidInfo {
+    /// 流体类别编号，即 `Registry::register_fluid` 的返回值。
     pub kind: u8,
     /// 1..=8，8 为源。
     pub level: u8,
 }
 
 impl FluidInfo {
+    /// 源的液位，即满格。
     pub const SOURCE: u8 = 8;
 
+    /// 是否为源（液位 8）。
     pub fn is_source(self) -> bool {
         self.level == Self::SOURCE
     }
@@ -32,6 +37,7 @@ impl FluidInfo {
 pub struct FluidSpec {
     /// 源方块的名称，流动方块为 `名称_flow1` 到 `名称_flow7`。
     pub name: String,
+    /// 源方块的纹理槽位。
     pub texture: u32,
     /// 物理分类（水 / 熔岩）。
     pub class: FluidClass,
@@ -43,30 +49,45 @@ pub struct FluidSpec {
     pub infinite: bool,
     /// 半透明绘制（水）；否则按不透明绘制（熔岩）。
     pub translucent: bool,
+    /// 自发光等级，0..=15。
     pub emission: u8,
+    /// 光穿过时额外损失的等级。
     pub light_filter: u8,
 }
 
 /// 两类流体相遇时的结果：本类被另一类接触，源变成 `on_source`，流动变成 `on_flow`。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FluidContact {
+    /// 另一类流体的类别编号。
     pub other: u8,
+    /// 本类源方块接触到另一类流体后变成的方块。
     pub on_source: BlockId,
+    /// 本类流动方块接触到另一类流体后变成的方块。
     pub on_flow: BlockId,
 }
 
 /// 登记后的流体类别。
 #[derive(Clone, Debug)]
 pub struct FluidKindDef {
+    /// 名称，即源方块的名称。
     pub name: String,
+    /// 纹理槽位。
     pub texture: u32,
+    /// 物理分类。
     pub class: FluidClass,
+    /// 水平蔓延距离，1..=7。
     pub max_flow: u8,
+    /// 两次更新之间的游戏刻数。
     pub tick_interval: u32,
+    /// 是否取之不尽：两个相邻源夹住的稳固空位会变成源。
     pub infinite: bool,
+    /// 是否半透明绘制。
     pub translucent: bool,
+    /// 自发光等级，0..=15。
     pub emission: u8,
+    /// 光穿过时额外损失的等级。
     pub light_filter: u8,
+    /// 与其他流体接触时的结果。
     pub contacts: Vec<FluidContact>,
 }
 

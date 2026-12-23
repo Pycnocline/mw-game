@@ -18,6 +18,7 @@ pub struct BlockId(pub u32);
 /// 白光。
 pub const WHITE: [u8; 3] = [255; 3];
 
+/// 空气的方块编号，恒为 0。
 pub const AIR: BlockId = BlockId(0);
 
 /// 方块的静态属性。纹理只是逻辑槽位编号，由渲染器映射到图集。
@@ -104,10 +105,14 @@ impl BlockDef {
 
 /// 只读的方块属性查询。其他模块只依赖这个接口。
 pub trait BlockRegistry: Send + Sync {
+    /// 方块属性；未登记的编号为 `None`。
     fn def(&self, id: BlockId) -> Option<&BlockDef>;
+    /// 按名称查找方块编号；名称未登记时为 `None`。
     fn lookup(&self, name: &str) -> Option<BlockId>;
+    /// 登记的方块数，含空气。
     fn len(&self) -> usize;
 
+    /// 是否没有登记任何方块。
     fn is_empty(&self) -> bool {
         self.len() == 0
     }
@@ -115,12 +120,15 @@ pub trait BlockRegistry: Send + Sync {
     fn is_opaque(&self, id: BlockId) -> bool {
         self.def(id).is_some_and(|d| d.opaque)
     }
+    /// 是否实心，参与碰撞与选中。
     fn is_solid(&self, id: BlockId) -> bool {
         self.def(id).is_some_and(|d| d.solid)
     }
+    /// 是否为液体。
     fn is_liquid(&self, id: BlockId) -> bool {
         self.def(id).is_some_and(|d| d.liquid)
     }
+    /// 是否可被玩家右键使用，如容器。
     fn is_usable(&self, id: BlockId) -> bool {
         self.def(id).is_some_and(|d| d.usable)
     }
@@ -132,12 +140,15 @@ pub trait BlockRegistry: Send + Sync {
     fn harvest(&self, id: BlockId) -> Option<HarvestReq> {
         self.def(id).and_then(|d| d.harvest)
     }
+    /// 是否半透明。
     fn is_translucent(&self, id: BlockId) -> bool {
         self.def(id).is_some_and(|d| d.translucent)
     }
+    /// 是否随风摆动（植物）。
     fn is_waving(&self, id: BlockId) -> bool {
         self.def(id).is_some_and(|d| d.waving)
     }
+    /// 自发光等级，0..=15。
     fn emission(&self, id: BlockId) -> u8 {
         self.def(id).map_or(0, |d| d.emission.min(15))
     }
@@ -179,6 +190,7 @@ pub trait BlockRegistry: Send + Sync {
             _ => false,
         }
     }
+    /// 所在状态族的位置；不属于状态族时为 `None`。
     fn state(&self, id: BlockId) -> Option<StateInfo> {
         self.def(id).and_then(|d| d.state)
     }
@@ -196,6 +208,7 @@ pub trait BlockRegistry: Send + Sync {
             None => id,
         }
     }
+    /// 光穿过这一格时额外损失的等级，0..=14。
     fn light_filter(&self, id: BlockId) -> u8 {
         self.def(id).map_or(0, |d| d.light_filter.min(14))
     }
@@ -232,6 +245,7 @@ pub trait BlockRegistry: Send + Sync {
     fn body(&self, id: BlockId) -> Option<&Body> {
         self.def(id).and_then(|d| d.body.as_ref())
     }
+    /// 是否可见，参与网格生成。
     fn is_visible(&self, id: BlockId) -> bool {
         self.def(id).is_some_and(|d| d.visible)
     }

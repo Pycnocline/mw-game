@@ -252,6 +252,5 @@ DOC_DEBT = {
     "mw-vault-site",
     "mw-wear",
     "mw-wire",
-    "mw-world",
     "mw-worldgen",
 }

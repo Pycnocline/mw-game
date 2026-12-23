@@ -33,6 +33,7 @@ impl NameTable {
         Self { names }
     }
 
+    /// 各编号对应的名称，下标即存档编号。
     pub fn names(&self) -> &[String] {
         &self.names
     }

@@ -8,6 +8,7 @@ use crate::world::World;
 /// 区块内容的提供者，地形生成或存档读取实现它。
 /// 同一坐标必须总是给出同样的结果，与调用顺序和线程无关。
 pub trait ChunkSource {
+    /// 生成区块 `pos` 的内容，同步执行。
     fn generate(&self, pos: ChunkPos) -> Chunk;
 
     /// 异步来源可只发出请求并返回空缺。完成后由宿主直接安装对应快照。
@@ -26,23 +27,28 @@ pub trait ChunkSource {
     }
 }
 
-/// 一次规划的结果。两个列表都按离中心由近到远排序，同距离按坐标排序。
+/// 一次规划的结果。`load` 按离中心由近到远，`unload` 按由远到近，同距离按坐标排序。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct LoadPlan {
+    /// 需要加载的区块，按离中心由近到远。
     pub load: Vec<ChunkPos>,
+    /// 需要卸载的区块，按离中心由远到近。
     pub unload: Vec<ChunkPos>,
 }
 
 /// 以玩家所在区块为中心的加载范围。水平与垂直半径分开，单位为区块。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ChunkLoader {
+    /// 水平半径，单位为区块。
     pub radius_h: i32,
+    /// 垂直半径，单位为区块。
     pub radius_v: i32,
     /// 卸载滞后量，超出半径这么多才卸载，避免边界来回抖动。
     pub hysteresis: i32,
 }
 
 impl ChunkLoader {
+    /// 创建加载器，卸载滞后量为 1。
     pub fn new(radius_h: i32, radius_v: i32) -> Self {
         Self {
             radius_h,
