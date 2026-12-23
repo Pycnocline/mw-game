@@ -8,7 +8,7 @@ use std::sync::atomic::Ordering;
 
 /// 一帧里把新区块放入世界的时间预算。
 const INSERT_BUDGET: Duration = Duration::from_micros(500);
-/// 一帧里复制光照和网格快照的时间预算（光照和网格各一份）。
+/// 一帧里复制光照和网格快照的时间预算（光照和网格各一份），按 8 毫秒一帧算，帧更长时按比例增加。
 pub(super) const SNAPSHOT_BUDGET: Duration = Duration::from_micros(1000);
 
 /// 区块由宿主送来时，每帧至多报这么多块：够凑满两批，又不至于让主线程反复空跑。

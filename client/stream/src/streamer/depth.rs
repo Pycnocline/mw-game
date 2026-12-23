@@ -49,6 +49,11 @@ impl Depth {
         usize::try_from(scaled).unwrap_or(base).max(base)
     }
 
+    /// 主线程一帧花多久：同样按帧长放宽，占一帧的比例不变。
+    pub(super) fn time_per_frame(&self, base: Duration) -> Duration {
+        base.max(base.mul_f64(self.frame.div_duration_f64(BASE_FRAME)))
+    }
+
     /// `threads` 个线程、基数为 `base` 时，这种任务同时最多派多少个。不少于 `base`。
     pub(super) fn limit(&self, kind: Kind, threads: usize, base: usize) -> usize {
         let job = self.job[kind as usize].as_nanos();

@@ -32,7 +32,7 @@ impl Default for StreamConfig {
             radius_h: 8,
             radius_v: 6,
             threads,
-            max_inserts: 24,
+            max_inserts: 72,
             max_generating: threads * 4,
             max_snapshots: 24,
             lod: Vec::new(),

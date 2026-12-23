@@ -294,4 +294,5 @@ mod metrics;
 mod motion;
 mod report;
 mod tickets;
+mod tiers;
 mod watch;

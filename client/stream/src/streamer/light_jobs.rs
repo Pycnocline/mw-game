@@ -11,9 +11,9 @@ use mw_coord::{delta, Coord};
 use mw_world::{apply_region, compute_region, PlainLight};
 
 /// 一帧里至少看多少个暂时还不能算的区块。加载时等邻居的可能有几千个，逐个检查比算还贵。
-const MIN_MISSES: usize = 192;
+pub(super) const MIN_MISSES: usize = 192;
 /// 看够 [`MIN_MISSES`] 个之后，这段时间还没用完就接着看。
-const MISS_BUDGET: Duration = Duration::from_micros(500);
+pub(super) const MISS_BUDGET: Duration = Duration::from_micros(500);
 
 impl ChunkStreamer {
     pub(super) fn apply_light(&mut self, pos: ChunkPos, serial: u64, region: Box<RegionLight>) {
@@ -109,8 +109,8 @@ impl ChunkStreamer {
         list.sort_by_cached_key(|p| self.light_order(*p));
         let mut budget = self.depth.per_frame(self.cfg.max_snapshots);
         let (mut handled, mut misses) = (0, 0);
-        let time = Budget::new(SNAPSHOT_BUDGET);
-        let scan = Budget::new(MISS_BUDGET);
+        let time = Budget::new(self.depth.time_per_frame(SNAPSHOT_BUDGET));
+        let scan = Budget::new(self.depth.time_per_frame(MISS_BUDGET));
         let max_lighting = self.max_lighting();
         // 编辑过的每帧都看，加载中的从上一帧停下的地方接着看，轮完再从最近处开始。
         let edited = list.partition_point(|p| self.world.light_settled(*p));
