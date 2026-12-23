@@ -3,7 +3,7 @@
 use super::{FactoryPlans, FactoryRequest, FactoryStages, FactoryViews, FACTORY};
 use crate::base::keys::res_key;
 use crate::base::player_ops::{player_part, Book};
-use crate::reach::{check_aim_shaped, terrain_sight, Sight, SightBoxes};
+use crate::reach::{check_aim_shaped, check_aim_within, terrain_sight, Sight, SightBoxes};
 use crate::{merge_allowed, Outcome, Part};
 use mw_mod_factory::frequency::{Command, Hand, Operation, Visit, DATA_KEY, HAND};
 use mw_mod_player::{Op, PlayerDomain};
@@ -69,10 +69,10 @@ pub(super) fn run(
         if !views.factory.frequency_chest(id.0) {
             return Err(Reject::Missing);
         }
-        let feet = base.feet(player).ok_or(Reject::Missing)?;
+        let eye = base.eye(player).ok_or(Reject::Missing)?;
         let aimed = [pos];
         let boxes = terrain_sight(base.terrain, &aimed);
-        check_frequency_chest(feet, pos, &boxes)?;
+        check_aim_within(base.reach(player), eye, pos, Sight::Block, &boxes)?;
         0
     };
     let visit = Visit {

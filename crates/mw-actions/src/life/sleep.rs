@@ -6,7 +6,7 @@
 
 use super::{LifePlans, LifeViews};
 use crate::base::player_ops::{player_part, Book};
-use crate::reach::{check_aim_shaped, Sight};
+use crate::reach::{check_aim_within, Sight};
 use crate::table::{PLAYER, TERRAIN};
 use crate::Part;
 use mw_mod_environment::{EnvironmentDomain, Intent, Op as EnvOp, ENVIRONMENT_ID};
@@ -25,7 +25,7 @@ pub(crate) fn guard(v: &LifeViews<'_>, player: u64, bed: [i32; 3]) -> Result<(),
         true => vec![Aabb::FULL],
         false => v.base.terrain.sight_boxes(p),
     };
-    check_aim_shaped(eye, bed, Sight::Block, &boxes)
+    check_aim_within(v.base.reach(player), eye, bed, Sight::Block, &boxes)
 }
 
 /// 目标是能过夜但不绑定重生点的方块。

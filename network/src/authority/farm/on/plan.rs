@@ -10,7 +10,7 @@ use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
-use mw_actions::reach::{check_aim, Sight};
+use mw_actions::reach::{check_aim_within, Sight};
 use mw_actions::Outcome;
 use mw_mod_farm::host::{crop_stage_of, stage_block_name, use_kind, Env, UseKind, SEED_WHEAT};
 use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerStage};
@@ -115,14 +115,20 @@ pub(in crate::authority) fn plan_use(
     // 与基础规则同样的触达与视线核对：目标是被作用的实心方块。
     let eye = views.eye(player.0).context("player missing")?;
     // 作物和树苗挡不住视线：否则一块田里前排种下后，后排既种不了也收不到。
-    let blocks_sight = |p: [i32; 3]| {
-        if p == pos {
+    let boxes = |p: [i32; 3]| {
+        let blocks = if p == pos {
             views.terrain.selectable(p)
         } else {
             views.terrain.solid(p) && !plant_plan::is_plant(views, &st.block_names, p)
+        };
+        if blocks {
+            vec![mw_world::state::Aabb::FULL]
+        } else {
+            Vec::new()
         }
     };
-    check_aim(eye, pos, Sight::Block, &blocks_sight).map_err(|r| anyhow!("rejected: {r:?}"))?;
+    check_aim_within(views.reach(player.0), eye, pos, Sight::Block, &boxes)
+        .map_err(|r| anyhow!("rejected: {r:?}"))?;
     let chunk = ChunkPos::new(
         pos[0].div_euclid(CHUNK_SIZE),
         pos[1].div_euclid(CHUNK_SIZE),

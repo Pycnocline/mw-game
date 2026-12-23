@@ -8,7 +8,7 @@ use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
-use mw_actions::reach::{check_aim, Sight};
+use mw_actions::reach::{check_aim_within, Sight};
 use mw_actions::Outcome;
 use mw_mod_husbandry::host::{TroughUse, FODDER_ITEM, TROUGH_BLOCK};
 use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerStage};
@@ -88,7 +88,14 @@ pub(in crate::authority) fn plan_use(
     let creative = core.mode == Mode::Creative;
     // 与基础规则同样的触达与视线核对：目标是被作用的实心方块。
     let eye = views.eye(player.0).context("player missing")?;
-    check_aim(eye, pos, Sight::Block, &|p| views.terrain.solid(p))
+    let boxes = |p: [i32; 3]| {
+        if views.terrain.solid(p) {
+            vec![mw_world::state::Aabb::FULL]
+        } else {
+            Vec::new()
+        }
+    };
+    check_aim_within(views.reach(player.0), eye, pos, Sight::Block, &boxes)
         .map_err(|r| anyhow!("rejected: {r:?}"))?;
     let chunk = ChunkPos::new(
         pos[0].div_euclid(CHUNK_SIZE),

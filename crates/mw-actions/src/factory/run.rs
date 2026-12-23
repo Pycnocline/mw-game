@@ -2,7 +2,7 @@
 
 use super::{FactoryPlans, FactoryRequest, FactoryStages, FactoryViews};
 use crate::base::player_ops::{player_part, Book};
-use crate::reach::{check_aim_shaped, terrain_sight, Sight};
+use crate::reach::{check_aim_within, terrain_sight, Sight};
 use crate::table::PLAYER;
 use crate::{merge_allowed, Lookup, Outcome, Part};
 use mw_mod_factory::{apply_in, check_in, FactoryDomain, FactoryOp, Intent, Kind, FACTORY_ID};
@@ -109,7 +109,7 @@ fn guard(v: &FactoryViews<'_>, req: &FactoryRequest) -> Result<(), Reject> {
     let pos = v.seat.unwrap_or(req.action.pos);
     let aim = [pos];
     let boxes = terrain_sight(v.base.terrain, &aim);
-    check_aim_shaped(eye, pos, Sight::Block, &boxes)
+    check_aim_within(v.base.reach(req.player), eye, pos, Sight::Block, &boxes)
 }
 
 fn check(

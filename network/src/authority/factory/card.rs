@@ -7,7 +7,7 @@ use crate::authority::state::{qualify, split_qualified, AuthorityState};
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, ensure, Context, Result};
 use mw_actions::base::BaseViews;
-use mw_actions::reach::{check_aim, Sight};
+use mw_actions::reach::{check_aim_within, Sight};
 use mw_factory_host::{is_vacuum_card, vacuum_samples, VACUUM_BLOCK};
 use mw_save::{Reader, Writer};
 use mw_session::{Digest, OpId, PlayerId};
@@ -35,7 +35,14 @@ pub(in crate::authority) fn check<'a>(
         return Ok(None);
     }
     let eye = views.eye(player.0).context("missing player")?;
-    check_aim(eye, pos, Sight::Block, &|p| views.terrain.solid(p))
+    let boxes = |p: [i32; 3]| {
+        if views.terrain.solid(p) {
+            vec![mw_world::state::Aabb::FULL]
+        } else {
+            Vec::new()
+        }
+    };
+    check_aim_within(views.reach(player.0), eye, pos, Sight::Block, &boxes)
         .map_err(|e| anyhow!("card rejected: {e:?}"))?;
     ensure!(
         expect == 0

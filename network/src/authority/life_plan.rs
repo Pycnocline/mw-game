@@ -122,11 +122,8 @@ impl AuthorityState {
         let feet = core.pose.pos;
         let creative = core.mode == Mode::Creative;
         // 距脚底过远的目标直接拒绝，限制拷贝范围。
-        let reach = f64::from(mw_actions::reach::block_reach()) + 3.0;
-        if cells
-            .iter()
-            .any(|c| (0..3).any(|k| (f64::from(c[k]) + 0.5 - feet[k]).abs() > reach))
-        {
+        let bonus = core.active().loadout(snap.registry()).reach_bonus();
+        if !super::act_window::within_coarse_reach(feet, cells, bonus) {
             bail!("out of reach");
         }
         let snapshot = self

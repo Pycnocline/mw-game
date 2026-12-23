@@ -1,7 +1,7 @@
 //! 开门：地形一次改上下两格。区块缺失（含跨区另一半）按 `Missing` 拒绝，由宿主稍后重试。
 
 use super::{LifePlans, LifeViews};
-use crate::reach::{check_aim_shaped, Sight};
+use crate::reach::{check_aim_within, Sight};
 use crate::Part;
 use mw_mod_terrain::{Intent, TerrainDomain};
 use mw_runtime::action::{Domain, Reject};
@@ -20,8 +20,9 @@ pub(crate) fn guard(v: &LifeViews<'_>, player: u64, lower: [i32; 3]) -> Result<(
             v.base.terrain.sight_boxes(p)
         }
     };
-    check_aim_shaped(eye, lower, Sight::Block, &boxes)
-        .or_else(|_| check_aim_shaped(eye, upper, Sight::Block, &boxes))
+    let reach = v.base.reach(player);
+    check_aim_within(reach, eye, lower, Sight::Block, &boxes)
+        .or_else(|_| check_aim_within(reach, eye, upper, Sight::Block, &boxes))
 }
 
 pub(crate) fn check_terrain(
