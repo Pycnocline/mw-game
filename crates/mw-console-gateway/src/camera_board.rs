@@ -1,7 +1,8 @@
 //! The host side every game host shares: the camera list, who may watch it,
 //! which cameras disappeared, and feeding [`CameraHub`] once per tick.
 
-use crate::camera::{CameraHub, CameraInfo, CameraProvider, LostCamera};
+use crate::camera::{CameraAlert, CameraHub, CameraInfo, CameraProvider, LostCamera};
+use crate::camera_alerts::Alerts;
 use mw_camera::{Scene, Volume};
 use serde_json::{json, Value};
 use std::collections::VecDeque;
@@ -28,6 +29,7 @@ struct Listed {
     cameras: Vec<CameraInfo>,
     lost: VecDeque<LostCamera>,
     block_names: Vec<String>,
+    alerts: Alerts,
 }
 
 /// Camera list shared by the simulation thread and the gateway threads.
@@ -68,7 +70,9 @@ impl CameraBoard {
 
     /// Takes this tick's full camera list and publishes a frame for each
     /// watched camera that is due. A camera that was listed before and is not
-    /// now counts as removed. `scene` is only called for watched cameras.
+    /// now counts as removed. A removal or a loss of power also raises an
+    /// alert carrying a picture. `scene` is only called for watched cameras
+    /// and for cameras that just raised an alert.
     pub fn publish(
         &self,
         hub: &CameraHub,
@@ -77,6 +81,9 @@ impl CameraBoard {
         block: impl Fn([i32; 3]) -> u16,
         scene: impl Fn(&Volume) -> Scene,
     ) {
+        self.listed()
+            .alerts
+            .observe(game_ms, cameras, &block, &scene);
         self.relist(game_ms, cameras);
         for id in hub.watched() {
             let Some(c) = cameras.iter().find(|c| c.info.id == id) else {
@@ -136,6 +143,13 @@ impl CameraProvider for CameraBoard {
             return Vec::new();
         }
         self.listed().lost.iter().cloned().collect()
+    }
+
+    fn alerts(&self, account: u64, after: u64) -> Vec<CameraAlert> {
+        if !self.allows(account) {
+            return Vec::new();
+        }
+        self.listed().alerts.after(after)
     }
 
     fn block_names(&self) -> Vec<String> {

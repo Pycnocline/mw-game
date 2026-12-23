@@ -1,3 +1,4 @@
+use crate::camera_push;
 use crate::camera_ws;
 use crate::gateway::Gateway;
 use crate::server::{now_ms, ServeConfig, Services};
@@ -38,6 +39,12 @@ pub(crate) fn subscribe(
     if let Some(id) = camera {
         return match &svc.cameras {
             Some(hub) => camera_ws::stream(socket, g, hub, (account, device), (&token, &id)),
+            None => ws::send_text(socket, r#"{"type":"error","reason":"no-camera"}"#),
+        };
+    }
+    if serde_json::from_str::<Value>(&first).is_ok_and(|v| v["alerts"] == true) {
+        return match &svc.cameras {
+            Some(hub) => camera_push::stream(socket, g, hub, account, &token),
             None => ws::send_text(socket, r#"{"type":"error","reason":"no-camera"}"#),
         };
     }

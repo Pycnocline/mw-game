@@ -2,7 +2,8 @@
 
 use mw_camera::{Facing, Frame, Scene, Volume};
 use mw_console_gateway::{
-    serve_with, CameraHub, CameraInfo, CameraProvider, FileSource, Gateway, ServeConfig, Services,
+    serve_with, AlertKind, CameraAlert, CameraHub, CameraInfo, CameraProvider, FileSource, Gateway,
+    ServeConfig, Services,
 };
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -20,6 +21,21 @@ impl CameraProvider for One {
                 pos: [0, 0, 0],
                 powered: true,
             })
+            .into_iter()
+            .collect()
+    }
+    fn alerts(&self, account: u64, after: u64) -> Vec<CameraAlert> {
+        let alert = CameraAlert {
+            seq: 1,
+            kind: AlertKind::Removed,
+            id: "a".into(),
+            name: "gate".into(),
+            pos: [0, 0, 0],
+            game_ms: 40,
+            frame: Arc::new(vec![1, 2, 3]),
+        };
+        (account == 7 && after < alert.seq)
+            .then_some(alert)
             .into_iter()
             .collect()
     }
@@ -65,6 +81,11 @@ fn token(s: &Server, account: u64) -> String {
 
 /// Opens a camera socket and returns it after the handshake response.
 fn watch(s: &Server, token: &str, camera: &str) -> TcpStream {
+    open(s, &format!(r#"{{"token":"{token}","camera":"{camera}"}}"#))
+}
+
+/// Opens a socket and sends `body` as its first message.
+fn open(s: &Server, body: &str) -> TcpStream {
     let mut c = TcpStream::connect(s.addr).unwrap();
     c.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
     write!(
@@ -79,7 +100,6 @@ fn watch(s: &Server, token: &str, camera: &str) -> TcpStream {
         c.read_exact(&mut b).unwrap();
         head.push(b[0]);
     }
-    let body = format!(r#"{{"token":"{token}","camera":"{camera}"}}"#);
     assert!(body.len() < 126);
     let mut f = vec![0x81, 0x80 | body.len() as u8, 0, 0, 0, 0];
     f.extend(body.bytes());
@@ -149,4 +169,19 @@ fn an_unlisted_camera_is_refused() {
         assert!(String::from_utf8(body).unwrap().contains("no-camera"));
     }
     assert!(s.hub.watched().is_empty());
+}
+
+#[test]
+fn alerts_are_pushed_with_their_picture_exactly_once() {
+    let s = start();
+    let body = format!(r#"{{"token":"{}","alerts":true}}"#, token(&s, 7));
+    let mut c = open(&s, &body);
+    let (kind, text) = message(&mut c);
+    let text = String::from_utf8(text).unwrap();
+    assert_eq!(kind, 1);
+    assert!(text.contains(r#""kind":"removed""#) && text.contains("gate"));
+    assert_eq!(message(&mut c), (2, vec![1, 2, 3]));
+    c.set_read_timeout(Some(Duration::from_millis(600)))
+        .unwrap();
+    assert!(c.read_exact(&mut [0u8; 1]).is_err(), "同一条告警不重发");
 }

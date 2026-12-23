@@ -38,6 +38,34 @@ pub struct LostCamera {
     pub game_ms: u64,
 }
 
+/// Why an alert was raised.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AlertKind {
+    /// The camera was broken or taken down.
+    Removed,
+    /// The camera lost power.
+    PowerLost,
+}
+
+/// One alert with the picture taken when it was noticed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CameraAlert {
+    /// Grows by one per alert while the host runs.
+    pub seq: u64,
+    /// What happened.
+    pub kind: AlertKind,
+    /// The camera's id.
+    pub id: String,
+    /// Its name.
+    pub name: String,
+    /// Where it stands or stood.
+    pub pos: [i32; 3],
+    /// Game time it was noticed.
+    pub game_ms: u64,
+    /// An encoded `mw-camera` key frame of what it looked at.
+    pub frame: Arc<Vec<u8>>,
+}
+
 /// What the host tells the gateway about cameras.
 pub trait CameraProvider: Send + Sync {
     /// Cameras `account` is allowed to watch. This is the only permission
@@ -46,6 +74,11 @@ pub trait CameraProvider: Send + Sync {
     /// Recently removed cameras, newest first, for accounts allowed to see
     /// them.
     fn lost(&self, _account: u64) -> Vec<LostCamera> {
+        Vec::new()
+    }
+    /// Alerts newer than `after` for accounts allowed to see them, oldest
+    /// first.
+    fn alerts(&self, _account: u64, _after: u64) -> Vec<CameraAlert> {
         Vec::new()
     }
     /// Block names, indexed by the block ids used in frames.
@@ -139,6 +172,11 @@ impl CameraHub {
         let bytes = self.encode(&frame);
         c.delta = Some(bytes.clone());
         c.key = Some(bytes);
+    }
+
+    /// Alerts newer than `after` that `account` may see, oldest first.
+    pub fn alerts(&self, account: u64, after: u64) -> Vec<CameraAlert> {
+        self.provider.alerts(account, after)
     }
 
     /// Number of frames encoded so far.
