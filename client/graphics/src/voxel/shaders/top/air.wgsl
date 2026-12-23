@@ -80,14 +80,6 @@ struct Ray {
     thin: f32, // 低处的雾留几成，近处的雨雾薄
 }
 
-// 清晨和雨天贴着水面和谷底的雾一团浓一团淡，`p` 是视线尽头。平均仍是 1。
-fn drifts(p: vec2<f32>, d: f32) -> f32 {
-    let dawn = smoothstep(0.002, 0.006, day.haze.x) * (1. - day.cloud.w) * (1. - day.haze.z) * day.haze.w * smoothstep(40., 140., d);
-    let part = max(dawn, day.cloud.w * (1. - under_clouds()) * smoothstep(80., 220., d));
-    if part <= 0. { return 1.; }
-    return mix(1., 0.45 + 1.1 * smoothstep(0.3, 0.7, flat_grain(GRAIN_SLIT, p, 0.3).r), part);
-}
-
 // 大环在这么多倍远的地方才融进天空，与 `RingBend::CLEAR` 相同。
 const LOFTY_CLEAR = 4.;
 
@@ -108,13 +100,15 @@ fn air_way(to: vec3<f32>, far: f32) -> Ray {
     // 傍晚的尘霾也一样，近处的暗部才压得住；清晨的雾贴着地面，近处也有。
     let dusk = under_clouds() * (1. - smoothstep(0., 0.0015, day.haze.x) * (1. - day.haze.z)) * day.haze.w;
     // 太阳低的阴天朝着光看，近处的雾也亮得看得见，漫过树的边缘。
-    let toward = 1.6 * day.cloud.w * under_clouds() * smoothstep(0.75, 1., dot(to, g.sun.xyz) / d) * smoothstep(4., 30., d);
+    let toward = 1.1 * day.cloud.w * under_clouds() * smoothstep(0.75, 1., dot(to, g.sun.xyz) / d) * smoothstep(4., 30., d);
     let near = mix(1., smoothstep(0., mix(260., 160., day.cloud.w), d), max(0.85 * day.cloud.w, 0.95 * dusk)) + toward * (1. - open);
     // 天空的颜色里已含整层空气，只补低处的雾。云洞下的雨例外：天边也隔着雨幕，不补的话远山比背后的乌云还亮。
     let rise = max(to.y / d, 0.);
     let curtain = day.cloud.w * (1. - under_clouds()) * min(CURTAIN.x / max(rise * AIR_REACH, 1.), CURTAIN.y / AIR_REACH) * (1. - smoothstep(0.12, 0.34, rise));
-    let even = day.mist.x * near * mix(1., curtain, open) * high;
-    return Ray(to / d, mix(min(d, g.range.y * far), AIR_REACH, open), even, open, near * high * mix(drifts(g.eye_time.xz + to.xz, d), 1., open));
+    // 雨幕也跟着一阵浓一阵淡，山谷里才有一团团的雾，不是均匀的罩子。
+    let patchy = mix(drifts(g.eye_time.xz + to.xz, d), 1., open);
+    let even = day.mist.x * near * mix(1., curtain, open) * high * mix(1., patchy, 0.7 * day.cloud.w);
+    return Ray(to / d, mix(min(d, g.range.y * far), AIR_REACH, open), even, open, near * high * patchy);
 }
 
 // 从高度 `low` 出发走完这条光线，背后的东西还剩多少。
@@ -149,8 +143,10 @@ const DUSK_VEIL = 0.28;
 const NEAR_MIST = vec2(0.23, 14.);
 // 太阳低的阴天，雾另外亮这么多。
 const LOW_MIST = 0.4;
+// 云洞下的山谷里，雾比天边的乌云亮这么多。
+const VALLEY_MIST = 0.3;
 // 天边烧红时低空的霾另乘的颜色：日光斜穿厚厚的尘，只剩红光，也比上面的云暗。
-const RUDDY_HAZE = vec3(0.78, 0.54, 0.42);
+const RUDDY_HAZE = vec3(0.76, 0.44, 0.27);
 
 // 只留亮度，换成微微偏暖的白。
 fn milk(c: vec3<f32>, part: f32) -> vec3<f32> {
@@ -169,10 +165,10 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
     // 厚云底下的雾不会比云亮。太阳低时日光从云底下斜穿过来，朝太阳那边的雾亮成一片。
     // 清早和傍晚的阴天，天边一圈雾比头顶的云亮。
     let low = 1. - smoothstep(0.36, 0.58, g.sun.y);
-    let lit = mix(1.15 + LOW_MIST * low, 1.9 + LOW_MIST * low, under_clouds() * smoothstep(0.3, 1., c));
+    let lit = mix(1.15 + LOW_MIST * low + VALLEY_MIST * (1. - under_clouds()) * (1. - open), 1.9 + LOW_MIST * low, under_clouds() * smoothstep(0.3, 1., c));
     // 雨雾里的光弹了许多次，比云的青灰更中性；天空那边仍是云的颜色。
     let veil = overcast_tint();
-    let milky = max(0.5 * day.cloud.w * (1. - open * mix(smoothstep(0.05, 0.25, dir.y), 1., under_clouds())), 0.75 * warm);
+    let milky = max(mix(0.75, 0.5, under_clouds()) * day.cloud.w * (1. - open * mix(smoothstep(0.05, 0.25, dir.y), smoothstep(-0.02, 0.14, dir.y), under_clouds())), 0.75 * warm);
     let calm = mix(1., MORNING_DIM, warm) * mix(1., DUSK_VEIL, golden() * (1. - open));
     let ruddy = mix(vec3(1.), RUDDY_HAZE, burning());
     let tone = sky * calm * mix(vec3(1.), lit * veil, day.cloud.w) * ruddy;

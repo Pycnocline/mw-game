@@ -49,7 +49,7 @@ fn mass_cover(p: vec2<f32>) -> f32 {
     var two = 0.;
     if banded < 1. { two = (flat_grain(GRAIN_MASS_WIDE, p, 0.3).r * 0.44 + b * 0.38) * (1. - banded); }
     // 又低又长的云顺着风连成一条条，越近地平线叠得越密。
-    if banded > 0. { two += (flat_grain(GRAIN_MASS_BAND, p, 0.45).r * 0.62 + b * 0.22) * banded; }
+    if banded > 0. { two += (flat_grain(GRAIN_MASS_BAND, p, 0.45).r * 0.74 + b * 0.10) * banded; }
     let most = mix(0.18, 0.16, banded);
     let grey = day.cloud.w;
     let storm = day.weather.x;
@@ -69,12 +69,16 @@ fn mass_cover(p: vec2<f32>) -> f32 {
 fn heap(p: vec3<f32>, cover: f32, stride: f32) -> f32 {
     let h = (p.y - CLOUD_LOW) / (MASS_TOP - CLOUD_LOW);
     // 中间一大片一样高，只在边上矮下去，云顶才是一堆圆包而不是尖的。
-    let top = mix(0.12, 1., smoothstep(0.05, 0.75, cover) * (0.55 + 0.45 * cover)) * mix(1., 0.42, flatness());
+    let slab = flatness();
+    let top = mix(0.12, 1., smoothstep(0.05, 0.75, cover) * (0.55 + 0.45 * cover)) * mix(1., 0.24, slab);
     // 云底中间平，边上收上去；一刀切平的话，头顶的云会露出笔直的硬边。
     let foot = 0.12 * (1. - cover) * (1. - day.cloud.w);
     let shape = sqrt(cover) * smoothstep(foot, foot + 0.05, h) * (1. - smoothstep(top * 0.35, top, h));
     if shape <= 0.02 { return 0.; }
-    let body = deep_grain(GRAIN_HEAP, p, 210.).r;
+    // 又低又长的云由扁平的大块叠成，不是一个个圆球。
+    var body = 0.;
+    if slab < 1. { body = deep_grain(GRAIN_HEAP, p, 210.).r * (1. - slab); }
+    if slab > 0. { body += deep_grain(GRAIN_VEIL, p, 120.).r * slab; }
     let solid = body - (1. - shape) * 0.9;
     if solid <= 0. { return 0.; }
     // 小团只会往里啃。啃得最狠也还是实心，或者先啃的一层已经啃光，剩下的就不用取。
@@ -82,7 +86,7 @@ fn heap(p: vec3<f32>, cover: f32, stride: f32) -> f32 {
     let small = mix(0.26, 0.16, day.cloud.w) * hunger;
     let firm = 1. / mix(11., 6., day.cloud.w);
     if solid - 0.34 * hunger - small >= firm { return 1.; }
-    let left = solid - (1. - deep_grain(GRAIN_PUFF, p, 118.).g) * 0.34 * hunger;
+    let left = solid - (1. - deep_grain(GRAIN_PUFF, p, mix(118., 60., slab)).g) * 0.34 * hunger;
     if left <= 0. { return 0.; }
     let blur = smoothstep(12., 30., stride);
     var curl = 0.5;

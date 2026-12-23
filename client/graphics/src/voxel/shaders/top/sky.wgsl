@@ -51,6 +51,8 @@ fn golden() -> f32 {
 const SHEET_GOLD = vec3(0.58, 0.60, 0.20);
 // 金色傍晚的天空乘上它，压住霞光混出来的紫，蓝天显得灰一点、冷一点。
 const DUSK_SLATE = vec3(0.62, 0.84, 0.86);
+// 金色傍晚的远山亮度是背后天空的几成。
+const FAR_RIDGE = 0.32;
 
 // 高处的薄云比积云亮几成。金色的傍晚压暗，让积云的金边做主；天边烧红时它才是主角，更亮更橙。
 fn sheet_light() -> vec3<f32> {
@@ -137,8 +139,9 @@ fn into_sky(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
     if lens.planes.z != 0. { return mix(c, sky_mirror(normalize(vec3(dir.x, max(dir.y, 0.03), dir.z)), 0.), amount); }
     // 先融进没有云的天色，快消失时才换成带云的，不然背后的云会从半透明的山里透出来。镜头在云里
     // 或云上时，地面前面的云最后统一盖上，见 air_clouds.wgsl 的 cloud_between，这里不能再算一遍。
+    // 金色的傍晚远山是暗金的剪影，比背后的天暗，到最远处才化进天里。
     let bare = sky_behind(dir);
-    return mix(c, mix(bare, cloud_over(on_screen(to).xy, bare), smoothstep(0.65, 1., amount) * (1. - aloft(g.eye_time.y))), amount);
+    return mix(c, mix(bare * mix(1., FAR_RIDGE, golden()), cloud_over(on_screen(to).xy, bare), smoothstep(0.88, 1., amount) * (1. - aloft(g.eye_time.y))), amount);
 }
 
 @fragment fn heavens_fs(s: Sky) -> @location(0) vec4<f32> {

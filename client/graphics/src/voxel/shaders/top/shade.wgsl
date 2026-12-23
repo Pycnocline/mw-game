@@ -67,3 +67,13 @@ fn ground_shade(p: vec3<f32>) -> vec3<f32> {
     let hole = day.cloud.w * (1. - under_clouds()) * smoothstep(0.3, 0.8, cloud_gap(p));
     return cloud_shade(p) * mix(vec3(1.), HOLE_TINT, hole);
 }
+
+// 清晨和雨天贴着水面和谷底的雾一团浓一团淡，`p` 是视线尽头。平均仍是 1。
+fn drifts(p: vec2<f32>, d: f32) -> f32 {
+    let dawn = smoothstep(0.002, 0.006, day.haze.x) * (1. - day.cloud.w) * (1. - day.haze.z) * day.haze.w * smoothstep(40., 140., d);
+    let wet = day.cloud.w * (1. - under_clouds()) * smoothstep(80., 220., d);
+    let part = max(dawn, wet);
+    if part <= 0. { return 1.; }
+    // 雨后的山谷里浓淡差得更多，一团团白雾之间露得出林子。
+    return mix(1., mix(1., smoothstep(0.3, 0.7, flat_grain(GRAIN_SLIT, p, 0.3).r) * 2., mix(0.55, 0.62, wet)), part);
+}
