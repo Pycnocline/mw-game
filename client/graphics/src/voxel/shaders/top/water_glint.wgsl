@@ -67,7 +67,12 @@ fn facet(s: Slope, p: vec2<f32>, size: f32, v: vec3<f32>, l: vec3<f32>, spread: 
 
 // 宽 `width` 的一块水面。取相邻两种大小的格子按远近过渡，走近时闪点不会突然换一批。
 fn glints(s: Slope, p: vec2<f32>, width: f32, v: vec3<f32>, l: vec3<f32>, spread: f32) -> f32 {
+    // 日光被雾散开后哪个小波面都亮，没有单个的闪点，再一格格画就只剩格子的花纹，所以按平均算。
+    let mist = smoothstep(0., 0.6, misty());
+    var even = 0.;
+    if mist > 0. { even = glitter(s, v, l, spread); }
+    if mist >= 1. { return even; }
     let level = log2(max(width, 0.004) * 1.5);
     let size = exp2(floor(level));
-    return mix(facet(s, p, size, v, l, spread), facet(s, p, size * 2., v, l, spread), fract(level));
+    return mix(mix(facet(s, p, size, v, l, spread), facet(s, p, size * 2., v, l, spread), fract(level)), even, mist);
 }
