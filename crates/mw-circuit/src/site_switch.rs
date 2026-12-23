@@ -42,4 +42,18 @@ impl Site {
             self.enqueue(cell);
         }
     }
+
+    /// 让信号源的强度跟上它的状态。刚换上的件，`level` 读到的还是原来那件的强度，不能拿来比。
+    pub(crate) fn refresh_source(&mut self, cell: Cell, fresh: bool) {
+        let step = self.done.unwrap_or(0);
+        let level = self
+            .sensor_level(cell, step)
+            .or_else(|| self.wanted(cell).and_then(Piece::source_level));
+        let Some(level) = level else {
+            return;
+        };
+        if level != self.circuit.level(cell) || fresh && level > 0 {
+            self.circuit.set_source(cell, level);
+        }
+    }
 }

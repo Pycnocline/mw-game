@@ -1383,6 +1383,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:clock_block",
+      "texture": "item/clock_block"
+    },
+    {
       "key": "base:cloth",
       "texture": "item/parcel"
     },
@@ -2233,6 +2237,10 @@
     {
       "key": "base:data_card",
       "texture": "item/circuit"
+    },
+    {
+      "key": "base:daylight_sensor",
+      "texture": "item/daylight_sensor"
     },
     {
       "key": "base:death_compass",
@@ -4963,6 +4971,10 @@
       "texture": "item/mob_cap_top"
     },
     {
+      "key": "base:mob_sensor",
+      "texture": "item/mob_sensor"
+    },
+    {
       "key": "base:mob_villager_arm",
       "texture": "item/mob_villager_arm"
     },
@@ -5165,6 +5177,10 @@
     {
       "key": "base:mold_sword",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:moon_sensor",
+      "texture": "item/moon_sensor"
     },
     {
       "key": "base:mortar_pestle",
@@ -5957,6 +5973,10 @@
     {
       "key": "base:player_ranger_sleeve",
       "texture": "item/player_ranger_sleeve"
+    },
+    {
+      "key": "base:player_sensor",
+      "texture": "item/player_sensor"
     },
     {
       "key": "base:player_smith_accent",

@@ -60,6 +60,10 @@ SPECIAL_PIPES = {"pipe_extractor": "lamp_green", "pipe_filter": "lamp_grow", "pi
                  "control_cable": "lamp_white"}
 
 
+# Sensor settings and the mob sensor, which the content tables do not list (see `mw_circuit::Sensor`).
+SENSOR_TWINS = {"daylight_sensor_inverted": "daylight_sensor", "mob_sensor": "player_sensor",
+                **{f"clock_block_{s}": "clock_block" for s in (2, 5, 10, 30, 60)}}
+
 def dump(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
@@ -177,7 +181,12 @@ def blocks():
             # Higher tiers of a machine with its own art keep that face instead of the generic shell.
             b[key] = {"model": "faces", "faces": dict(b[family]["faces"])} if family else entry
     b.update(steam_blocks())  # steam-age tier 0/1 machines take the brass look over the shells
+    # Signal sensors and their settings start from the sensor's shell so the tech table can mark them.
+    for key, source in SENSOR_TWINS.items():
+        b[key] = dict(b[source])
     b.update(tech_entries(b))  # everything still on a borrowed shell gets its own look
+    for key in ["daylight_sensor", "moon_sensor", "player_sensor", "clock_block", *SENSOR_TWINS]:
+        b[key].pop("feature", None)  # circuit blocks exist without the factory pack
     # Flowing fluid blocks (`base:<fluid>_flow1` .. `flow7`) look like their source.
     for fluid in ("water", "lava"):
         if fluid in b:

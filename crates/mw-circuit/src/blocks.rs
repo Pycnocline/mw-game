@@ -24,6 +24,7 @@ pub fn register_blocks(reg: &mut Registry) -> Result<(), String> {
                 set: false,
                 front: 0,
             },
+            Piece::Sensor(s) => Piece::Sensor(s.base()),
             other => other,
         };
         // 小件的外形和贴图由资源包的模型给出，各种外观共用一组贴图槽；灯是整格方块，每种外观要有自己的槽。
@@ -42,6 +43,9 @@ pub fn register_blocks(reg: &mut Registry) -> Result<(), String> {
         if let Piece::Lamp(look) = piece {
             def.break_ms = 500;
             def.emission = if look == Look::On { LAMP_LIGHT } else { 0 };
+        } else if let Piece::Sensor(_) = piece {
+            // 传感器是整格方块。
+            def.break_ms = 500;
         } else {
             // 小件不挡路也不挡视线。
             def.solid = false;

@@ -104,6 +104,41 @@
    "category": "block",
    "max_stack": 64,
    "color": 2896958
+  },
+  {
+   "key": "daylight_sensor",
+   "name": "日照传感器",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14461000
+  },
+  {
+   "key": "moon_sensor",
+   "name": "月相传感器",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11061974
+  },
+  {
+   "key": "player_sensor",
+   "name": "玩家感应器",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8371404
+  },
+  {
+   "key": "mob_sensor",
+   "name": "生物探测器",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10178120
+  },
+  {
+   "key": "clock_block",
+   "name": "定时器",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12159031
   }
  ],
  "recipes": [
@@ -351,6 +386,100 @@
    },
    "output": {
     "item": "signal_chip",
+    "count": 1
+   }
+  },
+  {
+   "id": "daylight_sensor",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "WWW",
+    "PPP"
+   ],
+   "key": {
+    "G": "glass",
+    "P": "stone",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "daylight_sensor",
+    "count": 1
+   }
+  },
+  {
+   "id": "moon_sensor",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "WCW",
+    "PPP"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "G": "glass",
+    "P": "stone",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "moon_sensor",
+    "count": 1
+   }
+  },
+  {
+   "id": "player_sensor",
+   "station": "workbench",
+   "shape": [
+    " G ",
+    "WIW",
+    "PPP"
+   ],
+   "key": {
+    "G": "glass",
+    "I": "iron_ingot",
+    "P": "stone",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "player_sensor",
+    "count": 1
+   }
+  },
+  {
+   "id": "mob_sensor",
+   "station": "workbench",
+   "shape": [
+    "IGI",
+    "WCW",
+    "PPP"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "G": "glass",
+    "I": "iron_ingot",
+    "P": "stone",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "mob_sensor",
+    "count": 1
+   }
+  },
+  {
+   "id": "clock_block",
+   "station": "workbench",
+   "shape": [
+    "WCW",
+    "CWC",
+    "PPP"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "P": "stone",
+    "W": "signal_wire"
+   },
+   "output": {
+    "item": "clock_block",
     "count": 1
    }
   }

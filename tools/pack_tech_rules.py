@@ -81,10 +81,12 @@ cleanroom_panel | pearl shell bricks frost
 climate_hood_humid.* | pearl machine drop water
 climate_hood_temp.*|acclimator | pearl machine thermo crystal
 climate_probe|weather_sensor | pearl machine rain frost
-clock_block | timber carved clock gold
+clock_block|clock_block_2|clock_block_5|clock_block_10|clock_block_30|clock_block_60 | timber carved clock gold
 daylight_sensor | hull pad sun gold
+daylight_sensor_inverted | hull pad moon gold
 moon_sensor | hull pad moon frost
 player_sensor | hull machine person crystal
+mob_sensor | hull machine person coral
 sensor_stock | hull machine bars crystal
 cold_cabinet|stasis_crate|hot_medium_cooler | pearl machine snow frost
 combustion_chamber_liner|solar_mount | hull shell bricks amber

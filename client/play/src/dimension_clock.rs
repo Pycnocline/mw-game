@@ -50,13 +50,15 @@ impl VoxelGame {
     /// 让每个停放维度追上全局时钟。`budget` 是每个维度最多推进的片数，`None` 不设上限。
     pub(crate) fn catch_up_parked(&mut self, budget: Option<u32>) {
         let target = self.dim.simulation.now_ms();
+        let sky = self.sky_senses();
         let (registry, player, bindings, phys_registry) =
             (&self.registry, &self.player, &self.bindings, &self.physics);
         for (_, inst) in self.dims.parked_mut() {
             catch_up(inst, target, budget, |inst, ms| {
                 // 与活动维度一样，电路先走，机器和漏斗再读它。
                 let to = inst.simulation.now_ms() + ms;
-                inst.circuit.advance_parked(&mut inst.simulation, to);
+                inst.circuit
+                    .advance_parked(&mut inst.simulation, to, sky.clone());
                 let mut times = StepTimes::default();
                 let mut notices = Vec::new();
                 let mut frame = Frame {

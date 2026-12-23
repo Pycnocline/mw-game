@@ -1229,7 +1229,10 @@
       "tier": "t1",
       "role": "24 格内出现敌对生物时输出信号，只认敌对不认玩家与中立，可接指示灯与警报器；不耗能量，信号持续到敌人离开（补充）",
       "origin": "base-turrets、night-darkness",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:mob_sensor"
+      ]
     },
     {
       "file": "content-mobs",

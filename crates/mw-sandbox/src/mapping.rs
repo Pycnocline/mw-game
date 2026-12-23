@@ -185,29 +185,9 @@ pub fn item_for_block(items: &ItemRegistry, block: &str) -> Option<String> {
     if items.id(base).is_some() {
         return Some(base.to_owned());
     }
-    signal_item(name)
+    crate::signal_names::signal_item(name)
         .filter(|b| items.id(b).is_some())
         .map(str::to_owned)
-}
-
-/// 信号元件换了设置也还是同一种物品。
-const SIGNAL_MODES: [(&str, &str); 5] = [
-    ("signal_delay_2", "signal_delay"),
-    ("signal_delay_4", "signal_delay"),
-    ("signal_delay_8", "signal_delay"),
-    ("signal_gate_xor", "signal_gate"),
-    ("signal_compare_subtract", "signal_compare"),
-];
-
-/// 去掉信号电路方块名里的朝向、外观和设置，得到物品名。
-fn signal_item(name: &str) -> Option<&str> {
-    let name = name.split(':').next()?;
-    let name = name
-        .strip_suffix("_on")
-        .or_else(|| name.strip_suffix("_busy"))
-        .unwrap_or(name);
-    let mode = SIGNAL_MODES.iter().find(|(mode, _)| *mode == name);
-    Some(mode.map_or(name, |(_, item)| item))
 }
 
 /// 需主手剪刀才能完整回收的原植物（与普通清理掉落互斥）。

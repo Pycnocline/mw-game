@@ -8,7 +8,7 @@ use crate::host::Host;
 use crate::pack_ctx::PackEvent;
 use crate::saving::Saving;
 use crate::survival::Survival;
-use mw_circuit::{Cell, Output, Piece, Pieces, Site};
+use mw_circuit::{Cell, Output, Piece, Pieces, Senses, Site};
 use mw_mod_containers::hopper::HOPPER_PERIOD_MS;
 use mw_save::StateStore;
 use mw_stream::ChunkStreamer;
@@ -111,7 +111,8 @@ impl Circuits {
     }
 
     /// 停放的维度：只运算，外观等玩家回来再换，免得攒下没人处理的世界事件。
-    pub(crate) fn advance_parked(&mut self, simulation: &mut Host, now_ms: u64) {
+    pub(crate) fn advance_parked(&mut self, simulation: &mut Host, now_ms: u64, sky: Senses) {
+        self.site.sense(sky);
         self.hear_factory(simulation);
         self.hear_vault(simulation, now_ms);
         let out = self.site.advance_unseen(now_ms);
@@ -284,7 +285,9 @@ impl VoxelGame {
     /// 每帧一次：报告这一帧的方块变化，再推进到 `now_ms`。
     pub(crate) fn step_circuit(&mut self, events: &[WorldEvent], now_ms: u64) {
         let feet = self.player.body.pos.to_array().map(|v| v.floor() as i32);
+        let senses = self.circuit_senses();
         let dim = &mut self.dim;
+        dim.circuit.site.sense(senses);
         dim.circuit.note(dim.streamer.world(), events);
         let world = (&mut dim.streamer, &mut dim.simulation);
         let lit = dim.circuit.advance(world, &self.registry, &[feet], now_ms);
