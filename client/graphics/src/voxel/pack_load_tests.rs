@@ -1,4 +1,5 @@
 use super::pack_load::*;
+use mw_scene::voxel::glow::Soaks;
 use std::path::{Path, PathBuf};
 
 fn default_dir() -> PathBuf {
@@ -135,6 +136,7 @@ fn cloth_soaks_up_rain_but_the_wood_of_a_bed_does_not() {
     let stack = PackStack::new(vec![load_dir(&default_dir()).unwrap()]);
     let names = [
         "blanket",
+        "linen",
         "carpet_red",
         "curtain_cloth",
         "planks",
@@ -143,7 +145,17 @@ fn cloth_soaks_up_rain_but_the_wood_of_a_bed_does_not() {
     let named: Vec<_> = (0u16..).zip(names.map(String::from)).collect();
     let (set, _) = stack.build_tiles_named(&[], &named, (0.5, 0.5));
     let soaks: Vec<_> = set.surfaces.iter().map(|s| s.soaks).collect();
-    assert_eq!(soaks, [true, true, true, false, false]);
+    assert_eq!(
+        soaks,
+        [
+            Soaks::Cloth,
+            Soaks::Cloth,
+            Soaks::Cloth,
+            Soaks::Cloth,
+            Soaks::No,
+            Soaks::No
+        ]
+    );
 }
 
 #[test]

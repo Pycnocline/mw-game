@@ -1201,7 +1201,8 @@
     },
     "base:bed": {
       "faces": {
-        "all": "blanket"
+        "all": "blanket",
+        "down": "linen"
       },
       "model": "faces",
       "parts": {
@@ -1344,11 +1345,12 @@
         ]
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:bed:east": {
       "faces": {
-        "all": "blanket"
+        "all": "blanket",
+        "down": "linen"
       },
       "model": "faces",
       "parts": {
@@ -1492,11 +1494,12 @@
         "rotate_y": 1
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:bed:south": {
       "faces": {
-        "all": "blanket"
+        "all": "blanket",
+        "down": "linen"
       },
       "model": "faces",
       "parts": {
@@ -1640,11 +1643,12 @@
         "rotate_y": 2
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:bed:west": {
       "faces": {
-        "all": "blanket"
+        "all": "blanket",
+        "down": "linen"
       },
       "model": "faces",
       "parts": {
@@ -1788,11 +1792,12 @@
         "rotate_y": 3
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:bed_head": {
       "faces": {
-        "all": "blanket"
+        "all": "blanket",
+        "down": "linen"
       },
       "model": "faces",
       "parts": {
@@ -1965,11 +1970,12 @@
         ]
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:bed_head:east": {
       "faces": {
-        "all": "blanket"
+        "all": "blanket",
+        "down": "linen"
       },
       "model": "faces",
       "parts": {
@@ -2143,11 +2149,12 @@
         "rotate_y": 1
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:bed_head:south": {
       "faces": {
-        "all": "blanket"
+        "all": "blanket",
+        "down": "linen"
       },
       "model": "faces",
       "parts": {
@@ -2321,11 +2328,12 @@
         "rotate_y": 2
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:bed_head:west": {
       "faces": {
-        "all": "blanket"
+        "all": "blanket",
+        "down": "linen"
       },
       "model": "faces",
       "parts": {
@@ -2499,7 +2507,7 @@
         "rotate_y": 3
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:bedrock": {
       "faces": {
@@ -5869,7 +5877,7 @@
         ]
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:carpet_blue": {
       "faces": {
@@ -5896,7 +5904,7 @@
         ]
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:carpet_green": {
       "faces": {
@@ -5923,7 +5931,7 @@
         ]
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:carpet_orange": {
       "faces": {
@@ -5950,7 +5958,7 @@
         ]
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:carpet_purple": {
       "faces": {
@@ -5977,7 +5985,7 @@
         ]
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:carpet_red": {
       "faces": {
@@ -6004,7 +6012,7 @@
         ]
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:carpet_white": {
       "faces": {
@@ -6031,7 +6039,7 @@
         ]
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:carpet_yellow": {
       "faces": {
@@ -6058,7 +6066,7 @@
         ]
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:cask_crane_t6": {
       "emission": 0.35,
@@ -8261,56 +8269,56 @@
         "all": "cloth_black"
       },
       "model": "faces",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:cloth_blue": {
       "faces": {
         "all": "cloth_blue"
       },
       "model": "faces",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:cloth_green": {
       "faces": {
         "all": "cloth_green"
       },
       "model": "faces",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:cloth_orange": {
       "faces": {
         "all": "cloth_orange"
       },
       "model": "faces",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:cloth_purple": {
       "faces": {
         "all": "cloth_purple"
       },
       "model": "faces",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:cloth_red": {
       "faces": {
         "all": "cloth_red"
       },
       "model": "faces",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:cloth_white": {
       "faces": {
         "all": "cloth_white"
       },
       "model": "faces",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:cloth_yellow": {
       "faces": {
         "all": "cloth_yellow"
       },
       "model": "faces",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:clump_crust": {
       "faces": {
@@ -9886,7 +9894,7 @@
         ]
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:curtain_open": {
       "faces": {
@@ -9928,7 +9936,7 @@
         ]
       },
       "render": "cutout",
-      "soaks": true
+      "soaks": "cloth"
     },
     "base:dam_wall_block": {
       "faces": {
@@ -24413,7 +24421,7 @@
         "all": "red_sand"
       },
       "model": "faces",
-      "soaks": true
+      "soaks": "sand"
     },
     "base:reed": {
       "model": "cross",
@@ -26384,7 +26392,7 @@
         "all": "sand"
       },
       "model": "faces",
-      "soaks": true
+      "soaks": "sand"
     },
     "base:sandstone": {
       "faces": {

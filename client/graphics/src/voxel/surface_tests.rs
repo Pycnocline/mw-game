@@ -1,10 +1,10 @@
 use super::surface::*;
-use mw_scene::voxel::glow::Glow;
+use mw_scene::voxel::glow::{Glow, Soaks};
 
 const OPAQUE: Glow = Glow {
     translucency: 0.,
     emission: 1.,
-    soaks: false,
+    soaks: Soaks::No,
     inside: None,
 };
 
@@ -100,7 +100,7 @@ fn emission_keeps_dim_screens_and_bright_lamps_apart() {
     let glow = |emission| Glow {
         translucency: 0.5,
         emission,
-        soaks: false,
+        soaks: Soaks::No,
         inside: None,
     };
     let lit = |e| {
@@ -127,8 +127,8 @@ fn soaking_does_not_change_light_through_or_the_drawn_level() {
         let made = mips(&Surface::new(None, 1, 1, glow), &[255; 16], 4);
         texel(&made.detail[0], 0)[2]
     };
-    assert_eq!(packed(true), packed(false) | 8);
-    assert_eq!(packed(false) >> 4, 8);
+    assert_eq!(packed(Soaks::Turf), packed(Soaks::No) | 8);
+    assert_eq!(packed(Soaks::No) >> 4, 8);
 }
 
 #[test]
@@ -137,7 +137,7 @@ fn emission_only_tells_surfaces_with_glowing_texels_apart() {
         let glow = Glow {
             translucency: 0.,
             emission,
-            soaks: false,
+            soaks: Soaks::No,
             inside: None,
         };
         let map = four(|x, y| [90, 0, if (x, y) == (0, 0) { glowing } else { 0 }, 255]);
@@ -146,4 +146,23 @@ fn emission_only_tells_surfaces_with_glowing_texels_apart() {
     // 不发光的图不管哪种方块用，都是同一层。
     assert_eq!(made(0, 0.35), made(0, 1.));
     assert_ne!(made(200, 0.35), made(200, 1.));
+}
+
+#[test]
+fn soaking_ground_records_its_kind_where_metal_would_be() {
+    let kind = |map: Option<Vec<u8>>, soaks| {
+        let glow = Glow {
+            soaks,
+            ..Glow::default()
+        };
+        let made = mips(&Surface::new(map, 1, 1, glow), &[255; 16], 4);
+        let all: Vec<_> = made.material.iter().map(|m| texel(m, 0)[1]).collect();
+        assert!(all.iter().all(|&v| v == all[0]), "{all:?}");
+        all[0]
+    };
+    for map in [None, Some(four(|_, _| [90, 0, 0, 255]))] {
+        assert_eq!(kind(map.clone(), Soaks::Sand), 0);
+        assert_eq!(kind(map.clone(), Soaks::Cloth), 128);
+        assert_eq!(kind(map, Soaks::Turf), 255);
+    }
 }

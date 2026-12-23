@@ -7,7 +7,7 @@ use super::pack_load::PackStack;
 use super::surface::Surface;
 use super::textures::TileSet;
 use mw_scene::voxel::finishes::{COVER_PREFIX, HIGH_PREFIX, SHEET_PREFIXES};
-use mw_scene::voxel::glow::Glow;
+use mw_scene::voxel::glow::{Glow, Soaks};
 use mw_scene::voxel::resource::FaceLook;
 use std::collections::HashMap;
 
@@ -17,7 +17,7 @@ const SHEET_BLOCKS: u32 = 2;
 const GRASS: Glow = Glow {
     translucency: 0.5,
     emission: 0.,
-    soaks: true,
+    soaks: Soaks::Turf,
     inside: None,
 };
 
@@ -132,7 +132,11 @@ impl PackStack {
         for look in self.looks() {
             for name in &look.model_textures {
                 let own = |f| look.face(f).is_some_and(|l| l.texture == *name);
-                let soaks = look.glow.soaks && (0..6).any(own);
+                let soaks = if (0..6).any(own) {
+                    look.glow.soaks
+                } else {
+                    Soaks::No
+                };
                 let glow = out.entry(name).or_default();
                 *glow = glow.max(Glow { soaks, ..look.glow });
             }
@@ -140,7 +144,7 @@ impl PackStack {
             if let Some(petals) = &look.petals {
                 let glow = out.entry(&petals.texture).or_default();
                 *glow = glow.max(Glow {
-                    soaks: false,
+                    soaks: Soaks::No,
                     ..look.glow
                 });
             }

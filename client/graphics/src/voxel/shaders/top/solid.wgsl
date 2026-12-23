@@ -148,13 +148,15 @@ fn solid_layers(i: Solid) -> Layers {
         n = normalize(mix(n, vec3(0., 1., 0.) + drops(spot, away), pool));
         sun = mix(sun, 1., pool);
     }
+    let kind = soaked_kind(skin.g, fine.z);
     // 缝的侧壁没有打磨过，不映东西。
     rough = mix(rough, max(rough, 0.75), steep);
     // 发光的方块整个记成最亮。材质图说不发光的部分（火把的杆、灯框）只当作紧挨着火，灯弱时照得也弱。
     let beside = (i.flags & EMISSIVE) != 0u && skin.a > 0. && skin.b < 0.05;
     let lamp = facing_lamp(select(i.light.y, min(i.block + 0.13, BESIDE_FLAME), beside), i.at, flat_n, n, to, wet_rough(rough, wet), sways);
     var o: Layers;
-    o.albedo = vec4(hurt_rgb(tex.rgb, i.hurt), f32(select(i.face, TURNED, slant && !sways && i.face != LOFTY)) / 255.);
+    let code = select(select(i.face, TURNED, slant && !sways && i.face != LOFTY), SOAKED + kind, kind > 0u && i.face == 2u && !slant && !sways);
+    o.albedo = vec4(hurt_rgb(tex.rgb, i.hurt), f32(code) / 255.);
     var ao = i.light.z;
     var thin = thinness(fine.z) * select(0., 1., on(FX_LEAVES));
     if slant && sways && sunk >= 0. {
@@ -175,7 +177,7 @@ fn solid_layers(i: Solid) -> Layers {
     let told = select(0., sqrt(PLAIN_GLOW / 64.), (i.flags & EMISSIVE) != 0u);
     let glow = select(skin.b, told, skin.a == 0.);
     o.light = vec4(i.light.x, lamp.block, glow, thin);
-    o.material = vec4(rough, skin.g, sqrt(lamp.shine / LAMP_SHINE), wet);
+    o.material = vec4(rough, select(skin.g, 0., kind > 0u), sqrt(lamp.shine / LAMP_SHINE), wet);
     return o;
 }
 
@@ -228,10 +230,6 @@ fn lattice(p: Spot, up: i32, down: i32, shift: vec2<f32>) -> Lattice {
     let rest = ((k % down) + down) % down;
     let q = (vec2<f32>(rest) + p.local * f32(up)) / f32(down) + shift;
     return Lattice((k - rest) / down + vec2<i32>(floor(q)), q - floor(q));
-}
-
-fn wet_rough(rough: f32, wet: f32) -> f32 {
-    return mix(rough, min(rough, 0.3), smoothstep(0.3, 0.5, wet) * 0.85);
 }
 
 struct Lamp { block: f32, shine: f32 }

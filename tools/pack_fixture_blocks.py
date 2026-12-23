@@ -181,7 +181,9 @@ def bed_blocks():
     for name, boxes in (("bed", foot), ("bed_head", head)):
         for turn, facing in enumerate(("", ":east", ":south", ":west")):
             turned = {"rotate_y": turn} if turn else {}
-            out[name + facing] = entry("blanket", *boxes, **turned) | {"soaks": True}
+            # Only textures named in `faces` soak up rain; the bolster is cloth too.
+            faces = {"all": "blanket", "down": "linen"}
+            out[name + facing] = entry("blanket", *boxes, **turned) | {"faces": faces, "soaks": "cloth"}
     return out
 
 

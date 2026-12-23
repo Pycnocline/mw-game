@@ -92,6 +92,6 @@ def door_blocks():
     for key in [k for name in base for k in (name, name + "_open")]:  # part of the survival base
         del out[key]["feature"]
     for key in ("curtain", "curtain_open"):  # cloth: rain leaves it damp, never under water
-        out[key]["soaks"] = True
+        out[key]["soaks"] = "cloth"
     out["door_saloon"] = saloon("louver")
     return out

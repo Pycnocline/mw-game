@@ -8,7 +8,7 @@ use serde_json::Value;
 pub(super) struct RawGlow {
     translucency: Option<f32>,
     emission: Option<f32>,
-    soaks: Option<bool>,
+    soaks: Option<Soaks>,
     inside: Option<RawInside>,
 }
 
@@ -17,6 +17,21 @@ struct RawInside {
     tint: Tint,
     #[serde(default)]
     cloudy: f32,
+}
+
+/// Ground that takes rain in instead of holding it on top.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Soaks {
+    /// Rain stays on the surface and gathers in puddles.
+    #[default]
+    No,
+    /// Loose grains: only darker when wet.
+    Sand,
+    /// Threads hold a broken film of water that shines towards a low sun.
+    Cloth,
+    /// Grass: damp all over, with water standing between the blades on level ground.
+    Turf,
 }
 
 /// `#rrggbb`.
@@ -53,8 +68,8 @@ pub struct Glow {
     pub translucency: f32,
     /// Multiplier on the surface map's glow mask, 0..=64.
     pub emission: f32,
-    /// Rain sinks in: the surface gets damp but never holds a puddle.
-    pub soaks: bool,
+    /// What rain does to the surface.
+    pub soaks: Soaks,
     /// Set for blocks with a thick clear body, such as ice.
     pub inside: Option<Inside>,
 }
@@ -66,7 +81,9 @@ impl Glow {
         Self {
             translucency: raw.translucency.unwrap_or(if plant { 0.5 } else { 0. }),
             emission: raw.emission.unwrap_or(if lights { 1. } else { 0. }),
-            soaks: raw.soaks.unwrap_or(grassy),
+            soaks: raw
+                .soaks
+                .unwrap_or(if grassy { Soaks::Turf } else { Soaks::No }),
             inside: raw.inside.as_ref().map(|i| Inside {
                 tint: i.tint.0,
                 cloudy: (i.cloudy.clamp(0., 1.) * 255.).round() as u8,
@@ -80,7 +97,7 @@ impl Glow {
         Self {
             translucency: self.translucency.max(other.translucency),
             emission: self.emission.max(other.emission),
-            soaks: self.soaks || other.soaks,
+            soaks: self.soaks.max(other.soaks),
             inside: self.inside.or(other.inside),
         }
     }

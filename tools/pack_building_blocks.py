@@ -102,7 +102,7 @@ CLOTH = ("white", "black", "red", "orange", "yellow", "green", "blue", "purple")
 
 def _base_blocks():
     out = {f"{m}_{s}": {"model": "faces", "faces": {"all": t}} for m, t in BASE_SHAPES.items() for s in ("slab", "stairs")}
-    out.update({f"cloth_{c}": {"model": "faces", "faces": {"all": "cloth_" + c}, "soaks": True} for c in CLOTH})
+    out.update({f"cloth_{c}": {"model": "faces", "faces": {"all": "cloth_" + c}, "soaks": "cloth"} for c in CLOTH})
     out["ladder_wood"] = {"model": "faces", "faces": {"all": "ladder_rail"}}
     out.update(lantern_blocks())
     return out

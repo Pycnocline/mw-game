@@ -4,7 +4,7 @@
 //! 缝隙遮蔽都从高度算，一个画上去的像素一个值，保住像素块面。远处的层级（mip）平均的是
 //! 法线本身，平均后变短的部分折成更大的粗糙度，凹凸缩小后高光变宽而不是变闪。
 
-use mw_scene::voxel::glow::{Glow, Inside};
+use mw_scene::voxel::glow::{Glow, Inside, Soaks};
 
 /// 高度图从 0 到 255 对应的深度（格）。
 pub const DEPTH: f32 = 0.14;
@@ -26,8 +26,8 @@ pub struct Surface {
     pub translucency: u8,
     /// 发光倍数，见 [`pack_emission`]。
     pub emission: u8,
-    /// 雨水会渗下去，只变湿，不积水。
-    pub soaks: bool,
+    /// 雨水渗下去的方式。
+    pub soaks: Soaks,
     /// 半透明方块里面的介质。
     pub inside: Option<Inside>,
     /// 介质的编号，建材质数组时给，见 `clear/media.rs`；0 是没有。
@@ -88,9 +88,20 @@ pub struct SurfaceMips {
 pub fn mips(surface: &Surface, cover: &[u8], size: u32) -> SurfaceMips {
     let thin = thin_and_level(surface);
     if surface.map.is_empty() {
-        return plain(thin, size);
+        let kind = if surface.medium == 0 {
+            kind(surface.soaks)
+        } else {
+            0.
+        };
+        return plain(thin, kind, size);
     }
     let mut texels = texels(surface, cover, size);
+    if surface.medium == 0 && surface.soaks != Soaks::No {
+        // 渗水的面都不是金属，这一格改记它是哪一种。
+        texels
+            .iter_mut()
+            .for_each(|t| t.metal = kind(surface.soaks));
+    }
     let mut out = SurfaceMips {
         material: Vec::new(),
         detail: Vec::new(),
@@ -110,9 +121,10 @@ pub fn mips(surface: &Surface, cover: &[u8], size: u32) -> SurfaceMips {
 }
 
 /// 没有材质图的层每级都是同一个值，直接填满。
-fn plain(thin: u8, size: u32) -> SurfaceMips {
+fn plain(thin: u8, metal: f32, size: u32) -> SurfaceMips {
     let flat = Texel {
         normal: [0., 0., 1.],
+        metal,
         alpha2: (1. - PLAIN_SMOOTHNESS).powi(4),
         cavity: 1.,
         ..Texel::default()
@@ -220,6 +232,15 @@ fn halve(src: &[Texel], size: u32) -> Vec<Texel> {
         .collect()
 }
 
+/// 渗水的面在金属那一格里记的值，solid.wgsl 按它分辨。
+fn kind(soaks: Soaks) -> f32 {
+    match soaks {
+        Soaks::No | Soaks::Sand => 0.,
+        Soaks::Cloth => 0.5,
+        Soaks::Turf => 1.,
+    }
+}
+
 fn byte(v: f32) -> u8 {
     (v.clamp(0., 1.) * 255.).round() as u8
 }
@@ -249,7 +270,7 @@ fn thin_and_level(surface: &Surface) -> u8 {
     let level = surface.texel.max(1).trailing_zeros().min(6);
     let glass = surface.medium > 0 && surface.inside.is_some_and(|i| i.cloudy == 0);
     let level = if glass { 7 } else { level };
-    let soaks = surface.soaks || surface.medium > 0;
+    let soaks = surface.soaks != Soaks::No || surface.medium > 0;
     (thin << 4 | u32::from(soaks) << 3 | level) as u8
 }
 
