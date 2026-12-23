@@ -1,7 +1,7 @@
 //! 坐着的这辆载具的对接和用电状况，给屏幕提示用。单机直接算，联机由服务端算好发来。
 
 use crate::dock::Docked;
-use crate::fleet::{Fleet, State};
+use crate::fleet::Fleet;
 use crate::pocket::pocketed;
 use mw_space_store::SpaceKey;
 use mw_world::BlockPos;
@@ -28,19 +28,7 @@ impl Fleet {
             loads: docked.goods.iter().any(|&(_, to)| aboard(to)),
             unloads: docked.goods.iter().any(|&(from, _)| aboard(from)),
             plugged: docked.power.iter().any(|&(a, b)| aboard(a) || aboard(b)),
-            power: self.motor_power(key),
+            power: self.motor_share(key).map(|s| (s * 100.0) as u8),
         }
-    }
-
-    fn motor_power(&self, key: SpaceKey) -> Option<u8> {
-        let State::Live(id) = self.berths.get(&key)?.state else {
-            return None;
-        };
-        let (motors, effort) = self.physics.motors(id);
-        if motors.is_empty() || effort <= 0.0 {
-            return None;
-        }
-        let share = self.physics.current(id) / motors.len() as f32;
-        Some((share.clamp(0.0, 1.0) * 100.0) as u8)
     }
 }

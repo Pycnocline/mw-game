@@ -9,6 +9,7 @@ mod motion;
 mod path;
 mod persist;
 mod physics;
+mod riding;
 #[cfg(test)]
 mod stand;
 pub(super) mod stats;

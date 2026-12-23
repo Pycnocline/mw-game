@@ -227,3 +227,43 @@ fn standing_still_keeps_the_player_online() -> Result<()> {
     assert!(rig.st.presence.has_lease(ME));
     Ok(())
 }
+
+#[test]
+fn a_mount_keeps_up_when_the_line_stalls_and_the_boarding_order_comes_late() -> Result<()> {
+    use mw_transport::{MOUNT_KIND, MOUNT_SEAT_UP};
+    let mut r = rig(&[])?;
+    let ship =
+        r.st.wildlife
+            .spawn_vehicle(MOUNT_KIND, [2_500, 1_000, 1_500], 0);
+    let ship = ship.expect("生成坐骑");
+    let ride = |from: u8, to: u8| -> Vec<[f32; 3]> {
+        let x = (from..=to).map(|i| 2.5 + f32::from(i) * 0.15);
+        x.map(|x| [x, 1. + MOUNT_SEAT_UP, 1.5]).collect()
+    };
+    let at = |r: &Rig| r.st.wildlife.vehicle(ship).map(|(_, p)| p.pos_mm[0]);
+    // 人已经骑出去三格，“上去”才到。
+    r.wait(1000);
+    let steps = r.steps(&ride(0, 20));
+    r.send(steps, false);
+    assert_eq!(at(&r), Some(2_500));
+    r.st.wildlife.set_rider(ME.0, Some(ship));
+    let steps = r.steps(&ride(21, 21));
+    r.wait(50);
+    r.send(steps, false);
+    assert_eq!(at(&r), Some(5_650));
+    // 卡住一秒，攒下的步子一次到齐。
+    r.wait(1000);
+    let steps = r.steps(&ride(22, 60));
+    r.send(steps, false);
+    assert_eq!(at(&r), Some(11_500));
+    // “下来”比最后几步先到：坐骑跟到停下的地方，人走开以后不再跟。
+    r.st.wildlife.leave_vehicle(ME.0);
+    r.wait(200);
+    let mut last = ride(61, 66);
+    last.push([13.8, 1., 1.5]);
+    let steps = r.steps(&last);
+    r.send(steps, false);
+    assert_eq!(at(&r), Some(12_400));
+    assert!(!r.st.wildlife.rides(ME.0));
+    Ok(())
+}

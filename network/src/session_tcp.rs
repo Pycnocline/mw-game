@@ -38,12 +38,17 @@ const EDITS: usize = 3;
 const PROBE: usize = 4;
 /// 变化通知：服务端会扣住它，不能占着别的通道。
 const NEWS: usize = 5;
-const LANES: usize = 6;
+/// 驾驶按键：开车时才建。
+const HELM: usize = 6;
+const LANES: usize = 7;
 
 /// 请求走哪条通道。
 pub(crate) fn lane_of(query: &[u8]) -> usize {
     if query.starts_with(crate::authority::PRESENCE_REQUEST) {
         return MOVES;
+    }
+    if query.starts_with(crate::authority::HELM_REQUEST) {
+        return HELM;
     }
     if query.starts_with(crate::authority::CMD_REQUEST) {
         return EDITS;
@@ -216,8 +221,9 @@ mod tests {
             lane_of(crate::authority::CMD_REQUEST),
             lane_of(REQUEST),
             lane_of(crate::authority::news::NEWS_REQUEST),
+            lane_of(crate::authority::HELM_REQUEST),
         ];
-        assert_eq!(lanes, [POLLS, BULK, MOVES, EDITS, PROBE, NEWS]);
+        assert_eq!(lanes, [POLLS, BULK, MOVES, EDITS, PROBE, NEWS, HELM]);
     }
 
     #[test]

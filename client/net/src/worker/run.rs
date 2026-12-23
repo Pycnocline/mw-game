@@ -6,6 +6,7 @@ pub(crate) struct Channels {
     pub(crate) cmd_rx: tokio_mpsc::UnboundedReceiver<WorkerMsg>,
     pub(crate) event_tx: mpsc::Sender<SessionEvent>,
     pub(crate) vehicle_rx: tokio::sync::watch::Receiver<Option<crate::VehicleAsk>>,
+    pub(crate) helm_rx: tokio::sync::watch::Receiver<Option<crate::HelmAsk>>,
     pub(crate) motion_rx: tokio::sync::watch::Receiver<Vec<[i32; 3]>>,
     pub(crate) pose_rx: tokio::sync::watch::Receiver<(u64, Option<crate::PlayerPose>)>,
     pub(crate) trail_rx: tokio::sync::watch::Receiver<crate::trail::Unconfirmed>,
@@ -28,6 +29,7 @@ pub(crate) fn run(
         pose_rx,
         trail_rx,
         vehicle_rx,
+        helm_rx,
         motion_rx,
         traffic,
         sim_cap,
@@ -56,6 +58,7 @@ pub(crate) fn run(
             pose: pose_rx,
         }));
         let _vehicles = w.watch_vehicles(vehicle_rx);
+        let _helm = w.send_helm(helm_rx);
         let _motions = w.watch_motions(motion_rx);
         w.emit(SessionEvent::StateChanged(SessionState::Connecting));
         let (mut first, mut closed) = (None, false);

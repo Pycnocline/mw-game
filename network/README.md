@@ -213,4 +213,4 @@ region 1 deny -6 -2 -30 -5 6 30
 
 ## 调整防护上限
 
-`serve` 和 `live` 接受 `--limit 名字=数值`，可重复。名字：connections（默认 1024）、peer_connections（16）、requests（256）、peer_requests（16）、player_requests（8）、unauthenticated（64）、handshaking（64）、streams（16）。调大前确认机器的内存和文件描述符够用。
+`serve` 和 `live` 接受 `--limit 名字=数值`，可重复。名字：connections（默认 1024）、peer_connections（28）、requests（256）、peer_requests（16）、player_requests（8）、unauthenticated（64）、handshaking（64）、streams（16）。调大前确认机器的内存和文件描述符够用。

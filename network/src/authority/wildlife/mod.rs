@@ -35,6 +35,7 @@ mod tests_physics;
 mod tests_sim;
 mod tick;
 mod vehicles;
+pub(in crate::authority) use vehicles::{Footing, LATE};
 pub(super) mod village;
 mod wire;
 
@@ -80,7 +81,7 @@ pub(super) struct Wildlife {
     blast: blast::BlastHost,
     crews: crew::CrewHost,
     /// 正在乘载具的玩家与载具编号；只在内存里，重启后都算下了船。
-    riders: std::collections::BTreeMap<u64, u64>,
+    riders: std::collections::BTreeMap<u64, vehicles::Ride>,
     /// 各活跃生物的受伤序号，任何伤害源均递增，销毁时清理。
     hurt_seqs: std::collections::BTreeMap<u64, u16>,
     /// 近期击杀记录，经 `MWE1/D` 区分死亡与卸载。

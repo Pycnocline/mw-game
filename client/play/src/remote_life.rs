@@ -1,4 +1,5 @@
 //! 远端只读投影。生物、掉落分别用独立编号空间，表现插值不改权威位姿。
+use crate::remote::parked;
 pub use crate::remote_deaths::RemoteActor;
 use crate::remote_drops::{replace_chunk_drops, RemoteDropEntry};
 use crate::VoxelGame;
@@ -32,7 +33,7 @@ pub struct RemoteDrop {
     pub count: u32,
 }
 
-/// 单个远端掉落物的本地跟踪记录（已迁移至 `remote_drops` 模块）。
+/// 服务端发来的生物、掉落和窗口内容。
 #[derive(Default)]
 pub(crate) struct RemoteLife {
     pub(crate) records: BTreeMap<u64, ActorRecord>,
@@ -76,6 +77,14 @@ impl RemoteLife {
     pub(crate) fn instances(&self, alpha: f32) -> Vec<ActorRenderInstance> {
         interpolate_actors(&self.motions, alpha)
     }
+    /// 把一只直接摆到 `pose`，不插值。
+    pub(crate) fn put(&mut self, id: u64, pose: ActorPose) {
+        self.records.entry(id).and_modify(|r| r.pose = pose);
+        for m in self.motions.iter_mut().filter(|m| m.id == id) {
+            (m.prev_pos_mm, m.curr_pos_mm) = (pose.pos_mm, pose.pos_mm);
+            (m.prev_yaw_mdeg, m.curr_yaw_mdeg) = (pose.yaw_mdeg, pose.yaw_mdeg);
+        }
+    }
     /// 上次与这次位姿之间走到了几成。
     pub(crate) fn blend(&self) -> f32 {
         self.alpha
@@ -117,7 +126,8 @@ impl VoxelGame {
         let prev_hurt = std::mem::take(&mut state.hurt_seqs);
         state.alpha = 0.;
         state.crew.begin();
-        for a in actors {
+        for mut a in actors {
+            parked::hold(&mut self.vehicles.parked, &mut a);
             if state.crew.take(&a) {
                 continue;
             }
@@ -143,9 +153,8 @@ impl VoxelGame {
                     .get(&a.id)
                     .map_or(pose.pos_mm, |old| old.pose.pos_mm),
             };
-            let prev_yaw_mdeg = previous
-                .get(&a.id)
-                .map_or(pose.yaw_mdeg, |old| old.pose.yaw_mdeg);
+            let old_yaw = previous.get(&a.id).map(|old| old.pose.yaw_mdeg);
+            let prev_yaw_mdeg = old_yaw.unwrap_or(pose.yaw_mdeg);
             state.records.insert(
                 a.id,
                 ActorRecord {

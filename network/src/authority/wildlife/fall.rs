@@ -122,7 +122,7 @@ impl Wildlife {
                         || n.starts_with("base:mob_")
                         || (n == CART_KIND && railed(r.pose.pos_mm))
                 });
-                !other && !self.riders.values().any(|&id| id == r.id)
+                !other && !self.ridden(r.id)
             })
             .filter_map(|r| {
                 let mut next = r.pose;

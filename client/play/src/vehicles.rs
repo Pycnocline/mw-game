@@ -11,7 +11,6 @@ use motion::{advance, cart_at, Motion, Rails};
 use mw_items::ItemStack;
 use mw_player::{FrameInput, VoxelView, WorldView};
 use mw_runtime::{ActorPose, ActorSpec, Residency};
-use mw_scene::voxel::actors::ActorRenderInstance;
 use mw_transport::{
     item_of, Boat, Mount, RailView, BOAT_HALF_WIDTH_MM, BOAT_HEIGHT_MM, CART_HALF_WIDTH_MM,
     CART_HEIGHT_MM, MOUNT_HALF_WIDTH_MM, MOUNT_HEIGHT_MM,
@@ -63,6 +62,8 @@ pub(crate) struct Vehicles {
     back_down: bool,
     /// 各载具的运动状态，按实体编号。
     motions: BTreeMap<u64, Motion>,
+    /// 联机时刚下来的那辆停在哪，服务端的消息跟上之前照这个摆。
+    pub(crate) parked: Option<crate::remote::parked::Parked>,
     /// 自己坐的载具这一帧的水平速度，下车时带着走。
     carried: Vec3,
 }
@@ -118,6 +119,7 @@ impl VoxelGame {
             return false;
         }
         if self.remote_life.is_some() {
+            self.vehicles.parked = None;
             self.push_remote_boat(crate::remote::boat::BOARD, id);
         }
         self.vehicles.riding = Some(id);
@@ -147,6 +149,7 @@ impl VoxelGame {
             self.push_remote_boat(crate::remote::boat::LEAVE, id);
         }
         let Some(m) = self.motion(id) else { return };
+        self.park_remote(id, pose(&m));
         let (pos, yaw) = (m.pos(), m.yaw());
         let carried = std::mem::take(&mut self.vehicles.carried);
         let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
@@ -217,6 +220,7 @@ impl VoxelGame {
         let flip = back && !self.vehicles.back_down;
         self.vehicles.back_down = back;
 
+        self.vehicles.parked = self.vehicles.parked.take().and_then(|p| p.wait(dt));
         // 联机时别人的载具由服务端推送，本机只推进自己坐的那辆。
         let ids: Vec<u64> = match self.remote_life {
             Some(_) => self.vehicles.riding.into_iter().collect(),
@@ -257,18 +261,11 @@ impl VoxelGame {
         input
     }
 
-    /// 联机时自己坐的船按本机状态画，不等服务端回传。
-    pub(crate) fn place_ridden_boat(&self, all: &mut [ActorRenderInstance]) {
-        let Some(id) = self.vehicles.riding else {
-            return;
-        };
-        let Some(m) = self.vehicles.motions.get(&id) else {
-            return;
-        };
-        for a in all.iter_mut().filter(|a| a.id == id) {
-            a.pos = m.pos().as_vec3().to_array();
-            a.yaw = flip_yaw(m.yaw());
-        }
+    /// 自己坐着的那辆画在哪：编号、位置和朝向。
+    pub(crate) fn ridden_pose(&self) -> Option<(u64, [f32; 3], f32)> {
+        let id = self.vehicles.riding?;
+        let m = self.vehicles.motions.get(&id)?;
+        Some((id, m.pos().as_vec3().to_array(), flip_yaw(m.yaw())))
     }
 
     /// 左键收回载具：回到背包（装不下就掉在脚边）。

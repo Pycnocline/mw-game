@@ -40,6 +40,7 @@ impl NetSession {
         let (pose, pose_rx) = tokio::sync::watch::channel((0, None));
         let (walk, trail_rx) = session_move::Walk::new();
         let (vehicles, vehicle_rx) = tokio::sync::watch::channel(None);
+        let (helm, helm_rx) = tokio::sync::watch::channel(None);
         let (motions, motion_rx) = tokio::sync::watch::channel(Vec::new());
         let traffic = Arc::<OnceLock<_>>::default();
         let shared = Arc::clone(&traffic);
@@ -59,6 +60,7 @@ impl NetSession {
                         pose_rx,
                         trail_rx,
                         vehicle_rx,
+                        helm_rx,
                         motion_rx,
                         traffic: shared,
                         sim_cap: worker_sim_cap,
@@ -71,6 +73,7 @@ impl NetSession {
             pose,
             walk,
             vehicles,
+            helm,
             motions,
             spawn_serial: AtomicU64::new(0),
             chunk_update_seq: AtomicU64::new(0),

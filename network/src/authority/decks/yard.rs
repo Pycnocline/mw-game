@@ -1,4 +1,5 @@
 //! 服务端的车队：物理和单机同一套 `mw-fleet`，地形读快照，方块变化经交接日志落地。
+use super::helm::Driver;
 use super::Decks;
 use crate::authority::block_table::{packs, reference};
 use crate::authority::death_scatter::table_index;
@@ -7,27 +8,14 @@ use crate::authority::terrain::bulk::{group, ChunkEdits};
 use crate::authority::terrain::{TerrainEvent, TerrainSnapshot, TERRAIN_ID};
 use crate::authority::writers;
 use anyhow::{anyhow, Context, Result};
-use mw_fleet::{Catalog, Controls, Docked, Fleet, Lost, Moved, Place, SpaceKey, Tune};
+use mw_fleet::{Catalog, Docked, Fleet, Lost, Moved, Place, SpaceKey, Tune};
 use mw_runtime::action::ResKey;
-use mw_session::PlayerId;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, World, AIR};
 use mw_worldgen::Palette;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// 这么久没收到驾驶输入就当松手，毫秒。
-const HANDS_OFF_MS: u64 = 1000;
 /// 残骸隔多久试一次放回地上，毫秒。
 const CLEAR_EVERY_MS: u64 = 1000;
-/// 驾驶员离座位这么远就不算在开了，格。
-const AWAY: f64 = 6.0;
-
-/// 谁在开。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(in crate::authority) struct Driver {
-    pub(in crate::authority) player: PlayerId,
-    heard_ms: u64,
-}
-
 /// 一个维度的车队。
 pub(in crate::authority) struct Yard {
     pub(in crate::authority) fleet: Fleet,
@@ -94,37 +82,6 @@ impl Yard {
             }
         }
         self.seen = Some(terrain.log.end());
-    }
-
-    /// `player` 正在开的那辆。
-    pub(in crate::authority) fn driven_by(&self, player: PlayerId) -> Option<SpaceKey> {
-        let mut all = self.drivers.iter();
-        all.find_map(|(k, d)| (d.player == player).then_some(*k))
-    }
-
-    /// 坐上去，原来开的那辆松手。
-    pub(in crate::authority) fn seat(&mut self, key: SpaceKey, player: PlayerId, now_ms: u64) {
-        self.leave(player);
-        let heard_ms = now_ms;
-        self.drivers.insert(key, Driver { player, heard_ms });
-    }
-
-    /// 离开驾驶位，车拉手刹。
-    pub(in crate::authority) fn leave(&mut self, player: PlayerId) {
-        while let Some(key) = self.driven_by(player) {
-            self.drivers.remove(&key);
-            self.fleet.control(key, Controls::default());
-        }
-    }
-
-    /// 驾驶员的按键。
-    pub(in crate::authority) fn steer(&mut self, player: PlayerId, c: Controls, now_ms: u64) {
-        if let Some(key) = self.driven_by(player) {
-            if let Some(d) = self.drivers.get_mut(&key) {
-                d.heard_ms = now_ms;
-            }
-            self.fleet.control(key, c);
-        }
     }
 }
 
@@ -197,33 +154,6 @@ impl AuthorityState {
             self.clear_wrecks(!due)?;
         }
         Ok(())
-    }
-
-    /// 掉线、走远的人不再算在开，太久没动静的当松手。
-    fn check_drivers(&mut self, now: u64) {
-        let Some(yard) = self.decks.yard.as_ref() else {
-            return;
-        };
-        let (mut gone, mut idle) = (Vec::new(), Vec::new());
-        for (&key, d) in &yard.drivers {
-            let near = self.player_position(d.player).is_some_and(|feet| {
-                self.decks.seat(key).is_some_and(|seat| {
-                    let far = |i: usize| (f64::from(feet[i]) - seat[i]).powi(2);
-                    (0..3).map(far).sum::<f64>() < AWAY * AWAY
-                })
-            });
-            if !near {
-                gone.push(d.player);
-            } else if now.saturating_sub(d.heard_ms) > HANDS_OFF_MS {
-                idle.push(key);
-            }
-        }
-        if let Some(yard) = self.decks.yard.as_mut() {
-            gone.into_iter().for_each(|p| yard.leave(p));
-            for key in idle {
-                yard.fleet.control(key, Controls::default());
-            }
-        }
     }
 
     /// 从快照里抄出几个区块，成批搬方块时当作整个世界。没抄进来的当没加载，也就碰不到。

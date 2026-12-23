@@ -67,6 +67,7 @@ impl Play {
                     self.peers.apply(&self.game, players, received);
                 }
                 SessionEvent::Held(list) => self.peers.hold(list),
+                SessionEvent::Helm(tell) => self.game.apply_helm(&tell),
                 SessionEvent::Vehicles(frame) => self.install_vehicles(&frame),
                 #[cfg(feature = "factory")]
                 SessionEvent::Motions(told) => self.game.tell_motions(&told),

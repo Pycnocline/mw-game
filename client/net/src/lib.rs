@@ -19,7 +19,7 @@ pub use mw_network::authority::{
     RequirementMismatch, SemVer, ServerCommandOutcome, ServerCommandReceipt, ENGINE_VERSION,
     LOOK_NONE,
 };
-pub use mw_network::authority::{Motion, VehicleAsk, VehicleFrame, MAX_MOTIONS};
+pub use mw_network::authority::{HelmAsk, HelmTell, Motion, VehicleAsk, VehicleFrame, MAX_MOTIONS};
 pub use mw_network::dimension::DimScope;
 pub use mw_network::sync::SceneDrop;
 pub use mw_network::traffic::{Tally, Traffic};
@@ -77,6 +77,7 @@ pub struct NetSession {
     pose: tokio::sync::watch::Sender<(u64, Option<PlayerPose>)>,
     walk: session_move::Walk,
     vehicles: tokio::sync::watch::Sender<Option<VehicleAsk>>,
+    helm: tokio::sync::watch::Sender<Option<HelmAsk>>,
     motions: tokio::sync::watch::Sender<Vec<[i32; 3]>>,
     spawn_serial: AtomicU64,
     chunk_update_seq: AtomicU64,

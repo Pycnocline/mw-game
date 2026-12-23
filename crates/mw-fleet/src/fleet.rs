@@ -1,5 +1,6 @@
 //! 车队本体：每辆载具的空间编号、朝向和姿态。
 use crate::heading::Heading;
+use crate::helm::Helm;
 use crate::mirror::Spin;
 use mw_motion::{Pose, Quat};
 use mw_physics::{
@@ -54,6 +55,8 @@ pub(crate) struct Berth {
 pub struct Fleet {
     pub(crate) physics: Physics,
     pub(crate) berths: BTreeMap<SpaceKey, Berth>,
+    /// 排好了、还没轮到的操作。
+    pub(crate) helms: BTreeMap<SpaceKey, Helm>,
     /// 走到第几步。第一次推进时才知道。
     pub(crate) done: Option<u64>,
     /// 画面在上一步和这一步之间的什么位置，0 到 1。
@@ -67,6 +70,7 @@ impl Fleet {
         Self {
             physics: Physics::new(1.0 / RATE as f32, tune),
             berths: BTreeMap::new(),
+            helms: BTreeMap::new(),
             done: None,
             blend: 1.0,
         }
@@ -205,13 +209,24 @@ impl Fleet {
     }
 
     /// 驾驶。没人开时交一份默认的，等于拉手刹。
+    ///
+    /// 马上生效，之前用 [`Fleet::plan`] 排好的作废。
     pub fn control(&mut self, key: SpaceKey, controls: Controls) {
-        if let Some(Berth {
-            state: State::Live(id),
-            ..
-        }) = self.berths.get(&key)
-        {
-            self.physics.control(*id, controls);
+        self.helms.remove(&key);
+        self.set_levers(key, controls);
+    }
+
+    pub(crate) fn set_levers(&mut self, key: SpaceKey, controls: Controls) {
+        if let Some(id) = self.live(key) {
+            self.physics.control(id, controls);
+        }
+    }
+
+    /// 在物理世界里的编号；冻结和镜像的没有。
+    pub(crate) fn live(&self, key: SpaceKey) -> Option<CraftId> {
+        match self.berths.get(&key)?.state {
+            State::Live(id) => Some(id),
+            State::Frozen(..) | State::Mirrored(..) => None,
         }
     }
 

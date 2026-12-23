@@ -8,6 +8,7 @@ mod debris;
 #[cfg(feature = "factory")]
 mod docks;
 mod drive;
+mod helm;
 mod kits;
 mod lean;
 mod online;

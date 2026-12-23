@@ -30,7 +30,7 @@ impl Wildlife {
             .actors
             .book()
             .active()
-            .filter(|r| !self.riders.values().any(|&id| id == r.id))
+            .filter(|r| !self.ridden(r.id))
             .filter_map(|r| {
                 let kind = names.name(r.kind)?;
                 let (pos_mm, yaw_mdeg) = walk(r.id, kind, r.pose.pos_mm, r.pose.yaw_mdeg)?;

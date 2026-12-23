@@ -4,6 +4,7 @@ use super::command::{AuthorityCommand, CommandReceipt};
 use super::handoff::Ledger;
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
+use super::wildlife::LATE;
 use anyhow::{bail, ensure, Context, Result};
 use mw_actions::reach::block_reach;
 use mw_journal::Handoff;
@@ -83,7 +84,9 @@ fn apply(
             .map(|k| (at[k] as f32 / 1000.0 - feet[k]).powi(2))
             .sum::<f32>()
             .sqrt();
-        ensure!(dist <= block_reach() + REACH_SLACK, "out of reach");
+        // 上去的人不等点头就走了，命令到得晚时已经不在原处。
+        let late = if op == 1 { LATE } else { 0.0 };
+        ensure!(dist <= block_reach() + REACH_SLACK + late, "out of reach");
     }
     let [x, y, z] = at.map(|v| v.div_euclid(1_000).div_euclid(CHUNK_SIZE));
     let receipt = CommandReceipt {
@@ -126,7 +129,7 @@ fn apply(
             ensure!(!taken, "vehicle is taken");
             st.wildlife.set_rider(player.0, Some(id));
         }
-        2 => st.wildlife.set_rider(player.0, None),
+        2 => st.wildlife.leave_vehicle(player.0),
         _ => {
             ensure!(!taken, "vehicle is taken");
             change_item(st, who, item, true, &receipt)?;

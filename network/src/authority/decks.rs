@@ -8,6 +8,7 @@ mod current;
 mod forge;
 #[cfg(test)]
 mod forge_tests;
+mod helm;
 mod journal;
 mod loose;
 #[cfg(test)]

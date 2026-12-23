@@ -55,7 +55,9 @@ impl Fleet {
             for (k, p) in poses {
                 self.berths.entry(k).and_modify(|b| b.before = p);
             }
-            let ms = (target - catch + i + 1) * 1000 / RATE;
+            let step = target - catch + i + 1;
+            self.turn_helms(step);
+            let ms = step * 1000 / RATE;
             self.physics.set_time_ms(ms);
             let events = self.physics.step(&Land { world, catalog });
             if !events.is_empty() {

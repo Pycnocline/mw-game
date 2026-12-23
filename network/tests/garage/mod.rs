@@ -15,7 +15,7 @@ use mw_fleet::{Controls, DeckEdit};
 use mw_network::{
     authority::{
         hash_ticket, Aboard, AuthorityCommand, AuthorityConfig, AuthorityGrants, CommandPerm,
-        PlayerMove, PlayerPose, VehicleAsk, VehicleFrame, VehicleView,
+        HelmAsk, PlayerMove, PlayerPose, VehicleAsk, VehicleFrame, VehicleView,
     },
     identity::Identity,
     Mode,
@@ -25,6 +25,10 @@ use mw_save::{ChunkStore, DirStore};
 use mw_session::{OpId, PlayerId};
 use mw_world::{BlockRegistry, ChunkPos};
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+/// 报按键用的步号。
+static STEP: AtomicU64 = AtomicU64::new(1);
 
 /// 地面所在的高度。
 pub const FLOOR: i32 = 4;
@@ -161,12 +165,15 @@ impl Me {
     }
 
     pub async fn look(&self, controls: Option<Controls>) -> Result<VehicleFrame> {
-        let c = &self.up.client;
-        let ask = VehicleAsk {
-            controls,
-            ..VehicleAsk::default()
-        };
-        c.vehicles().fetch(Mode::Tcp, &ask).await
+        let c = self.up.client.vehicles();
+        let frame = c.fetch(Mode::Tcp, &VehicleAsk::default()).await?;
+        if let (Some(controls), Some(key)) = (controls, frame.driving) {
+            // 步号只管往上数，早就过去的在下一步生效。
+            let upto = STEP.fetch_add(1, Ordering::Relaxed);
+            let turns = vec![(upto, controls)];
+            c.steer(Mode::Tcp, &HelmAsk { key, upto, turns }).await?;
+        }
+        Ok(frame)
     }
 
     pub fn ticks(&self, n: usize) -> Result<()> {

@@ -234,10 +234,11 @@ mod tests {
         let a: IpAddr = "2001:db8::1".parse().unwrap();
         let b: IpAddr = "2001:db8::ffff".parse().unwrap();
         assert_eq!(peer_key(a), peer_key(b));
-        let conns: Vec<_> = (0..24)
+        let most = Limits::default().peer_connections;
+        let conns: Vec<_> = (0..most)
             .filter_map(|_| l.connection(a, usize::MAX))
             .collect();
-        assert_eq!(conns.len(), 24);
+        assert_eq!(conns.len(), most);
         assert!(l.connection(b, usize::MAX).is_none());
     }
 }

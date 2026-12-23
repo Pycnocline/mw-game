@@ -42,7 +42,6 @@ async fn a_car_is_driven_parked_and_survives_a_crash() -> Result<()> {
     // 手里那份没过时，就不再带方块。
     let known = VehicleAsk {
         known: vec![(car.key, car.revision)],
-        ..VehicleAsk::default()
     };
     let again = me.up.client.vehicles().fetch(Mode::Tcp, &known).await?;
     assert_eq!(again.vehicles[0].blocks, None);

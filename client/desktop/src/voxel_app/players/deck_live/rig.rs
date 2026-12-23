@@ -192,6 +192,7 @@ impl Client {
                     }
                     self.peers.apply(&self.game, players, received)
                 }
+                SessionEvent::Helm(tell) => self.game.apply_helm(&tell),
                 SessionEvent::Vehicles(frame) => {
                     self.game.apply_remote_vehicles(&frame);
                 }
@@ -238,6 +239,7 @@ impl Client {
             self.session.send(cmd);
         }
         self.session.ask_vehicles(self.game.vehicle_ask());
+        self.session.steer(self.game.helm_ask());
         self.peers.send(&self.game, Some(&self.session));
         self.session.set_loaded_chunks(self.game.loaded_chunks());
     }

@@ -1,7 +1,9 @@
-//! 载具的位置查询（`MWU1`）：客户端每秒约二十次报上驾驶按键，取回周围载具此刻的姿态。
+//! 载具的位置查询（`MWU1`）：客户端每秒约二十次取回周围载具此刻的姿态。驾驶按键另走 [`helm`]。
 //!
 //! 方块只在客户端手里的那份过时时才带上，平时一辆不到一百字节。编解码在 [`wire`]。
 
+mod forms;
+pub(super) mod helm;
 mod wire;
 
 pub use wire::VEHICLE_RANGE;
@@ -53,9 +55,6 @@ fn answer(st: &mut AuthorityState, ticket: &[u8; 32], ask: &VehicleAsk) -> Resul
     let Some(yard) = st.decks.yard.as_mut() else {
         return Ok(frame);
     };
-    if let Some(controls) = ask.controls {
-        yard.steer(player, controls, now_ms);
-    }
     let driving = yard.driven_by(player);
     frame.driving = driving.map(|k| k.0);
     frame.gauge = driving.map_or_else(Default::default, |k| yard.fleet.gauge(k, &yard.docked));

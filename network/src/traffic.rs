@@ -54,6 +54,7 @@ const KINDS: &[(&[u8; 4], &str)] = &[
     (crate::authority::news::NEWS_REQUEST, "news"),
     (crate::authority::DECKS_REQUEST, "rings"),
     (crate::authority::VEHICLE_REQUEST, "vehicles"),
+    (crate::authority::HELM_REQUEST, "helm"),
     (crate::authority::MOTION_REQUEST, "motions"),
     (crate::authority::WILDLIFE_REQUEST, "wildlife"),
 ];

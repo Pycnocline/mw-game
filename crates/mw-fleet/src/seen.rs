@@ -2,13 +2,10 @@
 use crate::gauge::Gauge;
 use crate::heading::Heading;
 use mw_motion::Pose;
-use mw_vehicle::Controls;
 
 /// 客户端问服务端周围有哪些载具时带上的。
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct VehicleAsk {
-    /// 正在开车时的按键。
-    pub controls: Option<Controls>,
     /// 手里已有的载具编号和方块修订，没变的不用再发方块。
     pub known: Vec<(u32, u64)>,
 }

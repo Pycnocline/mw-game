@@ -3,78 +3,14 @@
 mod vehicle_rig;
 
 use glam::Vec3;
-use mw_net::{Mode, PlayerId, RemoteChunkSource, RemoteConfig, SessionCmd, Trust};
-use mw_network::{
-    authority::{hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService},
-    identity::Identity,
-    Server,
-};
-use mw_play::{PackConfig, VoxelGame};
+use mw_net::{Mode, SessionCmd};
 use mw_player::FrameInput;
-use mw_save::{ChunkStore, DirStore, StateStore, WorldMeta};
-use mw_scene::voxel::models::Models;
 use mw_world::{BlockPos, BlockRegistry};
-use std::time::{Duration, Instant};
-use vehicle_rig::{chunks, press, terrain, trunk_bytes, Client, Stage, CORE, FLOOR, MILL, TRUNK};
+use vehicle_rig::{press, Client, Stage, CORE, MILL, TRUNK};
 
 #[test]
 fn two_players_share_one_car() {
-    let home = tempfile::tempdir().unwrap();
-    let dir = home.path().join("live");
-    let probe = RemoteChunkSource::pair().0;
-    let blocks = VoxelGame::open_remote(
-        &Models::default(),
-        probe,
-        Vec3::ZERO,
-        Default::default(),
-        PackConfig::default(),
-    )
-    .unwrap();
-    let meta = WorldMeta {
-        spawn: Some([12, i64::from(FLOOR), 9]),
-        ..WorldMeta::default()
-    };
-    let mut store = DirStore::create_generational(&dir, blocks.registry(), meta).unwrap();
-    store.begin_batch();
-    for (pos, chunk) in &terrain(blocks.registry()) {
-        store.put(*pos, chunk);
-    }
-    store.write_state("chests", &trunk_bytes()).unwrap();
-    store.flush().unwrap();
-    drop(store);
-
-    let mut grants = AuthorityGrants::new();
-    let keys = [[31; 32], [32; 32]];
-    for (key, id) in keys.iter().zip(1..) {
-        for c in chunks() {
-            grants.grant(hash_ticket(key), PlayerId(id), 1, c).unwrap();
-        }
-    }
-    let bus = AuthorityService::open(AuthorityConfig::new(&dir, grants)).unwrap();
-    let id = Identity::load_or_create(&home.path().join("cert")).unwrap();
-    let rt = tokio::runtime::Runtime::new().unwrap();
-    let server = rt
-        .block_on(Server::bind("127.0.0.1:0".parse().unwrap(), Mode::Tcp, &id))
-        .unwrap()
-        .with_authority(bus.clone());
-    let addr = server.local_addr();
-    let task = rt.spawn(server.run());
-    let all = keys.map(|ticket| {
-        Client::join(RemoteConfig {
-            expected_packs: mw_net::PackRequirements::empty(mw_net::ENGINE_VERSION),
-            appearance_pack: None,
-            addr,
-            trust: Trust::Pinned(id.fingerprint()),
-            ticket,
-            mode: Mode::Tcp,
-        })
-    });
-    let mut s = Stage {
-        bus,
-        all,
-        last: Instant::now(),
-        due: Duration::ZERO,
-    };
+    let mut s = Stage::open(Mode::Tcp, None);
     let idle = FrameInput::default();
     s.run("两个人都进场", idle, |all| {
         all.iter()
@@ -99,7 +35,8 @@ fn two_players_share_one_car() {
     s.wait(press(1.0, false, false), 2.5);
     let [a, b] = [0, 1].map(|i| s.all[i].car().unwrap().0);
     assert!(a.z < start.z - 8.0, "没开起来：{start} 到 {a}");
-    assert!(a.distance(b) < 3.0, "两边差太远：{a} 和 {b}");
+    // 自己开的先在本机走，别人看到的晚一点，差的是这一小段时间里走的路。
+    assert!(a.distance(b) < 6.0, "两边差太远：{a} 和 {b}");
     assert!(s.all[0].game.player().body.pos.distance(a.as_dvec3()) < 3.0);
     let seen = s.all[1].others[0].pose.aboard.expect("司机在车上");
     let seat = s.all[1].game.deck_point(seen.space, seen.feet).unwrap();
@@ -214,5 +151,4 @@ fn two_players_share_one_car() {
     for c in &s.all {
         c.session.disconnect();
     }
-    task.abort();
 }

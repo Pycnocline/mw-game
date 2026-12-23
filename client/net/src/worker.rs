@@ -19,6 +19,7 @@ mod decks;
 mod dim_tests;
 mod dims;
 mod fetcher;
+mod helm;
 mod install;
 mod inv;
 mod machines;

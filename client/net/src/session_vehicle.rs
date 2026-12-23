@@ -1,6 +1,6 @@
 //! 会话里单独来回问的入口：载具和机器动静。
 use crate::{NetSession, WorkerMsg};
-use mw_network::authority::VehicleAsk;
+use mw_network::authority::{HelmAsk, VehicleAsk};
 use mw_world::ChunkPos;
 
 impl NetSession {
@@ -8,6 +8,16 @@ impl NetSession {
     /// 回复以 [`crate::SessionEvent::Vehicles`] 到达。
     pub fn ask_vehicles(&self, ask: Option<VehicleAsk>) {
         self.vehicles.send_if_modified(|old| {
+            let changed = *old != ask;
+            *old = ask;
+            changed
+        });
+    }
+
+    /// 自己开的载具的按键，只留最新一份；没在开为 `None`，不发。
+    /// 回复以 [`crate::SessionEvent::Helm`] 到达。
+    pub fn steer(&self, ask: Option<HelmAsk>) {
+        self.helm.send_if_modified(|old| {
             let changed = *old != ask;
             *old = ask;
             changed

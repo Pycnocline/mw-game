@@ -62,6 +62,8 @@ impl AuthorityState {
         if prev_chunk != Some(super::chunk(pose.feet)) {
             self.reconcile_residency();
         }
+        // 每一步都带上：网络一卡就攒下好几步，只看最后一步会当成人一下跳远了，把载具丢下。
+        self.drag_vehicle(id, pose.feet);
     }
 
     /// 一次上报核对完，按最后的位置更新其余状态。

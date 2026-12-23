@@ -91,6 +91,7 @@ where
                 SessionEvent::ActorDeaths(_) => "ActorDeaths".into(),
                 SessionEvent::Village(_) => "Village".into(),
                 SessionEvent::Held(list) => format!("Held({})", list.len()),
+                SessionEvent::Helm(t) => format!("Helm({})", t.step),
                 SessionEvent::Vehicles(f) => format!("Vehicles({})", f.vehicles.len()),
                 SessionEvent::Motions(m) => format!("Motions({})", m.len()),
                 SessionEvent::PipeCargo(m) => format!("PipeCargo({})", m.cargo.len()),

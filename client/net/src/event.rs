@@ -88,6 +88,8 @@ pub enum SessionEvent {
     Village(Vec<u8>),
     /// 周围的载具，每秒约二十次。
     Vehicles(mw_network::authority::VehicleFrame),
+    /// 自己开的载具走完哪一步时在哪，和按键送到得早不早。
+    Helm(mw_network::authority::HelmTell),
     /// 上一份名单里各台机器的主格和状态，见 [`crate::NetSession::ask_motions`]。
     Motions(Vec<([i32; 3], mw_network::authority::Motion)>),
     /// 玩家附近管里的货、机器进出面和厂房搬运车，每次都是完整的一份。

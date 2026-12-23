@@ -1,4 +1,5 @@
 //! 真服务端加两个真客户端：联机移动、断线重连、占座互斥、版本化元数据校验与跨维/过期拒收。
+#[allow(dead_code)] // 与其他载具测试共用，各用其中一部分
 mod vehicle_rig;
 
 use glam::Vec3;
@@ -92,6 +93,7 @@ fn two_clients_drive_disconnect_rejoin_and_reject_bad_meta() {
         all: keys.map(|t| Client::join(make_cfg(t))),
         last: Instant::now(),
         due: Duration::ZERO,
+        keep: Box::new(()),
     };
     let idle = FrameInput::default();
     s.run("两人进场", idle, |all| {

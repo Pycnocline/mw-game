@@ -1,17 +1,22 @@
-//! 联机时客户端手里的车队：姿态照服务端的来，本机不算物理。
+//! 联机时客户端手里的车队：别人开的照服务端的姿态摆，自己开的那辆先在本机走（见 [`crate::lead`]）。
 //!
 //! 服务端每秒约二十次给出姿态。画面落后一小段时间，在收到的两份之间过渡，
 //! 所以网络忽快忽慢时车也走得平稳。
+mod blocks;
+
 use crate::catalog::Catalog;
-use crate::fleet::{between, Berth, Fleet, State};
-use crate::ground::{cell, footprint, pos};
+use crate::fleet::{between, Fleet, State, RATE};
+use crate::ground::{footprint, pos};
 use crate::guess::Guess;
-use crate::launch::bounds;
-use crate::seen::{VehicleBlocks, VehicleFrame, VehicleView};
+use crate::helm::{HelmAsk, HelmTell};
+use crate::lead::{Fix, Lead, Scene};
+use crate::seen::VehicleFrame;
+use crate::slip::Slip;
+use blocks::{fill, moor};
 use mw_motion::Pose;
 use mw_space_store::{SpaceKey, Spaces};
 use mw_vehicle::{Cell3, Controls, Part};
-use mw_world::{BlockId, BlockPos, ChunkPos, AIR};
+use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 /// 画面最少落后多少毫秒。
@@ -39,6 +44,10 @@ pub(crate) struct Spin {
 struct Track {
     revision: u64,
     samples: VecDeque<(f64, Pose)>,
+    /// 画面和真实位置还差多少，正在抹平。
+    slip: Slip,
+    /// 上一帧摆在哪，是不是本机算的。
+    last: Option<(bool, Pose)>,
 }
 
 /// 按服务端的说法摆放载具，每个维度一份。
@@ -52,6 +61,7 @@ pub struct Playback {
     clock: Option<f64>,
     /// 本机先画出来、还没有结果的改动。
     pub(crate) guesses: Vec<Guess>,
+    lead: Option<Lead>,
 }
 
 impl Playback {
@@ -101,6 +111,7 @@ impl Playback {
         let gone: Vec<SpaceKey> = self.tracks.keys().copied().collect();
         for key in gone.into_iter().filter(|k| !here.contains(k)) {
             self.tracks.remove(&key);
+            self.lead.take_if(|l| l.key == key);
             spaces.remove(key);
             if let Some(b) = fleet.berths.remove(&key) {
                 stirred.extend(footprint(&b.before, b.bounds));
@@ -114,6 +125,8 @@ impl Playback {
                 let track = self.tracks.entry(key).or_insert_with(|| Track {
                     revision: v.revision,
                     samples: VecDeque::new(),
+                    slip: Slip::default(),
+                    last: None,
                 });
                 track.revision = v.revision;
                 moor(fleet, spaces, catalog, v);
@@ -126,6 +139,9 @@ impl Playback {
             let Some(track) = self.tracks.get_mut(&key) else {
                 continue;
             };
+            if let Some(lead) = self.lead.as_mut().filter(|l| l.key == key) {
+                lead.trust(step_at(now), v.pose);
+            }
             if track.samples.back().is_none_or(|(at, _)| *at < now) {
                 track.samples.push_back((now, v.pose));
             }
@@ -150,6 +166,61 @@ impl Playback {
         stirred
     }
 
+    /// 每帧一次，在 [`Playback::show`] 之前：自己开的那辆在本机走 `dt` 秒。
+    ///
+    /// `seat` 是坐在哪辆上、按着什么；没在开时为 `None`，刚下来的那辆会接着算到停稳。
+    pub fn drive<W: BlockAccess + ?Sized>(
+        &mut self,
+        scene: &Scene<'_, W>,
+        seat: Option<(SpaceKey, Controls)>,
+        dt: f32,
+    ) {
+        if let Some((key, _)) = seat {
+            if self.lead.as_ref().is_none_or(|l| l.key != key) && self.tracks.contains_key(&key) {
+                let step = step_at(self.latest);
+                self.lead = Some(Lead::new(key, scene.fleet.physics.tune, step));
+            }
+        }
+        self.lead.take_if(|l| seat.is_none() && l.over());
+        let Some(lead) = &mut self.lead else { return };
+        lead.hold(seat.map(|(_, c)| c));
+        let each = self.tracks.iter().filter_map(|(&key, t)| {
+            let &(at, pose) = t.samples.back()?;
+            let (revision, step) = (t.revision, step_at(at));
+            Some(Fix {
+                key,
+                revision,
+                step,
+                pose,
+            })
+        });
+        let fixes: Vec<Fix> = each.collect();
+        let shift = lead.advance(scene, &fixes, f64::from(dt.max(0.0)));
+        if let (Some((was, is)), Some(t)) = (shift, self.tracks.get_mut(&lead.key)) {
+            t.slip.absorb(&was, &is);
+        }
+    }
+
+    /// 该报给服务端的按键；没在开时没有。
+    #[must_use]
+    pub fn helm(&self) -> Option<HelmAsk> {
+        self.lead.as_ref()?.ask()
+    }
+
+    /// 服务端对按键的回答。
+    pub fn hear(&mut self, tell: &HelmTell) {
+        if let Some(lead) = self.lead.as_mut().filter(|l| l.key.0 == tell.key) {
+            lead.hear(tell);
+        }
+    }
+
+    /// 世界的一格变了，或它所在的区块刚到。
+    pub fn ground_changed(&mut self, at: BlockPos) {
+        if let Some(lead) = &mut self.lead {
+            lead.ground_changed(at);
+        }
+    }
+
     /// 画面往前走 `dt` 秒，摆好每一辆。
     pub fn show(&mut self, fleet: &mut Fleet, dt: f32) {
         let lag = (self.gap * 1.5 + 20.0).clamp(LEAST_LAG, MOST_LAG);
@@ -170,9 +241,17 @@ impl Playback {
             while track.samples.len() > 2 && track.samples[1].0 <= clock {
                 track.samples.pop_front();
             }
-            let Some(pose) = at(&track.samples, clock) else {
+            let led = self.lead.as_ref().filter(|l| l.key == *key);
+            let led = led.and_then(Lead::view);
+            let Some(real) = led.or_else(|| at(&track.samples, clock)) else {
                 continue;
             };
+            if let Some((_, was)) = track.last.filter(|(l, _)| *l != led.is_some()) {
+                track.slip.absorb(&was, &real);
+            }
+            track.last = Some((led.is_some(), real));
+            track.slip.fade(dt);
+            let pose = track.slip.show(&real);
             let Some(b) = fleet.berths.get_mut(key) else {
                 continue;
             };
@@ -192,6 +271,11 @@ impl Playback {
     }
 }
 
+/// 服务端时间 `ms` 时物理走完了第几步。
+fn step_at(ms: f64) -> u64 {
+    ms.max(0.0) as u64 * RATE / 1000
+}
+
 /// 某一刻的姿态。比最早的还早就取最早的，比最新的还晚就照速度再走一点。
 fn at(samples: &VecDeque<(f64, Pose)>, clock: f64) -> Option<Pose> {
     let (last_at, last) = samples.back()?;
@@ -208,78 +292,4 @@ fn at(samples: &VecDeque<(f64, Pose)>, clock: f64) -> Option<Pose> {
     };
     let ((a, from), (b, to)) = (samples[before], samples[next]);
     Some(between(&from, &to, (clock - a) / (b - a)))
-}
-
-/// 空间里的方块改成服务端给的那样，没变的格子不动，画面只重建变了的地方。
-fn fill(
-    spaces: &mut Spaces,
-    key: SpaceKey,
-    blocks: &VehicleBlocks,
-    lookup: &dyn Fn(&str) -> Option<BlockId>,
-) {
-    let ids: Vec<BlockId> = blocks
-        .names
-        .iter()
-        .map(|n| lookup(n).unwrap_or(AIR))
-        .collect();
-    let want: BTreeMap<BlockPos, BlockId> = blocks
-        .cells
-        .iter()
-        .filter_map(|(p, i)| Some((pos(*p), *ids.get(usize::from(*i))?)))
-        .collect();
-    if spaces.get(key).is_none() {
-        let cells: Vec<_> = want.into_iter().collect();
-        spaces.restore(key, &cells, Vec::new());
-        return;
-    }
-    let Some(space) = spaces.get_mut(key) else {
-        return;
-    };
-    for (p, _) in space.cells() {
-        if !want.contains_key(&p) {
-            space.set(p, AIR);
-        }
-    }
-    for (p, id) in want {
-        if space.get(p) != id {
-            space.set(p, id);
-        }
-    }
-}
-
-/// 按新的方块登记一辆，已有的保留轮子转到哪了。
-fn moor(fleet: &mut Fleet, spaces: &Spaces, catalog: &Catalog, v: &VehicleView) {
-    let key = SpaceKey(v.key);
-    let Some(space) = spaces.get(key) else {
-        return;
-    };
-    let parts = space
-        .cells()
-        .into_iter()
-        .filter_map(|(p, id)| {
-            let part = catalog.cell(id)?.part;
-            matches!(part, Part::Wheel | Part::Propeller(_))
-                .then(|| (v.heading.turn(cell(p)), part))
-        })
-        .collect();
-    let old = fleet.berths.remove(&key);
-    let (pose, roll, steer) = match old.map(|b| b.state) {
-        Some(State::Mirrored(pose, spin)) => (pose, spin.roll, spin.steer),
-        _ => (v.pose, 0.0, 0.0),
-    };
-    let spin = Spin {
-        parts,
-        controls: Controls::default(),
-        roll,
-        steer,
-    };
-    let berth = Berth {
-        state: State::Mirrored(pose, spin),
-        heading: v.heading,
-        core: v.core.map(pos),
-        loose: false,
-        bounds: bounds(space),
-        before: pose,
-    };
-    fleet.berths.insert(key, berth);
 }

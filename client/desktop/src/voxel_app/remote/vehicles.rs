@@ -14,6 +14,7 @@ impl Play {
     pub(super) fn ask_vehicles(&self) {
         if let Some(session) = &self.net {
             session.ask_vehicles(self.game.vehicle_ask());
+            session.steer(self.game.helm_ask());
         }
     }
 

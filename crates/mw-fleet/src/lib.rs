@@ -10,7 +10,8 @@
 //! - 车头由出发时的 [`Heading`] 决定，方块在空间里的坐标不转。
 //! - [`Fleet::step`] 只看游戏时间，每秒 60 步。落后太多时丢掉多余的步数，不会越追越慢。
 //! - 载具周围有区块没加载时冻结在原地，加载后原样继续。
-//! - 联机时客户端不调用 [`Fleet::step`]，由 [`Playback`] 照服务端给的姿态摆放。
+//! - 联机时客户端不调用 [`Fleet::step`]，由 [`Playback`] 照服务端给的姿态摆放；
+//!   自己开的那辆先在本机用同一套物理走，再和服务端对齐。
 //! - 天然方块不会被带走，停在草地上的车不会把山一起开走。
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
@@ -27,7 +28,9 @@ mod gauge;
 mod ground;
 mod guess;
 mod heading;
+mod helm;
 mod launch;
+mod lead;
 mod loose;
 mod mirror;
 mod motor;
@@ -37,6 +40,7 @@ mod park;
 mod pocket;
 mod run;
 mod seen;
+mod slip;
 
 pub use bodies::orphans;
 pub use catalog::{
@@ -49,6 +53,8 @@ pub use fleet::{Fleet, Lost};
 pub use gather::{Stop, MOST};
 pub use gauge::Gauge;
 pub use heading::Heading;
+pub use helm::{coarse, HelmAsk, HelmTell, MOST_TURNS};
+pub use lead::Scene;
 pub use loose::LOOSE_MOST;
 pub use mirror::Playback;
 pub use moving::{Gear, Moving};
