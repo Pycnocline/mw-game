@@ -1,22 +1,13 @@
 //! 手摇发电机：右键转动一次往发电缓冲里加 100 单位，缓冲上限 300 单位；
 //! 不是手摇的方块不被认领；能量落在工场里，随域存档读回。期望值手算：100 单位 = 100,000 毫单位。
 
+mod kit;
+use kit::registry;
 use mw_factory_host::{FactoryState, Industry};
 use mw_save::{ChunkStore, DirStore};
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, WorldEvent, AIR};
 
 const CRANK: BlockPos = BlockPos::new(2, 4, 8);
-
-fn registry() -> Registry {
-    let mut reg = Registry::new();
-    mw_machine::register_machine_blocks(&mut reg).unwrap();
-    mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
-    mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
-    for name in mw_mod_structure::KILN_BLOCKS {
-        reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
-    }
-    reg
-}
 
 fn world(reg: &Registry) -> (World, Vec<WorldEvent>) {
     let mut world = World::new();

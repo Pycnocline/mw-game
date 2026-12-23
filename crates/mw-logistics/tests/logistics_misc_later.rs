@@ -2,41 +2,12 @@
 //! 期望值由 Issue 说明列独立推导：36 项名单、10 件 60 秒、4,000 毫升段、
 //! 27 格 500 毫秒 6 格、缓冲箱 64/128/256/576 与每秒 4/8/16/32、长途延迟距离乘 10 毫秒。
 
+mod kit;
+use kit::{data, entry_line, plan_ids, shard_ids};
 use mw_logistics::logistics_misc_later::*;
 use mw_logistics::store::{Chest, ItemStore};
 use mw_logistics::tier::Heat;
 use mw_logistics::Stack;
-use std::collections::BTreeSet;
-
-fn data(name: &str) -> String {
-    let p = format!("{}/../mw-content/data/{name}", env!("CARGO_MANIFEST_DIR"));
-    std::fs::read_to_string(p).unwrap()
-}
-
-fn shard_ids(text: &str) -> BTreeSet<String> {
-    text.split("\"id\": \"")
-        .skip(1)
-        .map(|s| s[..s.find('"').unwrap()].to_owned())
-        .collect()
-}
-
-fn plan_ids(text: &str, group: &str) -> BTreeSet<String> {
-    let rest = &text[text.find(&format!("\"{group}\": [")).unwrap()..];
-    let body = &rest[rest.find('[').unwrap() + 1..];
-    body[..body.find(']').unwrap()]
-        .split('"')
-        .skip(1)
-        .step_by(2)
-        .map(str::to_owned)
-        .collect()
-}
-
-fn entry_line(text: &str, id: &str) -> String {
-    text.lines()
-        .find(|l| l.contains(&format!("\"id\": \"{id}\"")))
-        .unwrap()
-        .to_owned()
-}
 
 fn st(item: u32, count: u32) -> Stack {
     Stack { item, count }

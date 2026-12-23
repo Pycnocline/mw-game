@@ -1,19 +1,11 @@
 //! 加工机器与电网快照、结构事件协作及停用保留契约测试。
 
+mod kit;
+use kit::cmd;
 use mw_mod_machine::{AllocStrategy, MachineModule, MachineSnapshot, RecipeSpec, MACHINE_ID};
 use mw_power::PowerSnapshot;
-use mw_runtime::{Context, Module, ModuleSet, RawCmd, Stage, System, Wake, WorldConfig};
+use mw_runtime::{Context, Module, ModuleSet, Stage, System, Wake, WorldConfig};
 use mw_structure::StructureChanged;
-
-fn cmd(target: &str, op: u64, rev: u64, payload: &str) -> RawCmd {
-    RawCmd {
-        target: target.into(),
-        player: 1,
-        op,
-        expected_revision: rev,
-        payload: payload.as_bytes().to_vec(),
-    }
-}
 
 fn stamp_module() -> MachineModule {
     MachineModule::new(

@@ -2,34 +2,12 @@
 //! 期望值由 Issue 说明列独立推导：只沿箭头、拾取管只吸不喷、阀门件三种模式、
 //! 三位频码 000 至 999、状态灯强度 0 至 15。
 
+mod kit;
+use kit::{data, plan_ids, shard_ids};
 use mw_logistics::logistics_x_later::*;
 use mw_logistics::pump::{Drive, Power};
 use mw_logistics::store::{Chest, Tank};
 use mw_logistics::{Blocked, Stack};
-use std::collections::BTreeSet;
-
-fn data(name: &str) -> String {
-    let p = format!("{}/../mw-content/data/{name}", env!("CARGO_MANIFEST_DIR"));
-    std::fs::read_to_string(p).unwrap()
-}
-
-fn shard_ids(text: &str) -> BTreeSet<String> {
-    text.split("\"id\": \"")
-        .skip(1)
-        .map(|s| s[..s.find('"').unwrap()].to_owned())
-        .collect()
-}
-
-fn plan_ids(text: &str, group: &str) -> BTreeSet<String> {
-    let rest = &text[text.find(&format!("\"{group}\": [")).unwrap()..];
-    let body = &rest[rest.find('[').unwrap() + 1..];
-    body[..body.find(']').unwrap()]
-        .split('"')
-        .skip(1)
-        .step_by(2)
-        .map(str::to_owned)
-        .collect()
-}
 
 struct Grid(u32);
 

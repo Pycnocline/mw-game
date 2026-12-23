@@ -2,17 +2,14 @@
 //! electrolyzer, recycler, pumps. Expected values are worked out from the
 //! quarter-share table (powder, ingot, plate 4; rod 2; fines 1; gear 12; pipe 8).
 
+mod kit;
+use kit::read;
 use mw_machine::industry_cls_machine_later::*;
 use mw_machine::industry_materials_1::Form;
 use serde_json::Value;
 use std::collections::BTreeSet;
 
 const GROUP: &str = "industry-cls-machine-later";
-
-fn read(rel: &str) -> Value {
-    let path = format!("{}/../mw-content/data/{rel}", env!("CARGO_MANIFEST_DIR"));
-    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
-}
 
 fn entry(id: &str) -> Value {
     read(&format!("shards/{GROUP}/shard.json"))["entries"]

@@ -2,6 +2,8 @@
 //! 期望值由规则独立推导：氢每毫升 1000 毫单位；每毫升氢要 0.5 毫升氧、出 0.5 毫升水。
 //! 灌 1000 毫升氢、100 毫升氧：氧只够烧 100/0.5 = 200 毫升氢，故氢剩 800、氧耗尽、水得 100。
 //! 没有氧就不烧，氢不动。
+mod kit;
+use kit::{fill, out_tank};
 use mw_content::shard_blocks::register_shell_blocks;
 use mw_machine::register_machine_blocks;
 use mw_mod_machine::Workshop;
@@ -47,21 +49,6 @@ fn build(device: &str, saved: Option<(u64, &mut MemoryStore)>) -> (Workshop, Blo
     let spot = BlockPos::new(2, 1, 1);
     assert!(shop.is_machine(spot), "{device} 放下后应登记为机器");
     (shop, spot)
-}
-
-fn fill(shop: &mut Workshop, spot: BlockPos, tank: usize, fluid: &str, ml: u32) {
-    let id = shop.fluid_id(fluid).unwrap();
-    shop.with_machine(spot, |m| {
-        m.tanks_in[tank].write().unwrap().fill(id, ml).unwrap();
-    })
-    .unwrap();
-}
-
-fn out_tank(shop: &Workshop, spot: BlockPos, i: usize) -> Option<(String, u32)> {
-    let c = shop
-        .read_machine(spot, |m| m.tanks_out[i].read().unwrap().contents())
-        .unwrap();
-    c.map(|(f, a)| (shop.fluid_key(f).unwrap().to_owned(), a))
 }
 
 #[test]

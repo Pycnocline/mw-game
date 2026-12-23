@@ -1,5 +1,7 @@
 //! 无泵管网对照。通用线集每次都结算所有端点，作为逐步参照。
 
+mod kit;
+use kit::link;
 use mw_logistics::belt::{Line, LineState, Segment};
 use mw_logistics::client::{ItemLink, Shared};
 use mw_logistics::links::{LinkSet, PassiveItems};
@@ -12,16 +14,6 @@ fn chest(item: u32, count: u32) -> Shared<Chest> {
     let mut c = Chest::new(2, 8);
     c.give(Stack { item, count });
     Arc::new(RwLock::new(c))
-}
-
-fn link(src: &Shared<Chest>, dst: &Shared<Chest>, segments: &[Segment]) -> ItemLink {
-    ItemLink {
-        line: Line::new(segments.to_vec()),
-        pump: None,
-        motor: None,
-        src: src.clone(),
-        dst: dst.clone(),
-    }
 }
 
 fn states(lines: &[ItemLink]) -> Vec<LineState> {

@@ -1,15 +1,9 @@
 //! 压板机、粉碎机、车床、拉丝机、成型机的玩法验收；期望值由登记册说明列手工推出。
 
+mod kit;
+use kit::content;
 use mw_machine::industry_materials_1::{Form, Run, Station};
 use std::collections::BTreeSet;
-use std::path::PathBuf;
-
-fn content(rel: &str) -> serde_json::Value {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../mw-content/data")
-        .join(rel);
-    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
-}
 
 #[test]
 fn shard_ids_equal_plan() {

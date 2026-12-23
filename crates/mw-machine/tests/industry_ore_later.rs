@@ -2,16 +2,13 @@
 //! ball. Expected values come from the issue's table (one ball per 40 batches,
 //! one plate to four balls), not from the module.
 
+mod kit;
+use kit::read;
 use mw_machine::industry_ore_later::*;
 use serde_json::Value;
 use std::collections::BTreeSet;
 
 const GROUP: &str = "industry-ore-later";
-
-fn read(rel: &str) -> Value {
-    let path = format!("{}/../mw-content/data/{rel}", env!("CARGO_MANIFEST_DIR"));
-    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
-}
 
 fn entry(id: &str) -> Value {
     read(&format!("shards/{GROUP}/shard.json"))["entries"]

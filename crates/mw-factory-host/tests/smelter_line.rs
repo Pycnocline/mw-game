@@ -3,22 +3,12 @@
 //! 每批 3 矿出 2 热锭加 1 炉渣、耗冷却液 10 毫升，工时 4 秒；升温到 1000 度需 10 秒，
 //! 三批各 4 秒接续，第 22 秒完工；冷却器每块热锭 5 秒、30 毫升。
 
+mod kit;
+use kit::registry;
 use mw_factory_host::FactoryState;
 use mw_mod_logistics::site::Containers;
 use mw_save::{ChunkStore, DirStore};
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, WorldEvent, AIR};
-
-/// 方块表：机器、机器壳、物流方块与窑炉结构方块，与注册表在单机、服务端的内容一致（顺序不影响本试验）。
-fn registry() -> Registry {
-    let mut reg = Registry::new();
-    mw_machine::register_machine_blocks(&mut reg).unwrap();
-    mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
-    mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
-    for name in mw_mod_structure::KILN_BLOCKS {
-        reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
-    }
-    reg
-}
 
 const O: BlockPos = BlockPos::new(2, 4, 8);
 

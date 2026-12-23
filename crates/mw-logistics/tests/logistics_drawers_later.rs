@@ -2,40 +2,13 @@
 //! 期望值由 Issue 说明列独立推导：延伸 6 格、上限 32 个、薄型 512/256、
 //! 红边只在满格、细条按填充比例、饰边不占连接。
 
+mod kit;
+use kit::{data_path, entry_line, plan_ids, shard_ids};
 use mw_logistics::logistics_drawers::{Drawer, DrawerError};
 use mw_logistics::logistics_drawers_later::*;
 use mw_logistics::store::ItemStore;
 use mw_logistics::Stack;
-use std::collections::{BTreeMap, BTreeSet};
-
-fn data_path(name: &str) -> String {
-    format!("{}/../mw-content/data/{name}", env!("CARGO_MANIFEST_DIR"))
-}
-
-fn shard_ids(text: &str) -> BTreeSet<String> {
-    text.split("\"id\": \"")
-        .skip(1)
-        .map(|s| s[..s.find('"').unwrap()].to_owned())
-        .collect()
-}
-
-fn plan_ids(text: &str, group: &str) -> BTreeSet<String> {
-    let rest = &text[text.find(&format!("\"{group}\": [")).unwrap()..];
-    let body = &rest[rest.find('[').unwrap() + 1..];
-    body[..body.find(']').unwrap()]
-        .split('"')
-        .skip(1)
-        .step_by(2)
-        .map(str::to_owned)
-        .collect()
-}
-
-fn entry_line(text: &str, id: &str) -> String {
-    text.lines()
-        .find(|l| l.contains(&format!("\"id\": \"{id}\"")))
-        .unwrap()
-        .to_owned()
-}
+use std::collections::BTreeMap;
 
 fn read_shard() -> String {
     std::fs::read_to_string(data_path("shards/logistics-drawers-later/shard.json")).unwrap()

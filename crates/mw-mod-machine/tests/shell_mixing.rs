@@ -4,37 +4,11 @@
 //! 硫煤混粉 = 硫粉与煤粉各 1 份得 2 份。离心机按同一比例把整批拆回。
 //! 空分机一批 4000 毫秒出 780 毫升氮与 210 毫升氧（空气约 78 比 21，二档），氮罐 4000、氧罐 2000 毫升。
 
-use mw_content::shard_blocks::register_shell_blocks;
-use mw_machine::{register_machine_blocks, ItemIo};
+mod kit;
+use kit::place;
+use mw_machine::ItemIo;
 use mw_mod_machine::Workshop;
-use mw_world::{BlockPos, BlockRegistry, Chunk, Registry, World, AIR};
-
-fn place(device: &str) -> (Workshop, BlockPos) {
-    let mut reg = Registry::new();
-    register_machine_blocks(&mut reg).unwrap();
-    register_shell_blocks(&mut reg).unwrap();
-    let mut shop = Workshop::new(&reg).unwrap();
-    shop.advance(200_000).unwrap();
-    let mut world = World::new();
-    world.insert_chunk(BlockPos::new(0, 1, 1).chunk(), Chunk::filled(AIR));
-    world.drain_events();
-    // 电网档位取首个终端的档位，机器要与电源同档；游戏里光伏最高三档，所以四档只在内容测试里核对映射。
-    // 二档光伏只有 24 单位，离心机与空分机要 40：再接一块并联，共 48。
-    let tier = device.rsplit('t').next().unwrap();
-    for (pos, name) in [
-        (BlockPos::new(0, 1, 1), format!("base:solar_panel_t{tier}")),
-        (BlockPos::new(1, 1, 1), format!("base:cable_t{tier}")),
-        (BlockPos::new(2, 1, 1), device.to_owned()),
-        (BlockPos::new(1, 1, 2), format!("base:solar_panel_t{tier}")),
-    ] {
-        world.set_block(pos, reg.lookup(&name).unwrap());
-    }
-    let events = world.drain_events();
-    assert!(shop.factory.on_events(&world, &events).is_empty());
-    let spot = BlockPos::new(2, 1, 1);
-    assert!(shop.is_machine(spot), "{device} 放下后应登记为机器");
-    (shop, spot)
-}
+use mw_world::BlockPos;
 
 fn item(shop: &Workshop, key: &str) -> u32 {
     shop.items().id(key).unwrap_or_else(|| panic!("缺 {key}")).0

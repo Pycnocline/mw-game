@@ -1,21 +1,8 @@
 //! 锅炉后期世界输入测试：水面条件与昼夜条件在多调度下的一致性。
-use mw_machine::{Factory, MachineKind, Mode, Plant, Recipe, WorldInput, DAYLIGHT_MS, DAY_MS};
-use mw_power::{FlowAllocator, Grid, GridSpec};
-use mw_world::{BlockDef, BlockPos, Chunk, ChunkPos, Registry, World, AIR};
-
-fn new_factory() -> Factory {
-    Factory::new(Plant::new(
-        Grid::new(GridSpec::default()),
-        Box::new(FlowAllocator),
-    ))
-}
-
-fn make_world_with_chunk(c: ChunkPos) -> World {
-    let mut w = World::new();
-    w.insert_chunk(c, Chunk::filled(AIR));
-    w.drain_events();
-    w
-}
+mod kit;
+use kit::{make_world_with_chunk, new_factory};
+use mw_machine::{MachineKind, Mode, Recipe, WorldInput, DAYLIGHT_MS, DAY_MS};
+use mw_world::{BlockDef, BlockPos, ChunkPos, Registry, AIR};
 
 #[test]
 fn water_intake_requires_adjacent_water_surface() {

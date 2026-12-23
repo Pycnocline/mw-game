@@ -1,16 +1,13 @@
 //! Group `industry-ore`: shard coverage, machine tiers, by-products and the
 //! prospector. Expected values come from the design table, not the module.
 
+mod kit;
+use kit::read;
 use mw_machine::industry_ore::*;
 use serde_json::Value;
 use std::collections::BTreeSet;
 
 const GROUP: &str = "industry-ore";
-
-fn read(rel: &str) -> Value {
-    let path = format!("{}/../mw-content/data/{rel}", env!("CARGO_MANIFEST_DIR"));
-    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
-}
 
 fn entry(id: &str) -> Value {
     read(&format!("shards/{GROUP}/shard.json"))["entries"]

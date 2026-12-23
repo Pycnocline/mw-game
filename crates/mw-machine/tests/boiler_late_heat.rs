@@ -1,11 +1,13 @@
 //! 锅炉后期热度测试：100 秒升温、200 秒降温、奇数半毫秒存档与多调度一致性。
+mod kit;
+use kit::{make_world_with_chunk, new_factory};
 use mw_machine::{
-    Factory, Inventory, ItemId, ItemNames, Machine, MachineKind, MachineView, MachinesSave, Mode,
-    Plant, Recipe,
+    Inventory, ItemId, ItemNames, Machine, MachineKind, MachineView, MachinesSave, Mode, Plant,
+    Recipe,
 };
 use mw_power::{FlowAllocator, Grid, GridSpec, PageExecutor, Port};
 use mw_save::Persist;
-use mw_world::{BlockDef, BlockPos, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{BlockDef, BlockPos, ChunkPos, Registry};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -54,13 +56,6 @@ impl PageExecutor for Threads {
     }
 }
 
-fn new_factory() -> Factory {
-    Factory::new(Plant::new(
-        Grid::new(GridSpec::default()),
-        Box::new(FlowAllocator),
-    ))
-}
-
 fn boil_recipe(id: u32, fuel: ItemId, water: u32, steam: u32, duration_ms: u64) -> Recipe {
     Recipe {
         id,
@@ -77,13 +72,6 @@ fn boil_recipe(id: u32, fuel: ItemId, water: u32, steam: u32, duration_ms: u64) 
             power: 0,
         }],
     }
-}
-
-fn make_world_with_chunk(c: ChunkPos) -> World {
-    let mut w = World::new();
-    w.insert_chunk(c, Chunk::filled(AIR));
-    w.drain_events();
-    w
 }
 
 #[test]

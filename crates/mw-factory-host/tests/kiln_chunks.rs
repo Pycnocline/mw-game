@@ -1,18 +1,9 @@
 //! 窑体跨区块边界：读档后区块陆续流入，结构要在最后一块到齐时成形。
+mod kit;
+use kit::registry;
 use mw_factory_host::FactoryState;
 use mw_mod_logistics::site::Containers;
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, WorldEvent, AIR};
-
-fn registry() -> Registry {
-    let mut reg = Registry::new();
-    mw_machine::register_machine_blocks(&mut reg).unwrap();
-    mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
-    mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
-    for name in mw_mod_structure::KILN_BLOCKS {
-        reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
-    }
-    reg
-}
 
 /// 控制器在 z=0 面上，外壁伸进 z=-1 的区块。
 const O: BlockPos = BlockPos::new(6, 4, 0);

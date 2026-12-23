@@ -2,17 +2,14 @@
 //! culture, source chamber, beam cavity, server room and compartment tank.
 //! Expected values come from the design table, not the module.
 
+mod kit;
+use kit::read;
 use mw_machine::industry_misc::{beam::*, compute::*, controllers::*, culture::*, line::*};
 use mw_machine::industry_misc::{order::*, source::*, tank::*};
 use serde_json::Value;
 use std::collections::BTreeSet;
 
 const GROUP: &str = "industry-misc";
-
-fn read(rel: &str) -> Value {
-    let path = format!("{}/../mw-content/data/{rel}", env!("CARGO_MANIFEST_DIR"));
-    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
-}
 
 fn entry(id: &str) -> Value {
     read(&format!("shards/{GROUP}/shard.json"))["entries"]

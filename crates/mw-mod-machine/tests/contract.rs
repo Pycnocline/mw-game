@@ -1,7 +1,9 @@
 //! 加工机器、熔炉与冷却架接线契约测试。
 
+mod kit;
+use kit::cmd;
 use mw_mod_machine::{AllocStrategy, MachineModule, MachineSnapshot, RecipeSpec, MACHINE_ID};
-use mw_runtime::{ModuleSet, RawCmd, System, WorldConfig};
+use mw_runtime::{ModuleSet, System, WorldConfig};
 use mw_world::BlockPos;
 
 fn cfg(threads: usize) -> WorldConfig {
@@ -26,16 +28,6 @@ fn stamp_recipe() -> RecipeSpec {
 
 fn module(strategy: AllocStrategy) -> MachineModule {
     MachineModule::new(strategy, vec![stamp_recipe()])
-}
-
-fn cmd(target: &str, op: u64, rev: u64, payload: &str) -> RawCmd {
-    RawCmd {
-        target: target.into(),
-        player: 1,
-        op,
-        expected_revision: rev,
-        payload: payload.as_bytes().to_vec(),
-    }
 }
 
 fn snap(w: &mw_runtime::World) -> (u64, MachineSnapshot) {

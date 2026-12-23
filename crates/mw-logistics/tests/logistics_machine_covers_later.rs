@@ -2,39 +2,11 @@
 //! 期望值由 Issue 说明列独立推导：白名单 9 项、份数 1 至 16、定量最多 4,000 毫升每 1,000 毫秒、
 //! 标签卡最多 9 个类别。
 
+mod kit;
+use kit::{data_path, entry_line, plan_ids, shard_ids};
 use mw_logistics::logistics_machine_covers_later::*;
 use mw_logistics::store::{Chest, ItemStore, Tank};
 use mw_logistics::Stack;
-use std::collections::BTreeSet;
-
-fn data_path(name: &str) -> String {
-    format!("{}/../mw-content/data/{name}", env!("CARGO_MANIFEST_DIR"))
-}
-
-fn shard_ids(text: &str) -> BTreeSet<String> {
-    text.split("\"id\": \"")
-        .skip(1)
-        .map(|s| s[..s.find('"').unwrap()].to_owned())
-        .collect()
-}
-
-fn plan_ids(text: &str, group: &str) -> BTreeSet<String> {
-    let rest = &text[text.find(&format!("\"{group}\": [")).unwrap()..];
-    let body = &rest[rest.find('[').unwrap() + 1..];
-    body[..body.find(']').unwrap()]
-        .split('"')
-        .skip(1)
-        .step_by(2)
-        .map(str::to_owned)
-        .collect()
-}
-
-fn entry_line(text: &str, id: &str) -> String {
-    text.lines()
-        .find(|l| l.contains(&format!("\"id\": \"{id}\"")))
-        .unwrap()
-        .to_owned()
-}
 
 fn none(_: u32) -> ItemFacts<'static> {
     ItemFacts::default()

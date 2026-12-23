@@ -1,5 +1,7 @@
 //! 流体设备存档往返：输出罐里已有的流体读档后原样保留，读档后继续推进与不存档的一致。
 
+mod kit;
+use kit::fill;
 use mw_content::shard_blocks::register_shell_blocks;
 use mw_machine::{register_machine_blocks, Machine};
 use mw_mod_machine::Workshop;
@@ -50,14 +52,6 @@ fn build(device: &str, saved: Option<(u64, &mut MemoryStore)>) -> (Workshop, Blo
     let spot = BlockPos::new(2, 1, 1);
     assert!(shop.is_machine(spot), "{device} 放下后应登记为机器");
     (shop, spot)
-}
-
-fn fill(shop: &mut Workshop, spot: BlockPos, tank: usize, fluid: &str, ml: u32) {
-    let id = shop.fluid_id(fluid).unwrap();
-    shop.with_machine(spot, |m| {
-        m.tanks_in[tank].write().unwrap().fill(id, ml).unwrap();
-    })
-    .unwrap();
 }
 
 fn reload_keeps(device: &str, fluid: Option<(&str, u32)>) {

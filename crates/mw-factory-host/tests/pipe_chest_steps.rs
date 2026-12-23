@@ -3,6 +3,8 @@
 //! 的前提（T1）：崩溃后从存档按刻重算，结果必须与没崩溃的运行一致。
 //! 预期值由配方手算：粉碎机每批 2 矿出 3 粉，8 矿四批共 12 粉。
 
+mod kit;
+use kit::registry;
 use mw_factory_host::FactoryState;
 use mw_logistics::store::ItemStore;
 use mw_logistics::Stack;
@@ -10,17 +12,6 @@ use mw_mod_logistics::site::Containers;
 use mw_save::{SaveError, StateStore};
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 use std::collections::BTreeMap;
-
-fn registry() -> Registry {
-    let mut reg = Registry::new();
-    mw_machine::register_machine_blocks(&mut reg).unwrap();
-    mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
-    mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
-    for name in mw_mod_structure::KILN_BLOCKS {
-        reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
-    }
-    reg
-}
 
 const O: BlockPos = BlockPos::new(2, 4, 8);
 

@@ -1,11 +1,13 @@
 //! 小型动力机走服务端入口（`on_events` + `advance`）：接电网才抽，没电不动。
 //! 手摇发电机一转存 100 单位，动力机每包耗 2 单位，转一次够抽几十包，期望值只看有无与守恒。
 
+mod kit;
+use kit::registry;
 use mw_factory_host::FactoryState;
 use mw_logistics::store::ItemStore;
 use mw_logistics::Stack;
 use mw_mod_logistics::site::Containers;
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, World, AIR};
 
 fn at(x: i32) -> BlockPos {
     BlockPos::new(x, 1, 1)
@@ -13,17 +15,6 @@ fn at(x: i32) -> BlockPos {
 
 const DRIVER: BlockPos = BlockPos::new(1, 2, 1);
 const CRANK: BlockPos = BlockPos::new(1, 2, 3);
-
-fn registry() -> Registry {
-    let mut reg = Registry::new();
-    mw_machine::register_machine_blocks(&mut reg).unwrap();
-    mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
-    mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
-    for name in mw_mod_structure::KILN_BLOCKS {
-        reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
-    }
-    reg
-}
 
 /// 返回 (抽取管源箱, 目标箱) 里的铜粉数，加在途的。
 fn run(powered: bool) -> (u32, u32) {

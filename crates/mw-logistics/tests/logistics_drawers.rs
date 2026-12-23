@@ -1,44 +1,12 @@
 //! 抽屉柜内容组玩法验收：读分片，驱动 `logistics_drawers`。
 //! 期望值由 Issue 说明列（2,048/1,024/512、加深件最多 3 个、12 格 32 个、只进已有品种）独立推导。
 
+mod kit;
+use kit::{data_path, entry_text, plan_ids_2 as plan_ids, shard_ids};
 use mw_logistics::logistics_drawers::*;
 use mw_logistics::store::ItemStore;
 use mw_logistics::Stack;
-use std::collections::{BTreeMap, BTreeSet};
-
-fn data_path(name: &str) -> String {
-    format!("{}/../mw-content/data/{name}", env!("CARGO_MANIFEST_DIR"))
-}
-
-fn quoted(text: &str) -> Vec<String> {
-    text.split('"')
-        .skip(1)
-        .step_by(2)
-        .map(str::to_owned)
-        .collect()
-}
-
-/// 不引入 JSON 依赖：分片里每个条目标识都写成 `"id": "..."`。
-fn shard_ids(text: &str) -> BTreeSet<String> {
-    text.split("\"id\": \"")
-        .skip(1)
-        .map(|s| s[..s.find('"').unwrap()].to_owned())
-        .collect()
-}
-
-fn plan_ids(text: &str, group: &str) -> BTreeSet<String> {
-    let rest = &text[text.find(&format!("\"{group}\": [")).unwrap()..];
-    let body = &rest[rest.find('[').unwrap() + 1..];
-    quoted(&body[..body.find(']').unwrap()])
-        .into_iter()
-        .collect()
-}
-
-fn entry_text(text: &str, id: &str) -> String {
-    let rest = &text[text.find(&format!("\"id\": \"{id}\"")).unwrap()..];
-    let end = rest[1..].find("\"id\": ").map_or(rest.len(), |n| n + 1);
-    rest[..end].to_owned()
-}
+use std::collections::BTreeMap;
 
 fn read_shard() -> String {
     std::fs::read_to_string(data_path("shards/logistics-drawers/shard.json")).unwrap()

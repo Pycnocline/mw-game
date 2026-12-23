@@ -1,18 +1,9 @@
 //! 右键线路开关：第一次断开，第二次接通，并给出提示；别的方块不响应。
 
+mod kit;
+use kit::registry;
 use mw_factory_host::FactoryState;
-use mw_world::{BlockPos, BlockRegistry, Chunk, Registry, World, AIR};
-
-fn registry() -> Registry {
-    let mut reg = Registry::new();
-    mw_machine::register_machine_blocks(&mut reg).unwrap();
-    mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
-    mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
-    for name in mw_mod_structure::KILN_BLOCKS {
-        reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
-    }
-    reg
-}
+use mw_world::{BlockPos, BlockRegistry, Chunk, World, AIR};
 
 #[test]
 fn clicking_a_switch_opens_and_closes_it() {

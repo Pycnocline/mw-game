@@ -5,6 +5,8 @@
 //! 第一个之后的整秒 3000 毫秒采样到粉碎机停摆，原因是没有供电，只记这一条。
 //! 走到 8000 毫秒时它距现在 8000 - 3000 = 5000 毫秒，位置是粉碎机 (4,1,1)。
 
+mod kit;
+use kit::registry;
 use mw_factory_host::{FactoryState, MachineWindow, OutageRow};
 use mw_mod_logistics::site::Containers;
 use mw_save::{ChunkStore, DirStore};
@@ -19,17 +21,6 @@ struct Site {
     world: World,
     state: FactoryState,
     chests: Containers,
-}
-
-fn registry() -> Registry {
-    let mut reg = Registry::new();
-    mw_machine::register_machine_blocks(&mut reg).unwrap();
-    mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
-    mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
-    for name in mw_mod_structure::KILN_BLOCKS {
-        reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
-    }
-    reg
 }
 
 impl Site {

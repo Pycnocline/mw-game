@@ -1,18 +1,9 @@
 //! 右键远程输电站：先点一端再点另一端配对，点已配对的站拆开，点同一座取消选择。
 
+mod kit;
+use kit::registry;
 use mw_factory_host::FactoryState;
-use mw_world::{BlockPos, BlockRegistry, Chunk, Registry, World, AIR};
-
-fn registry() -> Registry {
-    let mut reg = Registry::new();
-    mw_machine::register_machine_blocks(&mut reg).unwrap();
-    mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
-    mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
-    for name in mw_mod_structure::KILN_BLOCKS {
-        reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
-    }
-    reg
-}
+use mw_world::{BlockPos, BlockRegistry, Chunk, World, AIR};
 
 #[test]
 fn two_clicks_pair_two_stations_and_a_click_on_a_pair_cuts_it() {

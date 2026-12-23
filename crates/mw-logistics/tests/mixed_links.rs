@@ -1,6 +1,8 @@
 //! 带泵线、限量线和筛线混在无泵线之间：休眠索引的结果必须与逐线轮询一致。
 
-use mw_logistics::belt::{Line, LineState, Segment};
+mod kit;
+use kit::link;
+use mw_logistics::belt::{LineState, Segment};
 use mw_logistics::client::{ItemLink, Shared};
 use mw_logistics::links::LinkSet;
 use mw_logistics::pump::{Drive, Pump};
@@ -13,16 +15,6 @@ fn chest(item: u32, count: u32) -> Shared<Chest> {
     let mut c = Chest::new(2, 8);
     c.give(Stack { item, count });
     Arc::new(RwLock::new(c))
-}
-
-fn link(src: &Shared<Chest>, dst: &Shared<Chest>, segments: &[Segment]) -> ItemLink {
-    ItemLink {
-        line: Line::new(segments.to_vec()),
-        pump: None,
-        motor: None,
-        src: src.clone(),
-        dst: dst.clone(),
-    }
 }
 
 fn states(set: &LinkSet) -> Vec<LineState> {

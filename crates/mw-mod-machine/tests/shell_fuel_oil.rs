@@ -2,6 +2,8 @@
 //! 期望值由规则独立推导（数值暂定）：900 毫升重油加 100 毫升氢得 1000 毫升燃料油，体积守恒；
 //! 燃料油的热值是轻气的 2 倍（3600 对 1800），发电机从罐里按需补进燃料缓冲，罐会被抽走一部分。
 
+mod kit;
+use kit::{fill, out_tank};
 use mw_content::shard_blocks::register_shell_blocks;
 use mw_machine::register_machine_blocks;
 use mw_mod_machine::Workshop;
@@ -47,21 +49,6 @@ fn build(device: &str, saved: Option<(u64, &mut MemoryStore)>) -> (Workshop, Blo
     let spot = BlockPos::new(2, 1, 1);
     assert!(shop.is_machine(spot), "{device} 放下后应登记为机器");
     (shop, spot)
-}
-
-fn fill(shop: &mut Workshop, spot: BlockPos, tank: usize, fluid: &str, ml: u32) {
-    let id = shop.fluid_id(fluid).unwrap();
-    shop.with_machine(spot, |m| {
-        m.tanks_in[tank].write().unwrap().fill(id, ml).unwrap();
-    })
-    .unwrap();
-}
-
-fn out_tank(shop: &Workshop, spot: BlockPos, i: usize) -> Option<(String, u32)> {
-    let c = shop
-        .read_machine(spot, |m| m.tanks_out[i].read().unwrap().contents())
-        .unwrap();
-    c.map(|(f, a)| (shop.fluid_key(f).unwrap().to_owned(), a))
 }
 
 #[test]

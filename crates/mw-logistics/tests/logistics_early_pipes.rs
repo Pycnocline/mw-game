@@ -1,6 +1,8 @@
 //! 早期管道内容组玩法验收：读分片，驱动 `logistics_early_pipes`。
 //! 期望值由 Issue 说明列（6 项白名单、一包 4 件、20 圈、每秒一次、耗 2 单位）独立推导。
 
+mod kit;
+use kit::{data_path, entry_text, plan_ids_2 as plan_ids, shard_ids};
 use mw_logistics::belt::{Line, Segment};
 use mw_logistics::logistics_early_pipes::*;
 use mw_logistics::pipes::Pipes;
@@ -8,41 +10,6 @@ use mw_logistics::pump::Power;
 use mw_logistics::route::Topology;
 use mw_logistics::store::{Chest, ItemStore};
 use mw_logistics::{Blocked, Cell, Stack};
-use std::collections::BTreeSet;
-
-fn data_path(name: &str) -> String {
-    format!("{}/../mw-content/data/{name}", env!("CARGO_MANIFEST_DIR"))
-}
-
-fn quoted(text: &str) -> Vec<String> {
-    text.split('"')
-        .skip(1)
-        .step_by(2)
-        .map(str::to_owned)
-        .collect()
-}
-
-/// 不引入 JSON 依赖：分片里每个条目标识都写成 `"id": "..."`。
-fn shard_ids(text: &str) -> BTreeSet<String> {
-    text.split("\"id\": \"")
-        .skip(1)
-        .map(|s| s[..s.find('"').unwrap()].to_owned())
-        .collect()
-}
-
-fn plan_ids(text: &str, group: &str) -> BTreeSet<String> {
-    let rest = &text[text.find(&format!("\"{group}\": [")).unwrap()..];
-    let body = &rest[rest.find('[').unwrap() + 1..];
-    quoted(&body[..body.find(']').unwrap()])
-        .into_iter()
-        .collect()
-}
-
-fn entry_text(text: &str, id: &str) -> String {
-    let rest = &text[text.find(&format!("\"id\": \"{id}\"")).unwrap()..];
-    let end = rest[1..].find("\"id\": ").map_or(rest.len(), |n| n + 1);
-    rest[..end].to_owned()
-}
 
 fn read_shard() -> String {
     std::fs::read_to_string(data_path("shards/logistics-early-pipes/shard.json")).unwrap()

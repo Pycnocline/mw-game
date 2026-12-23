@@ -1,36 +1,9 @@
 //! 7/9 玩法验收：分片覆盖、份额无损与机制接口；期望值由登记册说明列手工推出。
 
+mod kit;
+use kit::{content, entry, quarters};
 use mw_machine::industry_materials_7::*;
 use std::collections::BTreeSet;
-use std::path::PathBuf;
-
-fn content(rel: &str) -> serde_json::Value {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../mw-content/data")
-        .join(rel);
-    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
-}
-
-fn entry<'a>(shard: &'a serde_json::Value, id: &str) -> &'a serde_json::Value {
-    shard["entries"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|e| e["id"] == id)
-        .unwrap_or_else(|| panic!("缺少 {id}"))
-}
-
-/// 独立于被测实现的形态份额表（四分之一份）。
-fn quarters(id: &str) -> u32 {
-    match id.strip_prefix("base:").unwrap().split('_').next().unwrap() {
-        "powder" | "ingot" | "boule" | "plate" | "slice" => 4,
-        "fines" => 1,
-        "rod" | "wire" => 2,
-        "tube" => 8,
-        "gear" => 12,
-        other => panic!("未知形态 {other}"),
-    }
-}
 
 #[test]
 fn shard_ids_equal_plan() {

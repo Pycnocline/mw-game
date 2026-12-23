@@ -1,42 +1,11 @@
 //! 抽送节点内容组玩法验收：读分片，驱动 `logistics_transfer_nodes`。
 //! 期望值按 Issue 说明列手工推导：白名单 9 项、每 1,000 毫秒一包（4 件）、提速件每个 250 毫秒最多 3 个。
 
+mod kit;
+use kit::{data, entry_text, plan_ids, shard_ids};
 use mw_logistics::logistics_transfer_nodes::*;
 use mw_logistics::store::{Chest, ItemStore};
 use mw_logistics::{Blocked, Stack};
-use std::collections::BTreeSet;
-
-fn data(name: &str) -> String {
-    let p = format!("{}/../mw-content/data/{name}", env!("CARGO_MANIFEST_DIR"));
-    std::fs::read_to_string(p).unwrap()
-}
-
-/// 不引入 JSON 依赖：分片里每个条目标识都写成 `"id": "..."`。
-fn shard_ids(text: &str) -> BTreeSet<String> {
-    text.split("\"id\": \"")
-        .skip(1)
-        .map(|s| s[..s.find('"').unwrap()].to_owned())
-        .collect()
-}
-
-/// 预期清单里 `"<组>": [ ... ]` 数组内的全部字符串。
-fn plan_ids(text: &str, group: &str) -> BTreeSet<String> {
-    let rest = &text[text.find(&format!("\"{group}\": [")).unwrap()..];
-    let body = &rest[rest.find('[').unwrap() + 1..];
-    body[..body.find(']').unwrap()]
-        .split('"')
-        .skip(1)
-        .step_by(2)
-        .map(str::to_owned)
-        .collect()
-}
-
-/// 取某条目到下一个条目之间的文本，用于核对字段。
-fn entry_text(text: &str, id: &str) -> String {
-    let rest = &text[text.find(&format!("\"id\": \"{id}\"")).unwrap()..];
-    let end = rest[1..].find("\"id\": ").map_or(rest.len(), |n| n + 1);
-    rest[..end].to_owned()
-}
 
 #[test]
 fn shard_ids_equal_plan() {

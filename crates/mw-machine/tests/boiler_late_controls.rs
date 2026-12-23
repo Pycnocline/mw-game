@@ -1,11 +1,12 @@
 //! 受控泄压阀手动/信号控制、存档往返与昼夜跨边界暂存测试。
+mod kit;
+use kit::{make_world_with_chunk, new_factory};
 use mw_machine::{
-    Block, Factory, ItemId, ItemNames, MachineKind, MachineView, MachinesSave, Mode, Plant, Recipe,
-    Status, WorldInput, DAYLIGHT_MS, DAY_MS,
+    Block, ItemId, ItemNames, MachineKind, MachineView, MachinesSave, Mode, Recipe, Status,
+    WorldInput, DAYLIGHT_MS, DAY_MS,
 };
-use mw_power::{FlowAllocator, Grid, GridSpec};
 use mw_save::Persist;
-use mw_world::{BlockDef, BlockPos, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{BlockDef, BlockPos, ChunkPos, Registry};
 
 struct NoNames;
 impl ItemNames for NoNames {
@@ -15,20 +16,6 @@ impl ItemNames for NoNames {
     fn id(&self, _: &str) -> Option<ItemId> {
         None
     }
-}
-
-fn new_factory() -> Factory {
-    Factory::new(Plant::new(
-        Grid::new(GridSpec::default()),
-        Box::new(FlowAllocator),
-    ))
-}
-
-fn make_world_with_chunk(c: ChunkPos) -> World {
-    let mut w = World::new();
-    w.insert_chunk(c, Chunk::filled(AIR));
-    w.drain_events();
-    w
 }
 
 #[test]
