@@ -21,6 +21,7 @@ pub const MAIN_DIMENSION: &str = codec::MAIN_DIMENSION;
 pub const MAX_REMEMBERED: usize = codec::MAX_AT;
 
 pub use inv_wire::{decode_inv, encode_inv, MAX_INV_BYTES};
+use mw_coord::Coord;
 
 use mw_items::{ItemRegistry, PlayerInv, PlayerProgress};
 use mw_save::generation::{DirIo, SaveIo};
@@ -43,7 +44,7 @@ pub struct Respawn {
     /// 脚底位置，单位为方块。
     pub position: [f64; 3],
     /// 绑定床的方块坐标。
-    pub bed: Option<[i32; 3]>,
+    pub bed: Option<[Coord; 3]>,
 }
 
 /// 同一权威边界取得的一名玩家的完整快照。运行期句柄必须来自本世界物品表。

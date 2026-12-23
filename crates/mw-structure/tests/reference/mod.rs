@@ -4,7 +4,7 @@ mod check;
 
 pub use check::check;
 use mw_structure::{Blueprint, Cell, Check, Facing, Report, StructureEvent};
-use mw_world::{BlockAccess, BlockPos, ChunkPos, WorldEvent, CHUNK_SIZE};
+use mw_world::{coord, BlockAccess, BlockPos, ChunkPos, WorldEvent, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 
 struct Tracked {
@@ -124,7 +124,9 @@ impl Structures {
             }
             for (&c, t) in &self.tracked {
                 let r = reach(&self.blueprints[t.blueprint]);
-                if (pos.x - c.x).abs() <= r && (pos.y - c.y).abs() <= r && (pos.z - c.z).abs() <= r
+                if (pos.x - c.x).abs() <= coord(r)
+                    && (pos.y - c.y).abs() <= coord(r)
+                    && (pos.z - c.z).abs() <= coord(r)
                 {
                     dirty.insert(c);
                 }
@@ -144,9 +146,9 @@ impl Structures {
             for dy in 0..CHUNK_SIZE {
                 for dz in 0..CHUNK_SIZE {
                     let pos = BlockPos::new(
-                        chunk.x * CHUNK_SIZE + dx,
-                        chunk.y * CHUNK_SIZE + dy,
-                        chunk.z * CHUNK_SIZE + dz,
+                        chunk.x * coord(CHUNK_SIZE) + coord(dx),
+                        chunk.y * coord(CHUNK_SIZE) + coord(dy),
+                        chunk.z * coord(CHUNK_SIZE) + coord(dz),
                     );
                     self.adopt(world, pos, &mut out);
                 }

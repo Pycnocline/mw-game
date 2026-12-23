@@ -4,8 +4,8 @@
 mod busbar_rig;
 use busbar_rig::*;
 use mw_machine::MAX_SPAN;
-use mw_world::BlockPos;
 use mw_world::AIR;
+use mw_world::{coord, BlockPos};
 
 /// gen(0) cable(1,2) terminal(3) bus(4..=8) terminal(9) cable(10,11)
 fn line(site: &mut Site) {
@@ -57,7 +57,7 @@ fn plain_bus_cannot_turn_but_a_relay_can() {
     site.put(at(1), CABLE);
     site.put(at(2), TERM_T3);
     // The bus goes up and over: x=3, then up to y=16, then x=4.
-    let up = |x: i32, y: i32| BlockPos::new(x, y, 0);
+    let up = |x: i32, y: i32| BlockPos::new(coord(x), coord(y), 0);
     site.put(up(3, 15), BUS);
     site.put(up(3, 16), BUS);
     site.put(up(4, 16), BUS);

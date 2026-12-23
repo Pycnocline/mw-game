@@ -5,7 +5,7 @@ use mw_sites::{
     sites_in_padded_rect, village_age_profile, BlockPalette, ExclusionSet, Pass, PlanCtx,
     SiteStage, Tier, VillageArchetype, EXTRA_BLOCKS, FRONTIER_PRESET, KEEP_CLEAR,
 };
-use mw_world::{BlockDef, BlockRegistry, ChunkPos, Registry};
+use mw_world::{coord, BlockDef, BlockRegistry, ChunkPos, Coord, Registry};
 use mw_worldgen::climate::LatticeClimate;
 use mw_worldgen::digest;
 use mw_worldgen::hash::hash2;
@@ -210,10 +210,10 @@ fn village_multi_chunk_order_independence_and_no_hamlet_stage() {
     let mut chunks = Vec::new();
     for dz in 0..8 {
         for dx in 0..8 {
-            chunks.push(ChunkPos::new(cx0 + dx, cy0, cz0 + dz));
+            chunks.push(ChunkPos::new(coord(cx0 + dx), coord(cy0), coord(cz0 + dz)));
         }
     }
-    let render = |list: &[ChunkPos]| -> BTreeMap<(i32, i32, i32), u64> {
+    let render = |list: &[ChunkPos]| -> BTreeMap<(Coord, Coord, Coord), u64> {
         list.iter()
             .map(|&p| ((p.x, p.y, p.z), digest(&wg.chunk(p))))
             .collect()
@@ -255,14 +255,20 @@ fn tier_1a_hit_chunk_perf_meets_budget() {
     let cx = v.anchor[0].div_euclid(16) as i32;
     let cy = v.anchor[1].div_euclid(16) as i32;
     let cz = v.anchor[2].div_euclid(16) as i32;
-    let mut warm = Slab::new(ChunkPos::new(cx, cy, cz), mw_world::AIR);
+    let mut warm = Slab::new(
+        ChunkPos::new(coord(cx), coord(cy), coord(cz)),
+        mw_world::AIR,
+    );
     stage.apply(&ctx, &mut warm);
 
     let mut samples = Vec::with_capacity(200);
     for dx in -2..=2 {
         for dz in -2..=2 {
             for _ in 0..8 {
-                let mut slab = Slab::new(ChunkPos::new(cx + dx, cy, cz + dz), mw_world::AIR);
+                let mut slab = Slab::new(
+                    ChunkPos::new(coord(cx + dx), coord(cy), coord(cz + dz)),
+                    mw_world::AIR,
+                );
                 let t0 = Instant::now();
                 stage.apply(&ctx, &mut slab);
                 samples.push(t0.elapsed().as_nanos());

@@ -1,6 +1,7 @@
 //! 地图的一块区域：固定边长的列表格与它的文件字节。
 
 use crate::column::Column;
+use mw_coord::{coord, Coord};
 
 /// 区域边长（方块）。
 pub const REGION: i32 = 128;
@@ -9,15 +10,15 @@ const MAGIC: [u8; 4] = *b"MWR1";
 const RECORD: usize = 10;
 
 /// 区域坐标：列坐标按 [`REGION`] 向下取整。
-pub type RegionPos = (i32, i32);
+pub type RegionPos = (Coord, Coord);
 
 /// 列 `(x, z)` 所在的区域。
-pub fn region_of(x: i32, z: i32) -> RegionPos {
-    (x.div_euclid(REGION), z.div_euclid(REGION))
+pub fn region_of(x: Coord, z: Coord) -> RegionPos {
+    (x.div_euclid(coord(REGION)), z.div_euclid(coord(REGION)))
 }
 
-fn index(x: i32, z: i32) -> usize {
-    (z.rem_euclid(REGION) * REGION + x.rem_euclid(REGION)) as usize
+fn index(x: Coord, z: Coord) -> usize {
+    (z.rem_euclid(coord(REGION)) * coord(REGION) + x.rem_euclid(coord(REGION))) as usize
 }
 
 /// [`REGION`] 见方的一块已探索地表。
@@ -47,11 +48,11 @@ impl Region {
         self.len == 0
     }
 
-    pub(crate) fn get(&self, x: i32, z: i32) -> Option<Column> {
+    pub(crate) fn get(&self, x: Coord, z: Coord) -> Option<Column> {
         self.cells[index(x, z)]
     }
 
-    pub(crate) fn set(&mut self, x: i32, z: i32, column: Column) {
+    pub(crate) fn set(&mut self, x: Coord, z: Coord, column: Column) {
         let old = self.cells[index(x, z)].replace(column);
         self.len += usize::from(old.is_none());
     }

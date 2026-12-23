@@ -6,7 +6,7 @@ use mw_sites::{
     rasterize_connector_in_chunk, site_in_cell, sites_in_padded_rect, BlockPalette, EdgeKey,
     ExclusionSet, Pass, PlanCtx, PlotZone, SpanKind, Tag, Tier, DEEP_OCEAN_Y, MAX_EDGE_LEN,
 };
-use mw_world::{BlockDef, BlockRegistry, ChunkPos, Registry};
+use mw_world::{BlockDef, BlockRegistry, ChunkPos, Coord, Registry};
 use mw_worldgen::climate::LatticeClimate;
 use mw_worldgen::digest;
 use mw_worldgen::hash::hash2;
@@ -180,7 +180,7 @@ fn roads_multi_chunk_digest_is_order_independent() {
             chunks.push(ChunkPos::new(cx, 4, cz));
         }
     }
-    let render = |list: &[ChunkPos]| -> BTreeMap<(i32, i32, i32), u64> {
+    let render = |list: &[ChunkPos]| -> BTreeMap<(Coord, Coord, Coord), u64> {
         list.iter()
             .map(|&p| {
                 let mut slab = Slab::new(p, mw_world::AIR);

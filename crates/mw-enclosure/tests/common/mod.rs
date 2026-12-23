@@ -1,7 +1,7 @@
+use mw_world::{coord, BlockAccess, BlockId, BlockPos, AIR};
 use std::collections::HashMap;
 
 use mw_enclosure::{check, Formed, Limits, Shell, Verdict};
-use mw_world::{BlockAccess, BlockId, BlockPos, AIR};
 
 pub const WALL: BlockId = BlockId(1);
 pub const DOOR_CLOSED: BlockId = BlockId(2);
@@ -24,7 +24,7 @@ pub struct Grid {
 
 impl BlockAccess for Grid {
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
-        if self.unloaded_x.is_some_and(|x| pos.x >= x) {
+        if self.unloaded_x.is_some_and(|x| pos.x >= coord(x)) {
             return None;
         }
         Some(self.set.get(&pos).copied().unwrap_or(AIR))
@@ -32,7 +32,7 @@ impl BlockAccess for Grid {
 }
 
 pub fn p(x: i32, y: i32, z: i32) -> BlockPos {
-    BlockPos::new(x, y, z)
+    BlockPos::new(coord(x), coord(y), coord(z))
 }
 
 impl Grid {

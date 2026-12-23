@@ -1,20 +1,19 @@
 //! 内部空间的游程表示。
 
+use mw_world::{BlockPos, Coord};
 use std::collections::BTreeMap;
-
-use mw_world::BlockPos;
 
 /// 一列里的一段连续内部格，`lo..=hi`。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Run {
     /// 列的 x。
-    pub x: i32,
+    pub x: Coord,
     /// 列的 z。
-    pub z: i32,
+    pub z: Coord,
     /// 最低内部格。
-    pub lo: i32,
+    pub lo: Coord,
     /// 最高内部格。
-    pub hi: i32,
+    pub hi: Coord,
 }
 
 impl Run {
@@ -32,7 +31,7 @@ impl Run {
 /// 一间空间的内部：每列若干段，按 (x, z) 与高度排序，可逐项比较。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Interior {
-    columns: BTreeMap<(i32, i32), Vec<(i32, i32)>>,
+    columns: BTreeMap<(Coord, Coord), Vec<(Coord, Coord)>>,
     cells: u64,
 }
 
@@ -54,7 +53,7 @@ impl Interior {
     }
 
     /// 某列中包含高度 `y` 的段的上端。
-    pub(crate) fn top_at(&self, x: i32, y: i32, z: i32) -> Option<i32> {
+    pub(crate) fn top_at(&self, x: Coord, y: Coord, z: Coord) -> Option<Coord> {
         let column = self.columns.get(&(x, z))?;
         let at = column.partition_point(|&(lo, _)| lo <= y);
         let &(_, hi) = column.get(at.checked_sub(1)?)?;
@@ -62,7 +61,7 @@ impl Interior {
     }
 
     /// 某列里的各段（含两端），由低到高；没有时为空。
-    pub fn column(&self, x: i32, z: i32) -> &[(i32, i32)] {
+    pub fn column(&self, x: Coord, z: Coord) -> &[(Coord, Coord)] {
         self.columns.get(&(x, z)).map_or(&[], Vec::as_slice)
     }
 

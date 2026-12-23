@@ -13,7 +13,7 @@ use mw_logistics::tag::TagMap;
 use mw_logistics::tree_link::TreeLink;
 use mw_logistics::Stack;
 use mw_power::PowerClient;
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Coord};
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 
@@ -24,7 +24,7 @@ impl BlockAccess for Grid {
     }
 }
 
-fn at(x: i32, z: i32) -> BlockPos {
+fn at(x: Coord, z: Coord) -> BlockPos {
     BlockPos::new(x, 0, z)
 }
 

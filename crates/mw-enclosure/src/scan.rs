@@ -1,8 +1,7 @@
 //! 按竖直游程推进的洪泛检测。
 
+use mw_world::{coord, BlockAccess, BlockId, BlockPos, Coord};
 use std::collections::{BTreeSet, VecDeque};
-
-use mw_world::{BlockAccess, BlockId, BlockPos};
 
 use crate::gaps::{self, near, touches};
 use crate::interior::{Interior, Run};
@@ -25,7 +24,7 @@ pub struct Partition {
     /// `true` 表示平面垂直于 x 轴，否则垂直于 z 轴。
     pub along_x: bool,
     /// 平面所在坐标。
-    pub at: i32,
+    pub at: Coord,
 }
 
 /// 检测结论。
@@ -59,7 +58,7 @@ pub struct Scan {
 enum Column {
     Closed(Run),
     /// 敞开列，附带已走到的上端。
-    Open(i32),
+    Open(Coord),
 }
 
 struct Ctx<'a, W: ?Sized, F> {
@@ -191,7 +190,7 @@ impl Scan {
             self.boundary(end, dir, shell);
         }
         for (dir, step) in NEAR.iter().enumerate().take(4) {
-            let (x, z) = (run.x + step[0], run.z + step[2]);
+            let (x, z) = (run.x + coord(step[0]), run.z + coord(step[2]));
             let mut y = run.lo;
             while y <= run.hi {
                 if let Some(top) = self.interior.top_at(x, y, z) {

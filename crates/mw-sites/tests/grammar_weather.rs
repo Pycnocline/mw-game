@@ -5,7 +5,7 @@ use mw_sites::{
     spiral_stair_steps, weather_ops, AgeProfile, Axis2, BlockPalette, ChunkOp, Dir4, ExclusionSet,
     LateCavePalette, MatToken, Pass, Piece, Rect2, RoofStyle, ShapeGrammar, SiteStage, WeatherCtx,
 };
-use mw_world::{BlockDef, BlockId, BlockRegistry, ChunkPos, Registry};
+use mw_world::{BlockDef, BlockId, BlockRegistry, ChunkPos, Coord, Registry};
 use mw_worldgen::biome::Biome;
 use mw_worldgen::hash::hash2;
 use mw_worldgen::{digest, ChunkAccess, Palette, Slab, WorldGen};
@@ -199,7 +199,7 @@ fn weathering_determinism_protection_and_late_terrain_overlay() {
         ChunkPos::new(0, 4, 0),
         ChunkPos::new(1, 4, 1),
     ];
-    let run = |order: &[ChunkPos]| -> BTreeMap<(i32, i32, i32), u64> {
+    let run = |order: &[ChunkPos]| -> BTreeMap<(Coord, Coord, Coord), u64> {
         let mut r = Registry::new();
         let pal = Palette::register(&mut r).unwrap();
         let mut wg = WorldGen::standard(-17, pal.clone());

@@ -1,4 +1,5 @@
 mod support;
+use mw_coord::{coord, Coord};
 use mw_pathfind::*;
 use std::collections::{BTreeMap, BTreeSet};
 use support::*;
@@ -10,7 +11,7 @@ fn random_grid(rng: &mut Dice, size: u32, layers: i32, times: u32) -> Grid2 {
             for x in 0..size as i32 {
                 if rng.next(6) > 0 {
                     g.install(
-                        [x, y, z],
+                        [coord(x), coord(y), coord(z)],
                         500 * (1 + rng.next(times)),
                         4 * (1 + rng.next(2)),
                     );
@@ -27,7 +28,13 @@ fn stopping_at_the_goal_keeps_every_route() {
     for seed in 0..400 {
         let mut rng = Dice(seed);
         let mut g = random_grid(&mut rng, 10, 2, 1 + seed as u32 % 3);
-        let mut choose = || [rng.next(10) as i32, rng.next(10) as i32, rng.next(2) as i32];
+        let mut choose = || {
+            [
+                rng.next(10) as Coord,
+                rng.next(10) as Coord,
+                rng.next(2) as Coord,
+            ]
+        };
         let (a, b) = (choose(), choose());
         let packet = 4 * (1 + rng.next(2));
         let expected = search(&g, a, packet).path(b);
@@ -73,7 +80,7 @@ fn kept_routes_match_fresh_ones_through_random_edits() {
         g.promise = (seed % 2 == 0).then_some(500);
         let mut cache = RouteCache::new(12);
         for step in 0..200 {
-            let at = c(r.next(34) as i32, r.next(34) as i32);
+            let at = c(r.next(34) as Coord, r.next(34) as Coord);
             match r.next(8) {
                 0 => {
                     g.segments.remove(&at);
@@ -88,8 +95,8 @@ fn kept_routes_match_fresh_ones_through_random_edits() {
                 2 if step % 50 == 0 => g.install(at, 500, 4),
                 _ => {}
             }
-            let from = c(3 + 25 * r.next(2) as i32, 5);
-            let to = c(from[0] + 3, 5 + 10 * r.next(4) as i32);
+            let from = c(3 + 25 * r.next(2) as Coord, 5);
+            let to = c(from[0] + 3, 5 + 10 * r.next(4) as Coord);
             let packet = 4 * (1 + r.next(2));
             let kept = cache.route(&g, from, to, packet);
             assert_eq!(

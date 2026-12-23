@@ -4,7 +4,7 @@ mod common;
 use common::{stamp, ReversePages, ORE};
 use mw_machine::*;
 use mw_power::*;
-use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, World, WorldEvent, AIR};
+use mw_world::{coord, BlockId, BlockPos, Chunk, ChunkPos, World, WorldEvent, AIR};
 
 const WIRE: BlockId = BlockId(1);
 const HEAVY: BlockId = BlockId(2);
@@ -118,9 +118,9 @@ fn batches_match_single_events_with_a_full_rewire_each() {
         for step in 1..=25 {
             for _ in 0..1 + rng.below(30) {
                 let pos = BlockPos::new(
-                    rng.below(8) as i32 - 4,
-                    2 + rng.below(3) as i32,
-                    rng.below(6) as i32,
+                    coord(rng.below(8) as i32 - 4),
+                    coord(2 + rng.below(3) as i32),
+                    coord(rng.below(6) as i32),
                 );
                 world.set_block(pos, palette[rng.below(8) as usize]);
             }

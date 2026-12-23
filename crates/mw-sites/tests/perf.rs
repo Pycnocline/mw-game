@@ -1,7 +1,7 @@
 //! 性能预算验证：空区块早退路径与首次区域规划耗时。
 
 use mw_sites::{BlockPalette, ExclusionSet, SiteStage, REGION_SIZE};
-use mw_world::{BlockRegistry, ChunkPos, Registry};
+use mw_world::{BlockRegistry, ChunkPos, Coord, Registry};
 use mw_worldgen::climate::LatticeClimate;
 use mw_worldgen::terrain::LayeredTerrain;
 use mw_worldgen::{GenCtx, Palette, Slab, Stage, WorldGen};
@@ -35,7 +35,7 @@ fn empty_chunk_early_out_and_first_region_plan_meet_budget() {
     for rx in 0..8i64 {
         stage.clear_cache();
         let mut slab = Slab::new(
-            ChunkPos::new((rx * REGION_SIZE / 16) as i32, 12, 0),
+            ChunkPos::new((rx * REGION_SIZE / 16) as Coord, 12, 0),
             mw_world::AIR,
         );
         let t0 = Instant::now();

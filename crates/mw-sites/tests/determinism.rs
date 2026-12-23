@@ -4,7 +4,7 @@ use mw_sites::{
     dress_frontier_with, BlockPalette, ExclusionSet, SiteCache, SiteStage, COMPILED_PER_GEN,
     FRONTIER_PRESET, MACRO_PER_GEN,
 };
-use mw_world::{BlockRegistry, ChunkPos, Registry};
+use mw_world::{BlockRegistry, ChunkPos, Coord, Registry};
 use mw_worldgen::climate::LatticeClimate;
 use mw_worldgen::digest;
 use mw_worldgen::hash::hash2;
@@ -43,7 +43,7 @@ fn mixed_positions() -> Vec<ChunkPos> {
     out
 }
 
-fn run_batch(gen: &WorldGen, list: &[ChunkPos]) -> BTreeMap<(i32, i32, i32), u64> {
+fn run_batch(gen: &WorldGen, list: &[ChunkPos]) -> BTreeMap<(Coord, Coord, Coord), u64> {
     list.iter()
         .map(|&p| ((p.x, p.y, p.z), digest(&gen.chunk(p))))
         .collect()

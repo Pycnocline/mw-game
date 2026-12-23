@@ -2,6 +2,7 @@
 //! next `budget` columns of the square, block by block, whether or not anything changed.
 //! Kept only to compare results and cost.
 
+use mw_coord::coord;
 use mw_map::{color_of, Column};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, World, AIR};
 use std::collections::HashMap;
@@ -41,7 +42,7 @@ fn column(world: &World, reg: &dyn BlockRegistry, x: i32, z: i32, near_y: i32) -
     let mut y = near_y + 80;
     let floor = near_y - 160;
     while y >= floor {
-        let Some(b) = world.block(BlockPos::new(x, y, z)) else {
+        let Some(b) = world.block(BlockPos::new(coord(x), coord(y), coord(z))) else {
             y = y.div_euclid(16) * 16 - 1;
             continue;
         };
@@ -63,7 +64,7 @@ fn column(world: &World, reg: &dyn BlockRegistry, x: i32, z: i32, near_y: i32) -
         while depth < 40 {
             yy -= 1;
             match world
-                .block(BlockPos::new(x, yy, z))
+                .block(BlockPos::new(coord(x), coord(yy), coord(z)))
                 .and_then(|b| reg.def(b))
             {
                 Some(d) if d.liquid => depth += 1,

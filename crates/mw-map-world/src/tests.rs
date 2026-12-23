@@ -1,11 +1,14 @@
 use super::*;
+use mw_coord::{coord, Coord};
 use mw_world::{BlockDef, Registry};
 use std::collections::HashMap;
 
+const SIDE: Coord = coord(CHUNK);
+
 struct Blocks {
     reg: Registry,
-    cells: HashMap<(i32, i32, i32), BlockId>,
-    loaded: fn(i32, i32, i32) -> bool,
+    cells: HashMap<(Coord, Coord, Coord), BlockId>,
+    loaded: fn(Coord, Coord, Coord) -> bool,
 }
 
 impl BlockSource for Blocks {
@@ -20,7 +23,7 @@ impl BlockSource for Blocks {
     }
 }
 
-fn world(loaded: fn(i32, i32, i32) -> bool) -> Blocks {
+fn world(loaded: fn(Coord, Coord, Coord) -> bool) -> Blocks {
     let mut reg = Registry::new();
     let stone = reg.register(BlockDef::solid("base:stone", 1)).unwrap();
     let grass = reg.register(BlockDef::solid("base:grass", 2)).unwrap();
@@ -103,4 +106,38 @@ fn store_round_trips_deterministically_and_rejects_garbage() {
     let mut extra = bytes.clone();
     extra.push(0);
     assert!(ColumnStore::decode(&extra).is_err());
+}
+
+/// 远处的地面存进表里再读回来，坐标和高度都不走样（Issue #2474）。
+#[test]
+fn far_columns_survive_a_round_trip() {
+    for off in [
+        2_000_000_000,
+        (1 << 31) + 4096,
+        99_900_000_000,
+        -99_900_000_000,
+    ] {
+        let Some(off) = mw_coord::from_i64(off) else {
+            continue;
+        };
+        let mut w = world(|_, _, _| true);
+        let moved = w
+            .cells
+            .drain()
+            .map(|((x, y, z), b)| ((x + off, y, z - off), b));
+        w.cells = moved.collect();
+        let store = ColumnStore::new();
+        let chunk = (off.div_euclid(SIDE), (-off).div_euclid(SIDE));
+        assert!(store.publish(&w, chunk.0, chunk.1, 64));
+        let back = ColumnStore::decode(&store.encode()).unwrap();
+        assert_eq!(back.explored(), vec![chunk]);
+        assert_eq!(back.column(off, -off).map(|c| c.height), Some(61));
+        assert_eq!(back.column(off + 5, -off).map(|c| c.water), Some(3));
+        let mut sweep = mw_map::Sweep::new(3);
+        sweep.aim((off, -off), 64);
+        let mut cache = mw_map::MapCache::default();
+        assert!(cache
+            .refresh(&mut sweep, &WorldColumns(&w), 100)
+            .contains(&(off, -off)));
+    }
 }

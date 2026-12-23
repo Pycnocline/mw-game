@@ -1,6 +1,7 @@
 mod routes;
 
 use crate::{components::footprint, search, Cell, Graph, Tree};
+use mw_coord::Coord;
 use routes::Routes;
 use std::collections::{BTreeMap, HashSet};
 
@@ -90,7 +91,7 @@ impl RouteCache {
         }
         self.refresh(g);
         self.clock = self.clock.saturating_add(1);
-        let range = (from, packet, [i32::MIN; 3])..=(from, packet, [i32::MAX; 3]);
+        let range = (from, packet, [Coord::MIN; 3])..=(from, packet, [Coord::MAX; 3]);
         if let Some((&key, _)) = self.entries.range(range).next() {
             self.hits = self.hits.saturating_add(1);
             let entry = self.entries.get_mut(&key).unwrap();

@@ -6,7 +6,7 @@
 use super::{PowerBlocks, Terminal};
 use crate::solar::FreeModel;
 use mw_power::{Grid, Power};
-use mw_world::{BlockAccess, BlockId, BlockPos, WorldEvent};
+use mw_world::{coord, BlockAccess, BlockId, BlockPos, WorldEvent};
 
 /// How far from a source a changed block can matter.
 const REACH: i32 = 1;
@@ -46,9 +46,9 @@ impl PowerBlocks {
                 continue;
             };
             let near = |p: BlockPos| {
-                (p.x - pos.x).abs() <= REACH
-                    && (p.y - pos.y).abs() <= REACH
-                    && (p.z - pos.z).abs() <= REACH
+                (p.x - pos.x).abs() <= coord(REACH)
+                    && (p.y - pos.y).abs() <= coord(REACH)
+                    && (p.z - pos.z).abs() <= coord(REACH)
             };
             let touched = |e: &WorldEvent| match *e {
                 WorldEvent::ChunkLoaded(c) => {
@@ -83,7 +83,7 @@ impl PowerBlocks {
                     if (dx, dy, dz) == (0, 0, 0) {
                         continue;
                     }
-                    let p = BlockPos::new(pos.x + dx, pos.y + dy, pos.z + dz);
+                    let p = BlockPos::new(pos.x + coord(dx), pos.y + coord(dy), pos.z + coord(dz));
                     n += u64::from(world.block(p).is_some_and(|b| self.liquids.contains(&b)));
                 }
             }

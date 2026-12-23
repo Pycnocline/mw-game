@@ -1,4 +1,6 @@
-pub type Cell = [i32; 3];
+use mw_coord::Coord;
+
+pub type Cell = [Coord; 3];
 
 pub trait Graph {
     fn neighbors(&self, c: Cell, out: &mut Vec<Cell>);

@@ -2,7 +2,9 @@
 
 use mw_machine::*;
 use mw_power::*;
-use mw_world::{BlockDef, BlockId, BlockPos, Chunk, ChunkPos, Registry, World, AIR, CHUNK_SIZE};
+use mw_world::{
+    coord, BlockDef, BlockId, BlockPos, Chunk, ChunkPos, Registry, World, AIR, CHUNK_SIZE,
+};
 
 fn setup(roof: bool) -> (Factory, usize) {
     let (f, store, ..) = site(roof, 1);
@@ -19,7 +21,7 @@ fn site(roof: bool, length: i32) -> (Factory, usize, World, BlockId, BlockId) {
     let stone = reg.register(BlockDef::solid("base:stone", 4)).unwrap();
     let mut world = World::new();
     for x in 0..=(length + 1) / CHUNK_SIZE {
-        world.insert_chunk(ChunkPos::new(x, 0, 0), Chunk::filled(AIR));
+        world.insert_chunk(ChunkPos::new(coord(x), 0, 0), Chunk::filled(AIR));
     }
     world.drain_events();
     let mut f = Factory::new(Plant::new(
@@ -58,15 +60,15 @@ fn site(roof: bool, length: i32) -> (Factory, usize, World, BlockId, BlockId) {
     let at = |x| BlockPos::new(x, 1, 1);
     world.set_block(at(0), panel);
     for x in 1..=length {
-        world.set_block(at(x), wire);
+        world.set_block(at(coord(x)), wire);
     }
-    world.set_block(at(length + 1), bank);
+    world.set_block(at(coord(length + 1)), bank);
     if roof {
         world.set_block(BlockPos::new(0, 5, 1), stone);
     }
     let events = world.drain_events();
     f.on_events(&world, &events);
-    let store = f.power.store_at(at(length + 1)).unwrap();
+    let store = f.power.store_at(at(coord(length + 1))).unwrap();
     (f, store, world, wire, stone)
 }
 
@@ -117,7 +119,7 @@ fn power_flows_through_unloaded_chunks_until_an_actual_cut() {
     let (mut f, store, mut world, wire, _) = site(false, 2 * CHUNK_SIZE);
     f.tick_to(120_000).unwrap();
     let before = f.plant.grid().stored(store);
-    let cable = BlockPos::new(CHUNK_SIZE + 1, 1, 1);
+    let cable = BlockPos::new(coord(CHUNK_SIZE + 1), 1, 1);
     let c = cable.chunk();
     let mut line = world.remove_chunk(c).unwrap();
     apply(&mut f, &mut world);

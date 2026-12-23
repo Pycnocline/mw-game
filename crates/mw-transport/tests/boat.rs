@@ -1,11 +1,12 @@
-use glam::{IVec3, Vec3};
+use glam::Vec3;
 use mw_player::testing::GridView;
+use mw_player::CellVec;
 use mw_transport::{Boat, BoatDrive, BoatParams};
 
 /// y = 0 一层水，池底在 y < 0。
 fn lake() -> GridView {
     let mut g = GridView::flat();
-    g.water_box(IVec3::new(-40, 0, -40), IVec3::new(40, 0, 40));
+    g.water_box(CellVec::new(-40, 0, -40), CellVec::new(40, 0, 40));
     g
 }
 

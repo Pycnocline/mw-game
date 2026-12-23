@@ -1,7 +1,7 @@
 //! 成批搬运：从世界搬进新空间、从空间搬回世界、把一个空间拆成两个。
 use crate::space::{in_limit, Space};
 use crate::spaces::{SpaceKey, Spaces};
-use mw_world::{BlockAccess, BlockId, BlockPos, World, AIR};
+use mw_world::{coord, BlockAccess, BlockId, BlockPos, Coord, World, AIR};
 use std::fmt;
 
 /// 一格的归属：主世界，或某个空间。
@@ -216,7 +216,7 @@ fn sorted(cells: &[BlockPos]) -> Vec<BlockPos> {
 
 /// 平移一格。算溢出或超出空间范围时返回 `None`。
 fn shift(p: BlockPos, by: BlockPos, sign: i32) -> Option<BlockPos> {
-    let add = |a: i32, b: i32| a.checked_add(b.checked_mul(sign)?);
+    let add = |a: Coord, b: Coord| a.checked_add(b.checked_mul(coord(sign))?);
     let to = BlockPos::new(add(p.x, by.x)?, add(p.y, by.y)?, add(p.z, by.z)?);
     // 搬进空间时落点要在范围内；搬回世界时落点不受空间范围限制。
     (sign > 0 || in_limit(to)).then_some(to)

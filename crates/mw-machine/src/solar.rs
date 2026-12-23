@@ -5,7 +5,9 @@
 //! so any slicing of time gives the same result.
 
 use mw_world::body::Cell;
-use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, WorldEvent, AIR, CHUNK_SIZE};
+use mw_world::{
+    coord, delta, BlockAccess, BlockId, BlockPos, ChunkPos, WorldEvent, AIR, CHUNK_SIZE,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const DAY_MS: u64 = 1_200_000;
@@ -90,7 +92,7 @@ pub fn sky_open(world: &dyn BlockAccess, pos: BlockPos, limit: i32) -> bool {
 }
 
 fn above(world: &dyn BlockAccess, pos: BlockPos, dy: i32) -> Option<BlockId> {
-    world.block(BlockPos::new(pos.x, pos.y.checked_add(dy)?, pos.z))
+    world.block(BlockPos::new(pos.x, pos.y.checked_add(coord(dy))?, pos.z))
 }
 
 /// One bit per cell above the panel. An edit below an unloaded roof may
@@ -215,7 +217,7 @@ impl PanelSky {
                 WorldEvent::ChunkUnloaded(_) => continue,
             };
             for offset in 0..=(HEIGHT + CHUNK_SIZE - 1) / CHUNK_SIZE {
-                let below = ChunkPos::new(c.x, c.y - offset, c.z);
+                let below = ChunkPos::new(c.x, c.y - coord(offset), c.z);
                 let Some(panels) = self.chunks.get_mut(&below) else {
                     continue;
                 };
@@ -223,8 +225,8 @@ impl PanelSky {
                     // Apply the event itself even if the chunk was unloaded
                     // before this batch reached the factory.
                     let first = below.origin().y;
-                    for y in first..=first + (CHUNK_SIZE - 1) {
-                        let dy = pos.y - y;
+                    for y in first..=first + coord(CHUNK_SIZE - 1) {
+                        let dy = delta(pos.y, y);
                         if (1..=HEIGHT).contains(&dy) {
                             if let Some(shade) = panels.get_mut(&BlockPos::new(pos.x, y, pos.z)) {
                                 shade.set(dy, new);
@@ -233,7 +235,7 @@ impl PanelSky {
                     }
                 } else {
                     for (&pos, shade) in panels {
-                        let first = c.origin().y - pos.y;
+                        let first = delta(c.origin().y, pos.y);
                         shade.read(world, pos, first, first + CHUNK_SIZE - 1);
                     }
                 }

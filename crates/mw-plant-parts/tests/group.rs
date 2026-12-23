@@ -1,13 +1,13 @@
 //! 分组和配套名额：谁挨着谁、一台柜子带几个、缺了说缺哪样、关着的不算。
 
 use mw_plant_parts::{Module, Piece, Rigs, Role, Span, STATIONS_PER_MODULE};
-use mw_world::BlockPos;
+use mw_world::{coord, BlockPos};
 use std::collections::BTreeSet;
 
 const WIRED: &[Module] = &[Module::Control, Module::Power];
 
 fn p(x: i32, y: i32, z: i32) -> BlockPos {
-    BlockPos::new(x, y, z)
+    BlockPos::new(coord(x), coord(y), coord(z))
 }
 
 fn station(tag: usize, needs: &[Module]) -> Piece<'_> {

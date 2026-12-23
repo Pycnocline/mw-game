@@ -55,6 +55,11 @@ impl Writer {
         mw_coord::put3(&mut self.buf, p);
         self
     }
+    /// 追加一根轴的世界坐标，格式见 [`mw_coord::put`]。
+    pub fn coord(&mut self, v: mw_coord::Coord) -> &mut Self {
+        mw_coord::put(&mut self.buf, v);
+        self
+    }
     /// 取走已写的字节。
     pub fn finish(&mut self) -> Vec<u8> {
         std::mem::take(&mut self.buf)
@@ -114,6 +119,10 @@ impl<'a> Reader<'a> {
     /// 读 [`Writer::coords`] 写的三根轴坐标；数据不足返回 `Err`。
     pub fn coords(&mut self) -> Result<[mw_coord::Coord; 3], String> {
         mw_coord::take3(&mut self.rest).map_err(|e| e.to_string())
+    }
+    /// 读 [`Writer::coord`] 写的一根轴坐标；数据不足返回 `Err`。
+    pub fn coord(&mut self) -> Result<mw_coord::Coord, String> {
+        mw_coord::take(&mut self.rest).map_err(|e| e.to_string())
     }
     /// 读完了没有。
     pub fn is_empty(&self) -> bool {

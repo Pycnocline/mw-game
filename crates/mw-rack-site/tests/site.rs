@@ -2,10 +2,10 @@
 
 use mw_rack::{Catalog, Tier};
 use mw_rack_site::{Cabinets, LoadError, Part, Refusal};
-use mw_world::BlockPos;
+use mw_world::{coord, BlockPos};
 
 fn at(y: i32) -> BlockPos {
-    BlockPos::new(3, y, -2)
+    BlockPos::new(3, coord(y), -2)
 }
 
 fn column(n: i32) -> Cabinets {

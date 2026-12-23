@@ -2,6 +2,7 @@
 
 mod fixtures;
 
+use mw_coord::coord;
 use mw_logistics::conduit::ConduitBlocks;
 use mw_logistics::net::BlockKinds;
 use mw_logistics::net_tree::{scan_tree, End, Start, Tree, TreeError};
@@ -22,7 +23,7 @@ struct Fx {
 }
 
 fn at(x: i32, z: i32) -> BlockPos {
-    BlockPos::new(x, 0, z)
+    BlockPos::new(coord(x), 0, coord(z))
 }
 
 impl Fx {

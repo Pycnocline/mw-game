@@ -1,6 +1,8 @@
 //! 世界坐标。x、z 为水平轴，y 向上。区块为 16 × 16 × 16 的立方体，向上下无限延伸。
 
-pub use mw_coord::{coord, coord3, delta, delta3, hash_bits, Coord, HORIZONTAL_LIMIT, WORLD_LIMIT};
+pub use mw_coord::{
+    coord, coord3, delta, delta3, from_i64, hash_bits, Coord, HORIZONTAL_LIMIT, WORLD_LIMIT,
+};
 
 /// 单精度浮点位置下可无损落入 [`HORIZONTAL_LIMIT`] 的最大水平绝对值。
 ///

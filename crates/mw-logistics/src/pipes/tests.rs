@@ -1,5 +1,6 @@
 //! Kept ways and counted reservations against the full recomputation.
 use super::*;
+use mw_coord::{coord, Coord};
 
 struct Dice(u64);
 
@@ -27,7 +28,7 @@ fn kept_paths_and_counted_room_match_full_recomputation() {
     let (mut kept, mut cleared, mut full) = (0, 0, 0);
     for seed in 1..=400 {
         let mut d = Dice(seed);
-        let cell = |d: &mut Dice| [d.next(6) as i32, d.next(6) as i32, 0];
+        let cell = |d: &mut Dice| [d.next(6) as Coord, d.next(6) as Coord, 0];
         let mut pipes = Pipes::default();
         for _ in 0..80 {
             let ms = 100 * (1 + d.next(3));
@@ -109,7 +110,7 @@ fn kept_paths_and_counted_room_match_full_recomputation() {
 }
 
 /// A row of cells with full chests at one end.
-fn row(length: i32, packets: i32) -> Pipes {
+fn row(length: Coord, packets: i32) -> Pipes {
     let mut pipes = Pipes::default();
     let segment = |packet| Segment {
         service_ms: 100,
@@ -120,11 +121,11 @@ fn row(length: i32, packets: i32) -> Pipes {
     }
     let _ = pipes.attach([length - 1, 0, 0], Chest::new(50, 64), Some(0));
     for y in 1..=packets {
-        pipes.install([0, y, 0], segment(4));
+        pipes.install([0, coord(y), 0], segment(4));
         let mut chest = Chest::new(1, 64);
         chest.give(Stack { item: 1, count: 4 });
-        let _ = pipes.attach([0, y, 0], chest, None);
-        assert_eq!(pipes.send([0, y, 0], 1, 4), Ok(4));
+        let _ = pipes.attach([0, coord(y), 0], chest, None);
+        assert_eq!(pipes.send([0, coord(y), 0], 1, 4), Ok(4));
     }
     pipes
 }

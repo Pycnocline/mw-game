@@ -4,6 +4,7 @@
 
 mod kit;
 use kit::{data_path, entry_line, plan_ids, shard_ids};
+use mw_coord::Coord;
 use mw_logistics::logistics_drawers::{Drawer, DrawerError};
 use mw_logistics::logistics_drawers_later::*;
 use mw_logistics::store::ItemStore;
@@ -121,7 +122,7 @@ fn trim_never_joins_or_counts() {
 fn relay_hub_feeds_existing_kinds_in_both_cabinet_types() {
     let mut hub = RelayHub::new([0, 0, 0]);
     hub.add_relay();
-    let mut world: BTreeMap<[i32; 3], Drawer> = BTreeMap::new();
+    let mut world: BTreeMap<[Coord; 3], Drawer> = BTreeMap::new();
     let mut a = Drawer::new(2).unwrap();
     a.insert(1, 1000, false);
     world.insert([15, 0, 0], a);
@@ -131,7 +132,7 @@ fn relay_hub_feeds_existing_kinds_in_both_cabinet_types() {
     // 第一格只剩 24 的空位；空柜不收新品种，余量留给调用方。
     assert_eq!(hub.insert(&mut world, 1, 100), 24);
     assert_eq!(hub.insert(&mut world, 2, 5), 0);
-    let mut slim: BTreeMap<[i32; 3], SlimDrawer> = BTreeMap::new();
+    let mut slim: BTreeMap<[Coord; 3], SlimDrawer> = BTreeMap::new();
     let mut s = SlimDrawer::new(2).unwrap();
     s.insert(3, 500, false);
     slim.insert([15, 0, 0], s);
@@ -185,7 +186,7 @@ fn frame_bench_changes_look_only() {
 fn relays_chained_to_the_hub_extend_reach_by_six_each() {
     use std::collections::BTreeSet;
     // 手算：中继在 (1,0,0)、(2,0,0) 与枢纽连成一串，(5,0,0) 不相连。
-    let relays: BTreeSet<[i32; 3]> = [[1, 0, 0], [2, 0, 0], [5, 0, 0]].into();
+    let relays: BTreeSet<[Coord; 3]> = [[1, 0, 0], [2, 0, 0], [5, 0, 0]].into();
     assert_eq!(relay_reach([0, 0, 0], |c| relays.contains(&c)), 12 + 6 * 2);
     assert_eq!(relay_reach([0, 0, 0], |_| false), 12);
 }

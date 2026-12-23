@@ -1,5 +1,6 @@
 mod fixtures;
 
+use mw_coord::coord;
 use mw_logistics::conduit::ConduitBlocks;
 use mw_logistics::pump::Power;
 use mw_logistics::tag::TagMap;
@@ -27,7 +28,7 @@ impl Power for Units {
 }
 
 fn p(x: i32) -> BlockPos {
-    BlockPos::new(x, 0, 0)
+    BlockPos::new(coord(x), 0, 0)
 }
 
 /// Machine at x = 0, item pipes from x = 1 to 3 and from x = -1 to -2.

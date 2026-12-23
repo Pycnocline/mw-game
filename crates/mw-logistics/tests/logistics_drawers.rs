@@ -3,6 +3,7 @@
 
 mod kit;
 use kit::{data_path, entry_text, plan_ids_2 as plan_ids, shard_ids};
+use mw_coord::Coord;
 use mw_logistics::logistics_drawers::*;
 use mw_logistics::store::ItemStore;
 use mw_logistics::Stack;
@@ -78,11 +79,11 @@ fn one_kind_uses_one_slot_and_others_take_other_slots() {
     assert_eq!(d.give(Stack { item: 3, count: 10 }), 10, "slot freed");
 }
 
-fn cabinets(n: usize) -> (Hub, BTreeMap<[i32; 3], Drawer>) {
+fn cabinets(n: usize) -> (Hub, BTreeMap<[Coord; 3], Drawer>) {
     let mut hub = Hub::new([0, 0, 0]);
     let mut w = BTreeMap::new();
     for i in 0..n {
-        let c = [(i % 13) as i32, (i / 13) as i32, 0];
+        let c = [(i % 13) as Coord, (i / 13) as Coord, 0];
         hub.connect(c).unwrap();
         w.insert(c, Drawer::new(1).unwrap());
     }

@@ -53,7 +53,7 @@ impl Persist for SurveySave {
             if let Some(seen) = seen {
                 w.u32(seen.len() as u32);
                 for &[x, z] in &seen.0 {
-                    w.i32(x).i32(z);
+                    w.coord(x).coord(z);
                 }
             }
         }
@@ -84,7 +84,7 @@ impl Persist for SurveySave {
                 let mut seen = Seen::default();
                 let mut prev = None;
                 for _ in 0..r.u32()? {
-                    let c = [r.i32()?, r.i32()?];
+                    let c = [r.coord()?, r.coord()?];
                     ordered(&mut prev, c)?;
                     seen.0.insert(c);
                 }

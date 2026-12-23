@@ -2,6 +2,7 @@
 
 mod fixtures;
 
+use mw_coord::coord;
 use mw_logistics::conduit::{ConduitBlocks, Family};
 use mw_logistics::net::{scan, BlockKinds, Chain, ContainerFirst, Direction, Skipped};
 use mw_logistics::tag::TagMap;
@@ -27,7 +28,7 @@ fn fx() -> Fx {
 }
 
 fn p(x: i32) -> BlockPos {
-    BlockPos::new(x, 0, 0)
+    BlockPos::new(coord(x), 0, 0)
 }
 
 impl Fx {

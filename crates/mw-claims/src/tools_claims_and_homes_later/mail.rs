@@ -1,7 +1,7 @@
 //! 信件与邮箱：固定文字模板加最多 4 格附件，队友之间投递，离线也能收。
 
 use crate::{PlayerId, Registry};
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use serde::{Deserialize, Serialize};
 
 /// 一封信最多带的附件格数。
@@ -75,7 +75,7 @@ impl Letter {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Mailbox {
     owner: PlayerId,
-    at: [i32; 3],
+    at: [Coord; 3],
     inbox: Vec<Letter>,
 }
 

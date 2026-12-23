@@ -1,7 +1,7 @@
 //! 雕刻边界校验统一使用 `mw_world::HORIZONTAL_LIMIT` 的测试。
 
 use mw_sculpt::{check_bounds, SculptError, MAX_ABS_XZ};
-use mw_world::{BlockPos, HORIZONTAL_LIMIT};
+use mw_world::{BlockPos, Coord, HORIZONTAL_LIMIT};
 
 #[test]
 fn sculpt_bounds_follow_world_horizontal_limit() {
@@ -16,11 +16,11 @@ fn sculpt_bounds_follow_world_horizontal_limit() {
         Ok(())
     );
     assert_eq!(
-        check_bounds(BlockPos::new(i32::MIN, 0, 0)),
+        check_bounds(BlockPos::new(Coord::MIN, 0, 0)),
         Err(SculptError::OutOfBounds)
     );
     assert_eq!(
-        check_bounds(BlockPos::new(0, 0, i32::MIN)),
+        check_bounds(BlockPos::new(0, 0, Coord::MIN)),
         Err(SculptError::OutOfBounds)
     );
 }

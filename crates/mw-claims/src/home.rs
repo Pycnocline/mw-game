@@ -1,5 +1,5 @@
 use crate::PlayerId;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 pub const HOME_WARMUP_MS: u64 = 10_000;
@@ -21,7 +21,7 @@ pub enum HomeEvent {
 #[derive(Default, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Home {
-    at: [i32; 3],
+    at: [Coord; 3],
     ready: Option<u64>,
     until: u64,
 }

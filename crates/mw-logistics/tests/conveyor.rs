@@ -1,5 +1,6 @@
 //! 传送带与机械臂的纯规则：走带、堵住、迎面、拐弯和传动范围。
 
+use mw_coord::coord;
 use mw_logistics::conveyor::{step, turned, Cell, Cells, Ports, BELT_REACH};
 use mw_world::BlockPos;
 use std::collections::BTreeSet;
@@ -9,7 +10,7 @@ const WEST: [i32; 3] = [-1, 0, 0];
 const SOUTH: [i32; 3] = [0, 0, 1];
 
 fn at(x: i32) -> BlockPos {
-    BlockPos::new(x, 0, 0)
+    BlockPos::new(coord(x), 0, 0)
 }
 
 /// 只收 `room` 件、有 `stock` 件可取的存储。

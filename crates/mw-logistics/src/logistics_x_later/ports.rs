@@ -2,6 +2,7 @@
 //! 只在接线时查坐标。运行中的每次取放只读一次本格的位图。
 
 use super::{Actor, Lock};
+use mw_coord::Coord;
 use mw_world::BlockPos;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
@@ -10,7 +11,7 @@ use std::sync::{Arc, RwLock};
 /// 1 至 6 分别对应 +X、-X、+Y、-Y、+Z、-Z，7 为缓冲箱内置排出器。
 pub const PORTS: u32 = 7;
 
-type Pos = [i32; 3];
+type Pos = [Coord; 3];
 
 /// 一个维度的授权改动计数。睡着的管线靠它得知端口开关变了。
 #[derive(Clone, Default, Debug)]
@@ -104,7 +105,7 @@ impl Ports {
     }
 
     /// 放置或提交授权变更。未上锁时各面都可用。
-    pub fn update(&self, pos: [i32; 3], lock: Option<&Lock>) {
+    pub fn update(&self, pos: [Coord; 3], lock: Option<&Lock>) {
         let mask = (1..=PORTS)
             .filter(|&id| lock.is_none_or(|l| l.allows(Actor::Device(id))))
             .fold(u8::from(lock.is_some()), |m, id| m | (1 << id));
@@ -125,7 +126,7 @@ impl Ports {
     }
 
     /// 拆除后关闭旧句柄，原地放置的新容器会分到独立的权限。
-    pub fn remove(&self, pos: [i32; 3]) {
+    pub fn remove(&self, pos: [Coord; 3]) {
         let mut masks = self.masks.write().unwrap_or_else(|e| e.into_inner());
         masks.publish(pos, 0);
         if let Some(old) = masks.placed.remove(&pos) {

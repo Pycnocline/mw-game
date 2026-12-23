@@ -3,6 +3,7 @@
 use crate::cache::MapCache;
 use crate::render::{Image, Painter};
 use crate::view::Viewport;
+use mw_coord::Coord;
 use std::ops::Range;
 
 /// 边走边更新的地图图像，内容等于在同一位置用 [`crate::render()`] 整张重画。
@@ -17,7 +18,7 @@ use std::ops::Range;
 pub struct FollowMap {
     image: Image,
     /// 左上角像素对应的列；没有可沿用的图像时为 `None`。
-    origin: Option<(i32, i32)>,
+    origin: Option<(Coord, Coord)>,
     /// 图像在上次 [`Self::follow`] 交出之后又变过。
     fresh: bool,
     /// 上次 [`Self::patch`] 之后又画过。
@@ -46,7 +47,7 @@ impl FollowMap {
 
     /// `cache` 里 `changed` 这些列变了：重画它们，以及明暗受它们影响的东南侧邻居。
     /// 上次改动之后一直没画过，说明地图没在显示：不再逐次补，留到下次整张重画。
-    pub fn patch(&mut self, cache: &MapCache, changed: &[(i32, i32)]) {
+    pub fn patch(&mut self, cache: &MapCache, changed: &[(Coord, Coord)]) {
         let Some(origin) = self.origin else {
             return;
         };
@@ -80,7 +81,7 @@ impl FollowMap {
     pub fn follow(&mut self, cache: &MapCache, center: (f32, f32)) -> Option<&Image> {
         let size = (self.image.width, self.image.height);
         let corner = Viewport::new(center, 1.0, size).to_world(0.5, 0.5);
-        let new = (corner.0.floor() as i32, corner.1.floor() as i32);
+        let new = (corner.0.floor() as Coord, corner.1.floor() as Coord);
         let old = self.origin.replace(new);
         self.drawn = true;
         if old != Some(new) {
@@ -91,7 +92,7 @@ impl FollowMap {
     }
 
     /// 左上角从 `old` 挪到 `new`：搬动还看得见的像素，其余重画。
-    fn slide(&mut self, cache: &MapCache, old: Option<(i32, i32)>, new: (i32, i32)) {
+    fn slide(&mut self, cache: &MapCache, old: Option<(Coord, Coord)>, new: (Coord, Coord)) {
         let (w, h) = (self.image.width as usize, self.image.height as usize);
         let kept = old.and_then(|old| {
             let x = overlap(new.0 as i64 - old.0 as i64, w)?;
@@ -119,14 +120,14 @@ impl FollowMap {
     fn paint(
         &mut self,
         painter: &mut Painter,
-        origin: (i32, i32),
+        origin: (Coord, Coord),
         xs: Range<usize>,
         ys: Range<usize>,
     ) {
         for py in ys {
             for px in xs.clone() {
                 let at = (py * self.image.width as usize + px) * 4;
-                let pixel = painter.pixel(origin.0 + px as i32, origin.1 + py as i32);
+                let pixel = painter.pixel(origin.0 + px as Coord, origin.1 + py as Coord);
                 self.image.rgba[at..at + 4].copy_from_slice(&pixel);
             }
         }

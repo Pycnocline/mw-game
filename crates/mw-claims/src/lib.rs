@@ -7,7 +7,7 @@ mod save;
 mod team;
 pub mod tools_claims_and_homes_later;
 pub use home::*;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -18,8 +18,8 @@ pub const BASE_QUOTA: u32 = 16;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Col {
-    pub x: i32,
-    pub z: i32,
+    pub x: Coord,
+    pub z: Coord,
 }
 impl Col {
     pub fn of(p: BlockPos) -> Self {
@@ -59,9 +59,9 @@ pub fn tier_allows(t: Tier, a: Action) -> bool {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ClaimRect {
     /// Minimum block X coordinate (`chunk_x * CHUNK_SIZE`).
-    pub x: i32,
+    pub x: Coord,
     /// Minimum block Z coordinate (`chunk_z * CHUNK_SIZE`).
-    pub z: i32,
+    pub z: Coord,
     /// Width in blocks along X.
     pub w: i32,
     /// Height in blocks along Z.

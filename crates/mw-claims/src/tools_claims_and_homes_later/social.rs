@@ -1,7 +1,7 @@
 //! 队伍与领地相关的界面数据：队伍聊天、挂机标记、进入提示、圈地界面与队伍面板。
 
 use crate::{Col, PlayerId, Registry, TeamId};
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 队伍频道里一行消息的来源。
@@ -16,7 +16,7 @@ pub enum ChatKind {
         /// 分享者。
         by: PlayerId,
         /// 路标位置。
-        at: [i32; 3],
+        at: [Coord; 3],
     },
 }
 

@@ -3,7 +3,7 @@
 use crate::blueprint::{Blueprint, Facing};
 use crate::check::at;
 use crate::incremental::LARGE;
-use mw_world::{BlockId, BlockPos, ChunkPos, CHUNK_SIZE};
+use mw_world::{delta3, BlockId, BlockPos, ChunkPos, CHUNK_SIZE};
 use std::collections::HashMap;
 
 /// 把朝向转过的偏移转回朝北。
@@ -56,7 +56,7 @@ impl Layout {
         facing: Facing,
         pos: BlockPos,
     ) -> impl Iterator<Item = usize> + '_ {
-        let d = [pos.x - origin.x, pos.y - origin.y, pos.z - origin.z];
+        let d = delta3([pos.x, pos.y, pos.z], [origin.x, origin.y, origin.z]);
         let o = unrotate(facing, d);
         let first = self.by_offset.get(&o);
         let more = self.again.get(&o).into_iter().flatten();
@@ -71,8 +71,8 @@ impl Layout {
         chunk: ChunkPos,
     ) -> impl Iterator<Item = usize> + '_ {
         let low = chunk.origin();
-        let a = [low.x - origin.x, low.y - origin.y, low.z - origin.z];
-        let b = a.map(|v| v + CHUNK_SIZE - 1);
+        let a = delta3([low.x, low.y, low.z], [origin.x, origin.y, origin.z]);
+        let b = a.map(|v| v.saturating_add(CHUNK_SIZE - 1));
         let (a, b) = (unrotate(facing, a), unrotate(facing, b));
         let lo: [i32; 3] = std::array::from_fn(|i| a[i].min(b[i]));
         let hi: [i32; 3] = std::array::from_fn(|i| a[i].max(b[i]));

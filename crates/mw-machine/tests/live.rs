@@ -1,4 +1,6 @@
 //! Compare the online scheduler with the original ordered event driver.
+use mw_world::{BlockPos, Coord};
+
 mod common;
 mod live {
     mod clients;
@@ -9,7 +11,6 @@ mod live {
 use common::*;
 use mw_machine::*;
 use mw_power::*;
-use mw_world::BlockPos;
 use std::sync::{Arc, RwLock};
 
 struct Reverse;
@@ -243,7 +244,7 @@ fn shared_field_is_debited_in_machine_order_despite_reverse_pages() {
             let mut m = machine(3, 1, id, 100);
             if id == 0 || id == 512 {
                 m = m.with_tanks(&[], &[2_000]);
-                m.set_gate(field.clone(), BlockPos::new(id as i32, 0, 0));
+                m.set_gate(field.clone(), BlockPos::new(id as Coord, 0, 0));
                 let mut well = stamp();
                 well.inputs.clear();
                 well.fluids.source = true;

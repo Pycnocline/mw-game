@@ -3,6 +3,7 @@
 use crate::store::{Chest, ItemStore, Tank};
 use crate::tier::Heat;
 use crate::{Cell, ItemId, Stack};
+use mw_coord::coord;
 
 use super::craft::ListCard;
 
@@ -59,7 +60,7 @@ impl VacuumChest {
         while self.next_ms <= until_ms {
             self.next_ms += VACUUM_INTERVAL_MS;
             for (cell, d) in drops.iter_mut() {
-                let near = (0..3).all(|i| (cell[i] - at[i]).abs() <= VACUUM_RANGE);
+                let near = (0..3).all(|i| (cell[i] - at[i]).abs() <= coord(VACUUM_RANGE));
                 if !near || self.filter.as_ref().is_some_and(|f| !f.contains(d.item)) {
                     continue;
                 }

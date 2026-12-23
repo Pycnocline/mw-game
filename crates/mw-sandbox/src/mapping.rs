@@ -6,7 +6,7 @@
 //! 由持有注册表的宿主处理，不在本模块。
 
 use mw_items::ItemRegistry;
-use mw_world::BlockRegistry;
+use mw_world::{hash_bits, BlockRegistry, Coord};
 
 /// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
 pub const RENAMED: [(&str, &str, bool); 32] = [
@@ -136,7 +136,7 @@ const LEAF_SAPLINGS: [(&str, &str); 8] = [
 /// 单机与服务端一致，重放不变；草本身放不回去，刷不出第二粒。
 /// 树叶约十六分之一掉对应树苗。
 /// 没装农耕包时物品表里没有种子和树苗，返回 `None`。
-pub fn bonus_drop(items: &ItemRegistry, block: &str, pos: [i32; 3]) -> Option<&'static str> {
+pub fn bonus_drop(items: &ItemRegistry, block: &str, pos: [Coord; 3]) -> Option<&'static str> {
     if is_no_drop(block) {
         return None;
     }
@@ -149,7 +149,7 @@ pub fn bonus_drop(items: &ItemRegistry, block: &str, pos: [i32; 3]) -> Option<&'
     };
     items.id(item)?;
     let mixed = pos.iter().fold(0x9e37_79b9_7f4a_7c15_u64, |h, &v| {
-        (h ^ u64::from(v as u32)).wrapping_mul(0xbf58_476d_1ce4_e5b9)
+        (h ^ u64::from(hash_bits(v))).wrapping_mul(0xbf58_476d_1ce4_e5b9)
     });
     if (mixed >> 32) & mask != 0 {
         return None;

@@ -5,7 +5,7 @@
 //! 不按最长的一边取整个立方体，否则一座六十四节的结构要占上千个区块。
 
 use crate::blueprint::{Blueprint, Bounds, Facing};
-use mw_world::{BlockPos, ChunkPos, CHUNK_SIZE};
+use mw_world::{coord, delta, BlockPos, ChunkPos, Coord, CHUNK_SIZE};
 use std::collections::{BTreeSet, HashMap};
 
 /// 桶里的一项：控制器位置与它的蓝图编号。
@@ -23,13 +23,18 @@ pub(crate) struct ReachIndex {
 }
 
 /// 从 `a + min` 到 `a + max` 跨过的区块坐标。
-fn span(a: i32, min: i32, max: i32) -> std::ops::RangeInclusive<i32> {
-    let chunk = |v: i32| v.div_euclid(CHUNK_SIZE);
-    chunk(a.saturating_add(min))..=chunk(a.saturating_add(max))
+fn span(a: Coord, min: i32, max: i32) -> std::ops::RangeInclusive<Coord> {
+    let chunk = |v: Coord| v.div_euclid(coord(CHUNK_SIZE));
+    chunk(a.saturating_add(coord(min)))..=chunk(a.saturating_add(coord(max)))
+}
+
+/// 一根轴上隔几格，太远时封顶。
+fn gap(a: Coord, b: Coord) -> u32 {
+    delta(a, b).unsigned_abs()
 }
 
 fn inside(b: &Bounds, c: BlockPos, pos: BlockPos) -> bool {
-    let on = |axis: usize, c: i32, p: i32| {
+    let on = |axis: usize, c: Coord, p: Coord| {
         let d = i64::from(p) - i64::from(c);
         (i64::from(b.min[axis])..=i64::from(b.max[axis])).contains(&d)
     };
@@ -99,19 +104,15 @@ impl ReachIndex {
         let near = pos.chunk();
         // 控制器离编辑、缺的区块离控制器都不超过最大半径。
         let far = (self.widest / CHUNK_SIZE + 1) * 2;
-        let from = ChunkPos::new(near.x - far, i32::MIN, i32::MIN);
-        let to = ChunkPos::new(near.x + far, i32::MAX, i32::MAX);
+        let from = ChunkPos::new(near.x - coord(far), Coord::MIN, Coord::MIN);
+        let to = ChunkPos::new(near.x + coord(far), Coord::MAX, Coord::MAX);
         away.range(from..=to)
-            .filter(move |c| near.y.abs_diff(c.y).max(near.z.abs_diff(c.z)) <= far as u32)
+            .filter(move |c| gap(near.y, c.y).max(gap(near.z, c.z)) <= far as u32)
             .filter_map(|c| self.buckets.get(c))
             .flatten()
             .filter(move |&&(c, bp)| {
                 let r = self.reaches[bp] as u32;
-                let d = [
-                    c.x.abs_diff(pos.x),
-                    c.y.abs_diff(pos.y),
-                    c.z.abs_diff(pos.z),
-                ];
+                let d = [gap(c.x, pos.x), gap(c.y, pos.y), gap(c.z, pos.z)];
                 d.iter().all(|&d| d <= r)
             })
             .map(|&(c, _)| c)

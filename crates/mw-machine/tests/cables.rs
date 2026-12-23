@@ -1,12 +1,12 @@
 use mw_machine::*;
 use mw_power::*;
-use mw_world::{BlockDef, BlockId, BlockPos, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{coord, BlockDef, BlockId, BlockPos, Chunk, ChunkPos, Registry, World, AIR};
 
 const ORE: u32 = 1;
 const PLATE: u32 = 2;
 
 fn pos(x: i32) -> BlockPos {
-    BlockPos::new(x, 0, 0)
+    BlockPos::new(coord(x), 0, 0)
 }
 
 #[test]

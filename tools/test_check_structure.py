@@ -161,7 +161,7 @@ class PackageTests(unittest.TestCase):
             self.assertEqual(len(list(checks.locked_errors(packages))), 2)
 
     def test_pathfind_dependencies(self):
-        self.assertEqual(checks.PACKAGES["mw-pathfind"][1], set())
+        self.assertEqual(checks.PACKAGES["mw-pathfind"][1], {"mw-coord"})
         self.assertEqual(checks.TEST_ONLY.get("mw-pathfind", set()), {"mw-logistics"})
 
     def test_scene_cannot_borrow_a_nested_package_entry(self):

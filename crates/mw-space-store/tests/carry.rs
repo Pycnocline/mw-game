@@ -2,7 +2,7 @@
 mod common;
 use common::{at, world, BOX, STONE};
 use mw_space_store::{CarryError, Change, Moved, Place, Spaces, Wrap, LIMIT};
-use mw_world::{BlockAccess, BlockPos, World, AIR};
+use mw_world::{BlockAccess, BlockPos, Coord, World, AIR};
 
 fn cart(w: &mut World) -> Vec<BlockPos> {
     let cells = vec![at(3, 4, 5), at(4, 4, 5), at(5, 4, 5), at(4, 5, 5)];
@@ -44,7 +44,7 @@ fn ring_cells_join_end_to_end() {
     // 缝边放一块，缝对面已有的区块也要重建。
     ring.take_dirty();
     ring.set(at(0, 2, 0), STONE);
-    let dirty: Vec<i32> = ring.take_dirty().iter().map(|c| c.x).collect();
+    let dirty: Vec<Coord> = ring.take_dirty().iter().map(|c| c.x).collect();
     assert_eq!(dirty, [0, 29]);
     assert!(Wrap::new(470, 80).is_none() && Wrap::new(0, 80).is_none());
 }

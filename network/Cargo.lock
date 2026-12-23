@@ -902,6 +902,7 @@ version = "0.2.0"
 name = "mw-casting"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-save",
 ]
 
@@ -1249,6 +1250,7 @@ version = "0.2.0"
 name = "mw-logistics"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-payload",
  "mw-power",
  "mw-world",
@@ -1280,11 +1282,15 @@ dependencies = [
 [[package]]
 name = "mw-map"
 version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-map-world"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-map",
  "mw-world",
 ]
@@ -1811,6 +1817,9 @@ dependencies = [
 [[package]]
 name = "mw-pathfind"
 version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-payload"
@@ -1870,6 +1879,7 @@ dependencies = [
 name = "mw-player-store"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-items",
  "mw-save",
  "mw-session",
@@ -2077,6 +2087,7 @@ name = "mw-transport"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-coord",
  "mw-physics",
  "mw-player",
 ]

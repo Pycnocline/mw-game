@@ -1,5 +1,5 @@
 use crate::blueprint::{Blueprint, Cell, Facing, PortKind, Slot};
-use mw_world::{BlockAccess, BlockId, BlockPos, AIR};
+use mw_world::{coord, BlockAccess, BlockId, BlockPos, AIR};
 
 /// A cell that does not match: where, what was needed, what is there. `found` is
 /// `None` where the chunk is not loaded.
@@ -60,7 +60,11 @@ pub(crate) fn accepts(slot: &Slot, found: Option<BlockId>) -> bool {
 
 pub(crate) fn at(origin: BlockPos, facing: Facing, v: [i32; 3]) -> BlockPos {
     let [x, y, z] = facing.rotate(v);
-    BlockPos::new(origin.x + x, origin.y + y, origin.z + z)
+    BlockPos::new(
+        origin.x + coord(x),
+        origin.y + coord(y),
+        origin.z + coord(z),
+    )
 }
 
 /// The cells a structure with `n` segments needs, as offsets facing north, with

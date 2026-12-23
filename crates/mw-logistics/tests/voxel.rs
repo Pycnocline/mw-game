@@ -1,3 +1,4 @@
+use mw_coord::Coord;
 use mw_logistics::route::{Router, ShortestPath};
 use mw_logistics::voxel::WorldTopology;
 use mw_world::{BlockAccess, BlockId, BlockPos};
@@ -12,7 +13,7 @@ impl BlockAccess for Grid {
 
 const PIPE: BlockId = BlockId(7);
 
-fn grid(cells: &[[i32; 3]]) -> Grid {
+fn grid(cells: &[[Coord; 3]]) -> Grid {
     Grid(
         cells
             .iter()

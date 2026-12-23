@@ -4,12 +4,14 @@
 //! 或低一格（上下坡）。没有下一段铁轨就停在出口边上；未加载区块读不到铁轨，同样停住。
 
 use crate::GRAVITY;
-use glam::{IVec3, Vec3};
+use glam::Vec3;
+use mw_coord::delta;
+use mw_player::CellVec;
 
 /// 铁轨只读视图。
 pub trait RailView {
     /// 这一格是铁轨时返回它的种类。
-    fn rail(&self, cell: IVec3) -> Option<Rail>;
+    fn rail(&self, cell: CellVec) -> Option<Rail>;
 }
 
 /// 铁轨种类。
@@ -36,12 +38,12 @@ pub enum Heading {
 
 impl Heading {
     /// 单位位移。
-    pub fn step(self) -> IVec3 {
+    pub fn step(self) -> CellVec {
         match self {
-            Self::North => IVec3::NEG_Z,
-            Self::East => IVec3::X,
-            Self::South => IVec3::Z,
-            Self::West => IVec3::NEG_X,
+            Self::North => CellVec::NEG_Z,
+            Self::East => CellVec::X,
+            Self::South => CellVec::Z,
+            Self::West => CellVec::NEG_X,
         }
     }
 
@@ -114,7 +116,7 @@ const MAX_STEP: f32 = 1.0 / 60.0;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Cart {
     /// 所在铁轨格。
-    pub cell: IVec3,
+    pub cell: CellVec,
     /// 从哪一边进来（指向进口的走向）。
     pub from: Heading,
     /// 朝哪一边出去。
@@ -129,7 +131,7 @@ pub struct Cart {
 
 impl Cart {
     /// 放在 `cell` 这段铁轨上，车头尽量朝 `heading`。那里不是铁轨时返回 `None`。
-    pub fn new<R: RailView + ?Sized>(rails: &R, cell: IVec3, heading: Heading) -> Option<Self> {
+    pub fn new<R: RailView + ?Sized>(rails: &R, cell: CellVec, heading: Heading) -> Option<Self> {
         rails.rail(cell)?;
         let linked = |h: Heading| neighbor(rails, cell, h).is_some();
         let to = [0, 1, 3, 2]
@@ -146,7 +148,7 @@ impl Cart {
             cell,
             from,
             to,
-            rise: neighbor(rails, cell, to).map_or(0, |c| c.y - cell.y),
+            rise: neighbor(rails, cell, to).map_or(0, |c| delta(c.y, cell.y)),
             t: 0.5,
             speed: 0.0,
         })
@@ -258,15 +260,15 @@ impl Cart {
         };
         let found = order
             .into_iter()
-            .find_map(|h| neighbor(rails, self.cell, h).map(|c| (h, c.y - self.cell.y)));
+            .find_map(|h| neighbor(rails, self.cell, h).map(|c| (h, delta(c.y, self.cell.y))));
         (self.to, self.rise) = found.unwrap_or((ahead, 0));
     }
 }
 
 /// 朝 `h` 的下一段铁轨：同层优先，其次高一格、低一格。
-fn neighbor<R: RailView + ?Sized>(rails: &R, cell: IVec3, h: Heading) -> Option<IVec3> {
+fn neighbor<R: RailView + ?Sized>(rails: &R, cell: CellVec, h: Heading) -> Option<CellVec> {
     [0, 1, -1]
         .into_iter()
-        .map(|dy| cell + h.step() + IVec3::Y * dy)
+        .map(|dy| cell + h.step() + CellVec::Y * dy)
         .find(|&c| rails.rail(c).is_some())
 }

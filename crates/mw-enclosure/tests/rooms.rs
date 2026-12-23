@@ -4,7 +4,7 @@ mod common;
 
 use common::*;
 use mw_enclosure::{Limits, RoomId, Rooms, Verdict};
-use mw_world::{BlockId, BlockPos, AIR};
+use mw_world::{from_i64, BlockId, BlockPos, Coord, AIR};
 
 fn drive(rooms: &mut Rooms, g: &Grid, budget: u64) -> Vec<RoomId> {
     let mut done = Vec::new();
@@ -96,5 +96,38 @@ fn mending_a_floor_hole_is_noticed() {
         rooms.step(&g, classify, u64::MAX);
         let verdict = rooms.get(id).unwrap().verdict();
         assert_eq!(matches!(verdict, Some(Verdict::Formed(_))), formed);
+    }
+}
+
+/// 离原点很远的房间，成形结果和原点处只差平移（Issue #2474）。
+#[test]
+fn a_far_room_is_the_same_as_at_the_origin() {
+    let form = |off: Coord| {
+        let o = BlockPos::new(off, 0, off);
+        let mut g = Grid::default();
+        g.boxed(o, 9, 5, 7);
+        g.put(o.offset([-1, 0, 3]), DOOR_CLOSED);
+        let f = g.formed(o);
+        let runs: Vec<_> = f.interior.runs().collect();
+        let runs: Vec<_> = runs
+            .iter()
+            .map(|r| (r.x - off, r.z - off, r.lo, r.hi))
+            .collect();
+        assert_eq!(
+            mw_enclosure::digest(&g, &f.interior, classify),
+            Some(f.digest)
+        );
+        (runs, f.interior.cells(), f.doors.len())
+    };
+    let near = form(0);
+    assert_eq!((near.1, near.2), (9 * 5 * 7, 1));
+    for off in [
+        2_000_000_000,
+        (1 << 31) + 4096,
+        99_900_000_000,
+        -99_900_000_000,
+    ] {
+        let Some(off) = from_i64(off) else { continue };
+        assert_eq!(form(off), near, "{off}");
     }
 }

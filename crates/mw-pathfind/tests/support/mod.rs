@@ -1,3 +1,4 @@
+use mw_coord::Coord;
 use mw_logistics::{belt::Segment, route::Topology};
 use mw_pathfind::*;
 use std::collections::BTreeMap;
@@ -11,7 +12,7 @@ pub struct Grid2 {
     pub asked: std::cell::Cell<usize>,
 }
 
-pub fn c(x: i32, y: i32) -> Cell {
+pub fn c(x: Coord, y: Coord) -> Cell {
     [x, y, 0]
 }
 

@@ -2,11 +2,11 @@
 
 use mw_claims::tools_claims_and_homes_later::*;
 use mw_claims::*;
-use mw_world::BlockPos;
+use mw_world::{coord, BlockPos};
 use std::collections::BTreeSet;
 
 fn pos(x: i32, z: i32) -> BlockPos {
-    BlockPos::new(x, 64, z)
+    BlockPos::new(coord(x), 64, coord(z))
 }
 
 fn team_of_two() -> (Registry, TeamId) {

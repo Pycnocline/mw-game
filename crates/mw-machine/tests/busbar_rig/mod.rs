@@ -3,7 +3,7 @@
 
 use mw_machine::{BusBlock, CableKind, Factory, GeneratorKind, Plant};
 use mw_power::{FlowAllocator, Grid, GridSpec, LoadReq, Port, Power, PowerClient};
-use mw_world::{BlockId, BlockPos, Chunk, World};
+use mw_world::{coord, BlockId, BlockPos, Chunk, World};
 use std::sync::{Arc, Mutex};
 
 pub const CABLE: BlockId = BlockId(1);
@@ -15,7 +15,7 @@ pub const TERM_T1: BlockId = BlockId(6);
 pub const REMOTE: BlockId = BlockId(7);
 
 pub fn at(x: i32) -> BlockPos {
-    BlockPos::new(x, 15, 0)
+    BlockPos::new(coord(x), 15, 0)
 }
 
 /// Whole-batch loads on one node. `granted` shows what each batch received.

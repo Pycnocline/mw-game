@@ -5,7 +5,7 @@ use mw_sites::{
     CHEST_BEACON_SUPPLY, CHEST_GEOTHERMAL_CACHE, CHEST_OBS_ARCHIVE, CHEST_SKYWATCH_TOP_A,
     CHEST_SKYWATCH_TOP_B, CHEST_VIADUCT_HANGING, EXTRA_BLOCKS, SITE_VERSION, TOWER_EXTRA_BLOCKS,
 };
-use mw_world::{BlockDef, BlockRegistry, ChunkPos, Registry};
+use mw_world::{coord, BlockDef, BlockRegistry, ChunkPos, Registry};
 use mw_worldgen::climate::LatticeClimate;
 use mw_worldgen::terrain::LayeredTerrain;
 use mw_worldgen::{Palette, Slab, Stage, WorldGen};
@@ -98,9 +98,9 @@ fn tier1b_hit_chunk_generation_meets_perf_budget() {
         .take(32)
         .map(|s| {
             ChunkPos::new(
-                s.anchor[0].div_euclid(16) as i32,
-                (s.anchor[1] + 8).div_euclid(16) as i32,
-                s.anchor[2].div_euclid(16) as i32,
+                coord(s.anchor[0].div_euclid(16) as i32),
+                coord((s.anchor[1] + 8).div_euclid(16) as i32),
+                coord(s.anchor[2].div_euclid(16) as i32),
             )
         })
         .collect();

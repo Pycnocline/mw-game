@@ -3,8 +3,8 @@ mod reference;
 
 use mw_structure::{Blueprint, Check, StructureEvent, Structures};
 use mw_world::{
-    BlockAccess, BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World,
-    WorldEvent, AIR,
+    coord, BlockAccess, BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry,
+    World, WorldEvent, AIR,
 };
 use std::collections::BTreeMap;
 
@@ -68,8 +68,8 @@ impl Rig {
             assert_eq!(new.add_blueprint(bp.clone()), old.add_blueprint(bp.clone()));
         }
         let mut world = World::new();
-        for (x, y, z) in chunks() {
-            world.insert_chunk(ChunkPos::new(x, y, z), Chunk::filled(AIR));
+        for pos in chunks() {
+            world.insert_chunk(pos, Chunk::filled(AIR));
         }
         world.drain_events();
         Self {
@@ -89,9 +89,9 @@ impl Rig {
     fn any_pos(&mut self) -> BlockPos {
         // 挤在区块交界附近，让结构互相重叠又跨区块。
         BlockPos::new(
-            self.rng.below(28) as i32 - 14,
-            self.rng.below(10) as i32 - 5,
-            self.rng.below(12) as i32 - 6,
+            coord(self.rng.below(28) as i32 - 14),
+            coord(self.rng.below(10) as i32 - 5),
+            coord(self.rng.below(12) as i32 - 6),
         )
     }
 
@@ -119,8 +119,7 @@ impl Rig {
 
     /// 流出一个区块。
     fn unload(&mut self) {
-        let (x, y, z) = chunks().nth(self.rng.below(24)).unwrap();
-        let pos = ChunkPos::new(x, y, z);
+        let pos = chunks().nth(self.rng.below(24)).unwrap();
         if let Some(chunk) = self.world.remove_chunk(pos) {
             self.away.insert(pos, chunk);
         }
@@ -209,8 +208,8 @@ impl Rig {
 }
 
 /// 世界的区块范围，4 × 2 × 3 = 24 块。
-fn chunks() -> impl Iterator<Item = (i32, i32, i32)> {
-    (-2..2).flat_map(|x| (-1..1).flat_map(move |y| (-2..1).map(move |z| (x, y, z))))
+fn chunks() -> impl Iterator<Item = ChunkPos> {
+    (-2..2).flat_map(|x| (-1..1).flat_map(move |y| (-2..1).map(move |z| ChunkPos::new(x, y, z))))
 }
 
 #[test]
@@ -240,8 +239,7 @@ fn random_chunk_loads_send_the_same_events_as_the_full_scan() {
         for _ in 0..70 {
             r.edit();
         }
-        for (x, y, z) in chunks() {
-            let pos = ChunkPos::new(x, y, z);
+        for pos in chunks() {
             r.away.insert(pos, r.world.remove_chunk(pos).unwrap());
         }
         r.world.drain_events();
@@ -270,8 +268,7 @@ fn chunks_coming_and_going_leave_every_loaded_structure_the_same() {
                     1 => r.load(),
                     // 不经流出，在场的区块直接换成空的。
                     2 if r.rng.below(6) == 0 => {
-                        let (x, y, z) = chunks().nth(r.rng.below(24)).unwrap();
-                        let pos = ChunkPos::new(x, y, z);
+                        let pos = chunks().nth(r.rng.below(24)).unwrap();
                         r.away.remove(&pos);
                         r.world.insert_chunk(pos, Chunk::filled(AIR));
                     }

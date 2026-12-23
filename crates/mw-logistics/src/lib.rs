@@ -40,6 +40,8 @@
 //!   `next_event_ms`; stepping by events or all at once gives the same result.
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
+use mw_coord::Coord;
+
 pub mod arrow;
 pub mod belt;
 pub mod changes;
@@ -92,7 +94,7 @@ pub type ItemId = u32;
 /// Fluid kind id.
 pub type FluidId = u32;
 /// Voxel cell coordinate.
-pub type Cell = [i32; 3];
+pub type Cell = [Coord; 3];
 
 /// A counted pile of one item kind.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

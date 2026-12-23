@@ -5,7 +5,7 @@ use mw_sites::{
     sites_in_padded_rect, BlockPalette, BridgeSpec, CarveVolume, Dir4, ExclusionSet,
     FoundationPolicy, Pass, PlanCtx, SiteStage, DOCK_DECK_Y, NAVIGABLE_SOFFIT_Y,
 };
-use mw_world::{BlockRegistry, ChunkPos, Registry};
+use mw_world::{coord, BlockRegistry, ChunkPos, Registry};
 use mw_worldgen::biome::Biome;
 use mw_worldgen::climate::LatticeClimate;
 use mw_worldgen::terrain::{HeightSource, LayeredTerrain, SEA_LEVEL};
@@ -176,7 +176,7 @@ fn site_stage_keeps_deep_piers_below_bounds_min_y() {
     let mut wrote_pier = false;
     for cz in cz0..=cz1 {
         for cx in cx0..=cx1 {
-            let mut lower = Slab::new(ChunkPos::new(cx, 2, cz), bp.air);
+            let mut lower = Slab::new(ChunkPos::new(coord(cx), 2, coord(cz)), bp.air);
             stage.apply(&ctx, &mut lower);
             for y in 42..48 {
                 for z in 0..16 {

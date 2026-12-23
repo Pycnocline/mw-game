@@ -5,7 +5,7 @@ use mw_sites::{
     CHEST_CANOPY_SUPPLY, CHEST_FISHERY_MAIN, CHEST_FISHERY_SUNKEN, CHEST_KILN_FUEL,
     CHEST_QUARRY_ORE, CHEST_TUNDRA_LARDER, CHEST_WINDCATCHER_WATER, EXTRA_BLOCKS, SITE_VERSION,
 };
-use mw_world::{BlockDef, BlockRegistry, ChunkPos, Registry};
+use mw_world::{coord, BlockDef, BlockRegistry, ChunkPos, Registry};
 use mw_worldgen::climate::LatticeClimate;
 use mw_worldgen::terrain::LayeredTerrain;
 use mw_worldgen::{Palette, Slab, Stage, WorldGen};
@@ -96,9 +96,9 @@ fn tier3_hit_chunk_generation_meets_perf_budget() {
         .take(32)
         .map(|s| {
             ChunkPos::new(
-                s.anchor[0].div_euclid(16) as i32,
-                s.anchor[1].div_euclid(16) as i32,
-                s.anchor[2].div_euclid(16) as i32,
+                coord(s.anchor[0].div_euclid(16) as i32),
+                coord(s.anchor[1].div_euclid(16) as i32),
+                coord(s.anchor[2].div_euclid(16) as i32),
             )
         })
         .collect();

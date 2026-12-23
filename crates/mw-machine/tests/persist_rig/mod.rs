@@ -3,7 +3,7 @@
 use mw_machine::*;
 use mw_power::*;
 use mw_save::Persist;
-use mw_world::{BlockDef, BlockId, BlockPos, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{coord, BlockDef, BlockId, BlockPos, Chunk, ChunkPos, Registry, World, AIR};
 
 pub const ORE: u32 = 1;
 pub const PLATE: u32 = 2;
@@ -116,7 +116,7 @@ impl Rig {
 }
 
 pub fn p(x: i32) -> BlockPos {
-    BlockPos::new(x, 0, 0)
+    BlockPos::new(coord(x), 0, 0)
 }
 
 pub fn recipe() -> Recipe {

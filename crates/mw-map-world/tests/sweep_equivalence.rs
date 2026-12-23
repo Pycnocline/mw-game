@@ -4,6 +4,7 @@
 mod full_scan;
 
 use full_scan::{FullScan, Loaded};
+use mw_coord::coord;
 use mw_map::{MapCache, Sweep};
 use mw_map_world::{mark_event, mark_height, WorldColumns};
 use mw_world::{BlockDef, BlockId, BlockPos, Chunk, ChunkPos, LocalPos, Registry, World, AIR};
@@ -67,9 +68,9 @@ fn run(seed: u64) {
         if !still {
             for _ in 0..roll(12) {
                 let c = ChunkPos::new(
-                    at.0.div_euclid(16) + roll(5) as i32 - 2,
-                    (y.div_euclid(16)) + roll(17) as i32 - 11,
-                    at.1.div_euclid(16) + roll(5) as i32 - 2,
+                    coord(at.0.div_euclid(16) + roll(5) as i32 - 2),
+                    coord((y.div_euclid(16)) + roll(17) as i32 - 11),
+                    coord(at.1.div_euclid(16) + roll(5) as i32 - 2),
                 );
                 match roll(4) {
                     0 => drop(world.remove_chunk(c)),
@@ -92,7 +93,7 @@ fn run(seed: u64) {
         }
         let src = Loaded(&world, &reg);
         let old_y = sweep.near_y();
-        sweep.aim(at, y);
+        sweep.aim((coord(at.0), coord(at.1)), y);
         mark_height(&mut sweep, &src, old_y);
         let events = world.pending_events().to_vec();
         for e in &events {
@@ -116,7 +117,7 @@ fn run(seed: u64) {
         assert_eq!(new.len(), old.cols.len(), "seed {seed} step {step}");
         for (&(x, z), c) in &old.cols {
             assert_eq!(
-                new.get(x, z),
+                new.get(coord(x), coord(z)),
                 Some(*c),
                 "seed {seed} step {step} ({x}, {z})"
             );

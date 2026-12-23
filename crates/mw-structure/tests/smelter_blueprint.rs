@@ -6,7 +6,7 @@ use mw_structure::industry_structures_2::{controllers_of, preview};
 use mw_structure::smelter_blueprint::*;
 use mw_structure::{check, Blueprint, Check, Facing, PortKind};
 use mw_world::{
-    BlockAccess, BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR,
+    BlockAccess, BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, Registry, World, AIR,
 };
 
 fn registry() -> Registry {
@@ -125,7 +125,7 @@ fn three_to_seven_chambers_form_with_the_stations_the_shard_rule_gives() {
         // 端盖在最后一节之后：x 方向第 n + 1 格。
         assert_eq!(
             at_of(PortKind::ItemOut),
-            BlockPos::new(at.x + n as i32 + 1, at.y, at.z)
+            BlockPos::new(at.x + n as Coord + 1, at.y, at.z)
         );
     }
 }

@@ -1,5 +1,6 @@
 //! 边走边更新的地图必须与整张重画逐像素相同。
 
+use mw_coord::coord;
 use mw_map::{render, Column, FollowMap, Image, MapCache, Viewport};
 
 /// 可复现的伪随机数。
@@ -56,8 +57,8 @@ fn run(seed: u64, size: (u32, u32)) {
                 c.floor() as i32 + r.below(len as i32 + 6) - len as i32 / 2 - 3
             };
             let (x, z) = (near(at.0, size.0, &mut r), near(at.1, size.1, &mut r));
-            if cache.insert(x, z, column(&mut r)) {
-                changed.push((x, z));
+            if cache.insert(coord(x), coord(z), column(&mut r)) {
+                changed.push((coord(x), coord(z)));
             }
         }
         map.patch(&cache, &changed);

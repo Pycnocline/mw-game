@@ -1,14 +1,14 @@
 //! Window models: what a generator and a battery show while a press runs.
 use mw_machine::*;
 use mw_power::*;
-use mw_world::{BlockDef, BlockPos, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{coord, BlockDef, BlockPos, Chunk, ChunkPos, Registry, World, AIR};
 
 const COAL: u32 = 7;
 const ORE: u32 = 1;
 const PLATE: u32 = 2;
 
 fn p(x: i32, y: i32) -> BlockPos {
-    BlockPos::new(x, y, 0)
+    BlockPos::new(coord(x), coord(y), 0)
 }
 
 fn rig(batch_power: Power) -> (Factory, BlockPos, BlockPos) {

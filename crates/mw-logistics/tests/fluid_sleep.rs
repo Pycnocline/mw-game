@@ -1,6 +1,7 @@
 //! 休眠的流体线与逐线轮询逐步对照：共用储罐、首尾相接、外部注液与抽液、
 //! 改锁、换线、不规则步长，以及只在自报的事件时刻回调的驱动方式。
 
+use mw_coord::Coord;
 use mw_logistics::client::{FluidLink, Shared};
 use mw_logistics::fluid::{FluidLine, FluidSegment};
 use mw_logistics::links::LinkSet;
@@ -55,7 +56,7 @@ impl Rig {
             now: 0,
         };
         for i in 0..TANKS {
-            rig.ports.update([i as i32, 0, 0], None);
+            rig.ports.update([i as Coord, 0, 0], None);
         }
         let lines = rig.lines(&mut dice, 0);
         rig.set = if polling {
@@ -81,8 +82,8 @@ impl Rig {
                     line.source_heat = Heat::Hot;
                 }
                 let permit = |t: usize| {
-                    let at = BlockPos::new(t as i32, 0, 0);
-                    self.ports.connect(at, BlockPos::new(t as i32, 1, 0))
+                    let at = BlockPos::new(t as Coord, 0, 0);
+                    self.ports.connect(at, BlockPos::new(t as Coord, 1, 0))
                 };
                 line.bind_ports(permit(a), permit(b));
                 FluidLink {
@@ -117,9 +118,9 @@ impl Rig {
                         lock.grant(1, Actor::Device(id));
                     }
                 }
-                self.ports.update([t as i32, 0, 0], Some(&lock));
+                self.ports.update([t as Coord, 0, 0], Some(&lock));
             }
-            9 => self.ports.update([t as i32, 0, 0], None),
+            9 => self.ports.update([t as Coord, 0, 0], None),
             10 if dice.roll(6) == 0 => {
                 // 重建时多数旧线带着状态搬进新表，次序会变。
                 let mut fresh = self.lines(dice, self.now);

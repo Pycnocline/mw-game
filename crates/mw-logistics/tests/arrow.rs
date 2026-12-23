@@ -2,6 +2,7 @@
 
 mod fixtures;
 
+use mw_coord::coord;
 use mw_logistics::arrow::{Arrows, WithArrows};
 use mw_logistics::conduit::ConduitBlocks;
 use mw_logistics::net::{scan, BlockKinds, Chain, Skipped};
@@ -17,7 +18,7 @@ impl BlockAccess for Grid {
 }
 
 fn p(x: i32) -> BlockPos {
-    BlockPos::new(x, 0, 0)
+    BlockPos::new(coord(x), 0, 0)
 }
 
 /// press, three pipes, chest along x.

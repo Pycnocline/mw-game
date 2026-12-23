@@ -11,10 +11,11 @@ mod marks;
 mod store;
 
 pub use marks::{mark_event, mark_height};
+use mw_coord::{coord, delta, Coord};
 pub use store::{ColumnStore, DecodeError, CHUNK};
 
 use mw_map::{color_of, Column, MapSource};
-use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos, AIR, CHUNK_SIZE};
+use mw_world::{BlockId, BlockPos, BlockRegistry, ChunkPos, AIR};
 
 /// Read-only block access over whatever chunks the host has loaded.
 pub trait BlockSource {
@@ -40,21 +41,21 @@ const MAX_DEPTH: u8 = 40;
 pub struct WorldColumns<'a, B: BlockSource + ?Sized>(pub &'a B);
 
 impl<B: BlockSource + ?Sized> MapSource for WorldColumns<'_, B> {
-    fn column(&self, x: i32, z: i32, near_y: i32) -> Option<Column> {
+    fn column(&self, x: Coord, z: Coord, near_y: i32) -> Option<Column> {
         let src = self.0;
         let reg = src.registry();
         let mut y = near_y + UP;
         let floor = near_y - DOWN;
         let mut entered = None;
         while y >= floor {
-            let chunk = BlockPos::new(x, y, z).chunk();
+            let chunk = BlockPos::new(x, coord(y), z).chunk();
             if entered.replace(chunk.y) != Some(chunk.y) && src.is_air(chunk) {
-                y = chunk.y * CHUNK_SIZE - 1;
+                y = delta(chunk.origin().y, 1);
                 continue;
             }
-            let Some(b) = src.block(BlockPos::new(x, y, z)) else {
+            let Some(b) = src.block(BlockPos::new(x, coord(y), z)) else {
                 // Not loaded: skip the rest of this 16-high slab.
-                y = chunk.y * CHUNK_SIZE - 1;
+                y = delta(chunk.origin().y, 1);
                 continue;
             };
             let def = match if b == AIR { None } else { reg.def(b) } {
@@ -74,7 +75,10 @@ impl<B: BlockSource + ?Sized> MapSource for WorldColumns<'_, B> {
             let (mut depth, mut bed, mut yy) = (0u8, (y, color_of(&def.name)), y);
             while depth < MAX_DEPTH {
                 yy -= 1;
-                match src.block(BlockPos::new(x, yy, z)).and_then(|b| reg.def(b)) {
+                match src
+                    .block(BlockPos::new(x, coord(yy), z))
+                    .and_then(|b| reg.def(b))
+                {
                     Some(d) if d.liquid => depth += 1,
                     Some(d) => {
                         bed = (yy, color_of(&d.name));

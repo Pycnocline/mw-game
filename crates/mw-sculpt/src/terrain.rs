@@ -1,11 +1,10 @@
 //! 地形雕刻规划：高程平滑、自然表层分层与排液。
 
-use mw_world::{BlockId, BlockPos, AIR};
-
 use crate::region::Region;
 use crate::world_ops::{
     check_bounds, check_region_bounds, SculptError, SculptWorld, MAX_RADIUS, MAX_SMOOTH_ITERATIONS,
 };
+use mw_world::{BlockId, BlockPos, Coord, AIR};
 
 /// 使用 3×3 加权平均对选区列高程做 `iterations` 次平滑，保留原有表层与下层材质。
 pub fn plan_smooth<W: SculptWorld + ?Sized>(
@@ -24,14 +23,14 @@ pub fn plan_smooth<W: SculptWorld + ?Sized>(
     check_region_bounds(region)?;
     let [sx, _, sz] = region.size();
     let (w, d) = (sx as usize, sz as usize);
-    let mut orig_h: Vec<Option<i32>> = vec![None; w * d];
+    let mut orig_h: Vec<Option<Coord>> = vec![None; w * d];
     let mut top_mat: Vec<BlockId> = vec![AIR; w * d];
     let mut sub_mat: Vec<BlockId> = vec![AIR; w * d];
 
     for cz in 0..d {
         for cx in 0..w {
-            let x = region.min.x + cx as i32;
-            let z = region.min.z + cz as i32;
+            let x = region.min.x + cx as Coord;
+            let z = region.min.z + cz as Coord;
             let col = cz * w + cx;
             for y in (region.min.y..=region.max.y).rev() {
                 let pos = BlockPos::new(x, y, z);
@@ -82,7 +81,7 @@ pub fn plan_smooth<W: SculptWorld + ?Sized>(
                         }
                     }
                 }
-                let avg = ((sum as f64) / (weight as f64)).round() as i32;
+                let avg = ((sum as f64) / (weight as f64)).round() as Coord;
                 next_h[col] = Some(avg.clamp(region.min.y, region.max.y));
             }
         }
@@ -99,8 +98,8 @@ pub fn plan_smooth<W: SculptWorld + ?Sized>(
             if old_y == new_y {
                 continue;
             }
-            let x = region.min.x + cx as i32;
-            let z = region.min.z + cz as i32;
+            let x = region.min.x + cx as Coord;
+            let z = region.min.z + cz as Coord;
             if new_y < old_y {
                 for y in (new_y + 1)..=old_y {
                     edits.push((BlockPos::new(x, y, z), AIR));

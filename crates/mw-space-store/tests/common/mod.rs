@@ -1,11 +1,11 @@
 //! 测试共用的方块表和内存存储。
 #![allow(dead_code)]
 use mw_save::{SaveError, StateStore};
-use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{coord, BlockId, BlockPos, Chunk, ChunkPos, Registry, World, AIR};
 use std::collections::BTreeMap;
 
 pub fn at(x: i32, y: i32, z: i32) -> BlockPos {
-    BlockPos::new(x, y, z)
+    BlockPos::new(coord(x), coord(y), coord(z))
 }
 
 /// 按给出的次序登记方块。

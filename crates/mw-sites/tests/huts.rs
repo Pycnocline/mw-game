@@ -5,7 +5,7 @@ use mw_sites::{
     BlockPalette, ExclusionSet, HutArchetype, Pass, PlanCtx, SiteStage, Tier, EXTRA_BLOCKS,
     HUT_WEIGHTS, KEEP_CLEAR,
 };
-use mw_world::{BlockDef, BlockId, BlockRegistry, ChunkPos, Registry};
+use mw_world::{BlockDef, BlockId, BlockRegistry, ChunkPos, Coord, Registry};
 use mw_worldgen::biome::Biome;
 use mw_worldgen::climate::LatticeClimate;
 use mw_worldgen::digest;
@@ -272,7 +272,7 @@ fn waymarkers_allowed_in_spawn_ring_and_chunk_order_is_invariant() {
     rev.reverse();
     let mut shuf = coords.clone();
     shuf.sort_by_key(|p| hash2(2026, 0xBEEF, i64::from(p.x), i64::from(p.z)));
-    let run = |g: &WorldGen, list: &[ChunkPos]| -> BTreeMap<(i32, i32, i32), u64> {
+    let run = |g: &WorldGen, list: &[ChunkPos]| -> BTreeMap<(Coord, Coord, Coord), u64> {
         list.iter()
             .map(|&p| ((p.x, p.y, p.z), digest(&g.chunk(p))))
             .collect()

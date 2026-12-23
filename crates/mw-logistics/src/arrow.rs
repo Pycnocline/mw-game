@@ -47,41 +47,34 @@ impl Arrows {
     }
 
     /// Bytes for a save: a version byte, a count, then `from` and `to` as
-    /// three little-endian `i32` each.
+    /// coordinates in the [`mw_coord::put`] format.
     pub fn encode(&self) -> Vec<u8> {
         let mut out = vec![1];
         out.extend_from_slice(&(self.to.len() as u32).to_le_bytes());
         for (a, b) in self.iter() {
-            for v in [a.x, a.y, a.z, b.x, b.y, b.z] {
-                out.extend_from_slice(&v.to_le_bytes());
-            }
+            mw_coord::put3(&mut out, [a.x, a.y, a.z]);
+            mw_coord::put3(&mut out, [b.x, b.y, b.z]);
         }
         out
     }
 
     pub fn decode(bytes: &[u8]) -> Result<Self, String> {
-        let word = |at: usize| -> Result<i32, String> {
-            let b = bytes.get(at..at + 4).ok_or("箭头存档被截断")?;
-            Ok(i32::from_le_bytes([b[0], b[1], b[2], b[3]]))
-        };
         if bytes.first() != Some(&1) {
             return Err("箭头存档版本不认识".into());
         }
-        let n = word(1)? as usize;
-        if bytes.len() != 5 + n * 24 {
-            return Err("箭头存档长度不对".into());
-        }
+        let (n, mut rest) = bytes[1..].split_first_chunk().ok_or("箭头存档被截断")?;
         let mut out = Arrows::default();
-        for i in 0..n {
-            let at = 5 + i * 24;
-            let p = |k: usize| word(at + k * 4);
-            let (a, b) = (
-                BlockPos::new(p(0)?, p(1)?, p(2)?),
-                BlockPos::new(p(3)?, p(4)?, p(5)?),
-            );
-            if !out.set(a, b) {
+        for _ in 0..u32::from_le_bytes(*n) {
+            let mut end = || -> Result<BlockPos, String> {
+                let [x, y, z] = mw_coord::take3(&mut rest).map_err(|e| e.to_string())?;
+                Ok(BlockPos::new(x, y, z))
+            };
+            if !out.set(end()?, end()?) {
                 return Err("箭头存档里有不相邻的箭头".into());
             }
+        }
+        if !rest.is_empty() {
+            return Err("箭头存档长度不对".into());
         }
         Ok(out)
     }

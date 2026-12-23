@@ -1,9 +1,10 @@
 //! 世界读写抽象、安全边界校验与批量提交逻辑。
 
+use mw_world::{
+    delta, BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, Coord, LocalPos, World,
+};
 use std::collections::{BTreeMap, HashMap};
 use std::fmt;
-
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, LocalPos, World};
 
 use crate::history::{Change, EditRecord, History};
 use crate::region::Region;
@@ -13,7 +14,7 @@ pub const MAX_EDIT_CELLS: usize = 262_144;
 /// 允许编辑的最大垂直绝对坐标。
 pub const MAX_ABS_Y: i32 = 4096;
 /// 允许编辑的最大水平绝对坐标（取自世界层统一水平上限）。
-pub const MAX_ABS_XZ: i32 = mw_world::HORIZONTAL_LIMIT as i32;
+pub const MAX_ABS_XZ: Coord = mw_world::HORIZONTAL_LIMIT as Coord;
 /// 几何图形与笔刷允许的最大半径。
 pub const MAX_RADIUS: u32 = 64;
 /// 柱体等图形允许的最大高度。
@@ -150,7 +151,7 @@ impl SculptWorld for WorldAdapter<'_> {
 /// 校验单格坐标是否位于允许编辑范围内。
 pub fn check_bounds(pos: BlockPos) -> Result<(), SculptError> {
     if !mw_world::in_horizontal_bounds(i64::from(pos.x), i64::from(pos.z))
-        || pos.y.unsigned_abs() > MAX_ABS_Y as u32
+        || delta(pos.y, 0).unsigned_abs() > MAX_ABS_Y as u32
     {
         return Err(SculptError::OutOfBounds);
     }

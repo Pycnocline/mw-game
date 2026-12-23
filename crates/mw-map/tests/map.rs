@@ -1,11 +1,12 @@
+use mw_coord::{coord, Coord};
 use mw_map::*;
 
 struct Hills;
 
 impl MapSource for Hills {
-    fn column(&self, x: i32, z: i32, _: i32) -> Option<Column> {
+    fn column(&self, x: Coord, z: Coord, _: i32) -> Option<Column> {
         (x >= 0).then_some(Column {
-            height: x + z,
+            height: mw_coord::delta(x + z, 0),
             color: color_of("base:grass"),
             water: 0,
         })
@@ -13,7 +14,7 @@ impl MapSource for Hills {
 }
 
 /// 以 `center` 为中心把整个方形读一遍。
-fn explore(c: &mut MapCache, src: &dyn MapSource, center: (i32, i32), radius: i32) -> usize {
+fn explore(c: &mut MapCache, src: &dyn MapSource, center: (Coord, Coord), radius: i32) -> usize {
     let mut sweep = Sweep::new(radius);
     sweep.aim(center, 0);
     c.refresh(&mut sweep, src, usize::MAX).len()
@@ -32,7 +33,7 @@ fn refresh_skips_unloaded_and_remembers() {
     );
     struct Nothing;
     impl MapSource for Nothing {
-        fn column(&self, _: i32, _: i32, _: i32) -> Option<Column> {
+        fn column(&self, _: Coord, _: Coord, _: i32) -> Option<Column> {
             None
         }
     }
@@ -42,9 +43,9 @@ fn refresh_skips_unloaded_and_remembers() {
 
 #[test]
 fn a_still_sweep_reads_nothing_and_moves_read_only_new_columns() {
-    struct Count(std::cell::RefCell<Vec<(i32, i32)>>);
+    struct Count(std::cell::RefCell<Vec<(Coord, Coord)>>);
     impl MapSource for Count {
-        fn column(&self, x: i32, z: i32, _: i32) -> Option<Column> {
+        fn column(&self, x: Coord, z: Coord, _: i32) -> Option<Column> {
             self.0.borrow_mut().push((x, z));
             Hills.column(x, z, 0)
         }
@@ -95,7 +96,7 @@ fn render_shades_relief_water_and_unknown() {
 
     struct Lake;
     impl MapSource for Lake {
-        fn column(&self, _: i32, _: i32, _: i32) -> Option<Column> {
+        fn column(&self, _: Coord, _: Coord, _: i32) -> Option<Column> {
             Some(Column {
                 height: 0,
                 color: [120, 100, 80],
@@ -134,7 +135,7 @@ fn palette_recognises_names() {
 #[test]
 fn changed_regions_round_trip_through_bytes() {
     let mut c = MapCache::default();
-    explore(&mut c, &Hills, (REGION, -5), 3);
+    explore(&mut c, &Hills, (coord(REGION), -5), 3);
     let changed = c.take_changed();
     let at: Vec<_> = changed.iter().map(|(p, _)| *p).collect();
     assert_eq!(at, [(0, -1), (1, -1)], "只有碰到的两个区域");
@@ -146,11 +147,11 @@ fn changed_regions_round_trip_through_bytes() {
     assert_eq!(back.len(), 49);
     for x in REGION - 5..REGION + 5 {
         for z in -10..0 {
-            assert_eq!(back.get(x, z), c.get(x, z));
+            assert_eq!(back.get(coord(x), z), c.get(coord(x), z));
         }
     }
     assert!(back.take_changed().is_empty(), "读回来的不算改动");
-    c.insert(REGION, -5, Hills.column(1, 1, 0).unwrap());
+    c.insert(coord(REGION), -5, Hills.column(1, 1, 0).unwrap());
     assert_eq!(c.take_changed().len(), 1, "改一列只写一个区域");
     let bytes = changed[0].1.to_bytes();
     let torn = Region::from_bytes(&bytes[..bytes.len() - 5]).unwrap();

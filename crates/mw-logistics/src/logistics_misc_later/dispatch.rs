@@ -2,6 +2,7 @@
 
 use crate::logistics_misc_1::LINE_MAX_CELLS;
 use crate::{Cell, ItemId};
+use mw_coord::coord;
 use std::collections::BTreeMap;
 
 /// Strongest signal.
@@ -113,7 +114,7 @@ impl RemoteAccessor {
     /// out of reach or in another zone.
     pub fn open(&self, player: Cell, same_zone: bool) -> Option<Cell> {
         let cell = self.bound?;
-        let near = (0..3).all(|i| (cell[i] - player[i]).abs() <= REMOTE_RANGE);
+        let near = (0..3).all(|i| (cell[i] - player[i]).abs() <= coord(REMOTE_RANGE));
         (same_zone && near).then_some(cell)
     }
 }

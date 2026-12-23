@@ -1,12 +1,15 @@
 //! Which columns a world event or a change of viewing height can alter.
 
 use crate::{BlockSource, DOWN, UP};
+use mw_coord::{coord, Coord};
 use mw_map::Sweep;
 use mw_world::{ChunkPos, WorldEvent, CHUNK_SIZE};
 
-fn mark_chunk(sweep: &mut Sweep, x: i32, z: i32) {
-    let (x, z) = (x * CHUNK_SIZE, z * CHUNK_SIZE);
-    sweep.mark_area((x, z), (x + CHUNK_SIZE - 1, z + CHUNK_SIZE - 1));
+const SIDE: Coord = coord(CHUNK_SIZE);
+
+fn mark_chunk(sweep: &mut Sweep, x: Coord, z: Coord) {
+    let (x, z) = (x * SIDE, z * SIDE);
+    sweep.mark_area((x, z), (x + SIDE - 1, z + SIDE - 1));
 }
 
 /// Queue the columns `event` can alter. Unloading counts: a column whose top chunk
@@ -42,11 +45,12 @@ pub fn mark_height(sweep: &mut Sweep, src: &dyn BlockSource, old_y: i32) {
     let layers: Vec<i32> = (layer(lo + UP + 1)..=layer(hi + UP))
         .chain(layer(lo - DOWN)..=layer(hi - DOWN - 1))
         .collect();
-    let span = |c: i32| layer(c - radius)..=layer(c + radius);
+    let column = |v: Coord| v.div_euclid(SIDE);
+    let span = |c: Coord| column(c - coord(radius))..=column(c + coord(radius));
     for z in span(cz) {
         for x in span(cx) {
             let filled = |&y: &i32| {
-                let chunk = ChunkPos::new(x, y, z);
+                let chunk = ChunkPos::new(x, coord(y), z);
                 !src.is_air(chunk) && src.block(chunk.origin()).is_some()
             };
             if layers.iter().any(filled) {

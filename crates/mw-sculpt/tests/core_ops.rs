@@ -4,7 +4,9 @@ use mw_sculpt::{
     contract, expand, inset, outset, resolve_block, shift, Direction, Mask, Pattern, Region,
     SculptSession, SculptWorld, WorldAdapter,
 };
-use mw_world::{BlockAccess, BlockDef, BlockId, BlockPos, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{
+    coord, BlockAccess, BlockDef, BlockId, BlockPos, Chunk, ChunkPos, Registry, World, AIR,
+};
 
 struct TestWorld {
     reg: Registry,
@@ -34,7 +36,10 @@ impl TestWorld {
             .unwrap();
         let mut world = World::new();
         for &(x, y, z) in chunks {
-            world.insert_chunk(ChunkPos::new(x, y, z), Chunk::filled(AIR));
+            world.insert_chunk(
+                ChunkPos::new(coord(x), coord(y), coord(z)),
+                Chunk::filled(AIR),
+            );
         }
         Self {
             reg,

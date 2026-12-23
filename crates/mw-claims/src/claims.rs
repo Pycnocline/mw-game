@@ -2,7 +2,7 @@ use crate::{
     minimum, Action, ClaimError, ClaimError::*, ClaimRect, Col, DenyReason, PlayerId, Registry,
     TeamId, Tier, Verdict, BASE_QUOTA,
 };
-use mw_world::{BlockPos, CHUNK_SIZE};
+use mw_world::{coord, BlockPos, CHUNK_SIZE};
 impl Registry {
     pub fn quota(&self, t: TeamId) -> (u32, u32) {
         self.teams.get(&t).map_or((0, 0), |team| {
@@ -27,7 +27,7 @@ impl Registry {
         // overlaps every existing claim. Reject before enumerating its cells.
         let width = u128::from(a.x.abs_diff(b.x)) + 1;
         let depth = u128::from(a.z.abs_diff(b.z)) + 1;
-        if used > cap || width * depth > u128::from(cap) {
+        if used > cap || width.saturating_mul(depth) > u128::from(cap) {
             return Err(over);
         }
         let cols = || {
@@ -99,8 +99,8 @@ impl Registry {
             .filter_map(|(&col, &id)| {
                 let team = self.teams.get(&id)?;
                 (mine == Some(id) || team.flags.public).then(|| ClaimRect {
-                    x: col.x.saturating_mul(CHUNK_SIZE),
-                    z: col.z.saturating_mul(CHUNK_SIZE),
+                    x: col.x.saturating_mul(coord(CHUNK_SIZE)),
+                    z: col.z.saturating_mul(coord(CHUNK_SIZE)),
                     w: CHUNK_SIZE,
                     h: CHUNK_SIZE,
                     name: team.name.clone(),
@@ -118,8 +118,8 @@ impl Registry {
                     id,
                     team.flags.public,
                     ClaimRect {
-                        x: col.x.saturating_mul(CHUNK_SIZE),
-                        z: col.z.saturating_mul(CHUNK_SIZE),
+                        x: col.x.saturating_mul(coord(CHUNK_SIZE)),
+                        z: col.z.saturating_mul(coord(CHUNK_SIZE)),
                         w: CHUNK_SIZE,
                         h: CHUNK_SIZE,
                         name: team.name.clone(),

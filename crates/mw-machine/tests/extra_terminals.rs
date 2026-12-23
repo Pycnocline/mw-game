@@ -3,12 +3,12 @@
 
 use mw_machine::{CableKind, Factory, Plant};
 use mw_power::{FlowAllocator, Grid, GridSpec};
-use mw_world::{BlockId, BlockPos, Chunk, Face, World, AIR};
+use mw_world::{coord, BlockId, BlockPos, Chunk, Face, World, AIR};
 
 const WIRE: BlockId = BlockId(1);
 
 fn at(x: i32, z: i32) -> BlockPos {
-    BlockPos::new(x, 15, z)
+    BlockPos::new(coord(x), 15, coord(z))
 }
 
 struct Site {

@@ -5,6 +5,7 @@
 use crate::column::{Column, MapSource};
 use crate::region::{region_of, Region, RegionPos};
 use crate::sweep::Sweep;
+use mw_coord::Coord;
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
@@ -24,7 +25,7 @@ pub(crate) struct Reader<'a> {
 }
 
 impl Reader<'_> {
-    pub fn get(&mut self, x: i32, z: i32) -> Option<Column> {
+    pub fn get(&mut self, x: Coord, z: Coord) -> Option<Column> {
         let at = region_of(x, z);
         if at != self.at {
             self.at = at;
@@ -49,7 +50,7 @@ impl MapCache {
     }
 
     /// 读取 (x, z) 处已缓存的列。
-    pub fn get(&self, x: i32, z: i32) -> Option<Column> {
+    pub fn get(&self, x: Coord, z: Coord) -> Option<Column> {
         self.region(region_of(x, z))?.get(x, z)
     }
 
@@ -64,7 +65,7 @@ impl MapCache {
     }
 
     /// 记下一列，内容有变时返回 `true` 并把所在区域记为改过。
-    pub fn insert(&mut self, x: i32, z: i32, column: Column) -> bool {
+    pub fn insert(&mut self, x: Coord, z: Coord, column: Column) -> bool {
         let at = region_of(x, z);
         let region = self.regions.entry(at).or_default();
         if region.get(x, z) == Some(column) {
@@ -95,7 +96,7 @@ impl MapCache {
         sweep: &mut Sweep,
         src: &dyn MapSource,
         budget: usize,
-    ) -> Vec<(i32, i32)> {
+    ) -> Vec<(Coord, Coord)> {
         let mut changed = Vec::new();
         for _ in 0..budget {
             let Some((x, z)) = sweep.next() else {

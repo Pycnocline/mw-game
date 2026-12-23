@@ -2,6 +2,7 @@
 
 use crate::cache::{MapCache, Reader};
 use crate::view::Viewport;
+use mw_coord::Coord;
 
 /// RGBA8 图像，行优先。
 #[derive(Clone, Debug, PartialEq)]
@@ -41,7 +42,7 @@ impl<'a> Painter<'a> {
     }
 
     /// 列 `(x, z)` 的像素。只取决于这一列和西北侧的 `(x - 1, z - 1)`。
-    pub fn pixel(&mut self, x: i32, z: i32) -> [u8; 4] {
+    pub fn pixel(&mut self, x: Coord, z: Coord) -> [u8; 4] {
         let rgb = match self.here.get(x, z) {
             None => UNKNOWN,
             Some(col) => {
@@ -70,7 +71,7 @@ pub fn render(cache: &MapCache, view: &Viewport) -> Image {
     for py in 0..h {
         for px in 0..w {
             let (wx, wz) = view.to_world(px as f32 + 0.5, py as f32 + 0.5);
-            rgba.extend_from_slice(&painter.pixel(wx.floor() as i32, wz.floor() as i32));
+            rgba.extend_from_slice(&painter.pixel(wx.floor() as Coord, wz.floor() as Coord));
         }
     }
     Image {

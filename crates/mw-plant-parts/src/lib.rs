@@ -11,16 +11,16 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
 use std::collections::{BTreeMap, BTreeSet};
 
 use mw_world::body::cells_of;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
 
 /// 一台配套最多带几个工位（暂定）。
 pub const STATIONS_PER_MODULE: usize = 4;
 
 /// 找邻居时归堆用的大格边长。
-const PILE: i32 = 16;
+const PILE: Coord = 16;
 
 /// 配套组件的种类。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -45,9 +45,9 @@ pub enum Module {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Span {
     /// 最小一角。
-    pub min: [i32; 3],
+    pub min: [Coord; 3],
     /// 最大一角。
-    pub max: [i32; 3],
+    pub max: [Coord; 3],
 }
 
 impl Span {
@@ -69,7 +69,7 @@ impl Span {
     }
 
     /// 连同外面一圈，碰到哪些边长 [`PILE`] 的大格。
-    fn cells(&self) -> impl Iterator<Item = [i32; 3]> {
+    fn cells(&self) -> impl Iterator<Item = [Coord; 3]> {
         let low = self.min.map(|v| (v - 1).div_euclid(PILE));
         let high = self.max.map(|v| (v + 1).div_euclid(PILE));
         let [xs, ys, zs] = [0, 1, 2].map(|i| low[i]..=high[i]);
@@ -145,7 +145,7 @@ impl Rigs {
         boxes.sort_unstable_by_key(|(s, p, ..)| (s.min[0], *p));
         let mut root: Vec<usize> = (0..boxes.len()).collect();
         // 按大格归堆，只和同一堆里的比；整机不进组，不用比。
-        let mut near: BTreeMap<[i32; 3], Vec<usize>> = BTreeMap::new();
+        let mut near: BTreeMap<[Coord; 3], Vec<usize>> = BTreeMap::new();
         for (i, (span, ..)) in boxes.iter().enumerate().filter(|(_, b)| !b.2) {
             for cell in span.cells() {
                 near.entry(cell).or_default().push(i);
@@ -251,7 +251,7 @@ fn find(root: &mut [usize], mut i: usize) -> usize {
 mod tests {
     use super::*;
 
-    fn cube(at: [i32; 3], size: i32) -> Span {
+    fn cube(at: [Coord; 3], size: Coord) -> Span {
         Span {
             min: at,
             max: at.map(|v| v + size - 1),

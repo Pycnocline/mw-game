@@ -156,7 +156,7 @@ fn every_cell_of_a_machine_turns_with_it() {
         let block = BlockId(first.0 + turn);
         let hull = |id: BlockId| yard.reg.def(id).unwrap().hull.clone().unwrap();
         for at in &north {
-            let off = [at.x, at.y, at.z];
+            let off = delta3([at.x, at.y, at.z], [0; 3]);
             let (a, b) = (
                 hull(first).solid(off),
                 hull(block).solid(turned(off, turn as u8)),
@@ -190,7 +190,7 @@ fn ladders(yard: &Yard, name: &str) -> Vec<Ladder> {
     let mut out: Vec<Ladder> = Vec::new();
     for at in cells_of(&yard.reg, BlockPos::new(0, 0, 0), first) {
         let base = Vec3::new(at.x as f32, at.y as f32, at.z as f32);
-        for b in hull.climb([at.x, at.y, at.z]) {
+        for b in hull.climb(delta3([at.x, at.y, at.z], [0; 3])) {
             let corner = |c: [u8; 3]| base + Vec3::from(c.map(f32::from)) / 32.;
             let mut new = Ladder {
                 low: corner(b.min),

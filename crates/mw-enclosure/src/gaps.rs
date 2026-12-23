@@ -1,8 +1,7 @@
 //! 缺口定位，以及判断某格改动是否碰到已检测的范围。
 
+use mw_world::{coord, BlockAccess, BlockId, BlockPos};
 use std::collections::BTreeSet;
-
-use mw_world::{BlockAccess, BlockId, BlockPos};
 
 use crate::interior::{Interior, Run};
 use crate::shell::{Shell, NEAR};
@@ -28,7 +27,11 @@ where
     W: BlockAccess + ?Sized,
     F: Fn(BlockId) -> Shell,
 {
-    let out = BlockPos::new(from.x + step[0], from.hi + 1, from.z + step[2]);
+    let out = BlockPos::new(
+        from.x + coord(step[0]),
+        from.hi + 1,
+        from.z + coord(step[2]),
+    );
     let mut roofed = |dir: [i32; 3]| {
         let mut at = out;
         for _ in 0..PROBE {

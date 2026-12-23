@@ -1,6 +1,7 @@
 use mw_structure::*;
 use mw_world::{
-    BlockAccess, BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR,
+    coord, BlockAccess, BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry,
+    World, AIR,
 };
 
 struct Rig {
@@ -58,8 +59,10 @@ fn build_box(r: &mut Rig, at: BlockPos, bp: &Blueprint) {
             Slot::Shell { .. } => r.shell,
             Slot::Port { .. } => r.port,
         };
-        r.world
-            .set_block(BlockPos::new(at.x + x, at.y + y, at.z + z), id);
+        r.world.set_block(
+            BlockPos::new(at.x + coord(x), at.y + coord(y), at.z + coord(z)),
+            id,
+        );
     }
 }
 
@@ -101,8 +104,10 @@ fn every_facing_is_recognised_with_the_same_ports() {
                 Slot::Shell { .. } => r.shell,
                 Slot::Port { .. } => r.port,
             };
-            r.world
-                .set_block(BlockPos::new(at.x + x, at.y + y, at.z + z), id);
+            r.world.set_block(
+                BlockPos::new(at.x + coord(x), at.y + coord(y), at.z + coord(z)),
+                id,
+            );
         }
         let Check::Formed(f) = check(&bp, at, &r.world) else {
             panic!("{facing:?} should form")
@@ -128,10 +133,10 @@ fn furnace(r: &mut Rig, at: BlockPos, segments: i32) {
         .set_block(BlockPos::new(at.x, at.y - 1, at.z), r.shell);
     for k in 0..segments {
         r.world
-            .set_block(BlockPos::new(at.x, at.y, at.z + 1 + k), r.shell);
+            .set_block(BlockPos::new(at.x, at.y, at.z + 1 + coord(k)), r.shell);
     }
     r.world
-        .set_block(BlockPos::new(at.x, at.y, at.z + 1 + segments), r.cap);
+        .set_block(BlockPos::new(at.x, at.y, at.z + 1 + coord(segments)), r.cap);
 }
 
 #[test]

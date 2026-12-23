@@ -3,7 +3,7 @@
 //! 全部为整数运算，只依赖调用方传入的游戏时间。温度单位为毫度。
 
 use crate::blueprint::{Blueprint, Cell, Facing};
-use mw_world::BlockPos;
+use mw_world::{coord, BlockPos};
 
 /// 炉衬每层支撑的批数，开第 1、21、41……批时扣 1 块耐火砖。
 pub const BATCHES_PER_BRICK: u64 = 20;
@@ -92,7 +92,11 @@ pub fn preview(
             let [x, y, z] =
                 facing.rotate([c.at[0] + shift[0], c.at[1] + shift[1], c.at[2] + shift[2]]);
             PreviewCell {
-                pos: BlockPos::new(origin.x + x, origin.y + y, origin.z + z),
+                pos: BlockPos::new(
+                    origin.x + coord(x),
+                    origin.y + coord(y),
+                    origin.z + coord(z),
+                ),
                 allowed: allowed(&c).to_vec(),
             }
         })

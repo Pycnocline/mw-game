@@ -3,7 +3,7 @@
 use mw_sandbox::campfire::{
     is_campfire, register_campfire_blocks, survey, CAMPFIRE, FLAMES, SURVEY_DEPTH, SURVEY_RADIUS,
 };
-use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World};
+use mw_world::{coord, BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World};
 
 fn setup() -> (Registry, World) {
     let mut reg = Registry::new();
@@ -25,7 +25,7 @@ fn setup() -> (Registry, World) {
 
 fn ore(world: &mut World, reg: &Registry, name: &str, at: [i32; 3]) {
     let id = reg.lookup(name).unwrap();
-    world.set_block(BlockPos::new(at[0], at[1], at[2]), id);
+    world.set_block(BlockPos::new(coord(at[0]), coord(at[1]), coord(at[2])), id);
 }
 
 #[test]

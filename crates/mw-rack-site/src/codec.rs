@@ -1,9 +1,9 @@
 //! 存档：版本行之后每行一格机柜，`x y z 插槽 插槽`。
 
+use mw_world::{BlockPos, Coord};
 use std::fmt;
 
 use mw_rack::{Slot, Tier};
-use mw_world::BlockPos;
 
 use crate::site::Block;
 use crate::Cabinets;
@@ -72,7 +72,7 @@ fn decode(text: &str) -> Option<Slot> {
 
 fn line(text: &str) -> Option<(BlockPos, Block)> {
     let mut words = text.split(' ');
-    let mut number = || words.next()?.parse::<i32>().ok();
+    let mut number = || words.next()?.parse::<Coord>().ok();
     let pos = BlockPos::new(number()?, number()?, number()?);
     let block = [decode(words.next()?)?, decode(words.next()?)?];
     words.next().is_none().then_some((pos, block))

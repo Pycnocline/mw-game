@@ -5,6 +5,7 @@ use crate::grid::{Cut, H, W};
 use crate::layout::{LAYOUTS, MAX_TIN};
 use crate::save::Beds;
 use crate::Bed;
+use mw_coord::Coord;
 
 /// 窗口字节的开头，与机器、储罐窗口区分。
 pub const WINDOW: u8 = b'B';
@@ -18,7 +19,7 @@ fn cells() -> impl Iterator<Item = (u8, u8)> {
 }
 
 /// `at` 处的砂床写成一段不超过 128 字节的文本。
-pub fn bed_text(at: [i32; 3], bed: &Bed) -> String {
+pub fn bed_text(at: [Coord; 3], bed: &Bed) -> String {
     let all: Vec<bool> = cells().map(|c| bed.cut().get(c)).collect();
     let cut: String = all
         .chunks(BITS)
@@ -32,14 +33,14 @@ pub fn bed_text(at: [i32; 3], bed: &Bed) -> String {
 }
 
 /// 读回 [`bed_text`]；不合规则时报错。
-pub fn parse_bed(text: &str) -> Result<([i32; 3], Bed), String> {
+pub fn parse_bed(text: &str) -> Result<([Coord; 3], Bed), String> {
     let bad = || "砂床文本不对".to_owned();
     // 图样字符里含有逗号以外的任意符号，放在最后整段取。
     let parts: Vec<&str> = text.splitn(6, ',').collect();
     let [x, y, z, layout, tin, cut] = parts[..] else {
         return Err(bad());
     };
-    let num = |s: &str| s.parse::<i32>().map_err(|_| bad());
+    let num = |s: &str| s.parse::<Coord>().map_err(|_| bad());
     let at = [num(x)?, num(y)?, num(z)?];
     let layout: usize = layout.parse().map_err(|_| bad())?;
     let tin: u32 = tin.parse().map_err(|_| bad())?;
@@ -67,7 +68,7 @@ pub fn parse_bed(text: &str) -> Result<([i32; 3], Bed), String> {
 }
 
 /// `at` 处的砂床和 `beds` 的手艺簿，写成窗口字节。
-pub fn window(beds: &Beds, at: [i32; 3]) -> Vec<u8> {
+pub fn window(beds: &Beds, at: [Coord; 3]) -> Vec<u8> {
     let mut one = Beds::default();
     one.set(at, beds.get(at));
     one.learn_from(beds);
@@ -95,7 +96,7 @@ mod tests {
         for x in 1..20 {
             bed.dig((x, 8), true);
         }
-        let at = [i32::MIN, -5, i32::MAX];
+        let at = [Coord::MIN, -5, Coord::MAX];
         let text = bed_text(at, &bed);
         assert!(text.len() <= 128, "{}", text.len());
         assert_eq!(parse_bed(&text), Ok((at, bed.clone())));

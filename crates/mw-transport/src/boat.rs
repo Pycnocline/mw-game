@@ -1,8 +1,10 @@
 //! 小船：浮在水面，前后划、左右转向；上岸只能慢慢蹭。
 
 use crate::GRAVITY;
-use glam::{DVec3, IVec3, Vec3};
+use glam::{DVec3, Vec3};
+use mw_coord::Coord;
 use mw_player::collide::{sweep, Aabb};
+use mw_player::{cell_at, CellVec};
 use mw_player::{Medium, VoxelView};
 
 /// 小船的尺寸与手感参数。速度单位 格/秒，加速度 格/秒²。
@@ -91,16 +93,16 @@ impl Boat {
     /// 脚下水面的高度；船底附近没有液体时为 `None`。
     pub fn water_surface<V: VoxelView + ?Sized>(&self, v: &V) -> Option<f32> {
         // 从船底下方半格找起，向上追到液柱顶。
-        let mut cell = (self.pos - DVec3::Y * 0.49).floor().as_ivec3();
-        let liquid = |c: IVec3| v.medium(c) == Medium::Liquid;
+        let mut cell = cell_at(self.pos - DVec3::Y * 0.49);
+        let liquid = |c: CellVec| v.medium(c) == Medium::Liquid;
         if !liquid(cell) {
-            cell.y = (self.pos.y + 0.01).floor() as i32;
+            cell.y = (self.pos.y + 0.01).floor() as Coord;
             if !liquid(cell) {
                 return None;
             }
         }
         for _ in 0..4 {
-            if !liquid(cell + IVec3::Y) {
+            if !liquid(cell + CellVec::Y) {
                 break;
             }
             cell.y += 1;

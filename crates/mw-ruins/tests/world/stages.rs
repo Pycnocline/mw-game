@@ -1,5 +1,5 @@
 use crate::*;
-use mw_world::{BlockId, ChunkPos, Registry, AIR};
+use mw_world::{coord, BlockId, ChunkPos, Coord, Registry, AIR};
 use mw_worldgen::{digest, ChunkAccess, Palette, Slab, Stage, WorkDispatch, WorldGen};
 
 struct ScopedDispatch(usize);
@@ -69,7 +69,11 @@ fn ordered(g: &WorldGen, center: [i32; 3]) {
     for x in -2..=2 {
         for y in -2..=2 {
             for z in -2..=2 {
-                positions.push(ChunkPos::new(x + center[0], y + center[1], z + center[2]));
+                positions.push(ChunkPos::new(
+                    coord(x + center[0]),
+                    coord(y + center[1]),
+                    coord(z + center[2]),
+                ));
             }
         }
     }
@@ -154,7 +158,7 @@ fn compare(
     for i in u - 2..=u + 2 {
         for j in v - 2..=v + 1 {
             for k in w - 2..=w + 2 {
-                let mut slab = Guard(Slab::new(ChunkPos::new(i, j, k), fill));
+                let mut slab = Guard(Slab::new(ChunkPos::new(coord(i), coord(j), coord(k)), fill));
                 stage.apply(&g.ctx(), &mut slab);
                 let (ox, oy, oz) = slab.origin();
                 let mut changed = false;
@@ -220,7 +224,7 @@ fn entrance_survives_trees_and_surface_markers() {
     let p = plan_ruin(a, &r, 0, 0);
     for u in (a.x - 1) / 16..=(a.x + 1) / 16 {
         for v in (a.z - 1) / 16..=(a.z + 1) / 16 {
-            let pos = ChunkPos::new(u as i32, 4, v as i32);
+            let pos = ChunkPos::new(u as Coord, 4, v as Coord);
             let slab = Slab {
                 pos,
                 chunk: g.chunk(pos),

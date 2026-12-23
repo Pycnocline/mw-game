@@ -5,7 +5,7 @@ mod common;
 use common::{stamp, ORE};
 use mw_machine::{CableKind, Factory, FreeModel, GeneratorKind, MachineKind, Plant};
 use mw_power::{FlowAllocator, Grid, GridSpec, PageExecutor};
-use mw_world::{BlockId, BlockPos, Chunk, Face, World, AIR};
+use mw_world::{coord, BlockId, BlockPos, Chunk, Face, World, AIR};
 
 const WIRE: BlockId = BlockId(1);
 const PRESS: BlockId = BlockId(2);
@@ -30,7 +30,7 @@ fn generator() -> GeneratorKind {
 }
 
 fn at(x: i32, z: i32) -> BlockPos {
-    BlockPos::new(x, 15, z)
+    BlockPos::new(coord(x), 15, coord(z))
 }
 
 struct Pages;

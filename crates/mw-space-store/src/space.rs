@@ -1,6 +1,7 @@
 //! 单个空间的方块格子。
 use mw_world::{
-    BlockAccess, BlockId, BlockPos, Chunk, ChunkPos, Light, World, WorldEvent, AIR, CHUNK_SIZE,
+    coord, delta, BlockAccess, BlockId, BlockPos, Chunk, ChunkPos, Light, World, WorldEvent, AIR,
+    CHUNK_SIZE,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -35,7 +36,11 @@ impl Wrap {
     /// 把坐标归到一圈以内。
     #[must_use]
     pub fn fold(self, p: BlockPos) -> BlockPos {
-        BlockPos::new(p.x.rem_euclid(self.x), p.y, p.z.rem_euclid(self.z))
+        BlockPos::new(
+            p.x.rem_euclid(coord(self.x)),
+            p.y,
+            p.z.rem_euclid(coord(self.z)),
+        )
     }
 
     pub(crate) fn sizes(self) -> [i32; 2] {
@@ -117,9 +122,9 @@ impl Space {
     fn normalize_chunk(&self, p: ChunkPos) -> ChunkPos {
         match self.wrap {
             Some(w) => ChunkPos::new(
-                p.x.rem_euclid(w.x / CHUNK_SIZE),
+                p.x.rem_euclid(coord(w.x / CHUNK_SIZE)),
                 p.y,
-                p.z.rem_euclid(w.z / CHUNK_SIZE),
+                p.z.rem_euclid(coord(w.z / CHUNK_SIZE)),
             ),
             None => p,
         }
@@ -154,7 +159,7 @@ impl Space {
     /// 格子贴着接缝时，缝对面的区块也要重建，含棱角相邻的。
     fn mark_seam(&mut self, p: BlockPos) {
         let Some(w) = self.wrap else { return };
-        if (1..w.x - 1).contains(&p.x) && (1..w.z - 1).contains(&p.z) {
+        if (1..coord(w.x - 1)).contains(&p.x) && (1..coord(w.z - 1)).contains(&p.z) {
             return;
         }
         for i in 0..27 {
@@ -261,10 +266,12 @@ impl BlockAccess for Space {
 }
 
 pub(crate) fn in_limit(p: BlockPos) -> bool {
-    [p.x, p.y, p.z].iter().all(|v| (-LIMIT..LIMIT).contains(v))
+    [p.x, p.y, p.z]
+        .iter()
+        .all(|v| (coord(-LIMIT)..coord(LIMIT)).contains(v))
 }
 
-/// 该格属于哪一存档页。
+/// 该格属于哪一存档页。空间最大 ±[`LIMIT`] 格，页号用 32 位就够。
 pub(crate) fn page_of(p: BlockPos) -> [i32; 3] {
-    [p.x, p.y, p.z].map(|v| v.div_euclid(PAGE))
+    [p.x, p.y, p.z].map(|v| delta(v.div_euclid(coord(PAGE)), 0))
 }

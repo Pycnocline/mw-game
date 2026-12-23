@@ -1,8 +1,7 @@
 //! 边界分类、检测上限与边界摘要。
 
+use mw_world::{BlockAccess, BlockId, BlockPos, Coord};
 use std::collections::BTreeSet;
-
-use mw_world::{BlockAccess, BlockId, BlockPos};
 
 use crate::interior::Interior;
 
@@ -48,7 +47,7 @@ pub const NEAR: [[i32; 3]; 6] = [
 /// 一个边界面的摘要项。各面相加得到摘要，因此与遍历顺序无关。
 pub(crate) fn face(pos: BlockPos, dir: usize, shell: Shell) -> u64 {
     let mut h = 0xcbf2_9ce4_8422_2325_u64;
-    let words = [pos.x, pos.y, pos.z, dir as i32, shell as i32];
+    let words = [pos.x, pos.y, pos.z, dir as Coord, shell as Coord];
     for byte in words.iter().flat_map(|w| w.to_le_bytes()) {
         h = (h ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3);
     }

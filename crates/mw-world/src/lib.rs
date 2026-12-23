@@ -101,7 +101,7 @@ pub use chunk::Chunk;
 pub use chunk_ask::{chunk_may_have, chunk_slab};
 pub use chunk_map::PosMap;
 pub use coords::{
-    clamp_horizontal_f32, coord, coord3, delta, delta3, floor_to_coord, hash_bits,
+    clamp_horizontal_f32, coord, coord3, delta, delta3, floor_to_coord, from_i64, hash_bits,
     in_horizontal_bounds, in_horizontal_bounds_f64, pos_in_horizontal_f32, BlockPos, ChunkPos,
     Coord, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME, HORIZONTAL_LIMIT, HORIZONTAL_LIMIT_F32,
     WORLD_LIMIT,

@@ -1,4 +1,5 @@
 mod support;
+use mw_coord::Coord;
 use mw_pathfind::*;
 use std::hint::black_box;
 use std::time::Instant;
@@ -89,7 +90,7 @@ fn fresh_and_cached_trees_match_through_random_edits() {
     let mut r = Dice(56);
     let mut cache = RouteCache::new(6);
     for _ in 0..1000 {
-        let at = c(r.next(8) as i32, r.next(8) as i32);
+        let at = c(r.next(8) as Coord, r.next(8) as Coord);
         match r.next(6) {
             0 => {
                 g.segments.remove(&at);
@@ -102,7 +103,7 @@ fn fresh_and_cached_trees_match_through_random_edits() {
             }
             _ => {}
         }
-        let from = c(r.next(2) as i32, 0);
+        let from = c(r.next(2) as Coord, 0);
         let packet = 1 + r.next(2);
         let fresh = search(&g, from, packet);
         let hit = cache.tree(&g, from, packet);

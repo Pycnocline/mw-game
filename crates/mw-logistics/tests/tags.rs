@@ -1,5 +1,6 @@
 mod fixtures;
 
+use mw_coord::coord;
 use mw_logistics::belt::{Line, Segment};
 use mw_logistics::conduit::ConduitBlocks;
 use mw_logistics::labeler::Labeler;
@@ -29,7 +30,7 @@ fn fixture() -> Fixture {
 }
 
 fn p(x: i32) -> BlockPos {
-    BlockPos::new(x, 0, 0)
+    BlockPos::new(coord(x), 0, 0)
 }
 
 fn row(f: &Fixture, names: &[&str]) -> Grid {
@@ -49,10 +50,10 @@ fn route(f: &Fixture, g: &Grid, tags: &TagMap, from: i32, to: i32) -> bool {
         blocks: &f.blocks,
         tags,
         endpoints: &chest,
-        origin: [from, 0, 0],
+        origin: [coord(from), 0, 0],
     };
     ShortestPath
-        .route(&topo, [from, 0, 0], [to, 0, 0])
+        .route(&topo, [coord(from), 0, 0], [coord(to), 0, 0])
         .is_some()
 }
 

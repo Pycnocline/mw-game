@@ -6,6 +6,7 @@ use crate::net_tree::{Segment as Seg, Start, Tree};
 use crate::pump::{Drive, Pump};
 use crate::store::{Chest, ItemStore};
 use crate::Stack;
+use mw_coord::coord;
 use mw_power::PowerClient;
 use mw_world::BlockPos;
 use std::sync::{Arc, RwLock};
@@ -29,14 +30,14 @@ fn tree(d: &mut Dice) -> Tree {
         (Start::Fork(f), End::Fork(g)),
     ];
     for k in 0..2 + d.next(2) as i32 {
-        ends.push((Start::Fork(g), End::Target(BlockPos::new(2, 9, k))));
+        ends.push((Start::Fork(g), End::Target(BlockPos::new(2, 9, coord(k)))));
     }
     let segments = ends.iter().map(|&(from, to)| {
         let long = 1 + d.next(3) as i32;
         Seg {
             from,
             to,
-            cells: (0..long).map(|z| BlockPos::new(0, 5, z)).collect(),
+            cells: (0..long).map(|z| BlockPos::new(0, 5, coord(z))).collect(),
             tiers: (0..long).map(|_| d.next(8) as u8).collect(),
             wide: vec![d.next(3) == 0; long as usize],
         }

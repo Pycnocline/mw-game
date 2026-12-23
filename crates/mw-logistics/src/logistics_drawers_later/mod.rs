@@ -9,6 +9,7 @@ mod look;
 mod slim;
 
 pub use look::*;
+use mw_coord::coord;
 pub use slim::*;
 
 use crate::logistics_drawers::{Drawer, DrawerError, HUB_MAX_CABINETS, HUB_RANGE};
@@ -110,7 +111,7 @@ impl RelayHub {
         if placed == Placed::Trim {
             return Ok(false);
         }
-        if (0..3).any(|i| (cell[i] - self.origin[i]).abs() > self.reach()) {
+        if (0..3).any(|i| (cell[i] - self.origin[i]).abs() > coord(self.reach())) {
             return Err(DrawerError::OutOfRange);
         }
         if self.members.contains(&cell) {

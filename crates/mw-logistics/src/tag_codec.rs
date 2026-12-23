@@ -13,15 +13,13 @@ use mw_world::BlockPos;
 /// Format version written first in every blob.
 pub const VERSION: u8 = 1;
 
-/// Tag map as bytes: version, count (u32), then `x y z` (i32) and tag (u16) per cell, ascending.
+/// Tag map as bytes: version, count (u32), then `x y z` ([`mw_coord::put3`]) and tag (u16) per cell, ascending.
 pub fn encode_tags(tags: &TagMap) -> Vec<u8> {
     let cells: Vec<_> = tags.entries().collect();
     let mut out = vec![VERSION];
     out.extend_from_slice(&(cells.len() as u32).to_le_bytes());
     for (p, t) in cells {
-        for v in [p.x, p.y, p.z] {
-            out.extend_from_slice(&v.to_le_bytes());
-        }
+        mw_coord::put3(&mut out, [p.x, p.y, p.z]);
         out.extend_from_slice(&t.to_le_bytes());
     }
     out
@@ -33,7 +31,7 @@ pub fn decode_tags(bytes: &[u8]) -> Result<TagMap, String> {
     let n = r.u32()?;
     let mut map = TagMap::default();
     for _ in 0..n {
-        let p = BlockPos::new(r.i32()?, r.i32()?, r.i32()?);
+        let p = r.pos()?;
         let t: Tag = r.u16()?;
         if t == 0 {
             return Err("标签 0 不应被存下".into());
@@ -128,8 +126,9 @@ impl<'a> Reader<'a> {
         Ok(u32::from_le_bytes(self.take(4)?.try_into().unwrap()))
     }
 
-    fn i32(&mut self) -> Result<i32, String> {
-        Ok(i32::from_le_bytes(self.take(4)?.try_into().unwrap()))
+    fn pos(&mut self) -> Result<BlockPos, String> {
+        let [x, y, z] = mw_coord::take3(&mut self.rest).map_err(|e| e.to_string())?;
+        Ok(BlockPos::new(x, y, z))
     }
 
     fn finish(&self) -> Result<(), String> {

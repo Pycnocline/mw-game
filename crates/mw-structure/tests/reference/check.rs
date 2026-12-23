@@ -1,11 +1,15 @@
 //! 改动前的整份检查：逐个候选克隆格子、收集并排序问题清单。只作对照，不要优化。
 use mw_structure::{Blueprint, Cell, Check, Facing, Formed, Issue, Report, Slot};
-use mw_world::{BlockAccess, BlockPos, AIR};
+use mw_world::{coord, BlockAccess, BlockPos, AIR};
 use std::collections::BTreeSet;
 
 fn at(origin: BlockPos, facing: Facing, v: [i32; 3]) -> BlockPos {
     let [x, y, z] = facing.rotate(v);
-    BlockPos::new(origin.x + x, origin.y + y, origin.z + z)
+    BlockPos::new(
+        origin.x + coord(x),
+        origin.y + coord(y),
+        origin.z + coord(z),
+    )
 }
 
 fn shifted(c: &Cell, step: [i32; 3], n: i32) -> Cell {

@@ -1,4 +1,5 @@
 mod support;
+use mw_coord::Coord;
 use mw_logistics::route::{FastestPath, Router, ShortestPath};
 use mw_pathfind::*;
 use support::*;
@@ -59,9 +60,9 @@ fn astar_keeps_nonlocal_shortcuts_even_with_overestimated_heuristic() {
     impl Graph for Sparse {
         fn neighbors(&self, at: Cell, out: &mut Vec<Cell>) {
             match at[0] {
-                0 => out.extend([c(i32::MIN, 0), c(1, 0)]),
+                0 => out.extend([c(Coord::MIN, 0), c(1, 0)]),
                 1 => out.push(c(2, 0)),
-                2 | i32::MIN => out.push(c(3, 0)),
+                2 | Coord::MIN => out.push(c(3, 0)),
                 _ => {}
             }
         }
@@ -71,7 +72,7 @@ fn astar_keeps_nonlocal_shortcuts_even_with_overestimated_heuristic() {
     }
     assert_eq!(
         route_astar(&Sparse, c(0, 0), c(3, 0), 1, u32::MAX),
-        Some(vec![c(0, 0), c(i32::MIN, 0), c(3, 0)])
+        Some(vec![c(0, 0), c(Coord::MIN, 0), c(3, 0)])
     );
 }
 
@@ -89,7 +90,13 @@ fn thousand_seed_graphs_match_reference_and_ignore_neighbor_order() {
                 }
             }
         }
-        let mut choose = || [rng.next(8) as i32, rng.next(8) as i32, rng.next(2) as i32];
+        let mut choose = || {
+            [
+                rng.next(8) as Coord,
+                rng.next(8) as Coord,
+                rng.next(2) as Coord,
+            ]
+        };
         let (a, b) = (choose(), choose());
         let packet = 4 * (1 + rng.next(2));
         let reference = FastestPath {

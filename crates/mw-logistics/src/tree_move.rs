@@ -139,6 +139,7 @@ mod tests {
     use crate::net_tree::{scan_tree, Tree};
     use crate::tag::TagMap;
     use crate::tree_link::{ForkState, TreeState};
+    use mw_coord::coord;
     use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry};
     use std::collections::BTreeMap;
 
@@ -185,7 +186,7 @@ mod tests {
     fn scan(reg: &Registry, turns: Option<usize>) -> Tree {
         let mut grid = Grid(BTreeMap::new());
         let at = |p: [i32; 3]| {
-            let p = BlockPos::new(p[0], p[1], p[2]);
+            let p = BlockPos::new(coord(p[0]), coord(p[1]), coord(p[2]));
             turns.map_or(p, |t| place(t, p))
         };
         for (p, name) in layout() {

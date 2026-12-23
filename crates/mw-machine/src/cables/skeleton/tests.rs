@@ -2,7 +2,7 @@
 use super::super::BusBlock;
 use super::*;
 use crate::bodies::Bodies;
-use mw_world::{BlockId, Chunk, World, WorldEvent, AIR};
+use mw_world::{coord, BlockId, Chunk, Coord, World, WorldEvent, AIR};
 use std::collections::BTreeMap;
 
 const WIRES: [BlockId; 3] = [BlockId(1), BlockId(2), BlockId(3)];
@@ -26,9 +26,9 @@ impl Rng {
     // 跨过区块接缝和负坐标，盒子小到多数格子有邻居。
     fn cell(&mut self) -> BlockPos {
         BlockPos::new(
-            self.below(9) as i32 - 5,
-            self.below(5) as i32 + 13,
-            self.below(9) as i32 - 4,
+            coord(self.below(9) as i32 - 5),
+            coord(self.below(5) as i32 + 13),
+            coord(self.below(9) as i32 - 4),
         )
     }
 }
@@ -120,9 +120,9 @@ fn random_edits_and_reloads_match_the_plain_definition() {
         let mut world = World::new();
         let chunks: [ChunkPos; 8] = std::array::from_fn(|i| {
             ChunkPos::new(
-                (i & 1) as i32 - 1,
-                ((i >> 1) & 1) as i32,
-                (i >> 2) as i32 - 1,
+                (i & 1) as Coord - 1,
+                coord(((i >> 1) & 1) as i32),
+                (i >> 2) as Coord - 1,
             )
         });
         for c in chunks {

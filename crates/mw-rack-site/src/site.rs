@@ -1,9 +1,9 @@
 //! 机柜方块的位置和插槽内容。
 
+use mw_world::{coord, BlockPos};
 use std::collections::BTreeMap;
 
 use mw_rack::{stack_of, Cabinet, Catalog, Slot, Totals, SLOTS_PER_BLOCK};
-use mw_world::BlockPos;
 
 use crate::Part;
 
@@ -39,7 +39,7 @@ pub struct Cabinets {
 }
 
 fn above(pos: BlockPos, dy: i32) -> BlockPos {
-    BlockPos::new(pos.x, pos.y + dy, pos.z)
+    BlockPos::new(pos.x, pos.y + coord(dy), pos.z)
 }
 
 /// 从一个插槽里拆下来的全部部件，机箱在前。

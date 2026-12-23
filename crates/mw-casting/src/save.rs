@@ -4,6 +4,7 @@ use crate::grid::{Cut, H, W};
 use crate::layout::{LAYOUTS, MAX_TIN};
 use crate::pour::Pour;
 use crate::Bed;
+use mw_coord::Coord;
 use mw_save::{Reader, Writer};
 use std::collections::BTreeMap;
 
@@ -14,18 +15,18 @@ const VERSION: u8 = 1;
 /// 世界里的砂床，加上手艺簿：每套铸模铸成过一次后记住的砂床。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Beds {
-    beds: BTreeMap<[i32; 3], Bed>,
+    beds: BTreeMap<[Coord; 3], Bed>,
     book: BTreeMap<usize, Bed>,
 }
 
 impl Beds {
     /// `at` 处的砂床；没动过的是一张平的。
-    pub fn get(&self, at: [i32; 3]) -> Bed {
+    pub fn get(&self, at: [Coord; 3]) -> Bed {
         self.beds.get(&at).cloned().unwrap_or_default()
     }
 
     /// 存下 `at` 处的砂床。
-    pub fn set(&mut self, at: [i32; 3], bed: Bed) {
+    pub fn set(&mut self, at: [Coord; 3], bed: Bed) {
         if bed == Bed::default() {
             self.beds.remove(&at);
         } else {
@@ -34,12 +35,12 @@ impl Beds {
     }
 
     /// 砂床被拆掉，挖的槽跟着没了；手艺簿不受影响。
-    pub fn remove(&mut self, at: [i32; 3]) {
+    pub fn remove(&mut self, at: [Coord; 3]) {
         self.beds.remove(&at);
     }
 
     /// 浇一炉。铸成时把这张砂床记进手艺簿。扣料和发货由宿主按 [`Pour::done`] 办。
-    pub fn pour(&mut self, at: [i32; 3]) -> Pour {
+    pub fn pour(&mut self, at: [Coord; 3]) -> Pour {
         let bed = self.get(at);
         let out = bed.pour();
         if out.done() {
@@ -61,7 +62,7 @@ impl Beds {
     }
 
     /// 照手艺簿把 `at` 处的砂床摆好，返回是否会这一套。
-    pub fn recall(&mut self, at: [i32; 3], layout: usize) -> bool {
+    pub fn recall(&mut self, at: [Coord; 3], layout: usize) -> bool {
         let Some(bed) = self.book.get(&layout).cloned() else {
             return false;
         };
@@ -79,9 +80,7 @@ impl Beds {
         let mut w = Writer::new();
         w.u8(VERSION).u32(self.beds.len() as u32);
         for (at, bed) in &self.beds {
-            at.iter().for_each(|v| {
-                w.u32(*v as u32);
-            });
+            w.coords(*at);
             put(&mut w, bed);
         }
         w.u32(self.book.len() as u32);
@@ -100,7 +99,7 @@ impl Beds {
         }
         let mut out = Self::default();
         for _ in 0..r.u32()? {
-            let at = [r.u32()? as i32, r.u32()? as i32, r.u32()? as i32];
+            let at = r.coords()?;
             out.beds.insert(at, take(&mut r)?);
         }
         for _ in 0..r.u32()? {

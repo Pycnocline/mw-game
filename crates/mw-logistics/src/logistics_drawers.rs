@@ -6,6 +6,7 @@
 
 use crate::store::ItemStore;
 use crate::{Cell, ItemId, Stack};
+use mw_coord::coord;
 use std::collections::BTreeMap;
 
 /// Base capacity of each slot of a cabinet with `slots` slots (1, 2 or 4).
@@ -170,7 +171,7 @@ impl Hub {
 
     /// Connects the cabinet at `cell` (range is the largest axis distance).
     pub fn connect(&mut self, cell: Cell) -> Result<(), DrawerError> {
-        let far = (0..3).any(|i| (cell[i] - self.origin[i]).abs() > HUB_RANGE);
+        let far = (0..3).any(|i| (cell[i] - self.origin[i]).abs() > coord(HUB_RANGE));
         if far {
             return Err(DrawerError::OutOfRange);
         }

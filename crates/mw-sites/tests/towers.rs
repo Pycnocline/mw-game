@@ -5,7 +5,7 @@ use mw_sites::{
     Pass, PlanCtx, SiteStage, TowerArchetype, EXTRA_BLOCKS, SKYWATCH_MIN_RADIUS, TIER_SPECS,
     TOWER_EXTRA_BLOCKS, TOWER_VILLAGE_MIN_DIST,
 };
-use mw_world::{BlockDef, BlockRegistry, ChunkPos, Registry};
+use mw_world::{coord, BlockDef, BlockRegistry, ChunkPos, Coord, Registry};
 use mw_worldgen::climate::{ClimateSource, LatticeClimate};
 use mw_worldgen::digest;
 use mw_worldgen::hash::hash2;
@@ -220,7 +220,11 @@ fn tower_order_independence_and_structural_supports() {
         for dz in -1..=1 {
             for dx in -1..=1 {
                 for dy in 0..=2 {
-                    fwd.push(ChunkPos::new(cx0 + dx, cy0 + dy, cz0 + dz));
+                    fwd.push(ChunkPos::new(
+                        coord(cx0 + dx),
+                        coord(cy0 + dy),
+                        coord(cz0 + dz),
+                    ));
                 }
             }
         }
@@ -235,7 +239,7 @@ fn tower_order_independence_and_structural_supports() {
                 i64::from(p.z),
             )
         });
-        let run = |stage: &SiteStage, list: &[ChunkPos]| -> BTreeMap<(i32, i32, i32), u64> {
+        let run = |stage: &SiteStage, list: &[ChunkPos]| -> BTreeMap<(Coord, Coord, Coord), u64> {
             list.iter()
                 .map(|&p| {
                     let mut slab = Slab::new(p, mw_world::AIR);

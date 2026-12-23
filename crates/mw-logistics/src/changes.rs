@@ -4,12 +4,13 @@
 //! 清单只是接线，不属于内容：箱子的副本不带登记，两只箱子相等与否也不看它。
 
 use crate::store::Chest;
+use mw_coord::Coord;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 #[derive(Debug)]
 struct Tag {
-    at: [i32; 3],
+    at: [Coord; 3],
     listed: AtomicBool,
     list: Weak<List>,
 }
@@ -26,7 +27,7 @@ pub struct ChangeList(Arc<List>);
 
 impl ChangeList {
     /// 把位于 `at` 的箱子登记进来，并立刻记一次。原来的登记作废。
-    pub fn track(&self, chest: &mut Chest, at: [i32; 3]) {
+    pub fn track(&self, chest: &mut Chest, at: [Coord; 3]) {
         chest.mark = Mark(Some(Arc::new(Tag {
             at,
             listed: AtomicBool::new(false),
@@ -36,7 +37,7 @@ impl ChangeList {
     }
 
     /// 取走上次以来改过的箱子位置，次序不定。已经不在了的箱子不列出。
-    pub fn drain(&self) -> Vec<[i32; 3]> {
+    pub fn drain(&self) -> Vec<[Coord; 3]> {
         let mut list = lock(&self.0);
         list.drain(..)
             .filter_map(|tag| {

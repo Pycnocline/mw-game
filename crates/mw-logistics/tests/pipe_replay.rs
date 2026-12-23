@@ -1,3 +1,4 @@
+use mw_coord::Coord;
 use mw_logistics::belt::Segment;
 use mw_logistics::pipes::Pipes;
 use mw_logistics::route::{FastestPath, Router, Topology};
@@ -133,7 +134,7 @@ fn play(sliced: bool) -> Pipes {
         }
         match rng.below(6) {
             0 => {
-                let at = [1 + rng.below(3) as i32, rng.below(3) as i32, 0];
+                let at = [1 + rng.below(3) as Coord, rng.below(3) as Coord, 0];
                 let removed = p.remove(at).unwrap();
                 p.restore(at, removed).unwrap();
             }
@@ -143,7 +144,7 @@ fn play(sliced: bool) -> Pipes {
                 p.attach(at, chest, Some(rng.below(2))).unwrap();
             }
             2 => {
-                let at = [rng.below(5) as i32, rng.below(3) as i32, 0];
+                let at = [rng.below(5) as Coord, rng.below(3) as Coord, 0];
                 p.recall(at);
             }
             _ => {}

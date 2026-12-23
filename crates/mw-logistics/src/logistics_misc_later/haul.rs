@@ -4,6 +4,7 @@ use crate::fluid::FluidSegment;
 use crate::store::{ItemStore, Tank};
 use crate::tier::Heat;
 use crate::{FluidId, Stack};
+use mw_coord::{delta, Coord};
 use std::collections::VecDeque;
 
 /// Longest long-haul run, in cells.
@@ -28,10 +29,10 @@ pub const PRESS_FACE_ML: u32 = 2_000;
 /// Distance between two ports on one straight line, 1 to
 /// [`LONGHAUL_MAX_CELLS`]; `None` when they do not share a line or are too
 /// far apart.
-pub fn straight_distance(a: [i32; 3], b: [i32; 3]) -> Option<u32> {
-    let diff: Vec<u32> = (0..3).map(|i| a[i].abs_diff(b[i])).collect();
+pub fn straight_distance(a: [Coord; 3], b: [Coord; 3]) -> Option<u32> {
+    let diff: Vec<u32> = (0..3).map(|i| delta(a[i], b[i]).unsigned_abs()).collect();
     let moving = diff.iter().filter(|d| **d > 0).count();
-    let d: u32 = diff.iter().sum();
+    let d = diff.iter().fold(0u32, |sum, d| sum.saturating_add(*d));
     (moving == 1 && d <= LONGHAUL_MAX_CELLS).then_some(d)
 }
 

@@ -1,9 +1,8 @@
 //! 剪贴板：区域复制、绕 Y 轴旋转、镜像翻转与粘贴规划。
 
-use mw_world::{BlockId, BlockPos};
-
 use crate::region::{Direction, Region};
 use crate::world_ops::{check_region_size, SculptError, SculptWorld};
+use mw_world::{coord, delta, BlockId, BlockPos};
 
 /// 保存相对锚点偏移的体素三维快照。
 ///
@@ -30,9 +29,9 @@ impl Clipboard {
         check_region_size(region, max_cells)?;
         let size = region.size();
         let offset = [
-            region.min.x.saturating_sub(anchor.x),
-            region.min.y.saturating_sub(anchor.y),
-            region.min.z.saturating_sub(anchor.z),
+            delta(region.min.x, anchor.x),
+            delta(region.min.y, anchor.y),
+            delta(region.min.z, anchor.z),
         ];
         let mut cells = Vec::with_capacity(region.volume() as usize);
         for pos in region.iter_cells() {
@@ -130,9 +129,9 @@ impl Clipboard {
     pub fn plan_paste(&self, anchor: BlockPos, ignore_air: bool) -> Vec<(BlockPos, BlockId)> {
         let [sx, sy, sz] = self.size;
         let base = BlockPos::new(
-            anchor.x.saturating_add(self.offset[0]),
-            anchor.y.saturating_add(self.offset[1]),
-            anchor.z.saturating_add(self.offset[2]),
+            anchor.x.saturating_add(coord(self.offset[0])),
+            anchor.y.saturating_add(coord(self.offset[1])),
+            anchor.z.saturating_add(coord(self.offset[2])),
         );
         let mut edits = Vec::with_capacity(self.cells.len());
         for y in 0..sy {

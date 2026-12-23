@@ -1,5 +1,5 @@
 use mw_claims::*;
-use mw_world::BlockPos;
+use mw_world::{coord, BlockPos, Coord};
 const HERE: BlockPos = BlockPos::new(0, 0, 0);
 const ACT: [Action; 8] = [
     Action::View,
@@ -12,7 +12,7 @@ const ACT: [Action; 8] = [
     Action::Break,
 ];
 fn col(x: i32) -> Col {
-    Col { x, z: 0 }
+    Col { x: coord(x), z: 0 }
 }
 fn denial(have: Tier, need: Tier) -> Verdict {
     Verdict::Deny(DenyReason::NeedTier { have, need })
@@ -79,12 +79,12 @@ fn conflict_atomicity_and_boundaries() {
         .claim_rect(
             2,
             Col {
-                x: i32::MIN,
-                z: i32::MIN
+                x: Coord::MIN,
+                z: Coord::MIN
             },
             Col {
-                x: i32::MAX,
-                z: i32::MAX
+                x: Coord::MAX,
+                z: Coord::MAX
             }
         )
         .is_err());
@@ -199,7 +199,7 @@ fn seeded_atomic_round_trips() {
                 assert_eq!(used, count as u32);
             }
         }
-        let pos = BlockPos::new(x * 16, 50, 0);
+        let pos = BlockPos::new(coord(x * 16), 50, 0);
         for act in ACT {
             assert_eq!(r.check(b, pos, act), restored.check(b, pos, act))
         }

@@ -6,6 +6,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+mw-coord.workspace = true
 mw-items.workspace = true
 mw-save.workspace = true
 mw-session.workspace = true

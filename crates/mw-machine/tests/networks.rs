@@ -4,7 +4,7 @@ mod common;
 use common::*;
 use mw_machine::*;
 use mw_power::*;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, RwLock, Weak};
 
@@ -172,7 +172,7 @@ fn shared_gate_and_tank_observe_input_order() {
     let mut plants = [base(1, FlowAllocator), base(1, FlowAllocator)];
     for (i, p) in plants.iter_mut().enumerate() {
         let mut m = press(i, 10).with_tanks(&[], &[20]);
-        m.set_gate(gate.clone(), BlockPos::new(i as i32, 0, 0));
+        m.set_gate(gate.clone(), BlockPos::new(i as Coord, 0, 0));
         let mut recipe = stamp();
         recipe.modes[0].duration_ms = 10;
         recipe.fluids.outputs.push((1, 10));

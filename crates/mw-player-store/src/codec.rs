@@ -1,6 +1,7 @@
 //! 玩家分片的版本化小端编码。版本 2 追加所在维度，版本 3 追加各维度的上次离开位置，版本 4 追加两套背包的合成格（只在任一格非空时才写，见 `grid_wire`）；更早版本的分片读作主维度、空记录与空合成格。服内物品号、网络身份和权限都不写入。
 
 use crate::{armor_wire, grid_wire, inventory, Mode, PlayerState, Respawn};
+use mw_coord::Coord;
 use mw_items::{ItemRegistry, PlayerProgress};
 use mw_save::{Reader, Writer};
 use mw_session::PlayerId;
@@ -16,7 +17,7 @@ pub(crate) const MAX_AT: usize = 64;
 fn validate(state: &PlayerState) -> Result<(), String> {
     let valid = |pos: [f64; 3]| {
         pos.into_iter()
-            .all(|v| (i32::MIN as f64..=i32::MAX as f64).contains(&v))
+            .all(|v| (Coord::MIN as f64..=Coord::MAX as f64).contains(&v))
     };
     if !valid(state.position)
         || !state.yaw.is_finite()
@@ -86,8 +87,8 @@ pub(crate) fn encode(
     if let Some(respawn) = &state.respawn {
         out.u8(if respawn.bed.is_some() { 2 } else { 1 });
         write_pos(&mut out, respawn.position);
-        if let Some([x, y, z]) = respawn.bed {
-            out.i32(x).i32(y).i32(z);
+        if let Some(bed) = respawn.bed {
+            out.coords(bed);
         }
     } else {
         out.u8(0);
@@ -148,11 +149,7 @@ pub(crate) fn decode(
         0 => None,
         tag @ (1 | 2) => Some(Respawn {
             position: read_pos(&mut r)?,
-            bed: if tag == 2 {
-                Some([r.i32()?, r.i32()?, r.i32()?])
-            } else {
-                None
-            },
+            bed: if tag == 2 { Some(r.coords()?) } else { None },
         }),
         _ => return Err("玩家重生点类型无效".into()),
     };

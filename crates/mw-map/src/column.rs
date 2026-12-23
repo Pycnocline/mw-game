@@ -1,5 +1,7 @@
 //! 地图上的一列：最高的实心面或水底。
 
+use mw_coord::Coord;
+
 /// 一列地表的摘要。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Column {
@@ -15,5 +17,5 @@ pub struct Column {
 pub trait MapSource {
     /// `(x, z)` 这一列的地表，所在区块没加载时返回 `None`。`near_y` 是玩家的高度，
     /// 实现用它决定从多高往下找，免得每列都从世界顶端开始。
-    fn column(&self, x: i32, z: i32, near_y: i32) -> Option<Column>;
+    fn column(&self, x: Coord, z: Coord, near_y: i32) -> Option<Column>;
 }

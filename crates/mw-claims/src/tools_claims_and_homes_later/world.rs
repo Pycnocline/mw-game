@@ -1,7 +1,7 @@
 //! 掉落物清理预告、返回死亡点、个人统计。
 
 use crate::PlayerId;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -85,7 +85,7 @@ impl Cleanup {
 /// 死亡点记录：看到遗物箱位置，设一次性路标，不提供传送。
 #[derive(Default, Debug)]
 pub struct DeathReturn {
-    chests: BTreeMap<PlayerId, [i32; 3]>,
+    chests: BTreeMap<PlayerId, [Coord; 3]>,
     marked: BTreeSet<PlayerId>,
 }
 
