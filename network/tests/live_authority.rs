@@ -125,12 +125,17 @@ async fn live_authority_roundtrip_idempotent_op_and_boundary_restart() -> Result
         .await?;
     assert_eq!(op_new, OpId(1));
     assert_eq!(r2.placements, 2);
-    // 放置空气不再是免费的挖掘：没有对应物品，整条拒绝且不计放置。
+    // 旧客户端的“放置空气”按挖掘处理，和 Break 同一套规则：徒手可以挖开石头，但没有掉落。
+    let (_, _, dug) = client2
+        .place_block(Mode::Tcp, [2, 3, 4], "base:air")
+        .await?;
+    assert_eq!(dug.placements, 3);
+    // 它不是免费的放置：已经是空气的格子没有东西可挖，整条拒绝且不计数。
     assert!(client2
         .place_block(Mode::Tcp, [2, 3, 4], "base:air")
         .await
         .is_err());
-    assert_eq!(auth2.placements()?, 2);
+    assert_eq!(auth2.placements()?, 3);
     // 挖掘走权威工具与触达校验：徒手挖沙成功，方块变空气。
     let dig = AuthorityCommand::Break {
         pos: [4, 0, 1],
@@ -138,15 +143,20 @@ async fn live_authority_roundtrip_idempotent_op_and_boundary_restart() -> Result
         expect_chunk_rev: 0,
     };
     let (_, r3) = client2.submit_command(Mode::Tcp, OpId(40), &dig).await?;
-    assert_eq!(r3.placements, 3);
+    assert_eq!(r3.placements, 4);
     let (_, roster) = client2.fetch_roster(Mode::Tcp).await?;
     assert_eq!(roster.players, vec![PlayerId(7)]);
     assert_eq!(roster, auth2.roster()?);
     let (_, _, v3) = client2
         .fetch_scene(Mode::Tcp, OpId(1), POS, None, &blocks, Some(&cli_items))
         .await?;
-    assert_eq!(v3.scene().chunk.get(LocalPos::new(2, 3, 4)), BlockId(1));
+    assert_eq!(v3.scene().chunk.get(LocalPos::new(2, 3, 4)), BlockId(0));
     assert_eq!(v3.scene().chunk.get(LocalPos::new(4, 0, 1)), BlockId(0));
+    // 徒手挖开石头没有掉落。
+    assert!(!v3.scene().entities.values().any(|e| matches!(
+        v3.drop_item_name(e),
+        Some("base:stone" | "base:cobblestone")
+    )));
     handle2.abort();
     Ok(())
 }
