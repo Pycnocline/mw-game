@@ -16,16 +16,19 @@ pub(super) fn tone(value: &SiteValue) -> Tone {
         | "plant_door"
         | "plant_power"
         | "plant_empty"
+        | "piece_stopped"
+        | "piece_no_control"
+        | "piece_no_power"
+        | "piece_no_loader"
         | "plant_shared"
         | "plant_output"
         | "station_steam_blocked"
         | "station_condensate_blocked"
         | "station_output_blocked" => Tone::Blocked,
         "busy" | "running" | "placed_ok" | "research_ready" => Tone::Running,
-        "zone_none" | "plant_checking" | "plant_dirty" | "plant_input" | "station_no_fuel"
-        | "station_no_water" | "station_no_steam" | "station_no_rotor" | "station_no_coolant" => {
-            Tone::Waiting
-        }
+        "zone_none" | "piece_waiting" | "plant_checking" | "plant_dirty" | "plant_input"
+        | "station_no_fuel" | "station_no_water" | "station_no_steam" | "station_no_rotor"
+        | "station_no_coolant" => Tone::Waiting,
         _ => Tone::Quiet,
     }
 }

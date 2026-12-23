@@ -119,6 +119,7 @@ pub use mw_mod_plant::{HallView, PortKind as PlantPort};
 pub use mw_mod_storage::PumpedReadout;
 pub use pipe_window::PipeWindow;
 pub use plan_sheet::{CellState, PlanSheet, DIAGRAM_LIMIT};
+pub use plants::is_plant_piece;
 pub use site_host::{Dismantled, SiteBinding, SiteHost, DOMAIN_PREFIX};
 pub use site_press::{SiteCommand, SiteResolver, SITE_SPEC};
 pub use state::FactoryState;

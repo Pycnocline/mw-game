@@ -7,9 +7,10 @@ use mw_machine::Recipe;
 use mw_plant_hall::{Capability, HallType};
 use mw_world::BlockId;
 
+use crate::rig::{Module, Span};
 use crate::view::PortKind;
 
-/// 一种厂内设备。
+/// 一种厂内设备；由组件拼成时，这里说的是它的工位。
 #[derive(Clone, Debug)]
 pub struct DeviceSpec {
     /// 属于哪种厂房，值是 [`Catalog::halls`] 的下标；放在别种厂房里不算数。
@@ -20,6 +21,8 @@ pub struct DeviceSpec {
     pub recipe: Recipe,
     /// 首个产出是否按开工时的洁净度定片数。
     pub graded: bool,
+    /// 旁边要挨着哪些配套组件才开工；空着表示这一块就是整台。
+    pub modules: Vec<Module>,
 }
 
 /// 一个方块在厂房里的作用。
@@ -47,6 +50,8 @@ pub enum Part {
     Port(PortKind),
     /// 内部设备；值是 [`Catalog::devices`] 的下标。
     Device(usize),
+    /// 设备的配套组件，各种厂房共用。
+    Module(Module),
 }
 
 /// 宿主装配好的对照表。
@@ -58,6 +63,8 @@ pub struct Catalog {
     pub halls: Vec<HallType>,
     /// 设备表。
     pub devices: Vec<DeviceSpec>,
+    /// 占多格的设备与组件各占多大，每个朝向一项；没列的按一格算。
+    pub spans: BTreeMap<BlockId, Span>,
 }
 
 impl Catalog {

@@ -26,6 +26,8 @@ mod magic;
 #[cfg(feature = "magic")]
 mod magic_net;
 #[cfg(feature = "plant")]
+mod piece;
+#[cfg(feature = "plant")]
 mod plant;
 #[cfg(feature = "blocks")]
 mod puzzle;
@@ -37,6 +39,8 @@ mod wire;
 
 #[cfg(feature = "machine")]
 pub use endgame::endgame_page;
+#[cfg(feature = "plant")]
+pub use piece::piece_page;
 #[cfg(feature = "plant")]
 pub use plant::{gap_cell, plant_page};
 #[cfg(feature = "powerplant")]

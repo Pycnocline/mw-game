@@ -3,7 +3,7 @@
 //! 厂房状态不在站点模拟里，由工厂宿主查出 [`HallView`] 交进来；单机与服务端用同一份。
 
 use super::{SiteAction, SitePage, SiteValue};
-use mw_mod_plant::{Capability, HallView, Missing, Stall};
+use mw_mod_plant::{Capability, HallView, Missing, Module, Stall};
 use mw_world::BlockPos;
 
 /// 终端方块名的前缀，后接厂房类型。
@@ -28,6 +28,15 @@ fn capability(c: Capability) -> &'static str {
     }
 }
 
+/// 缺某种配套组件的说法。
+pub(super) fn lacking(m: Module) -> &'static str {
+    match m {
+        Module::Control => "piece_no_control",
+        Module::Power => "piece_no_power",
+        Module::Loader => "piece_no_loader",
+    }
+}
+
 fn stall(s: Option<Stall>) -> &'static str {
     match s {
         None => "running",
@@ -38,6 +47,7 @@ fn stall(s: Option<Stall>) -> &'static str {
         Some(Stall::Power) => "plant_power",
         Some(Stall::Dirty) => "plant_dirty",
         Some(Stall::NoDevices) => "plant_empty",
+        Some(Stall::Module(m)) => lacking(m),
         Some(Stall::Shared(_)) => "plant_shared",
         Some(Stall::Input(_)) => "plant_input",
         Some(Stall::Output(_)) => "plant_output",

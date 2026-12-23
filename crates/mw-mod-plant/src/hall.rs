@@ -5,12 +5,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use mw_enclosure::{Formed, RoomId};
 use mw_plant_hall::{chips_per_batch, Air, Assessment, Capability};
 use mw_plant_line::{Conditions, Line, Port, Stock, TICK_MS};
-use mw_world::BlockPos;
+use mw_world::{BlockId, BlockPos};
 
 use crate::aisle::Aisles;
-use crate::catalog::{Catalog, Part};
+use crate::catalog::Catalog;
 use crate::crew::Crew;
 use crate::haul::{Floor, Haul, LOAD};
+use crate::rig::Rigs;
 use crate::survey::Survey;
 use crate::view::{HallIo, PortKind};
 
@@ -30,7 +31,12 @@ pub(crate) struct Hall {
     pub depth: usize,
     pub required: u8,
     pub ports: BTreeMap<BlockPos, PortKind>,
+    /// 能干活的设备（工位）；缺配套的不在里面，见 `rigs`。
     pub devices: BTreeMap<BlockPos, usize>,
+    /// 全部设备与配套组件的方块，区块不在场时沿用。
+    pub pieces: BTreeMap<BlockPos, BlockId>,
+    /// 组件怎么分的组。
+    pub rigs: Rigs,
     pub open_doors: BTreeSet<BlockPos>,
     pub air: Air,
     pub line: Line,
@@ -55,7 +61,7 @@ pub(crate) struct Hall {
     /// 上次汇总时没载入的一格；它载入后要再汇总一次。
     pub waiting: Option<BlockPos>,
     /// 上次汇总之后改过的部件。漏着的时候不汇总，改完又流出的格要靠它才知道变成了什么。
-    pub edits: BTreeMap<BlockPos, Option<Part>>,
+    pub edits: BTreeMap<BlockPos, Option<BlockId>>,
     /// 上次汇总到的能力点来源，区块不在场时沿用。
     pub providers: BTreeMap<BlockPos, (Capability, u64)>,
 }
@@ -72,6 +78,8 @@ impl Hall {
             required: 0,
             ports: BTreeMap::new(),
             devices: BTreeMap::new(),
+            pieces: BTreeMap::new(),
+            rigs: Rigs::default(),
             open_doors: BTreeSet::new(),
             air: Air::default(),
             line: Line::new(Port::default(), Port::default(), BUFFER),

@@ -5,6 +5,9 @@ Rows reuse faces that other machines already have: every new face takes a layer 
 PLANT_RULES = """
 plant_exhaust | hull port wind steel
 plant_filter | hull port filter violet
+plant_control | hull control chip teal
+plant_power | hull machine chip amber
+plant_loader | hull control crane amber
 plant_terminal_wafer|wafer_stepper | hull machine wafer glow
 wafer_saw | pearl machine saw steel
 plant_terminal_steel | hull machine heat copper

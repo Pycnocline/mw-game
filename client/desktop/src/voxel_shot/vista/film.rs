@@ -49,19 +49,23 @@ impl Film {
     ) -> Result<(), String> {
         weather.dry = at.dry;
         game.set_time_frozen(false);
+        let mut moving = crate::moving::Moving::default();
         let warm = if temporal { SETTLED } else { 0 };
         for i in 0..warm + self.frames {
             let t = (i as f32 - warm as f32) / self.rate;
-            let mut frame = camera(at, &[], (0., 0.));
+            let mut out = game.frame(&FrameInput::default(), 1. / self.rate);
+            let cubes = super::carts(game);
+            let mut frame = camera(at, &cubes, (0., 0.));
             let ahead = (frame.forward * Vec3::new(1., 0., 1.)).normalize_or_zero();
             frame.eye += ahead * self.pace * t + Vec3::Y * self.lift;
             frame.forward =
                 glam::Quat::from_rotation_y(-(self.turn * t).to_radians()) * frame.forward;
             frame.seconds = t;
-            let mut out = game.frame(&FrameInput::default(), 1. / self.rate);
             // 和游戏一样每帧送：换渲染原点后体素网格要重写。
             out.camera.eye = frame.eye;
             crate::voxel_view::upload(gpu, game, &mut out);
+            // 机器、掉落物和生物也跟着动。
+            moving.draw(gpu, game, &[], &frame);
             weather.update(gpu, game, frame.eye, 1. / self.rate);
             if let Some(sky) = gpu.voxels().and_then(|(v, _)| v.sky_override.as_mut()) {
                 let [dust, heaps, veils] = at.mood;

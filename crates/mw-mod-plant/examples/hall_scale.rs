@@ -60,7 +60,9 @@ fn catalog() -> Catalog {
                 modes: vec![mode],
             },
             graded: true,
+            modules: Vec::new(),
         }],
+        ..Catalog::default()
     }
 }
 

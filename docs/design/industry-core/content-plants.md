@@ -36,7 +36,7 @@
 | --- | --- | --- | --- | --- |
 | base:plant_terminal_car | 汽车厂房终端 | — | 围合厂房的终端，洁净和排风达标就开工 | circuits |
 | base:car_press_t4 | 冲压线 | t4 | 厂房内设备，钢板压成车身冲压件 | circuits |
-| base:car_welder_t4 | 焊装线 | t4 | 厂房内设备，机器人把冲压件焊成白车身段 | circuits |
+| base:car_welder_t4 | 焊装工位 | t4 | 焊装线的一个工位，机器人把冲压件焊成白车身段 | circuits |
 | base:car_sprayer_t4 | 喷涂室 | t4 | 厂房内设备，给白车身段喷漆 | circuits |
 | base:car_oven_t4 | 烘干炉 | t4 | 厂房内设备，成批烘干漆面 | circuits |
 | base:car_engine_line_t4 | 动力总成线 | t4 | 厂房内设备，钢板、铜板和黄铜齿轮装成发动机 | circuits |
@@ -49,3 +49,13 @@
 | base:body_frame | 白车身段 | — | 焊好、还没上漆的一段车身 | circuits |
 | base:body_wet | 湿漆车身段 | — | 刚喷好漆、等着烘干的一段车身 | circuits |
 | base:body_painted | 漆面车身段 | — | 烘干好、可以总装的一段车身 | circuits |
+
+## 19 设备配套组件
+
+厂房里的大设备由几种独立方块挨着拼成，没有哪一块代表整台。干活的是工位，摆几个就有几倍产量；配套各厂共用，每台最多带四个工位，挨着的两组自动并成一组。缺配套的工位停着，页面说清缺哪样。
+
+| id | 名称 | 档位 | 一句话作用 | 来源篇 |
+| --- | --- | --- | --- | --- |
+| base:plant_control | 控制柜 | — | 设备的配套组件，挨着工位放，每台带四个工位 | circuits |
+| base:plant_power | 配电柜 | — | 设备的配套组件，挨着工位放，每台带四个工位 | circuits |
+| base:plant_loader | 上下料台 | — | 设备的配套组件，挨着工位放，每台带四个工位 | circuits |

@@ -12,7 +12,12 @@ pub(super) const CAR: HallPrint = HallPrint {
     shell,
     fixtures: &[
         ([61, 1, 9], "car_press_t4:south"),
-        ([44, 1, 9], "car_welder_t4:south"),
+        ([52, 1, 9], "car_welder_t4:south"),
+        ([47, 1, 9], "car_welder_t4:south"),
+        ([42, 1, 9], "car_welder_t4:south"),
+        ([37, 1, 9], "plant_loader:south"),
+        ([47, 1, 1], "plant_power:south"),
+        ([47, 1, 10], "plant_control:south"),
         ([27, 1, 9], "car_sprayer_t4:south"),
         ([10, 1, 9], "car_oven_t4:south"),
         ([21, 1, 15], "truck_final_t4"),

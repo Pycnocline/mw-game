@@ -129,7 +129,7 @@ impl VoxelUi {
             return Ok(());
         }
         if mw_play::SitePage::matches(data) {
-            self.adopt_site(pos, &mw_play::SitePage::decode(data)?, open);
+            self.adopt_site(game, pos, &mw_play::SitePage::decode(data)?, open);
             return Ok(());
         }
         let win = MachineWindow::decode(data)?;

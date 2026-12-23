@@ -10,10 +10,13 @@ const TERMINAL: BlockPos = BlockPos::new(40, 2, 2);
 const IN: BlockPos = BlockPos::new(1, 2, 3);
 const OUT: BlockPos = BlockPos::new(1, 2, 9);
 
+/// 焊装线：三个工位，加上下料台、控制柜和配电柜。
+const WELDERS: &str =
+    "car_welder_t4+car_welder_t4+car_welder_t4+plant_loader+plant_control+plant_power";
 /// 出部件和车身段的七台。
 const SHOP: [&str; 7] = [
     "car_press_t4",
-    "car_welder_t4",
+    WELDERS,
     "car_sprayer_t4",
     "car_oven_t4",
     "car_engine_line_t4",
@@ -82,7 +85,7 @@ fn the_line_waits_for_the_missing_part_and_takes_a_hand_made_one() {
     stock(&mut hall, &goods);
     hall.run(200_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
-    assert_eq!((view.devices, view.busy), (8, 0), "{view:?}");
+    assert_eq!((view.devices, view.busy), (10, 0), "{view:?}");
     assert_eq!(hall.output(OUT, "vehicle_kit_car"), 0, "{view:?}");
 
     stock(&mut hall, &[("vehicle_engine", 3)]);
@@ -114,7 +117,7 @@ fn three_lines_share_one_body_shop() {
     stock(&mut hall, &goods);
     hall.run(400_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
-    assert_eq!(view.devices, 10, "{view:?}");
+    assert_eq!(view.devices, 12, "{view:?}");
     let made = ["car", "truck", "digger"].map(|id| {
         let kit = mw_vehicle_plan::item_of(id);
         hall.output(OUT, &kit)

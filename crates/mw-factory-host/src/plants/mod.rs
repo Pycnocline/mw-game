@@ -14,9 +14,10 @@ mod silicon;
 mod steel;
 
 use mw_machine::{FluidIo, Mode, Recipe};
-use mw_mod_plant::{Catalog, DeviceSpec, Part};
+use mw_mod_plant::{Catalog, DeviceSpec, Module, Part, Span};
 use mw_plant_hall::{HallType, Need};
-use mw_world::{BlockId, BlockRegistry};
+use mw_world::body::cells_of;
+use mw_world::{BlockId, BlockPos, BlockRegistry};
 
 use crate::Industry;
 use std::collections::BTreeSet;
@@ -77,6 +78,8 @@ struct Step {
     power: u64,
     /// 首个产物的件数是否按洁净度定。
     graded: bool,
+    /// 要挨着哪些配套组件才开工；空着表示这种方块就是整台。
+    modules: &'static [Module],
 }
 
 /// 按名字查编号；有一个查不到就整行作废。
@@ -98,6 +101,7 @@ impl Step {
         ms: 0,
         power: 0,
         graded: false,
+        modules: &[],
     };
 
     fn recipe(&self, industry: &Industry) -> Option<Recipe> {
@@ -125,6 +129,14 @@ impl Step {
     }
 }
 
+/// 这种方块是不是厂房里的设备或配套组件，也就是右键有没有自己的页面。`block` 带 `base:`，朝向后缀可有可无。
+pub fn is_plant_piece(block: &str) -> bool {
+    let name = block.strip_prefix("base:").unwrap_or(block);
+    let name = name.split(':').next().unwrap_or(name);
+    let device = |p: &&Plant| p.steps.iter().any(|s| s.block == name);
+    PLANTS.iter().any(device) || shared::MODULES.iter().any(|(m, _)| *m == name)
+}
+
 /// 厂房类型编号对应的终端方块，不带 `base:`。
 pub(crate) fn terminal_block(hall: usize) -> Option<&'static str> {
     PLANTS.get(hall).map(|p| p.terminal)
@@ -137,13 +149,35 @@ pub(crate) fn sealing_blocks(blocks: &dyn BlockRegistry) -> BTreeSet<BlockId> {
     out
 }
 
+/// 占多格的方块占多大，相对主格；单格方块为 `None`。
+fn span(blocks: &dyn BlockRegistry, id: BlockId) -> Option<Span> {
+    let home = BlockPos::new(0, 0, 0);
+    let mut cells = cells_of(blocks, home, id).peekable();
+    cells.peek()?;
+    let grow = |s: Span, p: BlockPos| Span {
+        min: [s.min[0].min(p.x), s.min[1].min(p.y), s.min[2].min(p.z)],
+        max: [s.max[0].max(p.x), s.max[1].max(p.y), s.max[2].max(p.z)],
+    };
+    Some(cells.fold(Span::default(), grow))
+}
+
 /// 按方块名与当前物品表装配对照表。
 pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalog {
     let mut out = Catalog::default();
     let block = |name: &str| blocks.lookup(&format!("base:{name}"));
     shared::parts(|name, part| {
-        if let Some(id) = block(name) {
+        let Some(id) = block(name) else {
+            return;
+        };
+        // 占多格的组件四个朝向各有编号。
+        let turns = blocks.state(id).map_or(1, |s| s.kind.variants());
+        let many = matches!(part, Part::Module(_));
+        for id in (id.0..)
+            .take(if many { turns.into() } else { 1 })
+            .map(BlockId)
+        {
             out.parts.insert(id, part);
+            out.spans.extend(span(blocks, id).map(|s| (id, s)));
         }
     });
     for (hall, plant) in PLANTS.into_iter().enumerate() {
@@ -164,13 +198,16 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
             let turns = blocks.state(id).map_or(1, |s| s.kind.variants());
             for turn in 0..u32::from(turns) {
                 let part = Part::Device(out.devices.len());
-                out.parts.insert(BlockId(id.0 + turn), part);
+                let id = BlockId(id.0 + turn);
+                out.parts.insert(id, part);
+                out.spans.extend(span(blocks, id).map(|s| (id, s)));
             }
             out.devices.push(DeviceSpec {
                 hall,
                 model: step.block.into(),
                 recipe,
                 graded: step.graded,
+                modules: step.modules.to_vec(),
             });
         }
     }

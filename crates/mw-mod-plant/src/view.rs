@@ -3,6 +3,9 @@
 use mw_plant_hall::Missing;
 use mw_plant_line::Res;
 use mw_world::BlockPos;
+use std::collections::BTreeSet;
+
+use crate::rig::Module;
 
 /// 出入口种类。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -44,6 +47,8 @@ pub enum Stall {
     Dirty,
     /// 厂内没有设备。
     NoDevices,
+    /// 设备都停着，旁边缺这种配套组件。
+    Module(Module),
     /// 缺这种料。
     Input(Res),
     /// 这种产物没处放：出口堵住，或厂里后道用不完。
@@ -79,4 +84,29 @@ pub struct HallView {
     pub busy: u64,
     /// 满载用电。
     pub demand: u64,
+}
+
+/// 厂内一个组件的只读状态，连同它所在的那一组。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PieceView {
+    /// 所在厂房的终端。
+    pub terminal: BlockPos,
+    /// 哪种配套；是工位时为 `None`。
+    pub module: Option<Module>,
+    /// 这个工位在不在干活；是配套时，组里有工位在干活就算。
+    pub running: bool,
+    /// 组里有几个工位。
+    pub stations: usize,
+    /// 组里几个工位在干活。
+    pub busy: usize,
+    /// 组里每种配套各几台。
+    pub modules: Vec<(Module, usize)>,
+    /// 还缺哪些配套；是工位时只说它自己缺的。
+    pub lacking: BTreeSet<Module>,
+    /// 组里配套齐全的工位满载用电。
+    pub demand: u64,
+    /// 要用的料与厂里现存多少；是工位时只列它自己的。
+    pub inputs: Vec<(Res, u64)>,
+    /// 做出的东西与厂里现存多少；范围同上。
+    pub outputs: Vec<(Res, u64)>,
 }

@@ -50,6 +50,7 @@ pub fn catalog() -> Catalog {
             produces: true,
         }],
         devices: vec![device(0), device(1)],
+        ..Catalog::default()
     }
 }
 
@@ -70,6 +71,7 @@ fn device(hall: usize) -> DeviceSpec {
             }],
         },
         graded: true,
+        modules: Vec::new(),
     }
 }
 
@@ -126,6 +128,11 @@ pub const TERM: BlockPos = BlockPos::new(0, 0, 0);
 
 /// 内部 5×3×5（75 格），两台设备，过滤风量 75：每秒 1 点、上限 100。
 pub fn built() -> (Grid, PlantSite) {
+    built_with(catalog())
+}
+
+/// 同上，对照表另给。
+pub fn built_with(catalog: Catalog) -> (Grid, PlantSite) {
     let mut world = Grid::default();
     for x in -1..=5 {
         for y in -1..=3 {
@@ -136,7 +143,7 @@ pub fn built() -> (Grid, PlantSite) {
             }
         }
     }
-    let mut site = PlantSite::new(catalog());
+    let mut site = PlantSite::new(catalog);
     for (pos, block) in [
         (p(2, -1, 2), FILTER),
         (p(-1, 0, 0), IN),

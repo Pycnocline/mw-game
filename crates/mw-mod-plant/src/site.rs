@@ -123,7 +123,7 @@ impl PlantSite {
         let relevant = catalog.part(old).is_some() || catalog.part(new).is_some();
         for hall in self.halls.values_mut() {
             if relevant && self.rooms.get(hall.room).is_some_and(|r| r.holds(pos)) {
-                hall.edits.insert(pos, catalog.part(new));
+                hall.edits.insert(pos, Some(new));
             }
             hall.floor_changed(pos, new != AIR);
             let Some(formed) = &hall.formed else {

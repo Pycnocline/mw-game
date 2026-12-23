@@ -110,13 +110,14 @@ impl FactoryHost {
                 Some(mw_packs::plant_page(&view, short, &prints).encode())
             })
             .or_else(|| {
+                let view = self.state.plant_piece(at)?;
+                Some(mw_packs::piece_page(&view, |res| self.state.res_key(res)).encode())
+            })
+            .or_else(|| {
                 let view = self.state.station_view(&self.mirror, at, &allowed)?;
                 Some(mw_packs::station_page(&view).encode())
             })
-            .or_else(|| {
-                let view = self.state.endgame_view(at)?;
-                Some(mw_packs::endgame_page(&view).encode())
-            })
+            .or_else(|| Some(mw_packs::endgame_page(&self.state.endgame_view(at)?).encode()))
             .or_else(|| {
                 let sites = self.state.sites.as_ref()?;
                 let mut page = mw_packs::describe_site(sites.sim(), pos)?;

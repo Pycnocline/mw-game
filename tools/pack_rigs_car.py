@@ -1,4 +1,4 @@
-"""Full-size machines of the car plant that make bodies: press line, welding line, spray booth, drying oven.
+"""Full-size machines of the car plant that make bodies: press line, welding station, spray booth, drying oven.
 One block is about a metre; bodies travel from west to east."""
 import math
 
@@ -85,25 +85,31 @@ def press_line():
     return rig((14, 9, 6), group(solids), moving, sheet, arms, group(stack), fresh, hit, lamp(60, 138, 40))
 
 
-def weld_line():
-    """Bare bodies step past six robots in a fenced cell, sparks at every tip. 16 x 6 x 8."""
-    z, y, t = 64, 13, 6.0
-    solids = [box(0, 0, 0, 256, 3, 128, "graphite"), *track(6, 250, y, z), *cabinet(6, 3, 110, 250, 40, 126), *[box(x, 20, 109.4, x + 14, 31, 110, "screen", glow=True) for x in (20, 84, 148, 212)],
-              *[box(x, 3, 4, x + 2, 34, 6, "lamp_amber") for x in range(4, 253, 31)], box(4, 32, 4, 254, 34, 6, "lamp_amber"), box(4, 17, 4.6, 254, 18.4, 5.4, "lamp_amber"),
-              *[box(x, 3, s, x + 4, 88, s + 4, "white") for x in (4, 126, 248) for s in (20, 104)], *[box(x, 84, 20, x + 4, 92, 108, "white") for x in (4, 126, 248)],
-              *[box(0, 88, s, 256, 94, s + 4, "gray") for s in (30, 94)], *[box(x, 84, s, x + 90, 86, s + 5, "light", glow=True) for x in (18, 142) for s in (46, 78)]]
-    # hanging cable tray and the gun transformers on it
-    solids += [box(4, 80, 98, 252, 82, 106, "gray"), *[drum("x", (0, 83, s), 1, (6, 250), c, sides=8) for s, c in ((100, "copper"), (103, "graphite"))]]
-    gun = lambda x, h, s: [box(x - 1.4, h - 9, s - 1.4, x + 1.4, h - 2, s + 1.4, "graphite"), box(x - .8, h - 13, s - .8, x + .8, h - 9, s + .8, "copper")]
-    moving = [skids((44, 124, 204), y, z, 80, t, "steel")]
-    for k, x in enumerate((44, 124, 204)):
-        for f, base in ((1, 26), (-1, 100)):
-            p = [(0, 26, 30), (.6 + .15 * k, 24, 24), (1.4, 24, 24), (1.8, 25, 29), (2.3, 26, 21), (3.2, 26, 21), (3.9, 26, 30), (t, 26, 30)]
-            moving += robot(x + 8 * f, base, f, p, t, gun)
-            spot = (x + 8 * f, 33, z - 14 * f)
-            moving += [group([box(spot[0] - 2, 32, spot[2] - 2, spot[0] + 2, 36, spot[2] + 2, "light", glow=True)], shown(spot, t, a, b), when=RUN) for a, b in ((.9, 1.3), (2.4, 3.1))]
-            moving += puffs(spot, 9, 3, 1.5, 1.1, "spark", (5, 0))
-    return rig((16, 6, 8), group(solids), moving, lamp(126, 94, 34))
+def weld_station():
+    """One station of the welding line: a lift brings a floor pan up, two robots weld the sides and roof on,
+    and the finished frame sinks away. Both ends are open, so stations stand end to end. 5 x 6 x 8."""
+    x, z, y, t = 40, 64, 15, 8.0
+    solids = [box(0, 0, 0, 80, 3, 128, "graphite"), *track(0, 80, y - 3, z), *[box(a, 3, 4, a + 2, 34, 6, "lamp_amber") for a in (0, 39, 78)],
+              box(0, 32, 4, 80, 34, 6, "lamp_amber"), box(0, 17, 4.6, 80, 18.4, 5.4, "lamp_amber"), *[box(a, 3, s, a + 4, 88, s + 4, "white") for a in (0, 76) for s in (20, 104)],
+              *[box(a, 84, 20, a + 4, 92, 108, "white") for a in (0, 76)], *[box(0, 88, s, 80, 94, s + 4, "gray") for s in (30, 94)], *[box(6, 84, s, 74, 86, s + 5, "light", glow=True) for s in (46, 78)],
+              box(0, 80, 98, 80, 82, 106, "gray"), *[drum("x", (0, 83, s), 1, (0, 80), c, sides=8) for s, c in ((100, "copper"), (103, "graphite"))],
+              *[box(a, 3, 116, a + 22, 30, 126, "gray") for a in (6, 52)], *[box(a + 2, 12, 115.4, a + 20, 24, 116.1, "vent") for a in (6, 52)]]
+    whole = body(x, y, z, "steel")
+    pan, roof = whole[:3], whole[-1:]
+    lift = slide((0, 1, 0), curve(t, [(0, -44), (.9, 0), (6.6, 0), (7.6, -44), (t, -44)], ease=True))
+    side = lambda s: [b for b in whole[3:-1] if (b["box"][2] < z) == (s < 0)]
+    moving = [group([box(x - 26, 4, z - 8, x + 26, y, z + 8, "graphite"), *pan], lift)]
+    for s in (-1, 1):
+        moving.append(group(side(s), shown((x, y, z), t, 1.0, 7.7), slide((0, 0, 1), curve(t, [(0, 16 * s), (1, 16 * s), (1.7, 0), (t, 0)], ease=True)), lift))
+    moving.append(group(roof, shown((x, y, z), t, 2.8, 7.7), slide((0, 1, 0), curve(t, [(0, 34), (2.8, 34), (3.6, 0), (t, 0)], ease=True)), lift))
+    gun = lambda a, h, s: [box(a - 1.4, h - 9, s - 1.4, a + 1.4, h - 2, s + 1.4, "graphite"), box(a - .8, h - 13, s - .8, a + .8, h - 9, s + .8, "copper")]
+    for f, base in ((1, 26), (-1, 100)):
+        poses = [(0, 26, 34), (1.6, 27, 30), (2.0, 24, 24), (2.7, 24, 24), (3.6, 25, 34), (4.0, 27, 28), (5.6, 27, 28), (6.2, 26, 34), (t, 26, 34)]
+        moving += robot(x + 8 * f, base, f, poses, t, gun)
+        spot = (x + 8 * f, 35, z - 14 * f)
+        moving += [group([box(spot[0] - 2, 34, spot[2] - 2, spot[0] + 2, 38, spot[2] + 2, "light", glow=True)], shown(spot, t, a, b), when=RUN) for a, b in ((2.0, 2.7), (4.0, 5.5))]
+        moving += puffs(spot, 9, 3, 1.5, 1.1, "spark", (5, 0))
+    return rig((5, 6, 8), group(solids), moving)
 
 
 def booth(size, solids, x0, x1, z0, z1, top, tex="white"):
@@ -155,6 +161,6 @@ def drying_oven():
     return rig((16, 5, 6), group(solids), skids((8 + 32, 120, 200), y, z, 80, 16, "white", "red"), heat, cold, fans, warm, lamp(232, 58, 80))
 
 
-RIGS = {"car_press": press_line, "car_welder": weld_line, "car_sprayer": spray_booth, "car_oven": drying_oven}
+RIGS = {"car_press": press_line, "car_welder": weld_station, "car_sprayer": spray_booth, "car_oven": drying_oven}
 BLOCKS = {"car_press_t4": "car_press", "car_welder_t4": "car_welder", "car_sprayer_t4": "car_sprayer", "car_oven_t4": "car_oven"}
 CELLS = "shape"

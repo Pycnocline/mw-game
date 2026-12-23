@@ -1,6 +1,6 @@
 //! 所有工厂共用的部件：外壳、门、过滤单元、排风扇、出入口与能量口。
 
-use mw_mod_plant::{Part, PortKind};
+use mw_mod_plant::{Module, Part, PortKind};
 use mw_plant_hall::Capability;
 
 /// 每块过滤单元的风量（暂定）。
@@ -20,6 +20,13 @@ const WALLS: [&str; 12] = [
     "shell_window",
     "concrete",
     "glass",
+];
+
+/// 设备的配套组件，哪种厂房都能用。
+pub(super) const MODULES: [(&str, Module); 3] = [
+    ("plant_control", Module::Control),
+    ("plant_power", Module::Power),
+    ("plant_loader", Module::Loader),
 ];
 
 /// 同样不漏的管线与设备外壳，方块名加 `_t0` 至 `_t7`，没有的档位跳过。
@@ -68,6 +75,9 @@ pub(super) fn parts(mut put: impl FnMut(&str, Part)) {
         shell: true,
     };
     put("plant_exhaust", fan);
+    for (name, kind) in MODULES {
+        put(name, Part::Module(kind));
+    }
     put("port_item_in", Part::Port(PortKind::In));
     put("port_item_out", Part::Port(PortKind::Out));
     for tier in 1..=7 {

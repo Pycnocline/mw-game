@@ -61,18 +61,24 @@ impl Hall {
     }
 
     /// 从 (3,2,3) 起朝北排开这些设备，左右各空一格，排到 x=44 就另起一行；返回占到的最远一格。
+    /// 用 `+` 连着写的几块紧挨着放，拼成一台。
     pub fn line_up(&mut self, devices: &[&str]) -> BlockPos {
         let (mut x, mut z, mut deep) = (3, 3, 0);
         let mut far = BlockPos::new(0, 0, 0);
-        for &device in devices {
-            let hull = hulls().iter().find(|h| h.block == device).unwrap();
-            let [w, h, d] = hull.size;
-            if x + w > 45 {
+        for row in devices {
+            let find = |b: &str| hulls().iter().find(|h| h.block == b).unwrap();
+            let pieces: Vec<_> = row.split('+').map(find).collect();
+            let wide: i32 = pieces.iter().map(|h| h.size[0]).sum();
+            if x + wide > 45 {
                 (x, z, deep) = (3, z + deep + 2, 0);
             }
-            self.put(BlockPos::new(x + hull.home()[0], 2, z), device);
-            far = BlockPos::new(far.x.max(x + w - 1), far.y.max(1 + h), far.z.max(z + d - 1));
-            (x, deep) = (x + w + 1, deep.max(d));
+            for hull in pieces {
+                let [w, h, d] = hull.size;
+                self.put(BlockPos::new(x + hull.home()[0], 2, z), hull.block);
+                far = BlockPos::new(far.x.max(x + w - 1), far.y.max(1 + h), far.z.max(z + d - 1));
+                (x, deep) = (x + w, deep.max(d));
+            }
+            x += 1;
         }
         far
     }

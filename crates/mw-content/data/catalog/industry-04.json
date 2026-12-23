@@ -390,11 +390,11 @@
    "ids": [
     "base:car_welder_t4"
    ],
-   "name": "焊装线",
+   "name": "焊装工位",
    "kind": "block",
    "class": "structure",
    "tier": "t4",
-   "role": "厂房内设备，机器人把冲压件焊成白车身段",
+   "role": "焊装线的一个工位，机器人把冲压件焊成白车身段",
    "origin": "circuits",
    "phase": "first",
    "existing": [
@@ -615,6 +615,60 @@
    "phase": "first",
    "existing": [
     "base:body_painted"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "19",
+   "listed_as": "base:plant_control",
+   "ids": [
+    "base:plant_control"
+   ],
+   "name": "控制柜",
+   "kind": "block",
+   "class": "structure",
+   "tier": "—",
+   "role": "设备的配套组件，挨着工位放，每台带四个工位",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:plant_control"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "19",
+   "listed_as": "base:plant_power",
+   "ids": [
+    "base:plant_power"
+   ],
+   "name": "配电柜",
+   "kind": "block",
+   "class": "structure",
+   "tier": "—",
+   "role": "设备的配套组件，挨着工位放，每台带四个工位",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:plant_power"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "19",
+   "listed_as": "base:plant_loader",
+   "ids": [
+    "base:plant_loader"
+   ],
+   "name": "上下料台",
+   "kind": "block",
+   "class": "structure",
+   "tier": "—",
+   "role": "设备的配套组件，挨着工位放，每台带四个工位",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:plant_loader"
    ]
   }
  ]

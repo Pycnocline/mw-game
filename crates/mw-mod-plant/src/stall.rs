@@ -31,7 +31,8 @@ impl Hall {
             });
         }
         if self.line.groups().next().is_none() {
-            return Some(Stall::NoDevices);
+            let lacking = self.rigs.lacking().into_iter().next();
+            return Some(lacking.map_or(Stall::NoDevices, Stall::Module));
         }
         if self.line.groups().any(|(_, g)| g.busy() > 0) {
             return None;

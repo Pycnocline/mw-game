@@ -93,7 +93,7 @@ pub use site_page::{
     SiteValue,
 };
 #[cfg(feature = "plant")]
-pub use site_page::{gap_cell, plant_page};
+pub use site_page::{gap_cell, piece_page, plant_page};
 #[cfg(feature = "powerplant")]
 pub use site_page::{parse_station_valve, station_page, SCRAM_ALL};
 #[cfg(feature = "culture")]

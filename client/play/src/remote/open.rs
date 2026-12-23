@@ -73,7 +73,9 @@ impl VoxelGame {
         #[cfg(feature = "factory")]
         {
             let def = self.registry.def(id);
-            def.is_some_and(|d| mw_packs::has_site_page(&d.name))
+            def.is_some_and(|d| {
+                mw_packs::has_site_page(&d.name) || mw_factory_host::is_plant_piece(&d.name)
+            })
         }
         #[cfg(not(feature = "factory"))]
         {

@@ -21383,6 +21383,17 @@
       },
       "model": "faces"
     },
+    "base:plant_control": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_chip_teal",
+        "side": "tech_hull_control_chip_teal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "plant_control"
+    },
     "base:plant_exhaust": {
       "emission": 0.35,
       "faces": {
@@ -21438,6 +21449,28 @@
         "all": "factory_plant_housing"
       },
       "model": "faces"
+    },
+    "base:plant_loader": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_crane_amber",
+        "side": "tech_hull_control_crane_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "plant_loader"
+    },
+    "base:plant_power": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_chip_amber",
+        "side": "tech_hull_machine_chip_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "plant_power"
     },
     "base:plant_roof": {
       "faces": {

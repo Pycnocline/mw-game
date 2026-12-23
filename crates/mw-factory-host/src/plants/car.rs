@@ -4,6 +4,7 @@
 //! 由 [`goods_of`] 从载具图纸现算：图纸改了，这里自动跟着变。发动机、车轮和核心也可以是手工做的，
 //! 直接送进厂，分装线没建起来时照样能总装。
 
+use mw_mod_plant::Module;
 use mw_plant_hall::{Capability, Need, Per};
 use std::collections::BTreeMap;
 
@@ -63,8 +64,10 @@ pub(super) const PLANT: Plant = Plant {
             block: "car_welder_t4",
             inputs: &[("body_panel", 8)],
             outputs: &[("body_frame", 4)],
-            ms: 4_000,
-            power: 100,
+            // 三个工位抵一套冲压线。
+            ms: 12_000,
+            power: 35,
+            modules: &[Module::Control, Module::Power, Module::Loader],
             ..STEP
         },
         Step {
