@@ -22,6 +22,7 @@ pub(crate) struct Looked {
 pub(crate) enum Content {
     Machine(Box<mw_factory_host::MachineWindow>),
     Tank(mw_factory_host::TankWindow),
+    Storage(mw_factory_host::StorageCard),
 }
 
 impl VoxelGame {
@@ -71,11 +72,14 @@ impl VoxelGame {
 
     /// 装下服务端回的 `pos` 处窗口内容；不是机器也不是储罐就清掉。
     pub fn install_looked_machine(&mut self, pos: BlockPos, data: Option<&[u8]>) {
-        use mw_factory_host::{MachineWindow, PipeWindow, TankWindow};
+        use mw_factory_host::{MachineWindow, PipeWindow, StorageCard, TankWindow};
         let inner = data.map(|d| PipeWindow::split_covers(d).map_or(d, |(_, inner)| inner));
         let content = inner.and_then(|d| {
             if TankWindow::is_tank(d) {
                 return TankWindow::decode(d).ok().map(Content::Tank);
+            }
+            if StorageCard::is_storage(d) {
+                return StorageCard::decode(d).ok().map(Content::Storage);
             }
             let machine = MachineWindow::decode(d).ok()?;
             Some(Content::Machine(Box::new(machine)))
@@ -90,4 +94,10 @@ impl VoxelGame {
         let (at, content) = self.remote_life.as_ref()?.looked.content.as_ref()?;
         (*at == pos).then_some(content)
     }
+}
+
+/// 这段查询回复是不是储能柜内容（只供信息卡，不开窗）。
+#[cfg(feature = "factory")]
+pub fn is_storage_card(data: &[u8]) -> bool {
+    mw_factory_host::StorageCard::is_storage(data)
 }

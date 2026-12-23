@@ -23,6 +23,7 @@ fn window(inputs: &[(&str, u32)], outputs: &[(&str, u32)]) -> MachineWindow {
         outages: None,
         pumped: None,
         faces: 0,
+        tanks: Vec::new(),
     }
 }
 

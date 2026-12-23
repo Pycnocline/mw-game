@@ -24,6 +24,7 @@ fn window() -> MachineWindow {
         outages: None,
         pumped: None,
         faces: 0,
+        tanks: Vec::new(),
     }
 }
 

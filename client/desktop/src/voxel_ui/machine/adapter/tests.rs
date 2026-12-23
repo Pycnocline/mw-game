@@ -33,6 +33,7 @@ fn window(state: WindowState) -> MachineWindow {
         outages: None,
         pumped: None,
         faces: 0,
+        tanks: Vec::new(),
     }
 }
 

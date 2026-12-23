@@ -43,6 +43,7 @@ fn sample() -> MachineWindow {
         outages: None,
         pumped: None,
         faces: 0x0c01,
+        tanks: Vec::new(),
     }
 }
 
@@ -78,7 +79,7 @@ fn a_window_round_trips_with_and_without_a_generator() {
 #[test]
 fn the_header_is_version_state_reason_then_the_revision() {
     let bytes = sample().encode();
-    assert_eq!(&bytes[..3], &[9, 2, 3]);
+    assert_eq!(&bytes[..3], &[10, 2, 3]);
     assert_eq!(&bytes[3..11], &0x0102_0304_0506_0708u64.to_le_bytes());
 }
 
@@ -90,7 +91,7 @@ fn truncated_extended_and_unknown_frames_are_rejected() {
     }
     assert!(MachineWindow::decode(&[&bytes[..], &[0]].concat()).is_err());
     let mut wrong_version = bytes.clone();
-    wrong_version[0] = 10;
+    wrong_version[0] = 9;
     assert!(MachineWindow::decode(&wrong_version).is_err());
     let mut wrong_state = bytes;
     wrong_state[1] = 7;
@@ -109,10 +110,10 @@ fn the_recipe_choice_flag_is_zero_or_one() {
     };
     let mut bytes = plain.encode();
     // 尾部依次是：选择标记（1）、选择编号（4）、配方条数（2）、阀门标记（1）、阀门三个数（24）、
-    // 计量表标记（1）、读数、四段累计、供需与受影响档位（57）、断电记录标记（1）、条数（1）、蓄能站标记（1）；
-    // 没有配方、阀门、计量表和记录仪时尾部正好 93 字节。
-    let flag = bytes.len() - 93;
-    assert_eq!(&bytes[flag..], &[0; 93]);
+    // 计量表标记（1）、读数、四段累计、供需与受影响档位（57）、断电记录标记（1）、条数（1）、蓄能站标记（1）、小储罐个数（1）；
+    // 没有配方、阀门、计量表、记录仪和小储罐时尾部正好 94 字节。
+    let flag = bytes.len() - 94;
+    assert_eq!(&bytes[flag..], &[0; 94]);
     bytes[flag] = 2;
     assert!(MachineWindow::decode(&bytes).is_err());
 }
@@ -125,7 +126,7 @@ fn the_valve_flag_is_zero_or_one() {
         ..sample()
     }
     .encode();
-    let flag = bytes.len() - 86;
+    let flag = bytes.len() - 87;
     assert_eq!(bytes[flag], 0);
     bytes[flag] = 2;
     assert!(MachineWindow::decode(&bytes).is_err());
@@ -138,7 +139,7 @@ fn the_meter_flag_is_zero_or_one() {
         ..sample()
     }
     .encode();
-    let flag = bytes.len() - 61;
+    let flag = bytes.len() - 62;
     assert_eq!(bytes[flag], 0);
     bytes[flag] = 2;
     assert!(MachineWindow::decode(&bytes).is_err());
@@ -176,6 +177,21 @@ fn pumped_readout_round_trips() {
             max_units: 9_000,
             round_trip_permille: 720,
         }),
+        ..sample()
+    };
+    assert_eq!(MachineWindow::decode(&w.encode()).unwrap(), w);
+}
+
+#[test]
+fn side_tanks_round_trip() {
+    let tank = |output, fluid: &str| mw_factory_host::SideTank {
+        output,
+        fluid: fluid.into(),
+        amount: 250,
+        capacity: 4000,
+    };
+    let w = MachineWindow {
+        tanks: vec![tank(false, "water"), tank(true, "")],
         ..sample()
     };
     assert_eq!(MachineWindow::decode(&w.encode()).unwrap(), w);

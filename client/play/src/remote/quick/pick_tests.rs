@@ -60,6 +60,7 @@ fn window() -> Vec<u8> {
         outages: None,
         pumped: None,
         faces: 0,
+        tanks: Vec::new(),
     }
     .encode()
 }

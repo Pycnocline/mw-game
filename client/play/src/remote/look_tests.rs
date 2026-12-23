@@ -39,3 +39,20 @@ fn tank_contents_from_the_server_show_on_the_card() {
     game.install_looked_machine(at, None);
     assert!(game.factory_tank_lines(at).is_empty());
 }
+
+#[cfg(feature = "factory")]
+#[test]
+fn storage_charge_from_the_server_shows_on_the_card() {
+    use mw_factory_host::StorageCard;
+    let mut game = remote();
+    let at = BlockPos::new(2, 3, 3);
+    let card = StorageCard {
+        stored: 1000,
+        capacity: 50_000,
+        charge_rate: 2,
+        discharge_rate: 0,
+    };
+    assert_eq!(StorageCard::decode(&card.encode()), Ok(card));
+    game.install_looked_machine(at, Some(&card.encode()));
+    assert_eq!(game.factory_power_lines(at).len(), 2);
+}

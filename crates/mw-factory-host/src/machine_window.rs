@@ -66,6 +66,8 @@ pub struct MachineWindow {
     pub pumped: Option<PumpedReadout>,
     /// 六个面进出的打包值（见 `mw_machine::Machine::faces`）；不是机器或全通为 0。
     pub faces: u16,
+    /// 机器自带的小储罐，输入在前。
+    pub tanks: Vec<crate::SideTank>,
 }
 
 /// 窗口里列出的一条停摆记录。
@@ -286,6 +288,7 @@ impl FactoryState {
             outages,
             pumped,
             faces,
+            tanks: ind.side_tanks(pos),
         })
     }
 }

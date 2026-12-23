@@ -105,6 +105,7 @@ impl FactoryHost {
             })
             .or_else(|| Some(self.plant_page(at)?.encode()))
             .or_else(|| self.power_page(at, &allowed))
+            .or_else(|| Some(self.state.storage_card(at)?.encode()))
             .or_else(|| Some(mw_packs::endgame_page(&self.state.endgame_view(at)?).encode()))
             .or_else(|| {
                 let sites = self.state.sites.as_ref()?;

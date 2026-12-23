@@ -4,9 +4,8 @@ use crate::game::VoxelGame;
 use crate::look_extra::LookLine;
 use crate::look_remote::Content;
 use crate::window_text::{progress_text, status_text};
-use mw_factory_host::MachineWindow;
+use mw_factory_host::{MachineWindow, SideTank};
 use mw_items::ItemRegistry;
-use mw_machine::Machine;
 use mw_world::BlockPos;
 
 /// 已登记液体的本地化名。
@@ -17,25 +16,6 @@ pub(crate) fn fluid_name(key: &str) -> Option<String> {
 }
 
 /// 机器上要显示的流体罐：标签键、序号、液体、现量、容量。
-type TankRow = (&'static str, usize, Option<u32>, u32, u32);
-
-fn tank_rows(m: &Machine) -> Vec<TankRow> {
-    let tank = |tag: &'static str,
-                list: &[mw_logistics::client::Shared<mw_logistics::store::Tank>]| {
-        list.iter()
-            .enumerate()
-            .map(|(i, t)| {
-                let t = t.read().unwrap_or_else(|e| e.into_inner());
-                let fluid = t.contents().map(|(f, _)| f);
-                (tag, i + 1, fluid, t.amount(), t.capacity())
-            })
-            .collect::<Vec<_>>()
-    };
-    let mut tanks = tank("play.factory.tank_in", &m.tanks_in);
-    tanks.extend(tank("play.factory.tank_out", &m.tanks_out));
-    tanks
-}
-
 pub(crate) fn item_name(items: &ItemRegistry, key: &str) -> String {
     items
         .id(key)
@@ -84,37 +64,7 @@ impl VoxelGame {
         let Some(w) = factory.machine_window(pos, 0) else {
             return Vec::new();
         };
-        let tanks = factory
-            .industry
-            .read_machine(pos, tank_rows)
-            .unwrap_or_default();
-        let mut rows = self.window_lines(&w, items);
-        if w.meter.is_some() || w.outages.is_some() || w.pumped.is_some() {
-            return rows;
-        }
-        for (tag_key, n, fluid, amount, cap) in &tanks {
-            let tag = crate::i18n::tr(tag_key);
-            let name = fluid.map_or_else(
-                || crate::i18n::tr("play.factory.empty"),
-                |f| self.fluid_text(f),
-            );
-            let (n_s, amount_s, cap_s) = (n.to_string(), amount.to_string(), cap.to_string());
-            rows.push(LookLine::detail(crate::i18n::tr_args(
-                "play.factory.tank_row",
-                &[
-                    ("tag", &tag),
-                    ("n", &n_s),
-                    ("name", &name),
-                    ("amount", &amount_s),
-                    ("cap", &cap_s),
-                ],
-            )));
-        }
-        let faces = factory
-            .industry
-            .read_machine(pos, crate::quick_machine::face_summary);
-        rows.extend(faces.flatten().map(LookLine::detail));
-        rows
+        self.window_lines(&w, items)
     }
 
     /// 只凭机器窗口内容就能写出的行，单机和联机共用。
@@ -168,6 +118,30 @@ impl VoxelGame {
         };
         rows.extend(stacks("play.factory.slot_in", &w.inputs));
         rows.extend(stacks("play.factory.slot_out", &w.outputs));
+        for (output, n, t) in numbered(&w.tanks) {
+            let tag = crate::i18n::tr(if output {
+                "play.factory.tank_out"
+            } else {
+                "play.factory.tank_in"
+            });
+            let name = if t.fluid.is_empty() {
+                crate::i18n::tr("play.factory.empty")
+            } else {
+                fluid_label(&t.fluid)
+            };
+            let (n, amount, cap) = (n.to_string(), t.amount.to_string(), t.capacity.to_string());
+            rows.push(LookLine::detail(crate::i18n::tr_args(
+                "play.factory.tank_row",
+                &[
+                    ("tag", &tag),
+                    ("n", &n),
+                    ("name", &name),
+                    ("amount", &amount),
+                    ("cap", &cap),
+                ],
+            )));
+        }
+        rows.extend(crate::quick_machine::face_summary(w.faces).map(LookLine::detail));
         rows
     }
 
@@ -233,12 +207,7 @@ impl VoxelGame {
             let id_s = fluid.to_string();
             return crate::i18n::tr_args("play.fluid.unknown", &[("id", &id_s)]);
         };
-        match fluid_name(key) {
-            Some(name) => {
-                crate::i18n::tr_args("play.fluid.named", &[("name", &name), ("key", key)])
-            }
-            None => format!("base:{key}"),
-        }
+        fluid_label(key)
     }
 }
 
@@ -257,4 +226,22 @@ fn tank_line(name: Option<String>, amount: u64, cap: u64) -> LookLine {
         None => crate::i18n::tr_args("play.factory.tank_empty", &[("cap", &cap_s)]),
     };
     LookLine::brief(text)
+}
+
+/// 有译名时“名字加完整 id”，没有只写 id。
+fn fluid_label(key: &str) -> String {
+    match fluid_name(key) {
+        Some(name) => crate::i18n::tr_args("play.fluid.named", &[("name", &name), ("key", key)]),
+        None => format!("base:{key}"),
+    }
+}
+
+/// 输入罐、输出罐各自从 1 编号。
+fn numbered(tanks: &[SideTank]) -> impl Iterator<Item = (bool, usize, &SideTank)> {
+    let mut count = [0usize; 2];
+    tanks.iter().map(move |t| {
+        let n = &mut count[usize::from(t.output)];
+        *n += 1;
+        (t.output, *n, t)
+    })
 }

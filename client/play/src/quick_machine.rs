@@ -233,9 +233,9 @@ pub(crate) fn face_text(face: usize, mode: FaceMode) -> String {
 
 /// 改过进出的面列成一行，全通时为 `None`。
 #[cfg(feature = "factory")]
-pub(crate) fn face_summary(machine: &mw_machine::Machine) -> Option<String> {
+pub(crate) fn face_summary(faces: u16) -> Option<String> {
     let list: Vec<String> = (0..FACE_STEPS.len())
-        .map(|face| (face, machine.face_mode(face)))
+        .map(|face| (face, FaceMode::of(faces, face)))
         .filter(|&(_, mode)| mode != FaceMode::Both)
         .map(|(face, mode)| face_text(face, mode))
         .collect();

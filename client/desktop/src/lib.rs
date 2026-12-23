@@ -31,6 +31,8 @@ mod storage;
 mod survival;
 #[cfg(feature = "factory")]
 mod tag_palette;
+#[cfg(feature = "factory")]
+mod tag_plates;
 mod top_effects;
 mod trace;
 mod voxel_app;

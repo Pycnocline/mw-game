@@ -207,6 +207,8 @@ mod submerged;
 mod survival;
 mod sweep;
 #[cfg(feature = "factory")]
+mod tag_plates;
+#[cfg(feature = "factory")]
 mod tank_api;
 #[cfg(feature = "factory")]
 mod tanks;

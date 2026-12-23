@@ -152,6 +152,8 @@ impl Play {
             }
         }
         // 面件设置只给面件窗口用；别的窗口看附在后面的原内容。
+        // 储能柜只有信息卡内容，没有窗口。
+        let data = data.filter(|d| !mw_play::is_storage_card(d));
         let data = data.and_then(|d| match mw_play::PipeWindow::split_covers(&d) {
             Ok((_, inner)) => (!inner.is_empty()).then(|| inner.to_vec()),
             Err(_) => Some(d),

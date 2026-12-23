@@ -1,12 +1,12 @@
 //! 机器窗口的规范小端编码：版本字节在前，解码拒绝截断与多余字节。
 
-use crate::machine_window::{
-    GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState,
-};
+use crate::machine_window::{GeneratorWindow, MachineWindow, MissingRow, RecipeRow, WindowState};
 use crate::{GridHealth, MeterReadout};
-use mw_mod_storage::PumpedReadout;
 
-const VERSION: u8 = 9;
+const VERSION: u8 = 10;
+
+mod reader;
+use reader::Reader;
 
 fn put_str(out: &mut Vec<u8>, s: &str) {
     out.extend((s.len() as u16).to_le_bytes());
@@ -89,6 +89,13 @@ impl MachineWindow {
             for v in [p.water, p.stored_units, p.max_units, p.round_trip_permille] {
                 out.extend(v.to_le_bytes());
             }
+        }
+        out.push(self.tanks.len() as u8);
+        for t in &self.tanks {
+            out.push(u8::from(t.output));
+            put_str(&mut out, &t.fluid);
+            out.extend(t.amount.to_le_bytes());
+            out.extend(t.capacity.to_le_bytes());
         }
         out
     }
@@ -177,6 +184,7 @@ impl MachineWindow {
         };
         let outages = r.outages()?;
         let pumped = r.pumped()?;
+        let tanks = r.tanks()?;
         if !r.0.is_empty() {
             return Err("机器窗口有多余数据".into());
         }
@@ -198,95 +206,7 @@ impl MachineWindow {
             outages,
             pumped,
             faces,
+            tanks,
         })
-    }
-}
-
-struct Reader<'a>(&'a [u8]);
-
-impl Reader<'_> {
-    fn take(&mut self, n: usize) -> Result<&[u8], String> {
-        let (head, rest) = self.0.split_at_checked(n).ok_or("机器窗口被截断")?;
-        self.0 = rest;
-        Ok(head)
-    }
-    fn u8(&mut self) -> Result<u8, String> {
-        Ok(self.take(1)?[0])
-    }
-    fn u16(&mut self) -> Result<u16, String> {
-        Ok(u16::from_le_bytes(
-            self.take(2)?.try_into().map_err(|_| "长度")?,
-        ))
-    }
-    fn u32(&mut self) -> Result<u32, String> {
-        Ok(u32::from_le_bytes(
-            self.take(4)?.try_into().map_err(|_| "长度")?,
-        ))
-    }
-    fn u64(&mut self) -> Result<u64, String> {
-        Ok(u64::from_le_bytes(
-            self.take(8)?.try_into().map_err(|_| "长度")?,
-        ))
-    }
-    fn outages(&mut self) -> Result<Option<Vec<OutageRow>>, String> {
-        let flag = self.u8()?;
-        let n = self.u8()?;
-        if flag > 1 || (flag == 0 && n != 0) || usize::from(n) > crate::outage::SHOWN {
-            return Err("断电记录标记不对".into());
-        }
-        let mut rows = Vec::with_capacity(usize::from(n));
-        for _ in 0..n {
-            let age_ms = self.u64()?;
-            let mut pos = [0; 3];
-            for v in &mut pos {
-                *v = i32::from_le_bytes(self.u32()?.to_le_bytes());
-            }
-            let blackout = match self.u8()? {
-                0 => false,
-                1 => true,
-                _ => return Err("停摆原因标记不对".into()),
-            };
-            rows.push(OutageRow {
-                age_ms,
-                pos,
-                blackout,
-            });
-        }
-        Ok((flag == 1).then_some(rows))
-    }
-    fn flag(&mut self) -> Result<bool, String> {
-        match self.u8()? {
-            0 => Ok(false),
-            1 => Ok(true),
-            _ => Err("蓄能站标记不对".into()),
-        }
-    }
-    fn pumped(&mut self) -> Result<Option<PumpedReadout>, String> {
-        if !self.flag()? {
-            return Ok(None);
-        }
-        Ok(Some(PumpedReadout {
-            formed: self.flag()?,
-            head: self.u32()?,
-            water: self.u64()?,
-            stored_units: self.u64()?,
-            max_units: self.u64()?,
-            round_trip_permille: self.u64()?,
-        }))
-    }
-    fn str(&mut self) -> Result<String, String> {
-        let n = usize::from(self.u16()?);
-        String::from_utf8(self.take(n)?.to_vec()).map_err(|_| "物品键不是文本".into())
-    }
-    fn stacks<T>(
-        &mut self,
-        num: fn(&mut Self) -> Result<T, String>,
-    ) -> Result<Vec<(String, T)>, String> {
-        let n = usize::from(self.u16()?);
-        let mut v = Vec::with_capacity(n.min(self.0.len()));
-        for _ in 0..n {
-            v.push((self.str()?, num(self)?));
-        }
-        Ok(v)
     }
 }
