@@ -8,6 +8,8 @@
 pub mod access;
 pub mod biome;
 pub mod cave_flora;
+pub mod cave_mask;
+pub mod cave_zones;
 pub mod caves;
 pub mod climate;
 pub mod columns;
@@ -51,6 +53,7 @@ pub mod terrain;
 pub mod tree_growth;
 pub mod tree_shapes;
 pub mod trees;
+pub mod v2_dispatch;
 pub mod versioning;
 pub mod vista;
 pub mod water_tone;
