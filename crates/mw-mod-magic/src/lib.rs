@@ -10,6 +10,7 @@
 mod altar_field;
 mod altar_rites;
 mod altar_view;
+mod arm;
 mod base_spectra;
 mod brew;
 mod charm;
@@ -47,6 +48,7 @@ mod transmute;
 mod tuning;
 
 pub use altar_view::AltarView;
+pub use arm::{ArmView, InfusionArm, ARM_ID};
 pub use brew::{BrewCauldron, BrewView, BREW_ID};
 pub use charm::{NourishCharm, ShieldCharm};
 pub use desk::{ResearchDesk, DESK_ID};
@@ -66,10 +68,11 @@ pub use pot::{Brew, MagicModule, MagicSnapshot, RiteFinished, Ritual, MAGIC_ID};
 pub use research::{research_need, TeamResearch, RESEARCH_ID};
 pub use rite_altar::{RiteAltar, ALTAR_ID};
 pub use site_modules::{
-    BrewCauldronModule, DistillModule, EssenceStoreModule, FurnaceModule, InfusionTableModule,
-    ResearchDeskModule, ResearchSiteModule, RiteAltarModule, SlowTransmuterModule, ALTAR_BLOCK,
-    BENCH_BLOCK, BREW_BLOCK, DISTILL_BLOCK, FURNACE_BLOCK, PIPE_BLOCKS, PORT_BLOCKS,
-    RESEARCH_BLOCK, STORE_BLOCK, TABLE_BLOCKS, TANK_BLOCKS, TRANSMUTER_BLOCK,
+    BrewCauldronModule, DistillModule, EssenceStoreModule, FurnaceModule, InfusionArmModule,
+    InfusionTableModule, ResearchDeskModule, ResearchSiteModule, RiteAltarModule,
+    SlowTransmuterModule, ALTAR_BLOCK, ARM_BLOCK, BENCH_BLOCK, BREW_BLOCK, DISTILL_BLOCK,
+    FURNACE_BLOCK, PIPE_BLOCKS, PORT_BLOCKS, RESEARCH_BLOCK, STORE_BLOCK, TABLE_BLOCKS,
+    TANK_BLOCKS, TRANSMUTER_BLOCK,
 };
 pub use store::{EssenceStore, StoreView, STORE_ID};
 pub use store_codec::kind_key;

@@ -75,12 +75,14 @@ pub use mw_mod_farm::{
     FarmDeviceView, FarmManagerView, GreenhouseView, DEVICE_PROBES, FARM_DEVICES_ID,
     FARM_MANAGER_ID, FRAME_BLOCK, GREENHOUSE_STATION_ID,
 };
-/// 魔法站点的出货视图，宿主用它们登记出货盘。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{
     AltarView, BrewView, DistillView, FurnaceView, TableView, ALTAR_ID, BREW_ID, DISTILL_ID,
     FURNACE_ID, TABLE_ID,
 };
+/// 魔法站点的出货视图，宿主用它们登记出货盘。
+#[cfg(feature = "magic")]
+pub use mw_mod_magic::{ArmView, ARM_ID};
 /// 谐质网络的工作台要从箱子取料出货，宿主用这些登记。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{NetView as EssenceNetView, STORE_ID as ESSENCE_NET_ID};

@@ -162,6 +162,7 @@ impl FactoryState {
         if let Some(sites) = &mut self.sites {
             sites.advance(dt_ms)?;
             sites.pump_supplies()?;
+            sites.pump_hands()?;
             sites.collect(self.industry.shop.items());
         }
         self.pump_site_fluids()?;

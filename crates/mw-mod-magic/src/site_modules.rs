@@ -185,3 +185,22 @@ impl Module for FurnaceModule {
         b.system(mw_runtime::sites::Sites::<EssenceFurnace>::new(b.seed()))
     }
 }
+
+/// 注谐机械臂方块。
+pub const ARM_BLOCK: &str = "base:infusion_arm_t1";
+
+/// 注谐机械臂站点模块，供站点宿主装入。
+pub struct InfusionArmModule;
+impl Module for InfusionArmModule {
+    fn id(&self) -> &'static str {
+        crate::ARM_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let reg = b.registry();
+        reg.kind("block");
+        reg.ids("block", [ARM_BLOCK.to_owned()])?;
+        b.system(mw_runtime::sites::Sites::<crate::InfusionArm>::new(
+            b.seed(),
+        ))
+    }
+}

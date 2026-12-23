@@ -1,7 +1,8 @@
 //! 玩法包静态清单：每个新存档域在这里登记一行。
 
 use crate::{
-    ALTAR_ID, BREW_ID, DISTILL_ID, FURNACE_ID, GEAR_ID, MAGIC_ID, RESEARCH_ID, STORE_ID, TABLE_ID,
+    ALTAR_ID, ARM_ID, BREW_ID, DISTILL_ID, FURNACE_ID, GEAR_ID, MAGIC_ID, RESEARCH_ID, STORE_ID,
+    TABLE_ID,
 };
 
 /// 玩法包静态清单，供依赖解析与离线冲突检查使用。
@@ -17,6 +18,7 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
         STORE_ID,
         TABLE_ID,
         ALTAR_ID,
+        ARM_ID,
         BREW_ID,
         DISTILL_ID,
         RESEARCH_ID,
