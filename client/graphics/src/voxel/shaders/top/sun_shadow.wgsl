@@ -50,3 +50,17 @@ fn near_sun(s: vec3<f32>) -> f32 {
     }
     return lit / f32(SUN_TAPS);
 }
+
+// 太阳低时，挡光的山常在受光点前面这么多格。
+const RIDGE_AHEAD = 64.;
+
+// 挡着太阳的山在阴影图范围之外时，太阳低时还能晒到几成。迎着太阳看，看得见的远山坡都背着光，
+// 不压住的话，背光坡上每一级台阶的侧面都会亮成一条橙色竖线。顺着光看的远山照旧晒得到。
+fn beyond_shadows(to: vec3<f32>) -> f32 {
+    if g.far.x < 0.5 { return 1.; }
+    let low = 1. - smoothstep(0.25, 0.5, g.sun.y);
+    let toward = g.sun.xz / max(length(g.sun.xz), 1e-4);
+    let missing = smoothstep(0.85, 1.1, length(to.xz + toward * RIDGE_AHEAD) / g.far.z);
+    let facing = smoothstep(0., 0.5, dot(to.xz, toward) / max(length(to.xz), 1e-4));
+    return 1. - missing * facing * low;
+}

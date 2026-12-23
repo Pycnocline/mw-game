@@ -73,7 +73,8 @@ impl Renderer {
                     open: match (&sunk, self.depth_blur) {
                         (Some(_), DepthBlur::Photo) => [0.3, 0.3],
                         (Some(_), _) => [0.3, 0.],
-                        (None, DepthBlur::Photo) => [1., 1.],
+                        // 前景虚得轻些：近处的水纹和花草是画面的一部分，虚满了只剩色块。
+                        (None, DepthBlur::Photo) => [1., 0.4],
                         (None, _) => [1., 0.],
                     },
                     closest: match (&sunk, self.depth_blur) {
