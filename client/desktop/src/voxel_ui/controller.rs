@@ -166,21 +166,24 @@ impl Panel {
             return;
         }
         let mut open = true;
+        let mut sounds = Vec::new();
         egui::Window::new(tr("ui.controller.title"))
             .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
             .collapsible(false)
             .resizable(false)
             .open(&mut open)
             .show(ctx, |win| {
-                self.body(win, &ItemNames::new(ui.items()));
+                self.body(win, &ItemNames::new(ui.items()), &mut sounds);
             });
         if !open {
+            sounds.push(mw_ui::UiSound::Back);
             ui.ui.close();
             ui.notify(UiAction::Closed);
         }
+        ui.push_sounds(sounds);
     }
 
-    fn body(&mut self, ui: &mut egui::Ui, names: &dyn Names) {
+    fn body(&mut self, ui: &mut egui::Ui, names: &dyn Names, sounds: &mut Vec<mw_ui::UiSound>) {
         ui.set_width(520.0);
         ui.label(tr("ui.controller.devices"));
         if self.devices.is_empty() {
@@ -209,8 +212,10 @@ impl Panel {
         ui.separator();
         let mut luau = self.luau;
         ui.horizontal(|ui| {
-            ui.selectable_value(&mut luau, false, tr("ui.controller.sentence"));
-            ui.selectable_value(&mut luau, true, "Luau");
+            let a = ui.selectable_value(&mut luau, false, tr("ui.controller.sentence"));
+            let b = ui.selectable_value(&mut luau, true, "Luau");
+            crate::sfx::push_egui_sound(sounds, &a, mw_ui::UiSound::Tab);
+            crate::sfx::push_egui_sound(sounds, &b, mw_ui::UiSound::Tab);
         });
         self.switch(luau, names);
         egui::ScrollArea::vertical()
@@ -233,7 +238,9 @@ impl Panel {
         if let Some(message) = &self.message {
             ui.label(message);
         }
-        if ui.button(tr("ui.controller.save")).clicked() {
+        let save_resp = ui.button(tr("ui.controller.save"));
+        crate::sfx::push_egui_sound(sounds, &save_resp, mw_ui::UiSound::Click);
+        if save_resp.clicked() {
             self.save(names);
         }
     }

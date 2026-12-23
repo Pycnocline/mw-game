@@ -29,7 +29,14 @@ impl LockPanel {
         self.pos.filter(|_| self.tank)
     }
 
-    pub(super) fn draw(&mut self, ctx: &egui::Context, game: &VoxelGame, online: bool, tank: bool) {
+    pub(super) fn draw(
+        &mut self,
+        ctx: &egui::Context,
+        game: &VoxelGame,
+        ui: &mut crate::gameui::GameUi,
+        online: bool,
+        tank: bool,
+    ) {
         let Some(pos) = self.pos.filter(|_| self.tank == tank) else {
             return;
         };
@@ -40,9 +47,11 @@ impl LockPanel {
         }) else {
             return;
         };
-        if let Some(op) = controls(ctx, access, &mut self.input) {
+        let mut sounds = Vec::new();
+        if let Some(op) = controls(ctx, access, &mut self.input, &mut sounds) {
             self.pending = Some((pos, op));
         }
+        ui.push_sounds(sounds);
     }
 }
 
@@ -62,7 +71,13 @@ impl VoxelUi {
     }
 }
 
-fn controls(ctx: &egui::Context, access: &LockWindow, input: &mut String) -> Option<ContainerOp> {
+fn controls(
+    ctx: &egui::Context,
+    access: &LockWindow,
+    input: &mut String,
+    sounds: &mut Vec<mw_ui::UiSound>,
+) -> Option<ContainerOp> {
+    use mw_ui::UiSound;
     let mut action = None;
     let mut submit = |kind, count| {
         action = Some(ContainerOp {
@@ -82,7 +97,9 @@ fn controls(ctx: &egui::Context, access: &LockWindow, input: &mut String) -> Opt
             ));
             if !access.locked() {
                 ui.label(tr("ui.lock.need"));
-                if ui.button(tr("ui.lock.install")).clicked() {
+                let resp = ui.button(tr("ui.lock.install"));
+                crate::sfx::push_egui_sound(sounds, &resp, UiSound::Click);
+                if resp.clicked() {
                     submit(INSTALL, 1);
                 }
                 return;
@@ -97,10 +114,9 @@ fn controls(ctx: &egui::Context, access: &LockWindow, input: &mut String) -> Opt
                 let id = input.parse::<u32>().ok().filter(|&id| {
                     id > 0 && u64::from(id) != access.owner() && !access.players().contains(&id)
                 });
-                if ui
-                    .add_enabled(id.is_some(), egui::Button::new(tr("ui.lock.grant")))
-                    .clicked()
-                {
+                let resp = ui.add_enabled(id.is_some(), egui::Button::new(tr("ui.lock.grant")));
+                crate::sfx::push_egui_sound(sounds, &resp, UiSound::Click);
+                if resp.clicked() {
                     if let Some(id) = id {
                         submit(GRANT_PLAYER, id);
                     }
@@ -114,7 +130,9 @@ fn controls(ctx: &egui::Context, access: &LockWindow, input: &mut String) -> Opt
                     for &id in &access.players()[rows] {
                         ui.horizontal(|ui| {
                             ui.label(id.to_string());
-                            if ui.small_button(tr("ui.lock.revoke")).clicked() {
+                            let resp = ui.small_button(tr("ui.lock.revoke"));
+                            crate::sfx::push_egui_sound(sounds, &resp, UiSound::Click);
+                            if resp.clicked() {
                                 submit(REVOKE_PLAYER, id);
                             }
                         });
@@ -134,7 +152,9 @@ fn controls(ctx: &egui::Context, access: &LockWindow, input: &mut String) -> Opt
                     tr("ui.lock.buffer").as_ref(),
                 ]) {
                     let mut allow = access.device(id);
-                    if ui.checkbox(&mut allow, label).changed() {
+                    let resp = ui.checkbox(&mut allow, label);
+                    crate::sfx::push_egui_sound(sounds, &resp, UiSound::Toggle(allow));
+                    if resp.changed() {
                         submit(if allow { GRANT_DEVICE } else { REVOKE_DEVICE }, id);
                     }
                     if id % 2 == 0 {
@@ -142,7 +162,9 @@ fn controls(ctx: &egui::Context, access: &LockWindow, input: &mut String) -> Opt
                     }
                 }
             });
-            if ui.button(tr("ui.lock.remove")).clicked() {
+            let resp = ui.button(tr("ui.lock.remove"));
+            crate::sfx::push_egui_sound(sounds, &resp, UiSound::Click);
+            if resp.clicked() {
                 submit(UNINSTALL, 1);
             }
         });
@@ -163,8 +185,16 @@ fn owner_panel_draws_grants_and_refresh_does_not_erase_edited_number() {
     panel.open(pos, true, data);
     assert_eq!(panel.input, "24");
     let ctx = egui::Context::default();
+    let mut sounds = Vec::new();
     let _ = ctx.run_ui(Default::default(), |_| {
-        assert!(controls(&ctx, panel.remote.as_ref().unwrap(), &mut panel.input).is_none());
+        assert!(controls(
+            &ctx,
+            panel.remote.as_ref().unwrap(),
+            &mut panel.input,
+            &mut sounds
+        )
+        .is_none());
     });
+    assert!(sounds.is_empty());
     assert_eq!(panel.remote, Some(access));
 }

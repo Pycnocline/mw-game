@@ -3,13 +3,14 @@
 use super::board::{cap_rect, caps, State};
 use super::layout::{Geometry, BUTTONS};
 use super::KeysPage;
-use crate::draw::{Align, DrawList, Rect};
+use crate::draw::{Align, Color, DrawList, Rect};
 use crate::keybinds::key_label;
 use crate::settings::Settings;
+use crate::skin::Look;
 use crate::theme::*;
-use crate::widgets::{button, draw_focus_ring, panel, tooltip_lines};
+use crate::widgets::{button, draw_focus_ring, panel, tab as draw_tab, text_field, tooltip_lines};
 
-fn text(out: &mut DrawList, r: Rect, label: impl Into<String>, color: crate::draw::Color) {
+fn text(out: &mut DrawList, r: Rect, label: impl Into<String>, color: Color) {
     out.text(
         r.x + r.w / 2.0,
         r.y + (r.h - TEXT_SIZE) / 2.0,
@@ -20,10 +21,18 @@ fn text(out: &mut DrawList, r: Rect, label: impl Into<String>, color: crate::dra
     );
 }
 
-fn chip(out: &mut DrawList, r: Rect, label: impl Into<String>, on: bool) {
-    out.fill(r, if on { SLOT_HOVER } else { SLOT });
-    out.frame(r, if on { ACCENT } else { PANEL_EDGE }, 1.0);
-    text(out, r, label, TEXT);
+fn chip(out: &mut DrawList, r: Rect, label: impl Into<String>, on: bool, hover: bool) {
+    let bg = if on {
+        PANEL_LIGHT
+    } else if hover {
+        SLOT_HOVER
+    } else {
+        SLOT
+    };
+    let border = if on || hover { ACCENT } else { PANEL_EDGE };
+    out.fill(r, bg);
+    out.frame(r, border, if on { 1.5 } else { 1.0 });
+    text(out, r, label, if on { TEXT } else { TEXT_DIM });
 }
 
 impl KeysPage {
@@ -32,25 +41,30 @@ impl KeysPage {
         let g = Self::geometry(size);
         let hover = |r: Rect| r.contains(pointer.0, pointer.1);
         panel(out, g.panel, &crate::i18n::tr("key.page.title"));
-        let shown = if self.search.is_empty() && !self.search_focus {
-            crate::i18n::tr("key.page.search")
-        } else {
-            format!(
-                "{}{}",
-                self.search,
-                if self.search_focus { "_" } else { "" }
-            )
-        };
-        chip(out, g.search, shown, self.search_focus);
+        text_field(
+            out,
+            g.search,
+            &self.search,
+            &crate::i18n::tr("key.page.search"),
+            self.search_focus,
+            hover(g.search),
+        );
         chip(
             out,
             g.conflicts,
             crate::i18n::tr("key.page.only_conflicts"),
             self.only_conflicts,
+            hover(g.conflicts),
         );
         for (i, tab) in self.tabs(s).into_iter().enumerate() {
             let r = Self::tab_rect(&g, i);
-            chip(out, r, crate::i18n::tr(tab.label_key()), self.tab == tab);
+            draw_tab(
+                out,
+                r,
+                &crate::i18n::tr(tab.label_key()),
+                self.tab == tab,
+                hover(r),
+            );
         }
         self.draw_list(&g, pointer, s, out);
         let labels = ["reset", "export", "import", "back"];
@@ -127,8 +141,20 @@ impl KeysPage {
             let color = if clash.is_empty() { ACCENT } else { WARN };
             text(out, key, bound, color);
             let label = crate::i18n::tr("key.page.reset_one");
-            chip(out, reset, label, reset.contains(pointer.0, pointer.1));
-            chip(out, unbind, "×", unbind.contains(pointer.0, pointer.1));
+            chip(
+                out,
+                reset,
+                label,
+                false,
+                reset.contains(pointer.0, pointer.1),
+            );
+            chip(
+                out,
+                unbind,
+                "×",
+                false,
+                unbind.contains(pointer.0, pointer.1),
+            );
             if self.focus == Some(i) {
                 draw_focus_ring(out, row);
             }
@@ -160,7 +186,19 @@ impl KeysPage {
             let over = r.contains(pointer.0, pointer.1);
             let marked = over || self.key_filter == Some(c.3);
             out.frame(r, if marked { TEXT } else { PANEL_EDGE }, 1.0);
-            let color = if state == State::Free { TEXT_DIM } else { TEXT };
+            let color = match (state, out.look) {
+                (State::Free, _) => TEXT_DIM,
+                (State::Used | State::Conflict, Look::Light) => {
+                    let look = std::mem::take(&mut out.look);
+                    text(out, r, c.4, Color::rgb(0xffffff));
+                    out.look = look;
+                    if over && !names.is_empty() {
+                        tip = Some(names);
+                    }
+                    continue;
+                }
+                _ => TEXT,
+            };
             text(out, r, c.4, color);
             if over && !names.is_empty() {
                 tip = Some(names);

@@ -15,12 +15,14 @@ use winit::{
     window::{Window, WindowId},
 };
 
-/// 标题和游戏局共用的窗口、界面输入状态和渲染器，切换界面时整体移交。
+/// 标题和游戏局共用的窗口、界面输入状态、音频与渲染器，切换界面时整体移交。
 pub struct Shell {
     pub window: Arc<Window>,
     pub gui: egui_winit::State,
     pub gpu: Renderer,
     pub(super) pacer: Pacer,
+    /// 共享音效宿主，让标题、加载、性能页与游玩局共用同一音频会话。
+    pub(super) sfx: crate::sfx::Sfx,
     /// 最近一次退出世界时计算的安全背景视角；首次启动前为 `None`（纯天空默认视角）。
     pub(super) backdrop: Option<TitleBackdrop>,
 }
@@ -28,6 +30,18 @@ pub struct Shell {
 impl Shell {
     pub(super) fn into_parts(self) -> (Arc<Window>, egui_winit::State, Renderer, Pacer) {
         (self.window, self.gui, self.gpu, self.pacer)
+    }
+
+    pub(super) fn into_parts_with_sfx(
+        self,
+    ) -> (
+        Arc<Window>,
+        egui_winit::State,
+        Renderer,
+        Pacer,
+        crate::sfx::Sfx,
+    ) {
+        (self.window, self.gui, self.gpu, self.pacer, self.sfx)
     }
 
     fn open(events: &ActiveEventLoop, compat: bool) -> Result<Self, String> {
@@ -46,7 +60,8 @@ impl Shell {
         let window = Arc::new(events.create_window(attrs).map_err(|e| e.to_string())?);
         let dark = window.theme() == Some(winit::window::Theme::Dark);
         crate::storage::SYSTEM_DARK.store(dark, std::sync::atomic::Ordering::Relaxed);
-        let method = super::shaders::method(&crate::storage::load_settings().0);
+        let settings = crate::storage::load_settings().0;
+        let method = super::shaders::method(&settings);
         let gpu = Renderer::window(window.clone(), window.inner_size().into(), compat, method)?;
         crate::probe::attach_gpu(&gpu);
         let ctx = egui::Context::default();
@@ -59,6 +74,12 @@ impl Shell {
             window.theme(),
             None,
         );
+        let mut sfx = crate::sfx::Sfx::open_with_device(
+            crate::voxel_pack::pack_dir(),
+            settings.output_device.as_deref(),
+        );
+        sfx.apply_settings(&settings);
+        sfx.set_focused(window.has_focus());
         window.request_redraw();
         let pacer = Pacer::new();
         Ok(Self {
@@ -66,6 +87,7 @@ impl Shell {
             gui,
             gpu,
             pacer,
+            sfx,
             backdrop: None,
         })
     }

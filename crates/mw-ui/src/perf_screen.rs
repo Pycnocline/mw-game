@@ -6,6 +6,7 @@ use crate::draw::{Align, Color, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::settings::Settings;
 use crate::theme::*;
+use crate::ui_audio::UiSound;
 use crate::widgets::{bar, button, draw_focus_ring, panel};
 
 /// 结果表的一行。
@@ -59,6 +60,7 @@ pub struct PerfScreen {
     pub view: PerfView,
     pointer: (f32, f32),
     focus: Option<usize>,
+    sounds: Vec<UiSound>,
 }
 
 impl Default for PerfScreen {
@@ -67,11 +69,23 @@ impl Default for PerfScreen {
             view: PerfView::Ready,
             pointer: (-1.0, -1.0),
             focus: None,
+            sounds: Vec::new(),
         }
     }
 }
 
 impl PerfScreen {
+    /// 取出并清空待播放的性能测试页音效事件队列。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
+    }
+
+    fn sound_for(action: PerfAction) -> UiSound {
+        match action {
+            PerfAction::Cancel | PerfAction::Back => UiSound::Back,
+            PerfAction::Quick | PerfAction::Full | PerfAction::OpenFolder => UiSound::Click,
+        }
+    }
     fn buttons(&self) -> &'static [(PerfAction, &'static str)] {
         use PerfAction::*;
         match self.view {
@@ -120,11 +134,11 @@ impl PerfScreen {
     }
 
     fn panel_rect(&self, size: (f32, f32)) -> Rect {
-        let w = WIDTH.min(size.0 - 8.0);
+        let w = WIDTH.min((size.0 - 8.0).max(200.0));
         let body = (self.lines().len() + self.table_rows()) as f32 * LINE;
         let h = HEAD + body + BUTTON_H + 3.0 * PAD;
         Rect::new(
-            ((size.0 - w) / 2.0).floor(),
+            ((size.0 - w) / 2.0).floor().max(0.0),
             ((size.1 - h) / 2.0).floor().max(0.0),
             w,
             h,
@@ -161,12 +175,18 @@ impl PerfScreen {
                         .contains(self.pointer.0, self.pointer.1)
                 })?;
                 self.focus = None;
-                Some(self.buttons()[hit].0)
+                let action = self.buttons()[hit].0;
+                self.sounds.push(Self::sound_for(action));
+                Some(action)
             }
-            UiEvent::Key(Key::Escape) => Some(match self.view {
-                PerfView::Running { .. } => PerfAction::Cancel,
-                _ => PerfAction::Back,
-            }),
+            UiEvent::Key(Key::Escape) => {
+                let action = match self.view {
+                    PerfView::Running { .. } => PerfAction::Cancel,
+                    _ => PerfAction::Back,
+                };
+                self.sounds.push(Self::sound_for(action));
+                Some(action)
+            }
             UiEvent::Key(Key::Left | Key::Up) => {
                 self.focus = Some(self.focus.map_or(0, |i| (i + count - 1) % count));
                 None
@@ -177,7 +197,9 @@ impl PerfScreen {
             }
             UiEvent::Key(Key::Enter) => {
                 let i = self.focus.take()?;
-                self.buttons().get(i).map(|b| b.0)
+                let action = self.buttons().get(i).map(|b| b.0)?;
+                self.sounds.push(Self::sound_for(action));
+                Some(action)
             }
             _ => None,
         }
@@ -206,7 +228,11 @@ impl PerfScreen {
                 out.text(right(i), y, head, TEXT_SIZE, ACCENT, Align::Right);
             }
             y += LINE;
-            for row in rows {
+            for (ri, row) in rows.iter().enumerate() {
+                if ri % 2 == 1 {
+                    let stripe = Rect::new(p.x + PAD - 2.0, y - 1.0, p.w - 2.0 * PAD + 4.0, LINE);
+                    out.fill(stripe, SLOT);
+                }
                 out.text(p.x + PAD, y, &row.label, TEXT_SIZE, TEXT, Align::Left);
                 for (i, v) in row.values.iter().enumerate() {
                     out.text(right(i), y, v, TEXT_SIZE, TEXT, Align::Right);
@@ -226,53 +252,4 @@ impl PerfScreen {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const SIZE: (f32, f32) = (960.0, 600.0);
-
-    fn click(screen: &mut PerfScreen, i: usize) -> Option<PerfAction> {
-        let r = screen.button_rect(SIZE, i);
-        let (x, y) = (r.x + r.w / 2.0, r.y + r.h / 2.0);
-        screen.event(SIZE, &UiEvent::Move { x, y });
-        screen.event(
-            SIZE,
-            &UiEvent::Press {
-                button: Button::Left,
-                shift: false,
-            },
-        )
-    }
-
-    #[test]
-    fn buttons_follow_the_view_and_escape_cancels_only_a_run() {
-        let mut s = PerfScreen::default();
-        assert_eq!(click(&mut s, 0), Some(PerfAction::Quick));
-        assert_eq!(click(&mut s, 2), Some(PerfAction::Back));
-        let esc = UiEvent::Key(Key::Escape);
-        assert_eq!(s.event(SIZE, &esc), Some(PerfAction::Back));
-        s.view = PerfView::Running {
-            done: 0.5,
-            status: String::new(),
-        };
-        assert_eq!(click(&mut s, 0), Some(PerfAction::Cancel));
-        assert_eq!(s.event(SIZE, &esc), Some(PerfAction::Cancel));
-    }
-
-    #[test]
-    fn the_longest_table_fits_the_smallest_window() {
-        let row = PerfRow {
-            label: String::new(),
-            values: Vec::new(),
-        };
-        let s = PerfScreen {
-            view: PerfView::Done {
-                adapter: String::new(),
-                columns: Vec::new(),
-                rows: vec![row; 16],
-            },
-            ..PerfScreen::default()
-        };
-        assert!(s.panel_rect(SIZE).h <= SIZE.1);
-    }
-}
+mod tests;

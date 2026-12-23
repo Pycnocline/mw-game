@@ -7,6 +7,7 @@ use crate::keybinds::gamepad::{NavDir, PadButton};
 use crate::keybinds::{Action, ACTIONS};
 use crate::settings::Settings;
 use crate::theme::*;
+use crate::ui_audio::UiSound;
 use crate::widgets::{button, draw_focus_ring, panel};
 
 const WIDTH: f32 = 340.0;
@@ -57,15 +58,22 @@ pub struct PadBindsPage {
     pub note: String,
     /// 当前焦点行下标（`0..members.len() + 3`）。
     pub focus: Option<usize>,
+    sounds: Vec<UiSound>,
 }
 
 impl PadBindsPage {
+    /// 取出并清空待播放的手柄按键页音效事件队列。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
+    }
+
     fn column(size: (f32, f32)) -> Rect {
-        let h = ROWS as f32 * (ROW + GAP) + 72.0;
+        let w = WIDTH.min((size.0 - 16.0).max(200.0));
+        let h = (ROWS as f32 * (ROW + GAP) + 72.0).min(size.1.max(160.0));
         Rect::new(
-            ((size.0 - WIDTH) / 2.0).floor(),
+            ((size.0 - w) / 2.0).floor().max(0.0),
             ((size.1 - h) / 2.0).floor().max(0.0),
-            WIDTH,
+            w,
             h,
         )
     }
@@ -103,15 +111,20 @@ impl PadBindsPage {
         let members = self.members();
         let n = members.len();
         match hit {
-            i if i < n => self.listening = Some(members[i]),
+            i if i < n => {
+                self.listening = Some(members[i]);
+                self.sounds.push(UiSound::Click);
+            }
             i if i == n => self.next_group(),
             i if i == n + 1 => {
                 s.pad_binds.reset();
                 self.listening = None;
                 self.note = crate::i18n::tr("ui.pad.reset_done");
+                self.sounds.push(UiSound::Click);
             }
             i if i == n + 2 => {
                 self.listening = None;
+                self.sounds.push(UiSound::Back);
                 return Some(true);
             }
             _ => return None,
@@ -124,6 +137,7 @@ impl PadBindsPage {
         self.group = (self.group + PAD_GROUPS.len() - 1) % PAD_GROUPS.len();
         self.listening = None;
         self.focus = Some(0);
+        self.sounds.push(UiSound::Tab);
     }
 
     /// 切换到下一分组。
@@ -131,6 +145,7 @@ impl PadBindsPage {
         self.group = (self.group + 1) % PAD_GROUPS.len();
         self.listening = None;
         self.focus = Some(0);
+        self.sounds.push(UiSound::Tab);
     }
 
     /// 用方向键或手柄移动行焦点。
@@ -197,8 +212,12 @@ impl PadBindsPage {
         for (row, &i) in members.iter().enumerate() {
             let action = PAD_ACTIONS[i].0;
             let r = Self::row(size, row);
-            if r.contains(pointer.0, pointer.1) || self.listening == Some(i) {
-                out.fill(r, SLOT_HOVER);
+            let active = self.listening == Some(i);
+            if active || r.contains(pointer.0, pointer.1) {
+                out.fill(r, if active { PANEL_LIGHT } else { SLOT_HOVER });
+                if active {
+                    out.frame(r, ACCENT, 1.0);
+                }
             }
             out.text(
                 r.x + 6.0,

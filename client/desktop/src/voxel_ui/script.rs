@@ -67,22 +67,32 @@ impl Panel {
         }
         let mut open = true;
         let mut done = false;
+        let mut sounds = Vec::new();
         egui::Window::new(tr("ui.script.title"))
             .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
             .collapsible(false)
             .resizable(false)
             .open(&mut open)
             .show(ctx, |win| {
-                done = self.body(win, ui.items());
+                done = self.body(win, ui.items(), &mut sounds);
             });
+        if !open {
+            sounds.push(mw_ui::UiSound::Back);
+        }
         if !open || done {
             ui.ui.close();
             ui.notify(UiAction::Closed);
         }
+        ui.push_sounds(sounds);
     }
 
     /// 返回是否该关窗。
-    fn body(&mut self, ui: &mut egui::Ui, items: &ItemRegistry) -> bool {
+    fn body(
+        &mut self,
+        ui: &mut egui::Ui,
+        items: &ItemRegistry,
+        sounds: &mut Vec<mw_ui::UiSound>,
+    ) -> bool {
         ui.set_width(520.0);
         egui::ScrollArea::vertical()
             .id_salt("filter_script")
@@ -106,10 +116,14 @@ impl Panel {
         }
         let mut done = false;
         ui.horizontal(|ui| {
-            if ui.button(tr("ui.script.save")).clicked() {
+            let save = ui.button(tr("ui.script.save"));
+            crate::sfx::push_egui_sound(sounds, &save, mw_ui::UiSound::Click);
+            if save.clicked() {
                 done = self.save(items);
             }
-            if ui.button(tr("ui.script.remove")).clicked() {
+            let remove = ui.button(tr("ui.script.remove"));
+            crate::sfx::push_egui_sound(sounds, &remove, mw_ui::UiSound::Click);
+            if remove.clicked() {
                 self.remove();
                 done = true;
             }

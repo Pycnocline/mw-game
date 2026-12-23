@@ -10,6 +10,7 @@ use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::settings::Settings;
 use crate::theme::*;
+use crate::ui_audio::UiSound;
 use crate::widgets::{button, draw_focus_ring, panel};
 
 const SHEEN_WIDTH: f32 = 0.16;
@@ -31,6 +32,7 @@ pub struct LoadingScreen {
     pub state: LoadingState,
     pointer: (f32, f32),
     focus: bool,
+    sounds: Vec<UiSound>,
 }
 
 impl LoadingScreen {
@@ -39,7 +41,13 @@ impl LoadingScreen {
             state: LoadingState::new(kind, phase),
             pointer: (-1.0, -1.0),
             focus: false,
+            sounds: Vec::new(),
         }
+    }
+
+    /// 取出并清空待播放的加载页音效事件队列。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     fn panel_rect(&self, size: (f32, f32)) -> Rect {
@@ -80,16 +88,27 @@ impl LoadingScreen {
             UiEvent::Press {
                 button: Button::Left,
                 ..
-            } => self
-                .button_rect(size)
-                .contains(self.pointer.0, self.pointer.1)
-                .then_some(LoadingAction::Cancel),
-            UiEvent::Key(Key::Escape) => Some(LoadingAction::Cancel),
+            } => {
+                let hit = self
+                    .button_rect(size)
+                    .contains(self.pointer.0, self.pointer.1);
+                if hit {
+                    self.sounds.push(UiSound::Back);
+                }
+                hit.then_some(LoadingAction::Cancel)
+            }
+            UiEvent::Key(Key::Escape) => {
+                self.sounds.push(UiSound::Back);
+                Some(LoadingAction::Cancel)
+            }
             UiEvent::Key(Key::Tab | Key::Down | Key::Up | Key::Left | Key::Right) => {
                 self.focus = true;
                 None
             }
-            UiEvent::Key(Key::Enter) if self.focus => Some(LoadingAction::Cancel),
+            UiEvent::Key(Key::Enter) if self.focus => {
+                self.sounds.push(UiSound::Back);
+                Some(LoadingAction::Cancel)
+            }
             _ => None,
         }
     }
@@ -134,10 +153,10 @@ fn draw_loading_bar(out: &mut DrawList, rect: Rect, state: &LoadingState) {
         Some(frac) => {
             let fill_w = (rect.w * frac.clamp(0.0, MAX_LOADING_FRACTION)).max(0.0);
             if fill_w > 0.0 {
-                out.fill(Rect::new(rect.x, rect.y, fill_w, rect.h), ACCENT);
+                out.fill(Rect::new(rect.x, rect.y, fill_w, rect.h), ACCENT_DIM);
                 let sheen_w = (rect.w * SHEEN_WIDTH).min(fill_w);
                 let sx = rect.x + (fill_w - sheen_w).max(0.0) * state.sheen_offset();
-                out.fill(Rect::new(sx, rect.y, sheen_w, rect.h), PANEL_LIGHT);
+                out.fill(Rect::new(sx, rect.y, sheen_w, rect.h), ACCENT);
             }
         }
         None => {

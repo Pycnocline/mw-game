@@ -31,6 +31,7 @@ pub struct TitleScene {
     start: Instant,
     pad: super::gamepad::GamepadInput,
     pad_last: Instant,
+    sfx_last: Instant,
     notice: Option<String>,
     /// 选中的试玩场景；提示画出来一帧之后才开始搭。
     pub(super) trial: Option<&'static str>,
@@ -64,10 +65,16 @@ impl TitleScene {
             .into_iter()
             .chain(problem)
             .reduce(|a, b| format!("{a}\n{b}"));
-        let mut title = Title::new((0., 0.), settings, !worlds.is_empty())
+        let mut title = Title::new((0., 0.), settings.clone(), !worlds.is_empty())
             .with_worlds(worlds)
             .with_available_packs(packs::AVAILABLE)
             .with_trials(super::trial::groups());
+        title.set_audio_devices(crate::sfx::Sfx::list_output_devices());
+        shell.sfx.apply_settings(&settings);
+        shell.sfx.set_focused(shell.window.has_focus());
+        if let Some(msg) = shell.sfx.take_notice() {
+            title.set_audio_notice(Some(msg));
+        }
         if let Some((addr, name)) = super::remote::last_login() {
             title = title
                 .with_login(&addr, &name)
@@ -87,6 +94,7 @@ impl TitleScene {
             start: Instant::now(),
             pad: super::gamepad::GamepadInput::new(),
             pad_last: Instant::now(),
+            sfx_last: Instant::now(),
             notice,
             trial: None,
             input: Default::default(),
@@ -122,6 +130,7 @@ impl TitleScene {
         }
         let _ = self.shell.gui.on_window_event(&self.shell.window, &event);
         match event {
+            WindowEvent::Focused(focused) => self.shell.sfx.set_focused(focused),
             WindowEvent::CloseRequested => events.exit(),
             WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => {
                 self.shell.gpu.resize(size.into());
@@ -140,6 +149,7 @@ impl TitleScene {
         if let Some(id) = self.trial.take() {
             return Ok(Some(Launch::Trial(id)));
         }
+        self.tick_sfx();
         let ctx = self.shell.gui.egui_ctx().clone();
         let raw = self.take_egui_input();
         let mut pad_events = self.poll_pad_events();
@@ -198,11 +208,15 @@ impl TitleScene {
                             launch = Some(Launch::Perf);
                         }
                         TitleAction::SettingsDone(s) => {
+                            self.sync_sfx_settings(&s);
                             if let Some(n) = storage::save_settings(&s).unwrap_or_else(Some) {
                                 self.notice = Some(n);
                             }
                         }
-                        TitleAction::SettingsChanged(s) => storage::sync_locale(&s.locale),
+                        TitleAction::SettingsChanged(s) => {
+                            storage::sync_locale(&s.locale);
+                            self.sync_sfx_settings(&s);
+                        }
                         TitleAction::DismissCrashBanner { file_name } => {
                             if let Err(e) = crate::diag::acknowledge_crash(&file_name) {
                                 let msg = mw_ui::i18n::tr_args(
@@ -219,6 +233,8 @@ impl TitleScene {
                     }
                 }
             }
+            let ui_sounds = self.title.take_sounds();
+            self.shell.sfx.play_ui_sounds(ui_sounds);
             self.serve_keymap_request();
             let keyboard = self.title.wants_keyboard();
             // 软键盘被收起后，再点一下输入框要能重新叫出来。

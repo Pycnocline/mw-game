@@ -178,6 +178,7 @@ impl Ui {
         player: &mut PlayerInv,
         machine: Option<&mut dyn MachineModel>,
     ) -> Vec<UiAction> {
+        let mut menu_sounds = Vec::new();
         let actions = match &mut self.screen {
             Screen::Hud => return self.hud_event(ev, data, player),
             Screen::Inventory(s) => s.event(ev, data, player),
@@ -217,11 +218,19 @@ impl Ui {
             Screen::Pattern(s) => s.event(ev, data.items),
             Screen::Providers(s) => s.event(ev),
             Screen::Order(s) => s.event(ev),
-            Screen::Menu(s) => s.event(ev),
+            Screen::Menu(s) => {
+                let actions = s.event(ev);
+                menu_sounds = s.take_sounds();
+                actions
+            }
             Screen::Quick(s) => s.event(ev),
         };
         self.keep_wheel(&actions);
-        self.record_action_sounds(&actions);
+        if menu_sounds.is_empty() {
+            self.record_action_sounds(&actions);
+        } else {
+            self.sounds.extend(menu_sounds);
+        }
         if let Screen::Menu(m) = &self.screen {
             self.settings = m.settings.clone();
         }

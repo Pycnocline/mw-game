@@ -13,6 +13,7 @@ use mw_ui::perf_screen::{PerfAction, PerfScreen, PerfView};
 use mw_ui::{DrawList, Settings};
 use mw_uipaint::{paint, FlatIcons, Translator};
 use run::{Depth, Run, State};
+use std::time::Instant;
 use winit::{event::WindowEvent, event_loop::ActiveEventLoop};
 
 /// 页面停着时和测试跑着时的画面帧率。
@@ -27,6 +28,7 @@ pub struct PerfScene {
     points: (f32, f32),
     scale: f32,
     run: Option<Run>,
+    sfx_last: Instant,
     compat: bool,
 }
 
@@ -35,6 +37,8 @@ impl PerfScene {
         super::backdrop::clear_world_residuals(&mut shell.gpu);
         let (settings, _) = storage::load_settings();
         storage::apply_locale(&settings.locale);
+        shell.sfx.apply_settings(&settings);
+        shell.sfx.set_focused(shell.window.has_focus());
         let scale = crate::gameui::start_scale(settings.gui_scale);
         shell.window.set_cursor_visible(true);
         let _ = shell
@@ -49,6 +53,7 @@ impl PerfScene {
             points: (0., 0.),
             scale,
             run: None,
+            sfx_last: Instant::now(),
             compat,
         }
     }
@@ -73,6 +78,7 @@ impl PerfScene {
     pub fn event(&mut self, events: &ActiveEventLoop, event: WindowEvent) -> Result<bool, String> {
         let _ = self.shell.gui.on_window_event(&self.shell.window, &event);
         match event {
+            WindowEvent::Focused(focused) => self.shell.sfx.set_focused(focused),
             WindowEvent::CloseRequested => events.exit(),
             WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => {
                 self.shell.gpu.resize(size.into());
@@ -131,6 +137,13 @@ impl PerfScene {
             return Ok(false);
         }
         self.follow();
+        let now = Instant::now();
+        let sfx_ms = now
+            .saturating_duration_since(self.sfx_last)
+            .as_millis()
+            .min(100) as u32;
+        self.sfx_last = now;
+        self.shell.sfx.tick_ui(sfx_ms);
         let ctx = self.shell.gui.egui_ctx().clone();
         let mut raw = self.shell.gui.take_egui_input(&self.shell.window);
         raw.events.extend(crate::agent::take_egui_events());
@@ -153,6 +166,7 @@ impl PerfScene {
                     back |= self.act(action);
                 }
             }
+            self.shell.sfx.play_ui_sounds(self.screen.take_sounds());
             self.screen.draw(view, &self.settings, &mut list);
             crate::agent::set_ui_snapshot(&list, scale);
             let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-perf"));

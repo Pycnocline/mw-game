@@ -4,7 +4,7 @@ use crate::draw::{Align, DrawList, Rect};
 use crate::theme::*;
 use crate::title::create::CreatePage;
 use crate::title::WorldProfileKind;
-use crate::widgets::{button, draw_focus_ring, panel};
+use crate::widgets::{button, draw_focus_ring, panel, text_field};
 
 impl CreatePage {
     pub(super) fn draw(&self, out: &mut DrawList) {
@@ -20,20 +20,14 @@ impl CreatePage {
             Align::Left,
         );
         let field = self.field();
-        out.fill(field, SLOT);
-        out.frame(field, ACCENT_DIM, 1.0);
-        let shown = if self.buf.is_empty() {
-            (crate::i18n::tr("ui.title.seed_hint"), TEXT_DIM)
-        } else {
-            (format!("{}_", self.buf), TEXT)
-        };
-        out.text(
-            field.x + 6.0,
-            field.y + 7.0,
-            shown.0,
-            TEXT_SIZE,
-            shown.1,
-            Align::Left,
+        let hover_field = field.contains(self.pointer.0, self.pointer.1);
+        text_field(
+            out,
+            field,
+            &self.buf,
+            &crate::i18n::tr("ui.title.seed_hint"),
+            true,
+            hover_field,
         );
         out.text(
             p.x + PAD,

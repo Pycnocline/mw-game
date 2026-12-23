@@ -1,78 +1,11 @@
-//! 世界管理面板的布局与绘制实现。
+//! 世界管理面板的绘制实现。
 
-use super::manage::{Prompt, WorldManager, ROW_GAP, ROW_H, VISIBLE_ROWS};
+use super::manage::{Prompt, WorldManager, VISIBLE_ROWS};
 use crate::draw::{Align, DrawList, Rect};
 use crate::theme::*;
-use crate::widgets::{button, panel};
+use crate::widgets::{button, draw_focus_ring, panel, scrollbar, text_field};
 
 impl WorldManager {
-    fn panel_rect(&self) -> Rect {
-        let w = (self.size.0 - 40.0).clamp(480.0, 680.0);
-        let h = (self.size.1 - 40.0).clamp(320.0, 440.0);
-        Rect::new(
-            ((self.size.0 - w) / 2.0).floor().max(0.0),
-            ((self.size.1 - h) / 2.0).floor().max(0.0),
-            w,
-            h,
-        )
-    }
-
-    pub(super) fn row_rect(&self, visible_idx: usize) -> Rect {
-        let p = self.panel_rect();
-        Rect::new(
-            p.x + PAD,
-            p.y + 32.0 + visible_idx as f32 * (ROW_H + ROW_GAP),
-            p.w - 2.0 * PAD,
-            ROW_H,
-        )
-    }
-
-    fn info_y(&self) -> f32 {
-        self.panel_rect().y + 32.0 + VISIBLE_ROWS as f32 * (ROW_H + ROW_GAP) + 6.0
-    }
-
-    pub(super) fn backup_nav_rects(&self) -> (Rect, Rect) {
-        let p = self.panel_rect();
-        let y = self.info_y() - 2.0;
-        let btn_w = 54.0;
-        let right = p.right() - PAD;
-        (
-            Rect::new(right - btn_w * 2.0 - 6.0, y, btn_w, 22.0),
-            Rect::new(right - btn_w, y, btn_w, 22.0),
-        )
-    }
-
-    pub(super) fn action_rects(&self) -> [Rect; 6] {
-        let p = self.panel_rect();
-        let y = self.info_y() + 28.0;
-        let gap = 6.0;
-        let w = (p.w - 2.0 * PAD - gap * 5.0) / 6.0;
-        std::array::from_fn(|i| Rect::new(p.x + PAD + i as f32 * (w + gap), y, w, 28.0))
-    }
-
-    pub(super) fn footer_rects(&self) -> (Rect, Rect, Rect) {
-        let p = self.panel_rect();
-        let y = p.bottom() - PAD - 28.0;
-        let back = Rect::new(p.right() - PAD - 88.0, y, 88.0, 28.0);
-        let cancel = Rect::new(p.right() - PAD - 76.0, y, 76.0, 28.0);
-        let confirm = Rect::new(cancel.x - 102.0, y, 96.0, 28.0);
-        (back, confirm, cancel)
-    }
-
-    pub(super) fn ensure_visible(&mut self) {
-        if self.selected < self.scroll {
-            self.scroll = self.selected;
-        } else if self.selected >= self.scroll + VISIBLE_ROWS {
-            self.scroll = self.selected + 1 - VISIBLE_ROWS;
-        }
-    }
-
-    /// “打开存档文件夹”按钮，在“返回”左边。
-    pub(super) fn folder_rect(&self) -> Rect {
-        let (back, ..) = self.footer_rects();
-        Rect::new(back.x - 146.0, back.y, 140.0, back.h)
-    }
-
     pub(super) fn draw(&self, out: &mut DrawList) {
         out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
         let p = self.panel_rect();
@@ -116,12 +49,20 @@ impl WorldManager {
             let r = self.row_rect(vis);
             let sel = idx == self.selected;
             let hover = r.contains(self.pointer.0, self.pointer.1);
-            out.fill(r, if sel || hover { SLOT_HOVER } else { SLOT });
-            out.frame(
+            out.fill(
                 r,
-                if sel { ACCENT } else { PANEL_EDGE },
-                if sel { 2.0 } else { 1.0 },
+                if sel {
+                    PANEL_LIGHT
+                } else if hover {
+                    SLOT_HOVER
+                } else {
+                    SLOT
+                },
             );
+            out.frame(r, PANEL_EDGE, 1.0);
+            if sel && !self.is_editing() {
+                draw_focus_ring(out, r);
+            }
             out.text(
                 r.x + 8.0,
                 r.y + 7.0,
@@ -145,6 +86,16 @@ impl WorldManager {
                 TEXT_SIZE,
                 TEXT_DIM,
                 Align::Right,
+            );
+        }
+        if self.worlds.len() > VISIBLE_ROWS {
+            scrollbar(
+                out,
+                self.scroll_track(),
+                self.scroll,
+                self.worlds.len(),
+                VISIBLE_ROWS,
+                false,
             );
         }
     }
@@ -214,17 +165,13 @@ impl WorldManager {
                 );
             }
             Prompt::Rename { buf } => {
-                let box_r = Rect::new(p.x + PAD, confirm.y, confirm.x - p.x - PAD - 8.0, 28.0);
-                out.fill(box_r, SLOT);
-                out.frame(box_r, ACCENT_DIM, 1.0);
-                out.text(
-                    box_r.x + 6.0,
-                    box_r.y + 7.0,
-                    format!("{buf}_"),
-                    TEXT_SIZE,
-                    TEXT,
-                    Align::Left,
+                let box_r = Rect::new(
+                    p.x + PAD,
+                    confirm.y,
+                    (confirm.x - p.x - PAD - 8.0).max(40.0),
+                    28.0,
                 );
+                text_field(out, box_r, buf, "", true, hover(box_r));
                 button(
                     out,
                     confirm,

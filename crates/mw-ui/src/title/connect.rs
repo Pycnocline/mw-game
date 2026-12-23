@@ -3,24 +3,24 @@
 
 use super::action::{ConnectMode, TitleAction};
 use super::Title;
-use crate::draw::{Align, DrawList, Rect};
+use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
-use crate::widgets::{button, panel};
+use crate::ui_audio::UiSound;
 
 /// 各栏的字符上限：地址、账号、密码、邀请码。
 const LIMITS: [usize; 4] = [64, 16, 64, 32];
 const ADDR: usize = 0;
 const NAME: usize = 1;
-const PASSWORD: usize = 2;
+pub(super) const PASSWORD: usize = 2;
 const INVITE: usize = 3;
-const LABELS: [&str; 4] = [
+pub(super) const LABELS: [&str; 4] = [
     "ui.title.connect_addr",
     "ui.title.connect_name",
     "ui.title.connect_password",
     "ui.title.connect_invite",
 ];
-const HINTS: [&str; 4] = [
+pub(super) const HINTS: [&str; 4] = [
     "ui.title.connect_addr_hint",
     "ui.title.connect_name_hint",
     "ui.title.connect_password_hint",
@@ -42,16 +42,17 @@ impl Title {
 }
 
 pub(super) struct ConnectPage {
-    fields: [String; 4],
+    pub(super) fields: [String; 4],
     remembered: Option<(String, String)>,
     pub(super) modes: Vec<(String, ConnectMode)>,
     /// 这次手动选的协议；没选过就按服务器记住的。
     chosen: Option<ConnectMode>,
     advanced: bool,
-    focus: usize,
+    pub(super) focus: usize,
     pub(super) error_key: Option<&'static str>,
-    size: (f32, f32),
-    pointer: (f32, f32),
+    pub(super) size: (f32, f32),
+    pub(super) pointer: (f32, f32),
+    sounds: Vec<UiSound>,
 }
 
 impl ConnectPage {
@@ -66,7 +67,12 @@ impl ConnectPage {
             error_key: None,
             size,
             pointer: (0.0, 0.0),
+            sounds: Vec::new(),
         }
+    }
+
+    pub(super) fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     pub(super) fn set_size(&mut self, size: (f32, f32)) {
@@ -93,21 +99,21 @@ impl ConnectPage {
     }
 
     /// 当前填的正是记住登录的那个账号。
-    fn is_remembered(&self) -> bool {
+    pub(super) fn is_remembered(&self) -> bool {
         self.remembered.as_ref().is_some_and(|(addr, name)| {
             addr == self.fields[ADDR].trim() && name == self.fields[NAME].trim()
         })
     }
 
     /// 当前会用的协议。
-    fn mode(&self) -> ConnectMode {
+    pub(super) fn mode(&self) -> ConnectMode {
         let addr = self.fields[ADDR].trim();
         let saved = self.modes.iter().find(|(a, _)| a == addr);
         self.chosen.or(saved.map(|(_, m)| *m)).unwrap_or_default()
     }
 
     /// 协议不是默认值时一直显示，免得看不见自己在用什么。
-    fn shows_mode(&self) -> bool {
+    pub(super) fn shows_mode(&self) -> bool {
         self.advanced || self.mode() != ConnectMode::Auto
     }
 
@@ -120,9 +126,10 @@ impl ConnectPage {
         [toggle, mode]
     }
 
-    fn panel_rect(&self) -> Rect {
-        let w = (self.size.0 - 40.0).clamp(380.0, 540.0);
-        let h = 376.0;
+    pub(super) fn panel_rect(&self) -> Rect {
+        let max_w = self.size.0.max(120.0);
+        let w = (self.size.0 - 24.0).clamp(240.0, 540.0).min(max_w);
+        let h = 376.0f32.min(self.size.1.max(240.0));
         Rect::new(
             ((self.size.0 - w) / 2.0).floor().max(0.0),
             ((self.size.1 - h) / 2.0).floor().max(0.0),
@@ -178,9 +185,11 @@ impl ConnectPage {
         if let Some((field, key)) = missing {
             self.focus = field;
             self.error_key = Some(key);
+            self.sounds.push(UiSound::Denied);
             return vec![];
         }
         self.error_key = None;
+        self.sounds.push(UiSound::Click);
         vec![TitleAction::ConnectServer {
             addr,
             name,
@@ -194,7 +203,10 @@ impl ConnectPage {
     pub(super) fn event(&mut self, ev: &UiEvent) -> (Vec<TitleAction>, bool) {
         match *ev {
             UiEvent::Move { x, y } => self.pointer = (x, y),
-            UiEvent::Key(Key::Escape) => return (vec![], true),
+            UiEvent::Key(Key::Escape) => {
+                self.sounds.push(UiSound::Back);
+                return (vec![], true);
+            }
             UiEvent::Key(Key::Tab) => self.focus = (self.focus + 1) % self.fields.len(),
             UiEvent::Key(Key::Enter) => return (self.submit(false), false),
             UiEvent::Key(Key::Backspace) => {
@@ -211,79 +223,25 @@ impl ConnectPage {
                 let [toggle, mode] = self.advanced_buttons();
                 if toggle.contains(x, y) {
                     self.advanced = !self.advanced;
+                    self.sounds.push(UiSound::Toggle(self.advanced));
                 } else if self.shows_mode() && mode.contains(x, y) {
                     self.chosen = Some(self.mode().next());
                     self.error_key = None;
+                    self.sounds.push(UiSound::Click);
                 } else if let Some(i) = (0..4).find(|&i| self.field_rect(i).contains(x, y)) {
                     self.focus = i;
+                    self.sounds.push(UiSound::Click);
                 } else if login.contains(x, y) {
                     return (self.submit(false), false);
                 } else if register.contains(x, y) {
                     return (self.submit(true), false);
                 } else if back.contains(x, y) {
+                    self.sounds.push(UiSound::Back);
                     return (vec![], true);
                 }
             }
             _ => {}
         }
         (vec![], false)
-    }
-
-    pub(super) fn draw(&self, out: &mut DrawList) {
-        out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
-        let p = self.panel_rect();
-        panel(out, p, &crate::i18n::tr("ui.title.connect_title"));
-        for (i, value) in self.fields.iter().enumerate() {
-            let r = self.field_rect(i);
-            let active = self.focus == i;
-            out.text(
-                p.x + PAD,
-                r.y - 17.0,
-                crate::i18n::tr(LABELS[i]),
-                TEXT_SIZE,
-                TEXT_DIM,
-                Align::Left,
-            );
-            out.fill(r, SLOT);
-            out.frame(r, if active { ACCENT } else { ACCENT_DIM }, 1.0);
-            let value = if i == PASSWORD {
-                "*".repeat(value.chars().count())
-            } else {
-                value.clone()
-            };
-            let (text, color) = if !value.is_empty() {
-                (value + if active { "_" } else { "" }, TEXT)
-            } else if i == PASSWORD && self.is_remembered() {
-                (crate::i18n::tr("ui.title.connect_remembered"), TEXT_DIM)
-            } else if active {
-                ("_".to_owned(), TEXT)
-            } else {
-                (crate::i18n::tr(HINTS[i]), TEXT_DIM)
-            };
-            out.text(r.x + 6.0, r.y + 6.0, text, TEXT_SIZE, color, Align::Left);
-        }
-        let [toggle, mode] = self.advanced_buttons();
-        let hover = |r: Rect| r.contains(self.pointer.0, self.pointer.1);
-        let text = crate::i18n::tr("ui.title.connect_advanced");
-        button(out, toggle, &text, hover(toggle), true);
-        if self.shows_mode() {
-            let text = crate::i18n::tr(self.mode().label_key());
-            button(out, mode, &text, hover(mode), true);
-        }
-        let buttons = self.buttons();
-        if let Some(key) = self.error_key {
-            let y = buttons[0].y - 20.0;
-            let text = crate::i18n::tr(key);
-            out.text(p.x + PAD, y, text, TEXT_SIZE, WARN, Align::Left);
-        }
-        let labels = [
-            "ui.title.connect_btn",
-            "ui.title.connect_register",
-            "ui.manage.back",
-        ];
-        for (rect, key) in buttons.into_iter().zip(labels) {
-            let hover = rect.contains(self.pointer.0, self.pointer.1);
-            button(out, rect, &crate::i18n::tr(key), hover, true);
-        }
     }
 }

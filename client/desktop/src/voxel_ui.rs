@@ -205,7 +205,7 @@ impl VoxelUi {
         let full = ctx.run_ui(raw.take().unwrap_or_default(), |root| {
             let c = root.ctx();
             ui.run(c);
-            self.lock.draw(c, game, self.local.online, true);
+            self.lock.draw(c, game, ui, self.local.online, true);
             #[cfg(feature = "factory")]
             self.controller.draw(c, ui);
             #[cfg(feature = "factory")]

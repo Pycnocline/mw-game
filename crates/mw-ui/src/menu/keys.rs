@@ -56,11 +56,18 @@ impl Menu {
 
     pub(super) fn keys_event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
         let before = self.settings.keys.clone();
-        let listening = self.keys.listening.is_some();
+        let before_tab = self.keys.tab;
+        let before_conflicts = self.keys.only_conflicts;
+        let before_listen = self.keys.listening.clone();
+        let listening = before_listen.is_some();
         let mut back = false;
+        let mut cancelled = false;
         match *ev {
             UiEvent::Move { x, y } => self.pointer = (x, y),
-            UiEvent::Key(Key::Escape) => back = !self.keys.cancel(),
+            UiEvent::Key(Key::Escape) => {
+                cancelled = self.keys.cancel();
+                back = !cancelled;
+            }
             UiEvent::Press { button, .. } if listening => {
                 self.keys.mouse(button, &mut self.settings);
             }
@@ -80,7 +87,20 @@ impl Menu {
             _ => {}
         }
         if back {
+            self.sounds.push(crate::ui_audio::UiSound::Back);
             self.page = Page::Settings;
+        } else if cancelled {
+            self.sounds.push(crate::ui_audio::UiSound::Back);
+        } else if self.keys.tab != before_tab {
+            self.sounds.push(crate::ui_audio::UiSound::Tab);
+        } else if self.keys.only_conflicts != before_conflicts {
+            self.sounds
+                .push(crate::ui_audio::UiSound::Toggle(self.keys.only_conflicts));
+        } else if self.settings.keys != before
+            || (self.keys.listening.is_some() && self.keys.listening != before_listen)
+            || self.keys.request.is_some()
+        {
+            self.sounds.push(crate::ui_audio::UiSound::Click);
         }
         if self.settings.keys == before {
             vec![]

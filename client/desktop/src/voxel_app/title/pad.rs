@@ -19,6 +19,26 @@ impl TitleScene {
         }
     }
 
+    /// 推进标题页的混音器冷却与设备重连计时。
+    pub(super) fn tick_sfx(&mut self) {
+        let now = Instant::now();
+        let ms = now
+            .saturating_duration_since(self.sfx_last)
+            .as_millis()
+            .min(100) as u32;
+        self.sfx_last = now;
+        self.shell.sfx.tick_ui(ms);
+    }
+
+    /// 把标题设置页的音量、失焦静音与输出设备切换实时应用到共享 `Sfx`。
+    pub(super) fn sync_sfx_settings(&mut self, s: &mw_ui::Settings) {
+        self.shell.sfx.apply_settings(s);
+        if self.shell.sfx.current_device() != s.output_device.as_deref() {
+            let res = self.shell.sfx.switch_device(s.output_device.as_deref());
+            self.title.set_audio_notice(res.err());
+        }
+    }
+
     /// 处理标题设置按键页上的导出导入。
     pub(super) fn serve_keymap_request(&mut self) {
         let Some(request) = self.title.take_keymap_request() else {

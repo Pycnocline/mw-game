@@ -4,7 +4,11 @@
 use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
-use crate::widgets::{button, panel};
+use crate::ui_audio::UiSound;
+use crate::widgets::{button, draw_focus_ring, panel, scrollbar};
+
+#[cfg(test)]
+mod tests;
 
 const SOURCE: &str = include_str!("../../../../CREDITS.md");
 const LICENSES: &str = include_str!("../../../../THIRD_PARTY_LICENSES.txt");
@@ -107,6 +111,8 @@ pub(super) struct CreditsPage {
     lines: Vec<(Kind, String)>,
     scroll: usize,
     licenses: bool,
+    focus: Option<usize>,
+    sounds: Vec<UiSound>,
 }
 
 impl CreditsPage {
@@ -117,9 +123,15 @@ impl CreditsPage {
             lines: Vec::new(),
             scroll: 0,
             licenses: false,
+            focus: None,
+            sounds: Vec::new(),
         };
         page.set_size(size);
         page
+    }
+
+    pub(super) fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     pub(super) fn set_size(&mut self, size: (f32, f32)) {
@@ -148,8 +160,10 @@ impl CreditsPage {
     }
 
     fn panel_rect(&self) -> Rect {
-        let w = (self.size.0 - 40.0).clamp(360.0, 720.0);
-        let h = (self.size.1 - 24.0).max(240.0);
+        let max_w = self.size.0.max(120.0);
+        let max_h = self.size.1.max(200.0);
+        let w = (self.size.0 - 24.0).clamp(240.0, 720.0).min(max_w);
+        let h = (self.size.1 - 24.0).max(200.0).min(max_h);
         Rect::new(
             ((self.size.0 - w) / 2.0).floor().max(0.0),
             ((self.size.1 - h) / 2.0).floor().max(0.0),
@@ -183,14 +197,35 @@ impl CreditsPage {
     /// 返回真表示关闭本页。
     pub(super) fn event(&mut self, ev: &UiEvent) -> bool {
         match *ev {
-            UiEvent::Move { x, y } => self.pointer = (x, y),
+            UiEvent::Move { x, y } => {
+                self.pointer = (x, y);
+                self.focus = None;
+            }
             UiEvent::Scroll(d) => self.scroll_by(i64::from(d) * 3),
             UiEvent::Key(Key::Up) => self.scroll_by(-1),
             UiEvent::Key(Key::Down) => self.scroll_by(1),
             UiEvent::Key(Key::PrevPage) => self.scroll_by(-(self.visible() as i64)),
             UiEvent::Key(Key::NextPage) => self.scroll_by(self.visible() as i64),
-            UiEvent::Key(Key::Left | Key::Right | Key::Tab) => self.toggle(),
-            UiEvent::Key(Key::Escape | Key::Enter) => return true,
+            UiEvent::Key(Key::Tab) => {
+                self.focus = Some(self.focus.map_or(0, |i| 1 - i));
+            }
+            UiEvent::Key(Key::Left | Key::Right) => {
+                self.toggle();
+                self.sounds.push(UiSound::Tab);
+            }
+            UiEvent::Key(Key::Escape) => {
+                self.sounds.push(UiSound::Back);
+                return true;
+            }
+            UiEvent::Key(Key::Enter) => {
+                if self.focus == Some(0) {
+                    self.toggle();
+                    self.sounds.push(UiSound::Tab);
+                    return false;
+                }
+                self.sounds.push(UiSound::Back);
+                return true;
+            }
             UiEvent::Press {
                 button: Button::Left,
                 ..
@@ -198,8 +233,12 @@ impl CreditsPage {
                 let (x, y) = self.pointer;
                 if self.toggle_rect().contains(x, y) {
                     self.toggle();
+                    self.sounds.push(UiSound::Tab);
                 }
-                return self.back_rect().contains(x, y);
+                if self.back_rect().contains(x, y) {
+                    self.sounds.push(UiSound::Back);
+                    return true;
+                }
             }
             _ => {}
         }
@@ -226,63 +265,27 @@ impl CreditsPage {
             out.text(p.x + PAD, y, line.clone(), size, color, Align::Left);
         }
         if self.max_scroll() > 0 {
-            let track = Rect::new(p.right() - 8.0, top, 4.0, self.visible() as f32 * LINE);
-            let thumb = (track.h * self.visible() as f32 / self.lines.len() as f32).max(16.0);
-            let at = (track.h - thumb) * self.scroll as f32 / self.max_scroll() as f32;
-            out.fill(track, PANEL_EDGE);
-            out.fill(
-                Rect::new(track.x, track.y + at, track.w, thumb),
-                PANEL_LIGHT,
+            let track = Rect::new(p.right() - 10.0, top, 6.0, self.visible() as f32 * LINE);
+            scrollbar(
+                out,
+                track,
+                self.scroll,
+                self.lines.len(),
+                self.visible(),
+                false,
             );
         }
         let r = self.toggle_rect();
-        let over = r.contains(self.pointer.0, self.pointer.1);
+        let over = r.contains(self.pointer.0, self.pointer.1) || self.focus == Some(0);
         button(out, r, &crate::i18n::tr(other), over, true);
-        let back = self.back_rect();
-        let hover = back.contains(self.pointer.0, self.pointer.1);
-        button(out, back, &crate::i18n::tr("ui.manage.back"), hover, true);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn links_become_their_text_and_long_lines_wrap() {
-        assert_eq!(plain("- [甲](u)（乙）、[丙](v)：丁"), "- 甲（乙）、丙：丁");
-        let lines = layout("# 标题\n\n## 一\n\n- [ab cd](u) efgh", 56.0);
-        assert_eq!(lines[0], (Kind::Heading, "一".to_string()));
-        assert!(lines.iter().skip(2).all(|(_, l)| l.len() <= 9), "{lines:?}");
-    }
-
-    #[test]
-    fn last_line_is_reachable_and_escape_closes() {
-        let mut page = CreditsPage::new((520.0, 340.0));
-        for _ in 0..1000 {
-            page.event(&UiEvent::Scroll(1));
+        if self.focus == Some(0) {
+            draw_focus_ring(out, r);
         }
-        assert_eq!(page.scroll + page.visible(), page.lines.len());
-        assert!(page.event(&UiEvent::Key(Key::Escape)));
-    }
-
-    #[test]
-    fn license_texts_open_from_the_button_and_reset_to_the_list() {
-        let mut page = CreditsPage::new((720.0, 480.0));
-        let list = page.lines.len();
-        let r = page.toggle_rect();
-        page.event(&UiEvent::Move {
-            x: r.x + 1.0,
-            y: r.y + 1.0,
-        });
-        assert!(!page.event(&UiEvent::Press {
-            button: Button::Left,
-            shift: false
-        }));
-        assert!(page.lines.iter().any(|(_, l)| l.contains("Apache License")));
-        page.event(&UiEvent::Key(Key::NextPage));
-        assert_eq!(page.scroll, page.visible());
-        page.reset();
-        assert_eq!((page.lines.len(), page.scroll), (list, 0));
+        let back = self.back_rect();
+        let hover = back.contains(self.pointer.0, self.pointer.1) || self.focus == Some(1);
+        button(out, back, &crate::i18n::tr("ui.manage.back"), hover, true);
+        if self.focus == Some(1) {
+            draw_focus_ring(out, back);
+        }
     }
 }

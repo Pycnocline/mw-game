@@ -145,6 +145,7 @@ impl LoadingScene {
     ) -> Result<Option<LoadingOutcome>, String> {
         let _ = self.shell.gui.on_window_event(&self.shell.window, &event);
         match event {
+            WindowEvent::Focused(focused) => self.shell.sfx.set_focused(focused),
             WindowEvent::CloseRequested => {
                 self.cancel();
                 events.exit();
@@ -212,6 +213,7 @@ impl LoadingScene {
             .as_secs_f32()
             .min(MAX_ANIM_DT_SECS);
         self.last_anim = now;
+        self.shell.sfx.tick_ui((dt * 1000.0) as u32);
         self.coord.ui.advance(dt);
         let first_frame = self.coord.step == LoadStep::WaitingFirstFrame;
         if !first_frame {
@@ -237,6 +239,7 @@ impl LoadingScene {
             for ev in self.translator.translate(&input, time, false) {
                 cancel |= self.screen.event(view, &ev) == Some(LoadingAction::Cancel);
             }
+            self.shell.sfx.play_ui_sounds(self.screen.take_sounds());
             self.screen.draw(view, &self.settings, &mut list);
             let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-loading"));
             paint(

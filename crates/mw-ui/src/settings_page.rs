@@ -7,6 +7,7 @@ use crate::keybinds::gamepad::{GridFocus, NavDir};
 use crate::scale::SETTINGS_WIDTH;
 use crate::settings::{Field, Settings, HEAVY_VIEW_CHUNKS};
 use crate::theme::PAD;
+use crate::ui_audio::UiSound;
 
 mod draw;
 mod layout;
@@ -46,13 +47,28 @@ pub struct SettingsPage {
     tab: usize,
     scroll: usize,
     dragging: Option<Field>,
+    slider_bucket: Option<(Field, i32)>,
     bar_drag: bool,
     focus: Option<GridFocus>,
     audio_devices: Vec<String>,
     audio_notice: Option<String>,
+    sounds: Vec<UiSound>,
 }
 
 impl SettingsPage {
+    /// 取出并清空待播放的设置页音效事件队列。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
+    }
+
+    /// 把 0..=1 的滑条比例量化为整数百分比分桶，仅跨桶时发出刻度轻响。
+    fn record_slider_tick(&mut self, field: Field, frac: f32) {
+        let bucket = (frac.clamp(0.0, 1.0) * 100.0).round() as i32;
+        if self.slider_bucket != Some((field, bucket)) {
+            self.slider_bucket = Some((field, bucket));
+            self.sounds.push(UiSound::Tick);
+        }
+    }
     /// 更新声音页列出的可用输出设备名称列表。
     pub fn set_audio_devices(&mut self, devices: Vec<String>) {
         self.audio_devices = devices;
@@ -150,11 +166,12 @@ impl SettingsPage {
         self.scroll = (t * max as f32).round() as usize;
     }
 
-    fn apply_slider(&self, g: &Geometry, f: Field, x: f32, s: &mut Settings) {
+    fn apply_slider(&mut self, g: &Geometry, f: Field, x: f32, s: &mut Settings) {
         let i = self.cells().iter().position(|c| *c == Cell::Field(f));
         if let Some(r) = i.and_then(|i| self.cell_rect(g, i)) {
             let bar = Self::slider(r);
             s.set_fraction(f, (x - bar.x) / bar.w);
+            self.record_slider_tick(f, s.fraction(f));
         }
     }
 
@@ -182,6 +199,7 @@ impl SettingsPage {
             }
             UiEvent::Release { .. } => {
                 self.dragging = None;
+                self.slider_bucket = None;
                 self.bar_drag = false;
                 Outcome::None
             }
@@ -220,51 +238,6 @@ impl SettingsPage {
                 Outcome::None
             }
             _ => Outcome::None,
-        }
-    }
-
-    fn press(&mut self, g: &Geometry, at: (f32, f32), s: &mut Settings) -> Outcome {
-        self.focus = None;
-        if g.done.contains(at.0, at.1) {
-            return Outcome::Done;
-        }
-        if let Some(i) = g.tabs.iter().position(|r| r.contains(at.0, at.1)) {
-            self.tab = i;
-            self.scroll = 0;
-            return Outcome::None;
-        }
-        let entries = self.entries(s);
-        let count = entries.len();
-        if let Some(t) = self
-            .track(g, count)
-            .filter(|t| Rect::new(t.x - 4.0, t.y, t.w + 8.0, t.h).contains(at.0, at.1))
-        {
-            self.bar_drag = true;
-            self.drag_to(g, count, at.1, t);
-            return Outcome::None;
-        }
-        let hit =
-            (0..count).find(|&i| self.cell_rect(g, i).is_some_and(|r| r.contains(at.0, at.1)));
-        match hit.map(|i| &entries[i]) {
-            Some(Entry::Cell(Cell::Keys)) => Outcome::OpenKeys,
-            Some(Entry::Cell(Cell::PadBinds)) => Outcome::OpenPadBinds,
-            Some(Entry::Cell(Cell::PerfTest)) => Outcome::OpenPerf,
-            Some(Entry::Cell(Cell::Field(f))) if s.upscale.locked(*f) => Outcome::None,
-            Some(Entry::Cell(Cell::Field(f))) if Settings::is_toggle(*f) => {
-                apply_toggle(*f, s);
-                Outcome::Changed
-            }
-            Some(Entry::Cell(Cell::Field(f))) => {
-                self.dragging = Some(*f);
-                self.apply_slider(g, *f, at.0, s);
-                Outcome::Changed
-            }
-            Some(Entry::Device(dev)) => {
-                s.output_device = dev.clone();
-                self.audio_notice = None;
-                Outcome::Changed
-            }
-            None => Outcome::None,
         }
     }
 }

@@ -134,6 +134,7 @@ impl Play {
             gui: self.gui,
             gpu: self.gpu,
             pacer: self.pacer,
+            sfx: self.overlay.sfx,
             backdrop: Some(backdrop),
         }
     }
@@ -279,9 +280,7 @@ impl Play {
             self.serve_lab();
             crate::probe::frame();
         }
-        for action in self.vui.take_actions() {
-            self.ui_action(events, action);
-        }
+        self.finish_ui_frame(events);
         self.serve_keymap_request();
         if let Some(action) = self.overlay.take_net_action() {
             self.handle_net_action(action);

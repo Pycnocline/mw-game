@@ -4,30 +4,35 @@
 
 mod action;
 mod connect;
+mod connect_draw;
 #[cfg(test)]
 mod connect_tests;
 mod crash_banner;
+mod crash_banner_draw;
 #[cfg(test)]
 mod crash_banner_tests;
 mod create;
 mod create_draw;
 mod credits;
+mod draw;
 mod manage;
 mod manage_draw;
+mod manage_layout;
+mod manage_types;
 mod nav;
 mod pad;
+#[cfg(test)]
+mod polish_tests;
 mod trials;
 
 pub use action::{ConnectMode, PackSelection, TitleAction, TrialGroup, WorldProfileKind};
 pub use crash_banner::CrashBanner;
-pub use manage::{WorldEntry, WorldHealthBadge};
+pub use manage_types::{WorldEntry, WorldHealthBadge};
 
-use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::menu::{Menu, Page};
 use crate::settings::Settings;
-use crate::theme::*;
-use crate::widgets::{button, draw_focus_ring};
+use crate::ui_audio::UiSound;
 use connect::ConnectPage;
 use crash_banner::CrashBannerView;
 use create::CreatePage;
@@ -69,6 +74,7 @@ pub struct Title {
     size: (f32, f32),
     pointer: (f32, f32),
     focus: Option<usize>,
+    sounds: Vec<UiSound>,
 }
 
 impl Title {
@@ -93,7 +99,13 @@ impl Title {
             size,
             pointer: (0.0, 0.0),
             focus: None,
+            sounds: Vec::new(),
         }
+    }
+
+    /// 取出并清空待播放的标题界面语义音效事件队列。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     /// 附带世界列表摘要构建标题菜单。
@@ -165,9 +177,16 @@ impl Title {
         if self.in_settings {
             let mut out = Vec::new();
             let actions = self.menu.event(ev);
+            let menu_sounds = self.menu.take_sounds();
             if actions.contains(&crate::UiAction::OpenPerfTest) {
+                if menu_sounds.is_empty() {
+                    self.sounds.push(UiSound::Click);
+                } else {
+                    self.sounds.extend(menu_sounds);
+                }
                 return vec![TitleAction::PerfTest];
             }
+            self.sounds.extend(menu_sounds);
             let changed =
                 (actions.iter()).any(|a| matches!(a, crate::UiAction::SettingsChanged(_)));
             if changed {
@@ -187,6 +206,7 @@ impl Title {
         }
         if self.in_create {
             let (actions, close) = self.create.event(ev);
+            self.sounds.extend(self.create.take_sounds());
             if close {
                 self.in_create = false;
             }
@@ -194,6 +214,7 @@ impl Title {
         }
         if self.in_connect {
             let (actions, close) = self.connect.event(ev);
+            self.sounds.extend(self.connect.take_sounds());
             if close {
                 self.in_connect = false;
             }
@@ -201,21 +222,25 @@ impl Title {
         }
         if self.in_credits {
             self.in_credits = !self.credits.event(ev);
+            self.sounds.extend(self.credits.take_sounds());
             return vec![];
         }
         if self.in_trials {
             let (actions, close) = self.trials.event(ev);
+            self.sounds.extend(self.trials.take_sounds());
             self.in_trials = !close;
             return actions;
         }
         if self.in_manage {
             let (actions, close) = self.manage.event(ev);
+            self.sounds.extend(self.manage.take_sounds());
             if close {
                 self.in_manage = false;
             }
             return actions;
         }
         let (crash_actions, consumed) = self.crash.event(ev);
+        self.sounds.extend(self.crash.take_sounds());
         if consumed {
             return crash_actions;
         }
@@ -234,67 +259,16 @@ impl Title {
                 ..
             } => self.activate(self.hit()),
             UiEvent::Key(Key::Enter) if self.focus.is_some() => self.activate(self.focus),
-            UiEvent::Key(Key::Enter) if self.has_save => vec![TitleAction::Continue],
+            UiEvent::Key(Key::Enter) if self.has_save => {
+                self.sounds.push(UiSound::Click);
+                vec![TitleAction::Continue]
+            }
             UiEvent::Key(Key::Enter) => {
+                self.sounds.push(UiSound::Click);
                 self.open_create();
                 vec![]
             }
             _ => vec![],
         }
-    }
-
-    pub fn draw(&self, out: &mut DrawList) {
-        out.look = self.settings().look();
-        if self.in_create {
-            self.create.draw(out);
-            return;
-        }
-        if self.in_connect {
-            self.connect.draw(out);
-            return;
-        }
-        if self.in_settings {
-            self.menu.draw(out);
-            return;
-        }
-        if self.in_credits {
-            self.credits.draw(out);
-            return;
-        }
-        if self.in_trials {
-            self.trials.draw(out);
-            return;
-        }
-        if self.in_manage {
-            self.manage.draw(out);
-            return;
-        }
-        if self.crash.is_open() {
-            self.crash.draw_modal(out);
-            return;
-        }
-        out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
-        self.crash.draw_banner(out);
-        let mid = self.size.0 / 2.0;
-        let top = (self.size.1 * 0.32).floor();
-        // 标题压在深色遮罩上，不随外观换色。
-        out.plain_text(mid, top - 92.0, "mw-game", 44.0, ACCENT, Align::Center);
-        out.plain_text(
-            mid,
-            top - 34.0,
-            crate::i18n::tr("ui.title.subtitle"),
-            TITLE_SIZE,
-            TEXT_DIM,
-            Align::Center,
-        );
-        for (i, key) in ITEMS.iter().enumerate() {
-            let r = self.row(i);
-            let active = r.contains(self.pointer.0, self.pointer.1) || self.focus == Some(i);
-            button(out, r, &crate::i18n::tr(key), active, self.enabled(i));
-            if self.focus == Some(i) {
-                draw_focus_ring(out, r);
-            }
-        }
-        self.draw_corner_buttons(out);
     }
 }

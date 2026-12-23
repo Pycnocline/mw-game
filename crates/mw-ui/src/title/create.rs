@@ -6,6 +6,7 @@ use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
 use crate::title::{PackSelection, TitleAction, WorldProfileKind};
+use crate::ui_audio::UiSound;
 
 /// 种子输入框最多容纳的字符数。
 const MAX_SEED_CHARS: usize = 64;
@@ -29,6 +30,7 @@ pub(super) struct CreatePage {
     pub(super) size: (f32, f32),
     pub(super) pointer: (f32, f32),
     pub(super) focus: Option<usize>,
+    sounds: Vec<UiSound>,
 }
 
 impl CreatePage {
@@ -42,7 +44,12 @@ impl CreatePage {
             size,
             pointer: (0.0, 0.0),
             focus: None,
+            sounds: Vec::new(),
         }
+    }
+
+    pub(super) fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     pub(super) fn set_size(&mut self, size: (f32, f32)) {
@@ -59,7 +66,8 @@ impl CreatePage {
     }
 
     pub(super) fn panel_rect(&self) -> Rect {
-        let w = (self.size.0 - 40.0).clamp(360.0, 540.0);
+        let max_w = self.size.0.max(120.0);
+        let w = (self.size.0 - 24.0).clamp(240.0, 540.0).min(max_w);
         let h = match self.available.indices().count() {
             0 => 256.0,
             1..=3 => 298.0,
@@ -97,6 +105,9 @@ impl CreatePage {
     fn toggle_terrain(&mut self) {
         if self.can_pick_terrain() {
             self.flat = !self.flat;
+            self.sounds.push(UiSound::Toggle(self.flat));
+        } else {
+            self.sounds.push(UiSound::Denied);
         }
     }
 
@@ -151,7 +162,10 @@ impl CreatePage {
                 self.pointer = (x, y);
                 self.focus = None;
             }
-            UiEvent::Key(Key::Escape) => return (vec![], true),
+            UiEvent::Key(Key::Escape) => {
+                self.sounds.push(UiSound::Back);
+                return (vec![], true);
+            }
             UiEvent::Key(Key::Up | Key::Left) => {
                 self.focus = Some(self.focus.map_or(create_idx, |i| (i + count - 1) % count));
             }
@@ -159,15 +173,25 @@ impl CreatePage {
                 self.focus = Some(self.focus.map_or(create_idx, |i| (i + 1) % count));
             }
             UiEvent::Key(Key::Enter) => match self.focus {
-                Some(0) => self.profile = self.profile.next(),
+                Some(0) => {
+                    self.profile = self.profile.next();
+                    self.sounds.push(UiSound::Click);
+                }
                 Some(1) => self.toggle_terrain(),
-                Some(i) if i == create_idx + 1 => return (vec![], true),
+                Some(i) if i == create_idx + 1 => {
+                    self.sounds.push(UiSound::Back);
+                    return (vec![], true);
+                }
                 Some(i) if i < create_idx => {
                     if let Some(index) = self.available.indices().nth(i - 2) {
                         self.packs.toggle(index);
+                        self.sounds.push(UiSound::Toggle(self.packs.get(index)));
                     }
                 }
-                _ => return (self.create(), false),
+                _ => {
+                    self.sounds.push(UiSound::Click);
+                    return (self.create(), false);
+                }
             },
             UiEvent::Key(Key::Backspace) => {
                 self.buf.pop();
@@ -184,6 +208,7 @@ impl CreatePage {
                 let (x, y) = self.pointer;
                 if profile_btn.contains(x, y) {
                     self.profile = self.profile.next();
+                    self.sounds.push(UiSound::Click);
                     return (vec![], false);
                 }
                 if self.terrain_button().contains(x, y) {
@@ -193,13 +218,16 @@ impl CreatePage {
                 for (slot, index) in self.available.indices().enumerate() {
                     if self.pack_button(slot).contains(x, y) {
                         self.packs.toggle(index);
+                        self.sounds.push(UiSound::Toggle(self.packs.get(index)));
                         return (vec![], false);
                     }
                 }
                 if create.contains(x, y) {
+                    self.sounds.push(UiSound::Click);
                     return (self.create(), false);
                 }
                 if back.contains(x, y) {
+                    self.sounds.push(UiSound::Back);
                     return (vec![], true);
                 }
             }

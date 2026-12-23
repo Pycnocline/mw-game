@@ -2,65 +2,15 @@
 //!
 //! 本模块不触碰文件系统或墙钟，只维护面板交互状态并产出 [`TitleAction`]。
 
-use crate::draw::Color;
+use super::manage_types::WorldEntry;
 use crate::input::{Button, Key, UiEvent};
-use crate::theme::{ENERGY, GOOD, WARN};
 use crate::title::TitleAction;
+use crate::ui_audio::UiSound;
 
 pub(super) const VISIBLE_ROWS: usize = 5;
 pub(super) const ROW_H: f32 = 28.0;
 pub(super) const ROW_GAP: f32 = 4.0;
 const MAX_INPUT_CHARS: usize = 64;
-
-/// 单个世界在标题菜单上的健康徽标。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum WorldHealthBadge {
-    /// 元数据可读，无 `.corrupt` 隔离文件。
-    Healthy,
-    /// 元数据可读，存在已被隔离的损坏文件。
-    HasCorrupt(usize),
-    /// 元数据缺失或无法解析。
-    MetaCorrupt,
-}
-
-impl WorldHealthBadge {
-    /// 徽标显示的简短中文标签。
-    pub fn label(&self) -> String {
-        match self {
-            Self::Healthy => crate::i18n::tr("ui.manage.health.ok"),
-            Self::HasCorrupt(n) => {
-                crate::i18n::tr_args("ui.manage.health.corrupt", &[("n", &n.to_string())])
-            }
-            Self::MetaCorrupt => crate::i18n::tr("ui.manage.health.meta"),
-        }
-    }
-
-    /// 徽标配色。
-    pub fn color(&self) -> Color {
-        match self {
-            Self::Healthy => GOOD,
-            Self::HasCorrupt(_) => ENERGY,
-            Self::MetaCorrupt => WARN,
-        }
-    }
-}
-
-/// 标题菜单世界列表中的一条存档摘要。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct WorldEntry {
-    /// 存档目录标识（单段安全名称）。
-    pub slug: String,
-    /// 展示给玩家的名称。
-    pub display_name: String,
-    /// 世界种子；元数据损坏时为 `None`。
-    pub seed: Option<i64>,
-    /// 存档健康状态。
-    pub health: WorldHealthBadge,
-    /// 有效备份数量。
-    pub backup_count: usize,
-    /// 可恢复的备份目录名列表（按时间升序，末项为最新）。
-    pub backups: Vec<String>,
-}
 
 pub(super) enum Prompt {
     None,
@@ -80,6 +30,7 @@ pub(super) struct WorldManager {
     pub(super) size: (f32, f32),
     pub(super) pointer: (f32, f32),
     pub status: Option<String>,
+    sounds: Vec<UiSound>,
 }
 
 impl WorldManager {
@@ -93,7 +44,12 @@ impl WorldManager {
             size,
             pointer: (0.0, 0.0),
             status: None,
+            sounds: Vec::new(),
         }
+    }
+
+    pub(super) fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     pub(super) fn set_size(&mut self, size: (f32, f32)) {
@@ -156,15 +112,18 @@ impl WorldManager {
             Prompt::Rename { buf } => {
                 let new_name = buf.trim().to_owned();
                 if new_name.is_empty() {
+                    self.sounds.push(UiSound::Denied);
                     return vec![];
                 }
                 self.prompt = Prompt::None;
+                self.sounds.push(UiSound::Click);
                 vec![TitleAction::RenameWorld { slug, new_name }]
             }
             Prompt::DeleteConfirm => {
                 // 动作层仍带确认标识作为存档层的防误删校验，由界面代填。
                 let confirm_slug = slug.clone();
                 self.prompt = Prompt::None;
+                self.sounds.push(UiSound::Click);
                 vec![TitleAction::DeleteWorld { slug, confirm_slug }]
             }
             Prompt::None => vec![],
@@ -175,7 +134,12 @@ impl WorldManager {
     pub(super) fn event(&mut self, ev: &UiEvent) -> (Vec<TitleAction>, bool) {
         match *ev {
             UiEvent::Move { x, y } => self.pointer = (x, y),
+            UiEvent::Scroll(d) if !self.is_editing() => {
+                let max = self.worlds.len().saturating_sub(VISIBLE_ROWS) as i32;
+                self.scroll = (self.scroll as i32 + d.signum()).clamp(0, max) as usize;
+            }
             UiEvent::Key(Key::Escape) => {
+                self.sounds.push(UiSound::Back);
                 if self.is_editing() {
                     self.prompt = Prompt::None;
                     return (vec![], false);
@@ -184,10 +148,18 @@ impl WorldManager {
             }
             UiEvent::Key(Key::Enter) if self.is_typing() => return (self.submit_prompt(), false),
             // 删除必须点确认按钮，回车不会误删。
-            UiEvent::Key(Key::Enter) if self.is_editing() => return (vec![], false),
+            UiEvent::Key(Key::Enter) if self.is_editing() => {
+                self.sounds.push(UiSound::Denied);
+                return (vec![], false);
+            }
             UiEvent::Key(Key::Enter) => {
                 let open = self.current().map(|w| TitleAction::OpenWorld {
                     slug: w.slug.clone(),
+                });
+                self.sounds.push(if open.is_some() {
+                    UiSound::Click
+                } else {
+                    UiSound::Denied
                 });
                 return (open.into_iter().collect(), false);
             }
@@ -232,14 +204,17 @@ impl WorldManager {
                 return (self.submit_prompt(), false);
             }
             if cancel.contains(x, y) {
+                self.sounds.push(UiSound::Back);
                 self.prompt = Prompt::None;
             }
             return (vec![], false);
         }
         if back.contains(x, y) {
+            self.sounds.push(UiSound::Back);
             return (vec![], true);
         }
         if self.folder_rect().contains(x, y) {
+            self.sounds.push(UiSound::Click);
             return (vec![TitleAction::OpenSaveFolder], false);
         }
         let end = (self.scroll + VISIBLE_ROWS).min(self.worlds.len());
@@ -247,48 +222,76 @@ impl WorldManager {
             if self.row_rect(vis).contains(x, y) {
                 self.selected = idx;
                 self.reset_backup_to_latest();
+                self.sounds.push(UiSound::Click);
                 return (vec![], false);
             }
         }
         let (prev_b, next_b) = self.backup_nav_rects();
         if let Some(w) = self.current() {
-            if !w.backups.is_empty() {
-                if prev_b.contains(x, y) && self.backup_idx > 0 {
+            if prev_b.contains(x, y) {
+                if !w.backups.is_empty() && self.backup_idx > 0 {
                     self.backup_idx -= 1;
-                    return (vec![], false);
+                    self.sounds.push(UiSound::Click);
+                } else {
+                    self.sounds.push(UiSound::Denied);
                 }
-                if next_b.contains(x, y) && self.backup_idx + 1 < w.backups.len() {
+                return (vec![], false);
+            }
+            if next_b.contains(x, y) {
+                if self.backup_idx + 1 < w.backups.len() {
                     self.backup_idx += 1;
-                    return (vec![], false);
+                    self.sounds.push(UiSound::Click);
+                } else {
+                    self.sounds.push(UiSound::Denied);
                 }
+                return (vec![], false);
             }
         }
-        let Some(world) = self.current().cloned() else {
+        let actions = self.action_rects();
+        let Some(hit_action) = actions.iter().position(|r| r.contains(x, y)) else {
             return (vec![], false);
         };
-        let actions = self.action_rects();
-        if actions[0].contains(x, y) {
-            return (vec![TitleAction::OpenWorld { slug: world.slug }], false);
-        } else if actions[1].contains(x, y) {
-            self.prompt = Prompt::Rename {
-                buf: world.display_name,
-            };
-        } else if actions[2].contains(x, y) {
-            return (vec![TitleAction::CopyWorld { slug: world.slug }], false);
-        } else if actions[3].contains(x, y) {
-            return (vec![TitleAction::BackupWorld { slug: world.slug }], false);
-        } else if actions[4].contains(x, y) {
-            if let Some(backup) = self.current_backup().map(str::to_owned) {
-                return (
-                    vec![TitleAction::RestoreBackup {
-                        slug: world.slug,
-                        backup,
-                    }],
-                    false,
-                );
+        let Some(world) = self.current().cloned() else {
+            self.sounds.push(UiSound::Denied);
+            return (vec![], false);
+        };
+        match hit_action {
+            0 => {
+                self.sounds.push(UiSound::Click);
+                return (vec![TitleAction::OpenWorld { slug: world.slug }], false);
             }
-        } else if actions[5].contains(x, y) {
-            self.prompt = Prompt::DeleteConfirm;
+            1 => {
+                self.sounds.push(UiSound::Click);
+                self.prompt = Prompt::Rename {
+                    buf: world.display_name,
+                };
+            }
+            2 => {
+                self.sounds.push(UiSound::Click);
+                return (vec![TitleAction::CopyWorld { slug: world.slug }], false);
+            }
+            3 => {
+                self.sounds.push(UiSound::Click);
+                return (vec![TitleAction::BackupWorld { slug: world.slug }], false);
+            }
+            4 => {
+                if let Some(backup) = self.current_backup().map(str::to_owned) {
+                    self.sounds.push(UiSound::Click);
+                    return (
+                        vec![TitleAction::RestoreBackup {
+                            slug: world.slug,
+                            backup,
+                        }],
+                        false,
+                    );
+                }
+                self.sounds.push(UiSound::Denied);
+            }
+            5 => {
+                self.sounds.push(UiSound::Click);
+                self.prompt = Prompt::DeleteConfirm;
+            }
+            _ => {}
         }
         (vec![], false)
     }

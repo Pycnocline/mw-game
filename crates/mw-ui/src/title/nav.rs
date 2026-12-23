@@ -66,32 +66,51 @@ impl Title {
     }
 
     pub(super) fn activate(&mut self, item: Option<usize>) -> Vec<TitleAction> {
-        match item.filter(|&i| self.enabled(i)) {
-            Some(0) => {
+        let Some(idx) = item else {
+            return vec![];
+        };
+        if !self.enabled(idx) {
+            self.sounds.push(crate::ui_audio::UiSound::Denied);
+            return vec![];
+        }
+        match idx {
+            0 => {
+                self.sounds.push(crate::ui_audio::UiSound::Click);
                 self.open_create();
                 vec![]
             }
-            Some(1) => vec![TitleAction::Continue],
-            Some(2) => {
+            1 => {
+                self.sounds.push(crate::ui_audio::UiSound::Click);
+                vec![TitleAction::Continue]
+            }
+            2 => {
+                self.sounds.push(crate::ui_audio::UiSound::Click);
                 self.connect.reset();
                 self.in_connect = true;
                 vec![]
             }
-            Some(3) => {
+            3 => {
+                self.sounds.push(crate::ui_audio::UiSound::Click);
                 self.in_manage = true;
                 vec![]
             }
-            Some(4) => {
+            4 => {
+                self.sounds.push(crate::ui_audio::UiSound::Click);
                 self.in_settings = true;
                 vec![]
             }
-            Some(5) => vec![TitleAction::Exit],
-            Some(CREDITS) => {
+            5 => {
+                self.sounds.push(crate::ui_audio::UiSound::Back);
+                vec![TitleAction::Exit]
+            }
+            CREDITS => {
+                self.sounds.push(crate::ui_audio::UiSound::Click);
                 self.credits.reset();
                 self.in_credits = true;
                 vec![]
             }
-            Some(TRIALS) => {
+            TRIALS => {
+                self.sounds.push(crate::ui_audio::UiSound::Click);
                 self.trials.reset();
                 self.in_trials = true;
                 vec![]

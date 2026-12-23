@@ -7,7 +7,8 @@ use super::{Title, TitleAction, TrialGroup};
 use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
-use crate::widgets::{button, draw_focus_ring, panel};
+use crate::ui_audio::UiSound;
+use crate::widgets::{button, draw_focus_ring, panel, scrollbar};
 
 const ROW: f32 = 40.0;
 const GAP: f32 = 4.0;
@@ -28,6 +29,7 @@ pub(super) struct TrialsPage {
     open: Option<usize>,
     scroll: usize,
     focus: usize,
+    sounds: Vec<UiSound>,
 }
 
 impl TrialsPage {
@@ -39,7 +41,12 @@ impl TrialsPage {
             open: None,
             scroll: 0,
             focus: 0,
+            sounds: Vec::new(),
         }
+    }
+
+    pub(super) fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     pub(super) fn set_groups(&mut self, groups: Vec<TrialGroup>) {
@@ -71,8 +78,10 @@ impl TrialsPage {
     }
 
     fn panel_rect(&self) -> Rect {
-        let w = (self.size.0 - 40.0).clamp(360.0, 560.0);
-        let h = (self.size.1 - 24.0).max(240.0);
+        let max_w = self.size.0.max(120.0);
+        let max_h = self.size.1.max(200.0);
+        let w = (self.size.0 - 24.0).clamp(240.0, 560.0).min(max_w);
+        let h = (self.size.1 - 24.0).max(200.0).min(max_h);
         Rect::new(
             ((self.size.0 - w) / 2.0).floor().max(0.0),
             ((self.size.1 - h) / 2.0).floor().max(0.0),
@@ -94,8 +103,13 @@ impl TrialsPage {
     /// 第 `slot` 个可见行。
     fn row(&self, slot: usize) -> Rect {
         let p = self.panel_rect();
+        let bar = if self.len() > self.visible() {
+            10.0
+        } else {
+            0.0
+        };
         let y = p.y + 28.0 + slot as f32 * (ROW + GAP);
-        Rect::new(p.x + PAD, y, p.w - 2.0 * PAD, ROW)
+        Rect::new(p.x + PAD, y, (p.w - 2.0 * PAD - bar).max(120.0), ROW)
     }
 
     /// 让焦点行留在可见范围内。
@@ -121,17 +135,21 @@ impl TrialsPage {
             if i < self.groups.len() {
                 self.open = Some(i);
                 (self.scroll, self.focus) = (0, 0);
+                self.sounds.push(UiSound::Click);
             }
             return vec![];
         };
-        let id = group.trials.get(i);
-        id.map(|id| TitleAction::OpenTrial { id })
-            .into_iter()
-            .collect()
+        let id = group.trials.get(i).copied();
+        if let Some(id) = id {
+            self.sounds.push(UiSound::Click);
+            return vec![TitleAction::OpenTrial { id }];
+        }
+        vec![]
     }
 
     /// 返回上一层；已经在类别层时返回真，表示关闭本页。
     fn back(&mut self) -> bool {
+        self.sounds.push(UiSound::Back);
         let Some(group) = self.open.take() else {
             return true;
         };
@@ -220,6 +238,15 @@ impl TrialsPage {
             if i == self.focus {
                 draw_focus_ring(out, r);
             }
+        }
+        if self.len() > self.visible() {
+            let track = Rect::new(
+                p.right() - PAD - 6.0,
+                p.y + 28.0,
+                6.0,
+                self.visible() as f32 * (ROW + GAP) - GAP,
+            );
+            scrollbar(out, track, self.scroll, self.len(), self.visible(), false);
         }
         let back = self.back_rect();
         let hover = back.contains(self.pointer.0, self.pointer.1);

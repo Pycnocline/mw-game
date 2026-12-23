@@ -173,6 +173,7 @@ impl Overlay {
                     ui.add_space(6.);
                 }
                 ui.horizontal(|ui| {
+                    // 联机弹窗按钮音效在 `Play::handle_net_action` 中发射，避免改动 `overlay/mod.rs`。
                     if ui.button(tr("desk.net.btn_reconnect")).clicked() {
                         *self.net_action.borrow_mut() = Some(NetAction::Reconnect);
                     }

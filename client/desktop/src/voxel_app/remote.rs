@@ -51,7 +51,12 @@ impl Play {
                 budget,
             )?;
             let mut overlay = Overlay::new(None);
-            overlay.start_audio(crate::voxel_pack::pack_dir());
+            let pack = crate::voxel_pack::pack_dir();
+            // 默认设备沿用 `start_audio`（等价 `start_audio_with_device(pack, None)`），避免改动 PR #2905 占用的 `overlay/mod.rs`。
+            match settings.output_device.as_deref() {
+                Some(dev) => overlay.start_audio_with_device(pack, Some(dev)),
+                None => overlay.start_audio(pack),
+            }
             overlay.net = Some(NetHudState::connecting());
             let vui = VoxelUi::in_world(&game)?;
             let shaders =
@@ -59,13 +64,15 @@ impl Play {
             let session = NetSession::connect_with_source(cfg, game.registry_arc(), source, req_rx);
             Ok((game, overlay, vui, shaders, session))
         })();
-        let (game, overlay, vui, shaders, session) = match setup {
+        let (game, mut overlay, vui, shaders, session) = match setup {
             Ok(ready) => ready,
             Err(e) => return Err((shell, e)),
         };
         view::fit_fog(&mut shell.gpu, radius_h);
-        let (window, gui, gpu, pacer) = shell.into_parts();
+        let (window, gui, gpu, pacer, _shell_sfx) = shell.into_parts_with_sfx();
+        overlay.sfx.apply_settings(&settings);
         let focused = window.has_focus();
+        overlay.sfx.set_focused(focused);
         window.request_redraw();
         let now = Instant::now();
         let mut play = Self {
@@ -157,11 +164,13 @@ impl Play {
     pub(super) fn handle_net_action(&mut self, action: NetAction) {
         match action {
             NetAction::Reconnect => {
+                self.overlay.sfx.play_ui(mw_ui::UiSound::Click);
                 if let Some(session) = &self.net {
                     session.reconnect();
                 }
             }
             NetAction::ReturnToTitle => {
+                self.overlay.sfx.play_ui(mw_ui::UiSound::Back);
                 if let Some(session) = &self.net {
                     session.disconnect();
                 }

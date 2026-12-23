@@ -18,6 +18,7 @@ impl Menu {
             UiEvent::Key(Key::NextPage) => self.pad_binds.next_group(),
             UiEvent::Key(Key::Enter) => {
                 let (back, actions) = self.pad_binds.confirm(&mut self.settings);
+                self.sounds.extend(self.pad_binds.take_sounds());
                 if back {
                     self.page = Page::Settings;
                 }
@@ -25,6 +26,7 @@ impl Menu {
             }
             _ => return None,
         }
+        self.sounds.extend(self.pad_binds.take_sounds());
         Some(vec![])
     }
 

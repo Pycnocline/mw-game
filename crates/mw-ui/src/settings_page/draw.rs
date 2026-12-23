@@ -3,7 +3,7 @@
 use super::*;
 use crate::draw::{Align, DrawList, Rect};
 use crate::theme::*;
-use crate::widgets::{bar, button, draw_focus_ring, panel};
+use crate::widgets::{button, draw_focus_ring, panel, scrollbar, slider, tab};
 
 impl SettingsPage {
     pub fn draw(&self, size: (f32, f32), pointer: (f32, f32), s: &Settings, out: &mut DrawList) {
@@ -13,20 +13,13 @@ impl SettingsPage {
         panel(out, g.panel, &crate::i18n::tr("settings.title"));
         for (i, r) in g.tabs.iter().enumerate() {
             let tab_label = crate::i18n::tr(TABS[i].0);
-            if i == self.tab {
-                out.fill(*r, PANEL_LIGHT);
-                out.fill(Rect::new(r.x, r.bottom() - 3.0, r.w, 3.0), ACCENT);
-                out.text(
-                    r.x + r.w / 2.0,
-                    r.y + 6.0,
-                    &tab_label,
-                    TEXT_SIZE + 1.0,
-                    TEXT,
-                    Align::Center,
-                );
-            } else {
-                button(out, *r, &tab_label, r.contains(pointer.0, pointer.1), true);
-            }
+            tab(
+                out,
+                *r,
+                &tab_label,
+                i == self.tab,
+                r.contains(pointer.0, pointer.1),
+            );
         }
         for (i, entry) in entries.iter().enumerate() {
             let Some(r) = self.cell_rect(&g, i) else {
@@ -64,8 +57,8 @@ impl SettingsPage {
                         if locked { TEXT_DIM } else { ACCENT },
                         Align::Right,
                     );
-                    if !locked && !Settings::is_toggle(*f) {
-                        bar(out, Self::slider(r), s.fraction(*f), ACCENT_DIM);
+                    if !Settings::is_toggle(*f) {
+                        slider(out, Self::slider(r), s.fraction(*f), hover, !locked);
                     }
                 }
                 Entry::Device(dev) => {
@@ -105,12 +98,14 @@ impl SettingsPage {
             }
         }
         if let Some(t) = self.track(&g, count) {
-            let max = self.max_scroll(&g, count) as f32;
-            let total = self.total_rows(&g, count) as f32;
-            let thumb = (t.h * g.visible_rows as f32 / total).max(12.0);
-            let y = t.y + (t.h - thumb) * (self.scroll as f32 / max);
-            out.fill(t, SLOT);
-            out.fill(Rect::new(t.x, y, t.w, thumb), ACCENT_DIM);
+            scrollbar(
+                out,
+                t,
+                self.scroll,
+                self.total_rows(&g, count),
+                g.visible_rows,
+                self.bar_drag,
+            );
         }
         if let (Some(nr), Some(msg)) = (g.notice_rect, self.notice(s)) {
             out.text(

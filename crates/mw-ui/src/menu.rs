@@ -1,18 +1,19 @@
 //! 暂停菜单和设置页。
 
+mod draw;
 mod keys;
 mod lab;
 mod nav;
 
 use crate::action::UiAction;
-use crate::draw::{Align, DrawList, Rect};
+use crate::draw::Rect;
 use crate::input::{is_left_press, Button, Key, UiEvent};
 use crate::keys_page::KeysPage;
 use crate::pad_binds_page::PadBindsPage;
 use crate::settings::Settings;
 use crate::settings_page::{Outcome, SettingsPage};
-use crate::theme::*;
-use crate::widgets::{button, draw_focus_ring, panel};
+use crate::theme::PAD;
+use crate::ui_audio::UiSound;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Page {
@@ -47,6 +48,7 @@ pub struct Menu {
     pad_binds: PadBindsPage,
     /// 实验项；为空时主菜单没有实验功能入口。
     pub lab: Vec<LabRow>,
+    sounds: Vec<UiSound>,
 }
 
 impl Menu {
@@ -69,7 +71,13 @@ impl Menu {
             },
             pad_binds: PadBindsPage::default(),
             lab: Vec::new(),
+            sounds: Vec::new(),
         }
+    }
+
+    /// 取出并清空待播放的暂停菜单及子页音效事件队列。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     /// 窗口尺寸或界面缩放变化后重新布局，保留当前页和设置。
@@ -102,11 +110,12 @@ impl Menu {
     }
 
     fn column(&self, rows: usize) -> Rect {
+        let w = WIDTH.min((self.size.0 - 16.0).max(180.0));
         let h = rows as f32 * (ROW + GAP) + 44.0;
         Rect::new(
-            ((self.size.0 - WIDTH) / 2.0).floor(),
-            ((self.size.1 - h) / 2.0).floor(),
-            WIDTH,
+            ((self.size.0 - w) / 2.0).floor().max(0.0),
+            ((self.size.1 - h) / 2.0).floor().max(0.0),
+            w,
             h,
         )
     }
@@ -127,10 +136,11 @@ impl Menu {
     }
 
     fn settings_event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
-        match self
+        let out = self
             .settings_page
-            .event(self.size, self.pointer, ev, &mut self.settings)
-        {
+            .event(self.size, self.pointer, ev, &mut self.settings);
+        self.sounds.extend(self.settings_page.take_sounds());
+        match out {
             Outcome::None => vec![],
             Outcome::Changed => vec![UiAction::SettingsChanged(Box::new(self.settings.clone()))],
             Outcome::Done => {
@@ -168,12 +178,17 @@ impl Menu {
                 }
                 vec![]
             }
-            (UiEvent::Key(Key::Escape), Page::Main) => vec![UiAction::Closed],
+            (UiEvent::Key(Key::Escape), Page::Main) => {
+                self.sounds.push(UiSound::Back);
+                vec![UiAction::Closed]
+            }
             (UiEvent::Key(Key::Escape), Page::Settings) => {
+                self.sounds.push(UiSound::Back);
                 self.page = Page::Main;
                 vec![]
             }
             (UiEvent::Key(Key::Escape), Page::PadBinds) => {
+                self.sounds.push(UiSound::Back);
                 if self.pad_binds.listening.take().is_none() {
                     self.page = Page::Settings;
                 }
@@ -188,6 +203,7 @@ impl Menu {
                     Some(false) => {}
                     None => self.pad_binds.cancel(),
                 }
+                self.sounds.extend(self.pad_binds.take_sounds());
                 vec![UiAction::SettingsChanged(Box::new(self.settings.clone()))]
             }
             (
@@ -231,61 +247,33 @@ impl Menu {
     fn main_action(&mut self, row: Option<usize>) -> Vec<UiAction> {
         let key = row.and_then(|i| self.main_items().get(i).copied());
         match key {
-            Some("ui.menu.resume") => vec![UiAction::Closed],
+            Some("ui.menu.resume") => {
+                self.sounds.push(UiSound::Back);
+                vec![UiAction::Closed]
+            }
             Some("ui.menu.settings") => {
+                self.sounds.push(UiSound::Click);
                 self.page = Page::Settings;
                 vec![]
             }
             Some("ui.menu.lab") => {
+                self.sounds.push(UiSound::Click);
                 self.open_page(Page::Lab);
                 vec![]
             }
-            Some("ui.menu.save") => vec![UiAction::SaveGame],
-            Some("ui.menu.quit_to_title") => vec![UiAction::QuitToTitle],
-            Some("ui.menu.exit") => vec![UiAction::ExitGame],
-            _ => vec![],
-        }
-    }
-
-    pub fn draw(&self, out: &mut DrawList) {
-        out.look = self.settings.look();
-        out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
-        let (px, py) = self.pointer;
-        match self.page {
-            Page::Main => {
-                let items = self.main_items();
-                panel(
-                    out,
-                    self.column(items.len()),
-                    &crate::i18n::tr("ui.menu.title"),
-                );
-                for (i, key) in items.iter().enumerate() {
-                    let r = self.row(items.len(), i);
-                    let active = r.contains(px, py) || self.main_focus == Some(i);
-                    button(out, r, &crate::i18n::tr(key), active, true);
-                    if self.main_focus == Some(i) {
-                        draw_focus_ring(out, r);
-                    }
-                }
-                let c = self.column(items.len());
-                // 压在深色遮罩上，不随外观换色。
-                out.plain_text(
-                    c.x + c.w / 2.0,
-                    (c.bottom() + 8.0).min(self.size.1 - TEXT_SIZE - 4.0),
-                    crate::keybinds::function_hint(&self.settings.keys),
-                    TEXT_SIZE,
-                    TEXT_DIM,
-                    Align::Center,
-                );
+            Some("ui.menu.save") => {
+                self.sounds.push(UiSound::Click);
+                vec![UiAction::SaveGame]
             }
-            Page::Settings => self
-                .settings_page
-                .draw(self.size, self.pointer, &self.settings, out),
-            Page::Keys => self.keys.draw(self.size, self.pointer, &self.settings, out),
-            Page::PadBinds => self
-                .pad_binds
-                .draw(self.size, self.pointer, &self.settings, out),
-            Page::Lab => self.draw_lab(out),
+            Some("ui.menu.quit_to_title") => {
+                self.sounds.push(UiSound::Back);
+                vec![UiAction::QuitToTitle]
+            }
+            Some("ui.menu.exit") => {
+                self.sounds.push(UiSound::Back);
+                vec![UiAction::ExitGame]
+            }
+            _ => vec![],
         }
     }
 }

@@ -168,7 +168,7 @@ impl VoxelUi {
         let full = ctx.run_ui(raw.take().unwrap_or_default(), |root| {
             let c = root.ctx();
             ui.run_with(c, Some(&mut adapter));
-            self.lock.draw(c, game, self.local.online, false);
+            self.lock.draw(c, game, ui, self.local.online, false);
             extra(c);
         });
         let refund = adapter.finish();

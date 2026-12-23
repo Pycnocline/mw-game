@@ -40,6 +40,14 @@ impl Play {
         }
     }
 
+    /// 播放本帧积累的界面音效并处理界面动作队列。
+    pub(super) fn finish_ui_frame(&mut self, events: &winit::event_loop::ActiveEventLoop) {
+        self.overlay.sfx.play_ui_sounds(self.vui.ui.take_sounds());
+        for action in self.vui.take_actions() {
+            self.ui_action(events, action);
+        }
+    }
+
     /// 死着时 Enter 或空格重生。返回是否用掉了这次按键。
     pub(super) fn respawn_key(&mut self, k: Key, repeat: bool) -> bool {
         if !self.game.vitals_view().dead {

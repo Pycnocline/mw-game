@@ -22,6 +22,7 @@ pub struct GameUi {
     /// 画快捷栏和准星。
     pub hud: bool,
     actions: Vec<UiAction>,
+    sounds: Vec<mw_ui::UiSound>,
     extra_events: Vec<UiEvent>,
     translator: Translator,
     icons: Option<PackIcons>,
@@ -75,6 +76,7 @@ impl GameUi {
             active: true,
             hud: true,
             actions: Vec::new(),
+            sounds: Vec::new(),
             extra_events: Vec::new(),
             icons: None,
             painted: PaintCache::default(),
@@ -147,6 +149,18 @@ impl GameUi {
     /// 取走本帧积累的、需要游戏处理的动作。
     pub fn take_actions(&mut self) -> Vec<UiAction> {
         std::mem::take(&mut self.actions)
+    }
+
+    /// 压入一批来自宿主 `egui` 面板的界面语义音效事件。
+    pub fn push_sounds(&mut self, sounds: impl IntoIterator<Item = mw_ui::UiSound>) {
+        self.sounds.extend(sounds);
+    }
+
+    /// 取走并清空本帧积累的界面语义音效事件（含 `mw-ui` 与宿主 `egui` 面板）。
+    pub fn take_sounds(&mut self) -> Vec<mw_ui::UiSound> {
+        let mut out = std::mem::take(&mut self.sounds);
+        out.extend(self.ui.take_sounds());
+        out
     }
 
     /// 注入来自非键盘鼠标设备（如手柄）的界面导航事件，在下一帧 `run_with` 中一并分发。
@@ -240,6 +254,7 @@ impl GameUi {
             }
             None => &FlatIcons,
         };
+        self.sounds.extend(self.ui.take_sounds());
         self.list.cmds.clear();
         let shown = machine.as_deref();
         self.ui

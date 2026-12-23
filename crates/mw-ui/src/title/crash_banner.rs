@@ -3,19 +3,37 @@
 //! 只负责界面状态与 [`TitleAction::DismissCrashBanner`] 动作发射，
 //! 不直接读写磁盘或访问诊断目录。
 
-use crate::draw::{Align, Color, DrawList, Rect};
+use crate::draw::{Color, Rect};
 use crate::input::{Button, Key, UiEvent};
+use crate::skin::Look;
 use crate::theme::*;
 use crate::title::TitleAction;
-use crate::widgets::{button, panel};
+use crate::ui_audio::UiSound;
 
 const BANNER_HEIGHT: f32 = 36.0;
 const BANNER_MARGIN: f32 = 16.0;
 const BTN_W: f32 = 64.0;
 const BTN_H: f32 = 24.0;
-const LINE_H: f32 = 16.0;
+pub(super) const LINE_H: f32 = 16.0;
 const MAX_LINE_CHARS: usize = 84;
-const BANNER_BG: Color = Color(78, 30, 26, 232);
+const BANNER_BG_DARK: Color = Color(78, 30, 26, 235);
+const BANNER_BG_LIGHT: Color = Color(252, 232, 230, 238);
+const BANNER_BG_CLASSIC: Color = Color(207, 175, 170, 238);
+
+/// 随外观选取高对比度的崩溃横幅底色与描边，避免浅色模式下深底黑字。
+pub(super) fn banner_palette(look: Look) -> (Color, Color, Color) {
+    match look {
+        Look::Light => {
+            let p = look.palette().expect("light palette");
+            (BANNER_BG_LIGHT, p.warn, p.ink)
+        }
+        Look::Classic => {
+            let p = look.palette().expect("classic palette");
+            (BANNER_BG_CLASSIC, p.warn, p.ink)
+        }
+        Look::Dark | Look::Raw => (BANNER_BG_DARK, WARN, TEXT),
+    }
+}
 
 /// 启动时检测到的新崩溃报告展示数据（报告正文须已脱敏，不含种子值）。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -27,12 +45,13 @@ pub struct CrashBanner {
 }
 
 pub(super) struct CrashBannerView {
-    banner: Option<CrashBanner>,
-    lines: Vec<String>,
+    pub(super) banner: Option<CrashBanner>,
+    pub(super) lines: Vec<String>,
     open: bool,
-    scroll: usize,
-    size: (f32, f32),
-    pointer: (f32, f32),
+    pub(super) scroll: usize,
+    pub(super) size: (f32, f32),
+    pub(super) pointer: (f32, f32),
+    sounds: Vec<UiSound>,
 }
 
 impl CrashBannerView {
@@ -44,7 +63,12 @@ impl CrashBannerView {
             scroll: 0,
             size,
             pointer: (0.0, 0.0),
+            sounds: Vec::new(),
         }
+    }
+
+    pub(super) fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     pub(super) fn set_size(&mut self, size: (f32, f32)) {
@@ -69,9 +93,17 @@ impl CrashBannerView {
         self.open
     }
 
-    fn banner_rect(&self) -> Rect {
-        let w = (self.size.0 - 2.0 * BANNER_MARGIN).clamp(320.0, 760.0);
-        Rect::new(((self.size.0 - w) / 2.0).floor(), 14.0, w, BANNER_HEIGHT)
+    pub(super) fn banner_rect(&self) -> Rect {
+        let max_w = self.size.0.max(120.0);
+        let w = (self.size.0 - 2.0 * BANNER_MARGIN)
+            .clamp(220.0, 760.0)
+            .min(max_w);
+        Rect::new(
+            ((self.size.0 - w) / 2.0).floor().max(0.0),
+            14.0,
+            w,
+            BANNER_HEIGHT,
+        )
     }
 
     pub(super) fn banner_buttons(&self) -> (Rect, Rect) {
@@ -82,9 +114,11 @@ impl CrashBannerView {
         (view, dismiss)
     }
 
-    fn modal_rect(&self) -> Rect {
-        let w = (self.size.0 - 48.0).clamp(400.0, 760.0);
-        let h = (self.size.1 - 64.0).clamp(260.0, 480.0);
+    pub(super) fn modal_rect(&self) -> Rect {
+        let max_w = self.size.0.max(120.0);
+        let max_h = self.size.1.max(160.0);
+        let w = (self.size.0 - 32.0).clamp(240.0, 760.0).min(max_w);
+        let h = (self.size.1 - 48.0).clamp(220.0, 480.0).min(max_h);
         Rect::new(
             ((self.size.0 - w) / 2.0).floor().max(0.0),
             ((self.size.1 - h) / 2.0).floor().max(0.0),
@@ -93,7 +127,7 @@ impl CrashBannerView {
         )
     }
 
-    fn modal_buttons(&self) -> (Rect, Rect) {
+    pub(super) fn modal_buttons(&self) -> (Rect, Rect) {
         let p = self.modal_rect();
         let y = p.bottom() - PAD - 28.0;
         let close = Rect::new(p.right() - PAD - 88.0, y, 88.0, 28.0);
@@ -101,7 +135,7 @@ impl CrashBannerView {
         (dismiss, close)
     }
 
-    fn visible_lines(&self) -> usize {
+    pub(super) fn visible_lines(&self) -> usize {
         let p = self.modal_rect();
         let body_h = (p.h - 44.0 - 46.0).max(LINE_H);
         (body_h / LINE_H).floor() as usize
@@ -122,7 +156,14 @@ impl CrashBannerView {
         if self.open {
             match *ev {
                 UiEvent::Move { x, y } => self.pointer = (x, y),
-                UiEvent::Key(Key::Escape) => self.open = false,
+                UiEvent::Scroll(d) => {
+                    self.scroll = (self.scroll as i64 + i64::from(d) * 2).max(0) as usize;
+                    self.clamp_scroll();
+                }
+                UiEvent::Key(Key::Escape) => {
+                    self.open = false;
+                    self.sounds.push(UiSound::Back);
+                }
                 UiEvent::Key(Key::Down) => {
                     self.scroll = self.scroll.saturating_add(1);
                     self.clamp_scroll();
@@ -138,9 +179,11 @@ impl CrashBannerView {
                     let (x, y) = self.pointer;
                     if close.contains(x, y) {
                         self.open = false;
+                        self.sounds.push(UiSound::Back);
                     } else if dismiss.contains(x, y) {
                         let file_name = banner.file_name.clone();
                         self.set_banner(None);
+                        self.sounds.push(UiSound::Back);
                         return (vec![TitleAction::DismissCrashBanner { file_name }], true);
                     }
                 }
@@ -162,11 +205,13 @@ impl CrashBannerView {
                 if view.contains(x, y) {
                     self.open = true;
                     self.scroll = 0;
+                    self.sounds.push(UiSound::Click);
                     return (vec![], true);
                 }
                 if dismiss.contains(x, y) {
                     let file_name = banner.file_name.clone();
                     self.set_banner(None);
+                    self.sounds.push(UiSound::Back);
                     return (vec![TitleAction::DismissCrashBanner { file_name }], true);
                 }
                 (vec![], false)
@@ -174,93 +219,6 @@ impl CrashBannerView {
             _ => (vec![], false),
         }
     }
-
-    pub(super) fn draw_banner(&self, out: &mut DrawList) {
-        let Some(banner) = self.banner.as_ref() else {
-            return;
-        };
-        let r = self.banner_rect();
-        let (view, dismiss) = self.banner_buttons();
-        out.fill(r, BANNER_BG);
-        out.frame(r, WARN, 1.0);
-        let msg = crate::i18n::tr_args("ui.title.crash_banner", &[("file", &banner.file_name)]);
-        let shown = truncate_chars(&msg, ((view.x - r.x - PAD) / 7.5).max(16.0) as usize);
-        out.text(
-            r.x + PAD,
-            r.y + (r.h - TEXT_SIZE) / 2.0,
-            shown,
-            TEXT_SIZE,
-            TEXT,
-            Align::Left,
-        );
-        let hover = |rect: Rect| rect.contains(self.pointer.0, self.pointer.1);
-        button(
-            out,
-            view,
-            &crate::i18n::tr("ui.title.crash_view"),
-            hover(view),
-            true,
-        );
-        button(
-            out,
-            dismiss,
-            &crate::i18n::tr("ui.title.crash_dismiss"),
-            hover(dismiss),
-            true,
-        );
-    }
-
-    pub(super) fn draw_modal(&self, out: &mut DrawList) {
-        let Some(banner) = self.banner.as_ref() else {
-            return;
-        };
-        out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
-        let p = self.modal_rect();
-        let title = crate::i18n::tr_args(
-            "ui.title.crash_viewer_title",
-            &[("file", &banner.file_name)],
-        );
-        panel(out, p, &title);
-        let body = Rect::new(p.x + PAD, p.y + 42.0, p.w - 2.0 * PAD, p.h - 90.0);
-        out.fill(body, SLOT);
-        out.frame(body, PANEL_LIGHT, 1.0);
-        let count = self.visible_lines();
-        for (i, line) in self.lines.iter().skip(self.scroll).take(count).enumerate() {
-            out.text(
-                body.x + 8.0,
-                body.y + 6.0 + i as f32 * LINE_H,
-                line.clone(),
-                TEXT_SIZE,
-                TEXT,
-                Align::Left,
-            );
-        }
-        let (dismiss, close) = self.modal_buttons();
-        let hover = |rect: Rect| rect.contains(self.pointer.0, self.pointer.1);
-        button(
-            out,
-            dismiss,
-            &crate::i18n::tr("ui.title.crash_dismiss"),
-            hover(dismiss),
-            true,
-        );
-        button(
-            out,
-            close,
-            &crate::i18n::tr("ui.title.crash_close"),
-            hover(close),
-            true,
-        );
-    }
-}
-
-fn truncate_chars(s: &str, max_chars: usize) -> String {
-    if s.chars().count() <= max_chars {
-        return s.to_owned();
-    }
-    let mut out: String = s.chars().take(max_chars.saturating_sub(1)).collect();
-    out.push('…');
-    out
 }
 
 fn wrap_report(text: &str, max_chars: usize) -> Vec<String> {

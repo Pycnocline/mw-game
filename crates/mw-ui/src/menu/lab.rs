@@ -38,15 +38,18 @@ impl Menu {
             return vec![];
         };
         if row == self.lab.len() {
+            self.sounds.push(crate::ui_audio::UiSound::Click);
             return vec![UiAction::LabBench];
         }
         match self.lab.get_mut(row) {
             Some(item) => {
                 item.on = !item.on;
                 item.problem = None;
+                self.sounds.push(crate::ui_audio::UiSound::Toggle(item.on));
                 vec![UiAction::ToggleLab(row, item.on)]
             }
             None => {
+                self.sounds.push(crate::ui_audio::UiSound::Back);
                 self.open_page(Page::Main);
                 vec![]
             }
@@ -62,6 +65,7 @@ impl Menu {
                 vec![]
             }
             UiEvent::Key(Key::Escape) => {
+                self.sounds.push(crate::ui_audio::UiSound::Back);
                 self.open_page(Page::Main);
                 vec![]
             }

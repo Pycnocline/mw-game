@@ -16,10 +16,12 @@ mod horn;
 mod mining;
 mod surroundings;
 mod turbine;
+mod ui;
 mod weather;
 
 use backend::AudioBackend;
 pub use backend::Silent;
+pub use ui::push_egui_sound;
 
 pub struct Sfx {
     pub mixer: Mixer,
