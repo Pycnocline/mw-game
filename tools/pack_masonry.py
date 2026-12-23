@@ -4,7 +4,7 @@ A pattern is a function of (ramp, seed) returning a 16-native tile. The table at
 end pairs every building block with a pattern and a ramp, so a new material is one
 line. Slabs, stairs and pillars that share a pattern also share its look."""
 from pack_chests import mix, rim
-from pack_palette import RAMPS, TILE, centered, h, new_tile, pick, ramp, vnoise
+from pack_palette import RAMPS, TILE, blend, centered, h, new_tile, pick, ramp, vnoise
 
 DARK, LIGHT = (20, 16, 34), (255, 246, 226)
 BRICK = ramp("#4a2622", "#7a3b30", "#98503e", "#b2664e", "#cc8568")
@@ -185,13 +185,15 @@ def glass(r, seed, frame=None):
     return img
 
 
-def lamp(r, seed, glow):
-    """A bright core behind a metal cage."""
+def lamp(r, seed, glow, dimmest=0.36):
+    """A bright core behind a metal cage. The glow fades from the middle and flickers a little from pixel
+    to pixel, so that a pane is not one flat color."""
     def color(x, y):
         d = max(abs(x - 7.5), abs(y - 7.5))
         if d > 6 or (x in (5, 10) or y in (5, 10)) and d > 1:
             return rim(pick(r, 0.45 + centered(h(x, y, seed), 0.14)), x, y, 0, 0, 16, 16)
-        return pick(glow, 0.98 - d * 0.07)
+        fade = (((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5 / 8.5) ** 1.3
+        return blend(glow, max(dimmest, 1 - fade * 0.7 + centered(h(x, y, seed + 1), 0.22)))
     return tile(color)
 
 

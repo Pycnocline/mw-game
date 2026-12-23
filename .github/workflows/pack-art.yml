@@ -1,0 +1,34 @@
+name: 材质包一致性
+# 贴图脚本要用 Pillow，“命名与结构”没装，那里会跳过材质包测试。这里只在相关文件改动时跑。
+# 失败时在仓库根目录依次运行 tools/gen_default_pack.py 和 tools/gen_modern_pack.py，提交结果。
+on:
+  pull_request:
+    paths: &watched
+      - 'assets/packs/**'
+      - 'tools/gen_default_pack.py'
+      - 'tools/gen_modern_pack.py'
+      - 'tools/pack_*.py'
+      - 'tools/test_pack*.py'
+      - 'tools/test_modern_pack.py'
+      - 'crates/*/data/*.json'
+      - 'crates/*/data/themes/**'
+      - 'crates/*/data/shards/**'
+  push:
+    branches: [main]
+    paths: *watched
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && github.ref || github.run_id }}-${{ github.workflow }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  packs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      # 逐字节比较 PNG，版本要和生成时一致。
+      - run: python3 -m venv /tmp/pics && /tmp/pics/bin/pip install -q pillow==13.0.0
+      - run: /tmp/pics/bin/python -W ignore -B -m unittest discover -s tools -p 'test_*pack*.py'

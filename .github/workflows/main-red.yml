@@ -2,7 +2,7 @@ name: 主干变红提醒
 # 主干上合入后或每天定时跑的检查失败时，开一个 Issue 列出自上次通过以来合入的提交。
 on:
   workflow_run:
-    workflows: [命名与结构, 锁文件检查, 基本检查, 客户端快检, 加密连接快检, 工业回放快检]
+    workflows: [命名与结构, 锁文件检查, 基本检查, 客户端快检, 加密连接快检, 工业回放快检, 材质包一致性]
     types: [completed]
     branches: [main]
 permissions:

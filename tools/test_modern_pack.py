@@ -36,7 +36,7 @@ class ModernPack(unittest.TestCase):
         """A tile that is new in the default pack may wait here: until `gen_modern_pack.py` runs, the default one shows."""
         for kind in ("block", "item"):
             names = [{p.stem for p in (root / "textures" / kind).glob("*.png")} for root in (gen_modern_pack.DEFAULT, PACK)]
-            waiting = names[0] - names[1] - gen_modern_pack.ANIMATED
+            waiting = {n for n in names[0] - names[1] if not gen_modern_pack.keeps_default(n)}
             self.assertLess(len(waiting), 60, f"run tools/gen_modern_pack.py, waiting: {sorted(waiting)}")
 
 

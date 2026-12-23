@@ -23,6 +23,15 @@ SIZE = 32
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT = ROOT / "assets/packs/default"
 ANIMATED = {"water", "lava"}  # strips with a frame table: the default art stays
+# Cracks laid over any block and the skin of creatures keep the default art too.
+CAGED = re.compile(r"(industrial|deco|deco_crystal|deco_star|deco_resolver_ring)_lamp")
+SHARED = re.compile(r"break_stage_\d+|creature_hurt|creature_\w+_(accent|coat|dark|eye|trim|under)")
+
+
+def keeps_default(name):
+    return name in ANIMATED or bool(SHARED.fullmatch(name))
+
+
 MANIFEST = {"authors": ["mw-game contributors"], "description": "Flat bright surfaces with soft shapes.", "format_version": 1,
             "id": "modern", "license": "Project asset, produced by tools/gen_modern_pack.py", "name": "Modern",
             "tile_size": SIZE, "ui_theme": "modern", "version": "1.0.0"}
@@ -32,6 +41,8 @@ def block_tile(name, source, art):
     """`source(name)` is the 16 px default tile, `art` the default art at the pack's size."""
     if name in SHEETS:
         return art  # already drawn at this size from shapes
+    if CAGED.fullmatch(name):  # square panes: their glow follows the default art, and rounded ones would light up the cage
+        return source(name).resize((SIZE, SIZE), Image.NEAREST)
     if name.endswith("_clump"):
         return clump(SIZE, modern.tones(source(name[:-6]), name[:-6])[:4], 0.05, 3.1, 2.4, 90, 811)
     if name.endswith("_sward"):  # drawn at this size too, only as dark as the default ground
@@ -64,7 +75,7 @@ def write(out):
         for kind in ("block", "item"):
             shutil.rmtree(out / "textures" / kind, ignore_errors=True)
             for path in sorted((Path(tmp) / "textures" / kind).glob("*.png")):
-                if path.stem in ANIMATED or path.stem.endswith("_m"):
+                if keeps_default(path.stem) or path.stem.endswith("_m"):
                     continue
                 art = Image.open(path).convert("RGBA")
                 save(modern.polish(art) if kind == "item" else art, out / "textures" / kind / path.name)

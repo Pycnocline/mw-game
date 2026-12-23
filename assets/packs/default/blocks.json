@@ -415,6 +415,7 @@
       "model": "faces"
     },
     "base:archive_shelf": {
+      "emission": 0.35,
       "faces": {
         "all": "tech_timber_table_book_glow"
       },
@@ -11723,6 +11724,7 @@
       "model": "faces"
     },
     "base:disenchant_basin": {
+      "emission": 0.35,
       "faces": {
         "down": "deco_stone_brick",
         "side": "deco_stone_brick",
@@ -16248,6 +16250,7 @@
       "rig": "walking_furnace"
     },
     "base:fusion_forge": {
+      "emission": 0.35,
       "faces": {
         "down": "iron_block",
         "side": "iron_block",
@@ -18822,6 +18825,7 @@
       "model": "faces"
     },
     "base:inscription_table": {
+      "emission": 0.35,
       "faces": {
         "down": "planks",
         "side": "planks",
