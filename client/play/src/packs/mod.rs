@@ -32,6 +32,8 @@ pub mod combat;
 #[cfg(feature = "combat")]
 mod combat_data;
 #[cfg(feature = "combat")]
+mod combat_despawn;
+#[cfg(feature = "combat")]
 mod combat_hit;
 #[cfg(feature = "combat")]
 mod combat_look;

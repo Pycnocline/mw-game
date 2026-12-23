@@ -6,6 +6,7 @@ mod ai;
 mod blinker;
 mod burst;
 mod data;
+mod despawn;
 mod driver;
 mod ground;
 mod hound;
@@ -24,6 +25,8 @@ mod tests_burst;
 #[cfg(test)]
 mod tests_cave;
 #[cfg(test)]
+mod tests_despawn;
+#[cfg(test)]
 mod tests_hound;
 #[cfg(test)]
 mod tests_idle;
@@ -37,6 +40,10 @@ mod tests_sites;
 pub use ai::{AiOutput, MobHit, Target};
 pub use burst::Burst;
 pub use data::*;
+pub use despawn::{
+    count_mobs_within_cap, dist_sq_mm, nearest_player_dist_sq, should_despawn_roll, MobCandidate,
+    DESPAWN_ROLL_TAG,
+};
 pub use driver::{ActorInfo, ActorLookup, CombatHost, Strike};
 pub use ground::{
     line_clear, open_above, sky_penalty, standable_feet, Cell, Ground, NIGHT_SKY_PENALTY,

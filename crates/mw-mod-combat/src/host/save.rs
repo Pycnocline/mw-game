@@ -3,6 +3,8 @@
 //! 版本 1 是旧单机包的布局，只读不写：敌怪生命、词缀、攻击时刻与刷怪计数。它不含种类与位置，
 //! 导入时由宿主按生物编号到生物台账取。见 `docs/design/foundation/combat-migration.md`。
 
+use super::data::MOB_WANDERER_KIND;
+use super::driver::{ActorLookup, CombatHost};
 use crate::CombatSystem;
 use mw_runtime::{Reader, System, Writer};
 
@@ -54,6 +56,58 @@ pub(super) fn encode(sys: &CombatSystem) -> Vec<u8> {
     let mut w = Writer::new();
     w.u32(CURRENT).bytes(&sys.save());
     w.finish()
+}
+
+impl CombatHost {
+    /// 旧布局导入：台账里没有的编号丢弃（旧包本就如此清理），种类不是敌怪的编号不导入。
+    pub(super) fn import_legacy(
+        &mut self,
+        data: LegacyData,
+        now_ms: u64,
+        actors: &dyn ActorLookup,
+    ) {
+        self.send(
+            now_ms,
+            &format!("spawn_state {} {}", data.spawn_counter, data.last_spawn_ms),
+        );
+        for m in data.mobs {
+            let Some(info) = actors.actor(m.id) else {
+                continue;
+            };
+            if !info.is_mob {
+                eprintln!("combat record {} is not a hostile mob, not imported", m.id);
+                continue;
+            }
+            let [x, y, z] = info.pos_mm.map(|v| v.div_euclid(1_000));
+            let codes = if m.affixes.is_empty() {
+                "-".to_owned()
+            } else {
+                m.affixes
+                    .iter()
+                    .map(u8::to_string)
+                    .collect::<Vec<_>>()
+                    .join(",")
+            };
+            let text = format!(
+                "adopt {} {MOB_WANDERER_KIND} {x} {y} {z} {} {} {} {codes}",
+                m.id, m.hp, m.max_hp, m.last_attack_ms
+            );
+            self.send(now_ms, &text);
+            // 旧档的再生由词缀推出；两者不符说明数据来源不明，不保留这只。
+            let regen = self
+                .view()
+                .enemies
+                .get(&m.id)
+                .map(|e| e.fighter.regen_per_s);
+            if regen.is_some_and(|r| r != m.regen_per_s) {
+                eprintln!(
+                    "combat record {} regen does not match its affixes, not imported",
+                    m.id
+                );
+                self.send(now_ms, &format!("despawn {}", m.id));
+            }
+        }
+    }
 }
 
 /// 解出存档壳。

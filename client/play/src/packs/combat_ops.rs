@@ -167,7 +167,7 @@ fn step_hounds(host: &mut CombatHost, dt_ms: u64, ctx: &mut PackContext<'_>) {
     }
 }
 
-/// 刷怪：宿主选落点，这里只负责在台账里生成并回报。
+/// 刷怪：宿主选落点，这里只负责在台账里生成并回报；名额只统计玩家 64 格内的活跃敌怪。
 pub(crate) fn try_spawn_mob(host: &mut CombatHost, ctx: &mut PackContext<'_>) {
     let ground = WorldGround {
         world: ctx.world,
@@ -176,7 +176,8 @@ pub(crate) fn try_spawn_mob(host: &mut CombatHost, ctx: &mut PackContext<'_>) {
     };
     let p = ctx.player_pos;
     let feet = [f64::from(p.x), f64::from(p.y), f64::from(p.z)];
-    let Some(plan) = host.plan_spawn(ctx.now_ms, active_mobs(ctx).len(), feet, &ground) else {
+    let near = super::combat_despawn::near_mob_count(&active_mobs(ctx), p);
+    let Some(plan) = host.plan_spawn(ctx.now_ms, near, feet, &ground) else {
         return;
     };
     let [x, y, z] = plan.feet;
@@ -236,6 +237,7 @@ pub(crate) fn step_mob_ai(host: &mut CombatHost, dt_ms: u64, ctx: &mut PackConte
     for burst in out.bursts {
         ctx.actors.remove(burst.mob);
     }
+    super::combat_despawn::despawn_far_mobs(host, ctx);
     super::combat_sites::clear_broken(ctx, &out.broken);
     step_hounds(host, dt_ms, ctx);
 }

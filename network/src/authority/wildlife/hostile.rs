@@ -25,6 +25,24 @@ impl Wildlife {
         out
     }
 
+    /// 若干种类合在一起的活跃个体完整记录（含留存策略），按编号升序。
+    #[cfg_attr(not(feature = "combat"), allow(dead_code))]
+    pub(in crate::authority) fn active_records_of_any(&self, kinds: &[&str]) -> Vec<ActorRecord> {
+        let handles: BTreeSet<_> = kinds
+            .iter()
+            .filter_map(|k| self.actors.names().handle(k))
+            .collect();
+        let mut out: Vec<_> = self
+            .actors
+            .book()
+            .active()
+            .filter(|r| handles.contains(&r.kind))
+            .copied()
+            .collect();
+        out.sort_by_key(|r| r.id);
+        out
+    }
+
     /// 指定种类的活跃个体与位姿，按编号升序。
     pub(in crate::authority) fn active_of(&self, kind: &str) -> Vec<(u64, ActorPose)> {
         let Some(handle) = self.actors.names().handle(kind) else {

@@ -6,7 +6,9 @@ use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use crate::authority::wildlife::Wildlife;
 use anyhow::{Context, Result};
-use mw_mod_combat::host::{sky_penalty, Target, MOB_KINDS};
+use mw_mod_combat::host::{
+    count_mobs_within_cap, sky_penalty, MobCandidate, Target, MAX_HOSTILE_MOBS, MOB_KINDS,
+};
 use mw_mod_player::Mode;
 use mw_session::PlayerId;
 use std::collections::BTreeSet;
@@ -122,14 +124,25 @@ pub(super) fn advance(
         penalty,
     };
     // 刷怪对象按序号在在线玩家里轮流，只有一名玩家时与单机一致。
-    let turn = combat.host.view().spawn_counter as usize % players.len();
-    let feet = players[turn].1.map(f64::from);
-    let active = wildlife.active_of_any(&MOB_KINDS).len();
-    if let Some(plan) = combat.host.plan_spawn(now, active, feet, &ground) {
-        let [x, y, z] = plan.feet;
-        let pos_mm = [x * 1_000 + 500, y * 1_000, z * 1_000 + 500];
-        let id = wildlife.spawn_with(plan.kind, pos_mm, plan.residency);
-        combat.host.finish_spawn(&plan, id, now);
+    // 名额只统计本轮目标玩家 64 格内的活跃敌怪；已满的玩家跳过，避免堵住远处玩家。
+    let active_mobs = wildlife.active_of_any(&MOB_KINDS);
+    let feet_mm = |f: [f32; 3]| f.map(|v| (f64::from(v) * 1_000.0).round() as i64);
+    let n = players.len();
+    let start = combat.host.view().spawn_counter as usize % n;
+    for offset in 0..n {
+        let turn = (start + offset) % n;
+        let near = count_mobs_within_cap(&active_mobs, feet_mm(players[turn].1));
+        if near >= MAX_HOSTILE_MOBS {
+            continue;
+        }
+        let feet = players[turn].1.map(f64::from);
+        if let Some(plan) = combat.host.plan_spawn(now, near, feet, &ground) {
+            let [x, y, z] = plan.feet;
+            let pos_mm = [x * 1_000 + 500, y * 1_000, z * 1_000 + 500];
+            let id = wildlife.spawn_with(plan.kind, pos_mm, plan.residency);
+            combat.host.finish_spawn(&plan, id, now);
+        }
+        break;
     }
     combat.host.sync_gone(now, &wildlife.live_ids());
     // 创造模式的玩家不是目标：敌怪不会锁定或追赶。
@@ -154,6 +167,25 @@ pub(super) fn advance(
     // 自爆的震荡者从生物台账拿掉；被震开的生物位姿已在 poses 里。
     for burst in out.bursts {
         wildlife.despawn(burst.mob);
+    }
+    let player_positions: Vec<[i64; 3]> = players.iter().map(|&(_, f)| feet_mm(f)).collect();
+    let candidates: Vec<MobCandidate> = wildlife
+        .active_records_of_any(&MOB_KINDS)
+        .into_iter()
+        .map(|r| MobCandidate {
+            id: r.id,
+            pose: r.pose,
+            residency: r.residency,
+        })
+        .collect();
+    let far = combat
+        .host
+        .step_despawn(now, &candidates, &player_positions);
+    if !far.is_empty() {
+        for id in far {
+            wildlife.despawn(id);
+        }
+        combat.host.sync_gone(now, &wildlife.live_ids());
     }
     let told = super::hound::advance(
         (&mut combat.host, &mut combat.owners),

@@ -148,6 +148,7 @@ impl CombatHost {
                 );
                 continue;
             };
+            self.reset_despawn_timer(id);
             let rise = rise_of(eye_y);
             // 震荡者贴到触及圈就自爆：不伤玩家，把附近的生物震开，自己消失。
             if mob_is_shocker
