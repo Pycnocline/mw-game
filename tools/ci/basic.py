@@ -7,6 +7,7 @@
 """
 
 import argparse
+import os
 import subprocess
 import sys
 import tomllib
@@ -15,9 +16,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 FOLDERS = {"root": ".", "client": "client", "network": "network"}
 TABLES = ("dependencies", "dev-dependencies", "build-dependencies")
-# 跑一次超过一分钟的单元测试（整个世界搭起来再跑），只在版本标签上随全量测试跑。
-SLOW = ["players::deck_live::", "campus::tests::every_campus_builds_and_reopens",
-        "zone_tests::nuclear_zone_generates_power_and_keeps_running_after_reopen"]
+# 开一级优化后仍明显拖长整批的单元测试，只在版本标签上随全量测试跑。
+SLOW = ["players::deck_live::", "nuclear_tests::nuclear_zone_generates_power_and_keeps_running_after_reopen"]
 
 
 def workspace_of(folder):
@@ -104,9 +104,11 @@ def main(argv=None):
         todo = commands(args.step, names, known)
         if args.step == "test" and args.workspace == "client" and any(f.endswith(".wgsl") for f in diff):
             todo.append(["cargo", "test", "--locked", "-p", "mw-graphics", "--test", "builtin_shaders"])
+    # 世界生成这类测试在不优化时要跑几分钟，开一级优化只让编译慢几十秒。
+    env = os.environ | ({"CARGO_PROFILE_DEV_OPT_LEVEL": "1"} if args.step == "test" else {})
     for command in todo:
         print("+ " + " ".join(command), flush=True)
-        done = subprocess.run(command, cwd=folder)
+        done = subprocess.run(command, cwd=folder, env=env)
         if done.returncode:
             return done.returncode
     return 0

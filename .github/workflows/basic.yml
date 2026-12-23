@@ -65,8 +65,8 @@ jobs:
             target/debug
             client/target/debug
             network/target/debug
-          key: basic-v1-${{ runner.os }}-${{ matrix.workspace }}-${{ matrix.step }}-${{ hashFiles('**/Cargo.lock', 'client/rust-toolchain.toml', 'tools/ci/rust.sh') }}
-          restore-keys: basic-v1-${{ runner.os }}-${{ matrix.workspace }}-${{ matrix.step }}-
+          key: basic-v2-${{ runner.os }}-${{ matrix.workspace }}-${{ matrix.step }}-${{ hashFiles('**/Cargo.lock', 'client/rust-toolchain.toml', 'tools/ci/rust.sh') }}
+          restore-keys: basic-v2-${{ runner.os }}-${{ matrix.workspace }}-${{ matrix.step }}-
       - name: 格式与 clippy，或单元测试
         if: ${{ steps.plan.outputs.names != '' }}
         env:
