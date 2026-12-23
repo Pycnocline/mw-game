@@ -53,10 +53,13 @@ impl AuthorityState {
                     .is_some_and(|c| c.mode == Mode::Creative)
             })
             .collect();
+        let sites = self.factory.as_ref().and_then(|f| f.state().sites.as_ref());
+        let quiet = sites.map(|s| mw_packs::quiet_zones(s.sim()));
         let Some(combat) = self.combat.as_mut() else {
             return Ok(());
         };
         combat.passive = passive;
+        combat.host.set_quiet_zones(quiet.unwrap_or_default());
         let (_, snap) = self
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)

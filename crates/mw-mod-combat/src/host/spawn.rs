@@ -87,7 +87,7 @@ pub(super) fn plan(
     } else {
         standable_feet(g, x, z, py + 6, 12).filter(|&f| open_above(g, f, SURFACE_OPEN_HEIGHT))?
     };
-    if !can_spawn_hostile(g.light(feet)) {
+    if !can_spawn_hostile(g.light(feet)) || host.is_quiet(feet) {
         return None;
     }
     let dist = ((i64::from(feet[0]).pow(2) + i64::from(feet[2]).pow(2)) as f64).sqrt() as u32;
@@ -127,6 +127,20 @@ pub(super) fn plan(
 }
 
 impl CombatHost {
+    /// 设置不刷敌怪的区域（中心格与半径），整个替换上一次的。只挡新刷出的，不赶走已有的。
+    pub fn set_quiet_zones(&mut self, zones: Vec<([i32; 3], u32)>) {
+        self.quiet = zones;
+    }
+
+    /// `feet` 是否落在某个区域里：水平距离与高度差都不超过半径。
+    fn is_quiet(&self, feet: [i32; 3]) -> bool {
+        self.quiet.iter().any(|&(c, r)| {
+            let d = [0, 1, 2].map(|i| i64::from(feet[i]) - i64::from(c[i]));
+            let r = i64::from(r);
+            d[0] * d[0] + d[2] * d[2] <= r * r && d[1].abs() <= r
+        })
+    }
+
     /// 设置开局安稳期。只影响之后刷出的种类，不动刷怪的骰序。
     pub fn set_calm(&mut self, calm: Calm) {
         self.calm = calm;

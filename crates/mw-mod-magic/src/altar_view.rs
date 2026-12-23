@@ -23,6 +23,10 @@ pub struct AltarView {
     pub circle: u32,
     /// 谐场回涌还要冷却多久（游戏毫秒）。
     pub echo_wait_ms: u64,
+    /// 安宁还剩多久（游戏毫秒），0 表示没有生效。
+    pub calm_left_ms: u64,
+    /// 安宁生效时不刷敌怪的半径（格）。
+    pub calm_radius: u32,
     /// 挂着的世界请求。
     pub requests: Vec<WorldRequest>,
 }

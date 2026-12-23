@@ -41,6 +41,7 @@ impl VoxelGame {
         if std::mem::take(&mut self.life.revived) {
             outbox.push(crate::PackEvent::PlayerRevived);
         }
+        let quiet = self.quiet_zones();
         let Some(state) = self.dim.simulation.edit(PACKS_ID) else {
             return Vec::new();
         };
@@ -76,6 +77,7 @@ impl VoxelGame {
                     player_sprinting: io.player_sprinting,
                     seed: self.admin.seed,
                     now_ms,
+                    quiet: &quiet,
                     events: $events,
                     terrain: &mut *terrain,
                     sim_range,
@@ -219,5 +221,18 @@ impl VoxelGame {
             lines.extend(pack.look_actor(actor_id, kind_name, world, items));
         }
         lines
+    }
+}
+
+impl VoxelGame {
+    /// 仪式等划出的不刷敌怪区域。
+    fn quiet_zones(&self) -> Vec<([i32; 3], u32)> {
+        #[cfg(feature = "factory")]
+        if let Some(factory) = self.dim.simulation.state().factory.as_ref() {
+            if let Some(sites) = factory.sites.as_ref() {
+                return mw_packs::quiet_zones(sites.sim());
+            }
+        }
+        Vec::new()
     }
 }

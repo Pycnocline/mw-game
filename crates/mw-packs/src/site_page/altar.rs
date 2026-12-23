@@ -25,6 +25,10 @@ fn page(view: &AltarView) -> SitePage {
         ),
         ("altar_herbs".into(), SiteValue::Text(offered.to_string())),
         (
+            "altar_calm".into(),
+            SiteValue::Text(view.calm_left_ms.div_ceil(1000).to_string()),
+        ),
+        (
             "altar_done".into(),
             SiteValue::Text(view.launched.to_string()),
         ),
@@ -41,6 +45,7 @@ fn page(view: &AltarView) -> SitePage {
         actions: vec![
             act("put:herb_bundle:1", "", ""),
             act("rite_grow", ALTAR_ID, "grow"),
+            act("rite_calm", ALTAR_ID, "calm"),
             act("rite_echo", ALTAR_ID, "echo"),
         ],
     }

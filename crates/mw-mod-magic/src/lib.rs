@@ -8,6 +8,7 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 mod altar_field;
+mod altar_rites;
 mod altar_view;
 mod base_spectra;
 mod brew;

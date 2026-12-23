@@ -39,6 +39,8 @@ mod logistics;
 mod machine;
 #[cfg(feature = "magic")]
 mod magic;
+#[cfg(feature = "magic")]
+mod quiet;
 #[cfg(feature = "blocks")]
 pub mod rack;
 mod registry;
@@ -85,6 +87,9 @@ pub use mw_mod_magic::{NetView as EssenceNetView, STORE_ID as ESSENCE_NET_ID};
 /// 谐盾护符在伤害结算前吸收。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{NourishCharm, ShieldCharm};
+/// 仪式等划出的不刷敌怪区域。
+#[cfg(feature = "magic")]
+pub use quiet::quiet_zones;
 pub use registry::{
     apply_pack_physics, ActorKind, BlockStage, PackContent, PackEntry, PackPhysics, PackRegistry,
 };

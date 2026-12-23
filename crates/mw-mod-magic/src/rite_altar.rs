@@ -11,16 +11,17 @@
 //! - `offer 物品 数量`：供奉台放入供奉物；
 //! - `preview 仪式 成本 [物品 数量 …]`：只读检查，不扣；缺项写进错误；
 //! - `grow`：生长仪式，成本与供奉物固定，要半径 3 以上的法阵，催长法阵里的作物一阶；
+//! - `calm`：安宁仪式，要半径 3 以上的法阵，10 分钟内祭台周围不刷敌怪，范围是法阵半径的 8 倍；
 //! - `echo`：谐场回涌，要半径 7 的法阵，只耗供奉物，储量立即回补上限的 25%，有冷却；
 //! - `store 物品 件数`：玩家把供奉物放上供奉台；
 //! - `world 编号 方块名…`、`done 编号 0|1`：宿主答复扫描与写方块请求（见 `altar_field`）；
 //! - `launch 仪式 半径 供奉台数 成本 [物品 数量 …]`：启动，失败不扣任何东西。
 
-use crate::altar_field::{Field, GROWTH_COST, GROWTH_OFFERING, SCAN_MS};
+use crate::altar_field::{Field, SCAN_MS};
 use crate::altar_view::AltarView;
 use crate::rite_codec::{decode_altar, encode_altar};
 use crate::tuning::MAX_OFFERING_KINDS;
-use mw_rites::magic_ritual_circles_1::{launch, preview, ECHO_COOLDOWN_MS, ECHO_PCT};
+use mw_rites::magic_ritual_circles_1::{launch, preview};
 use mw_rites::{EnvAltar, Plant};
 use mw_runtime::sites::world_link::Stocked;
 use mw_runtime::sites::{next_second, parse, Site};
@@ -30,18 +31,6 @@ use std::num::NonZeroU64;
 /// 站点系统与存档域标识。
 pub const ALTAR_ID: &str = "base:ritual_altar_site";
 
-/// 生长仪式的标识。
-const GROWTH: &str = "base:ritual_growth";
-
-/// 谐场回涌的标识。
-const ECHO: &str = "base:ritual_field_echo";
-
-/// 谐场回涌耗的药草束件数。规则没有给供奉物清单，暂定，待平衡。
-const ECHO_OFFERING: u32 = 2;
-
-/// 储量上限是评分的 100 倍、每秒回复评分点，所以回补上限的百分之几就是攒几秒。
-const ECHO_CHARGE_MS: u64 = ECHO_PCT as u64 * 1_000;
-
 /// 一座仪式祭台。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RiteAltar {
@@ -50,6 +39,9 @@ pub struct RiteAltar {
     pub(crate) launched: u32,
     pub(crate) last: Option<String>,
     pub(crate) echo_wait_ms: u64,
+    /// 安宁还剩多久，与启动时定下的安宁半径。
+    pub(crate) calm_left_ms: u64,
+    pub(crate) calm_radius: u32,
     pub(crate) field: Field,
 }
 
@@ -98,6 +90,8 @@ impl Site for RiteAltar {
             launched: 0,
             last: None,
             echo_wait_ms: 0,
+            calm_left_ms: 0,
+            calm_radius: 0,
             field: Field::default(),
         })
     }
@@ -145,39 +139,9 @@ impl Site for RiteAltar {
                 *self.offerings.entry(format!("base:{item}")).or_default() += n;
                 Ok(Vec::new())
             }
-            ("grow", []) => {
-                let mut field = self.field.clone();
-                let radius = field.circle();
-                field.start_growth(radius as i32)?;
-                let mut env = self.env.clone();
-                let mut have = self.offerings.clone();
-                let need = [(format!("base:{}", GROWTH_OFFERING.0), GROWTH_OFFERING.1)];
-                launch(&mut env, radius, GROWTH, GROWTH_COST, 1, &mut have, &need)
-                    .map_err(|e| e.to_string())?;
-                have.retain(|_, n| *n > 0);
-                (self.env, self.offerings, self.field) = (env, have, field);
-                self.launched = self.launched.checked_add(1).ok_or("次数溢出")?;
-                self.last = Some(GROWTH.to_owned());
-                Ok(self.launched.to_le_bytes().to_vec())
-            }
-            ("echo", []) => {
-                if self.echo_wait_ms > 0 {
-                    let left = self.echo_wait_ms.div_ceil(60_000);
-                    return Err(format!("谐场回涌还要冷却 {left} 分钟"));
-                }
-                let mut env = self.env.clone();
-                let mut have = self.offerings.clone();
-                let need = [(format!("base:{}", GROWTH_OFFERING.0), ECHO_OFFERING)];
-                launch(&mut env, self.field.circle(), ECHO, 0, 1, &mut have, &need)
-                    .map_err(|e| e.to_string())?;
-                env.step(ECHO_CHARGE_MS);
-                have.retain(|_, n| *n > 0);
-                (self.env, self.offerings) = (env, have);
-                self.echo_wait_ms = ECHO_COOLDOWN_MS;
-                self.launched = self.launched.checked_add(1).ok_or("次数溢出")?;
-                self.last = Some(ECHO.to_owned());
-                Ok(self.launched.to_le_bytes().to_vec())
-            }
+            ("grow", []) => self.grow(),
+            ("calm", []) => self.calm(),
+            ("echo", []) => self.echo(),
             ("world", words) => {
                 if let Some(plants) = self.field.on_read(words)? {
                     self.env.update(&plants);
@@ -204,9 +168,7 @@ impl Site for RiteAltar {
                 .map_err(|e| e.to_string())?;
                 have.retain(|_, n| *n > 0);
                 (self.env, self.offerings) = (env, have);
-                self.launched = self.launched.checked_add(1).ok_or("次数溢出")?;
-                self.last = Some((*ritual).to_owned());
-                Ok(self.launched.to_le_bytes().to_vec())
+                self.record(ritual)
             }
             _ => Err("不认识的操作或参数".into()),
         }
@@ -236,8 +198,11 @@ impl Site for RiteAltar {
         let before = self.env.cur();
         self.env.step(to - from);
         self.echo_wait_ms = self.echo_wait_ms.saturating_sub(to - from);
+        let calm = self.calm_left_ms > 0;
+        self.calm_left_ms = self.calm_left_ms.saturating_sub(to - from);
+        let ended = calm && self.calm_left_ms == 0;
         let scanning = self.field.tick(to - from);
-        scanning || self.env.cur() != before
+        ended || scanning || self.env.cur() != before
     }
 
     fn view(&self) -> AltarView {
@@ -250,6 +215,8 @@ impl Site for RiteAltar {
             last: self.last.clone(),
             circle: self.field.circle(),
             echo_wait_ms: self.echo_wait_ms,
+            calm_left_ms: self.calm_left_ms,
+            calm_radius: self.calm_radius,
             requests: self.field.out.pending().to_vec(),
         }
     }

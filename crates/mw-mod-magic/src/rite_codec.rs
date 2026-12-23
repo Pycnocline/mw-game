@@ -6,7 +6,7 @@ use mw_rites::{EnvAltar, RiteState};
 use mw_runtime::sites::world_link::Outbox;
 use std::collections::BTreeMap;
 
-const VERSION: u8 = 3;
+const VERSION: u8 = 4;
 
 fn put_str(out: &mut Vec<u8>, s: &str) {
     out.extend((s.len() as u16).to_le_bytes());
@@ -32,6 +32,8 @@ pub(crate) fn encode_altar(a: &RiteAltar) -> Vec<u8> {
         None => out.push(0),
     }
     out.extend(a.echo_wait_ms.to_le_bytes());
+    out.extend(a.calm_left_ms.to_le_bytes());
+    out.extend(a.calm_radius.to_le_bytes());
     encode_field(&mut out, &a.field);
     out
 }
@@ -156,6 +158,8 @@ pub(crate) fn decode_altar(bytes: &[u8]) -> Result<RiteAltar, String> {
         _ => return Err("记录标记无效".into()),
     };
     let echo_wait_ms = u64::from_le_bytes(r.take(8)?.try_into().unwrap());
+    let calm_left_ms = u64::from_le_bytes(r.take(8)?.try_into().unwrap());
+    let calm_radius = r.u32()?;
     let field = r.field()?;
     if !r.0.is_empty() {
         return Err("存档有多余字节".into());
@@ -166,6 +170,8 @@ pub(crate) fn decode_altar(bytes: &[u8]) -> Result<RiteAltar, String> {
         launched,
         last,
         echo_wait_ms,
+        calm_left_ms,
+        calm_radius,
         field,
     })
 }

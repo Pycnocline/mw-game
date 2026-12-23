@@ -186,6 +186,7 @@ pub(crate) fn try_spawn_mob(host: &mut CombatHost, ctx: &mut PackContext<'_>) {
     let p = ctx.player_pos;
     let feet = p.to_array();
     let near = super::combat_despawn::near_mob_count(&active_mobs(ctx), p);
+    host.set_quiet_zones(ctx.quiet.to_vec());
     let Some(plan) = host.plan_spawn(ctx.now_ms, near, feet, &ground) else {
         return;
     };

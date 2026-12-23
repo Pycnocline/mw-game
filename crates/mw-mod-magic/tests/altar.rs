@@ -229,3 +229,25 @@ fn field_echo_restores_a_quarter_then_cools_down() {
     assert_eq!(a.view().echo_wait_ms, 0);
     a.edit("echo", &[]).unwrap();
 }
+
+#[test]
+fn calm_lasts_ten_minutes_around_the_altar() {
+    let mut a = charged();
+    a.advance(0, 100_000, 0); // 满储量 2400
+    a.edit("offer", &["base:herb_bundle", "2"]).unwrap();
+    assert!(a.edit("calm", &[]).is_err(), "没有法阵");
+    answer(&mut a, |o| {
+        if on_ring(o, 3.0) {
+            "base:ritual_circle_mark"
+        } else {
+            "base:air"
+        }
+    });
+    a.edit("calm", &[]).unwrap();
+    let v = a.view();
+    assert_eq!((v.cur, v.calm_left_ms, v.calm_radius), (1400, 600_000, 24));
+    assert!(a.edit("calm", &[]).is_err(), "生效中不能重做");
+    assert_eq!(RiteAltar::decode(&a.encode()).unwrap(), a);
+    assert!(a.advance(100_000, 700_000, 0));
+    assert_eq!(a.view().calm_left_ms, 0);
+}
