@@ -276,7 +276,7 @@ impl Play {
         {
             crate::probe::draw_times(self.gpu.draw_times());
             #[cfg(feature = "lab")]
-            crate::lab::frame(&mut self.vui.ui.ui);
+            self.serve_lab();
             crate::probe::frame();
         }
         for action in self.vui.take_actions() {

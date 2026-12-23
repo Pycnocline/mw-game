@@ -8,6 +8,11 @@ impl Play {
         if let Some(text) = self.notices.current(now) {
             return Some(text.to_owned());
         }
+        // 超分对比开着时常驻一行算法和耗时。
+        #[cfg(feature = "lab")]
+        if let Some(line) = crate::lab::upscale::line(&self.gpu) {
+            return Some(line);
+        }
         let ms = self.game.global_time_ms().to_string();
         let held = self.overlay.time_hold.held();
         held.then(|| mw_ui::i18n::tr_args("desk.time_hold.line", &[("ms", &ms)]))

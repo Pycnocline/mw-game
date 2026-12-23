@@ -51,10 +51,12 @@ use pipeline::Passes;
 pub use pipeline::DEPTH;
 pub use room::top_bytes;
 pub use shading::DepthBlur;
-pub use stage::Quality;
+pub use stage::{General, Quality, UpscalerFactory};
 use std::path::Path;
 use std::time::{Duration, Instant};
-pub use upscale::{xess_installed, Guides, Method as UpscaleMethod};
+pub use upscale::{
+    xess_installed, Guides, Inputs as UpscaleInputs, Method as UpscaleMethod, Upscaler,
+};
 pub use voxel::VoxelStats;
 use wgpu::*;
 

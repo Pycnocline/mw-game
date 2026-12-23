@@ -1970,6 +1970,7 @@ dependencies = [
  "mw-items",
  "mw-keymap",
  "mw-lab",
+ "mw-lab-neural",
  "mw-lab-occlusion",
  "mw-lab-reconstruction",
  "mw-machine-ui",
@@ -2253,6 +2254,17 @@ version = "0.2.0"
 [[package]]
 name = "mw-lab"
 version = "0.2.0"
+
+[[package]]
+name = "mw-lab-neural"
+version = "0.2.0"
+dependencies = [
+ "bytemuck",
+ "mw-graphics",
+ "pollster",
+ "serde_json",
+ "wgpu",
+]
 
 [[package]]
 name = "mw-lab-occlusion"

@@ -242,7 +242,10 @@ impl Play {
 
     /// 光晕、渲染比例和超分交给渲染器。需要的管线在后台编译，编好前先用普通放大。
     pub(super) fn apply_quality(&mut self) {
-        if let Err(e) = self.gpu.set_glow(self.vui.ui.ui.settings.glow) {
+        let glow = self.vui.ui.ui.settings.glow;
+        #[cfg(feature = "lab")]
+        let glow = crate::lab::upscale::glow(glow);
+        if let Err(e) = self.gpu.set_glow(glow) {
             crate::diag::log(mw_telemetry::Level::Error, "voxel_app", &e);
             self.vui.ui.ui.settings.glow = false;
             self.set_notice(mw_ui::i18n::tr("desk.glow.failed"));
@@ -265,12 +268,15 @@ impl Play {
         // 插帧要用超分的运动信息，测试时临时打开插帧也要它。
         let temporal = u.temporal() || self.wants_generation();
         self.shaders.warned &= u.temporal();
-        self.gpu.set_quality(Quality {
+        let quality = Quality {
             scale: f32::from(u.scale()) / 100.,
             temporal,
             sharpness: u.sharpness(),
             method: method(&self.vui.ui.ui.settings),
-        });
+        };
+        #[cfg(feature = "lab")]
+        let quality = crate::lab::upscale::quality(quality);
+        self.gpu.set_quality(quality);
         self.apply_generation();
     }
 }

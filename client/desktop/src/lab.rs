@@ -4,6 +4,7 @@
 //! `--lab-import 世界目录` 把一个现有世界复制进实验版。这些开关和性能测试在游戏里的实验页也能点。
 
 pub mod bench;
+pub mod upscale;
 
 use mw_graphics::Renderer;
 use mw_lab::{Session, EXPERIMENTS};
@@ -127,6 +128,7 @@ pub fn apply(gpu: &mut Renderer, game: &VoxelGame) {
     }
     crate::far_view::force(s.session.active(mw_horizon::ID));
     crate::far_view::sync(gpu, game);
+    upscale::sync(&s.session, gpu);
     drop(s);
     crate::voxel_view::fit_fog(gpu, game.view_distance());
 }
@@ -157,11 +159,31 @@ pub fn toggle(row: usize, on: bool, gpu: &mut Renderer, game: &VoxelGame) {
         if let Err(why) = s.session.set(e.id, on) {
             eprintln!("实验开关读写失败：{why}");
         }
+        // 超分对比的几项是单选。
+        if on && upscale::IDS.contains(&e.id) {
+            for other in upscale::IDS.iter().filter(|id| **id != e.id) {
+                if let Err(why) = s.session.set(other, false) {
+                    eprintln!("实验开关读写失败：{why}");
+                }
+            }
+        }
         // 重新打开后要再跑够一段时间才算正常。
         s.started = Instant::now();
         s.confirmed = false;
     }
     apply(gpu, game);
+}
+
+/// 超分对比开着时切到下一项。返回有没有切。
+pub fn next_upscaler(gpu: &mut Renderer, game: &VoxelGame) -> bool {
+    let Some(id) = upscale::next() else {
+        return false;
+    };
+    let Some(row) = EXPERIMENTS.iter().position(|e| e.id == id) else {
+        return false;
+    };
+    toggle(row, true, gpu, game);
+    true
 }
 
 /// 每画一帧调用一次。

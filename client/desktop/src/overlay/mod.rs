@@ -91,6 +91,8 @@ pub struct Overlay {
     pub peek: peek::Peeker,
     /// F3+L 锁真实帧、F3+K 开关插帧。
     pub gen_test: gen_test::GenTest,
+    /// 按过 F3+Y：实验版的超分对比切到下一项。
+    pub upscale_next: bool,
     /// F6 开发者探针面板。
     pub probe_panel: bool,
     /// 命令想放进系统剪贴板的文字，由窗口循环取走。
