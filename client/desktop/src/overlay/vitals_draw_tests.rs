@@ -10,6 +10,7 @@ fn vitals() -> VitalsView {
         max_air_ms: 10000,
         burning: false,
         dead: false,
+        ..VitalsView::default()
     }
 }
 

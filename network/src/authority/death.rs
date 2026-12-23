@@ -12,7 +12,7 @@
 
 use super::act_terrain::LocalTerrain;
 use super::act_views::DropsSnap;
-use super::death_commit::Step;
+use super::death_commit::{HurtPlan, Step};
 use super::death_query::DeathNotice;
 use super::death_scatter;
 use super::death_site::{self, OnlyCell};
@@ -29,21 +29,6 @@ use mw_mod_player::Mode;
 use mw_mod_vitals::{DamageSource, Surroundings, VitalsState};
 use mw_session::PlayerId;
 use mw_world::environment::{Environment, WeatherRegistry, DEFAULT_DAY_MS};
-
-/// 一次伤害推演的结果，等待提交：按序的若干步，第一步含体征写入。
-#[derive(Default)]
-pub(super) struct HurtPlan {
-    pub(super) steps: Vec<Step>,
-    pub(super) notice: Option<DeathNotice>,
-    pub(super) died: bool,
-}
-
-impl HurtPlan {
-    /// 没有任何写入（创造模式免伤等）。
-    pub(super) fn is_empty(&self) -> bool {
-        self.steps.is_empty()
-    }
-}
 
 /// 环境域的默认空视图，只为凑齐 `LifeViews`。
 pub(super) fn env_stub() -> Result<EnvironmentState> {
@@ -86,7 +71,8 @@ impl AuthorityState {
         if core.mode == Mode::Creative && cause != DamageSource::Command {
             return Ok(HurtPlan::default());
         }
-        self.plan_hit(player, LifeAction::Damage { amount, cause })
+        let (amount, wear_raw) = super::death_armor::mitigate_damage(self, player, amount, cause);
+        self.plan_hit(player, LifeAction::Damage { amount, cause }, wear_raw)
     }
 
     /// 推演 `player` 在 `dt_ms` 游戏毫秒里的体征与饮食推进，期间周围情况 `env` 不变。
@@ -107,15 +93,21 @@ impl AuthorityState {
             sprinting: activity.sprint_mm > 0 || activity.sprint_jumps > 0,
             activity,
         };
-        self.plan_hit(player, tick)
+        self.plan_hit(player, tick, None)
     }
 
     /// 伤害或推进：体征域判定，死了就接着办遗物。
-    fn plan_hit(&self, player: PlayerId, action: LifeAction) -> Result<HurtPlan> {
+    fn plan_hit(
+        &self,
+        player: PlayerId,
+        action: LifeAction,
+        wear_raw: Option<u32>,
+    ) -> Result<HurtPlan> {
         let rec = *self
             .vitals
             .rec(player.0)
             .ok_or_else(|| anyhow!("player not present"))?;
+        let before_hp = rec.health();
         let core = self
             .players
             .state
@@ -161,12 +153,18 @@ impl AuthorityState {
         let [_, died, seq @ ..] = out.output.as_slice() else {
             bail!("unexpected damage receipt");
         };
-        if *died == 0 {
-            return Ok(plan);
+        let hit_landed = *died != 0
+            || scratch
+                .rec(player.0)
+                .is_some_and(|r| r.health() < before_hp);
+        if *died != 0 {
+            let seq = u64::from_le_bytes(seq.try_into().map_err(|_| anyhow!("damage receipt"))?);
+            plan.died = true;
+            self.plan_relic(player, (seq, cause), scratch, &mut plan)?;
         }
-        let seq = u64::from_le_bytes(seq.try_into().map_err(|_| anyhow!("damage receipt"))?);
-        plan.died = true;
-        self.plan_relic(player, (seq, cause), scratch, &mut plan)?;
+        if let (true, Some(raw)) = (hit_landed, wear_raw) {
+            super::death_armor::apply_armor_wear(self, player, raw, &mut plan.steps[0].player)?;
+        }
         Ok(plan)
     }
 

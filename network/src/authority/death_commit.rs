@@ -22,6 +22,21 @@ use mw_runtime::RawCmd;
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{BlockId, ChunkPos};
 
+/// 一次伤害推演的结果，等待提交：按序的若干步，第一步含体征写入。
+#[derive(Default)]
+pub(super) struct HurtPlan {
+    pub(super) steps: Vec<Step>,
+    pub(super) notice: Option<DeathNotice>,
+    pub(super) died: bool,
+}
+
+impl HurtPlan {
+    /// 没有任何写入（创造模式免伤等）。
+    pub(super) fn is_empty(&self) -> bool {
+        self.steps.is_empty()
+    }
+}
+
 /// 一次可单独落日志、单独提交的写入。
 pub(super) struct Step {
     pub(super) player: PlayerStage,
@@ -66,7 +81,7 @@ impl AuthorityState {
     /// 提交一份伤害计划。`who` 是日志记录的归属：玩家为受伤的玩家，`receipt` 空表示没有会话回执要重建。
     pub(super) fn commit_hurt(
         &mut self,
-        plan: super::death::HurtPlan,
+        plan: HurtPlan,
         who: (PlayerId, OpId, u64, Digest),
         ledger: Ledger,
         receipt: &[u8],

@@ -27,6 +27,12 @@ impl VoxelGame {
         if amount == 0 {
             return None;
         }
+        let raw_amount = amount;
+        let amount = if source.bypasses_armor() {
+            raw_amount
+        } else {
+            self.life.armor.reduce_damage(raw_amount)
+        };
         let op = VitalsOp::Damage {
             amount,
             cause: source,
@@ -38,7 +44,26 @@ impl VoxelGame {
         };
         let items = self.life_items();
         self.life.dom.light(&items, action, now).ok()?;
+        if hit.is_some() && !source.bypasses_armor() && self.life.armor.defense > 0 {
+            self.life.pending_armor_wear.push(raw_amount);
+        }
         hit
+    }
+
+    /// 结算本帧排队中的护甲耐久损耗并刷新护甲属性快照。
+    pub(crate) fn drain_armor_wear(
+        &mut self,
+        survival: Option<&mut crate::survival::Survival<'_>>,
+    ) {
+        let pending = std::mem::take(&mut self.life.pending_armor_wear);
+        if let Some(s) = survival {
+            if s.mode == crate::survival::Mode::Survival && !pending.is_empty() {
+                for raw in pending {
+                    s.inv.damage_worn_armor(s.items, raw);
+                }
+            }
+            self.life.armor = s.inv.armor_stats(s.items);
+        }
     }
 
     /// 推进体征与饮食 `ms` 游戏毫秒，周围情况在这段时间内不变。返回这段时间里生效的伤害。

@@ -28,7 +28,7 @@ pub struct Death {
     pub relic: Option<BlockPos>,
 }
 
-/// 给界面画血条、氧气条用的快照。
+/// 给界面画血条、氧气条与护甲条用的快照。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct VitalsView {
     pub health: u32,
@@ -37,6 +37,12 @@ pub struct VitalsView {
     pub max_air_ms: u32,
     pub burning: bool,
     pub dead: bool,
+    /// 当前总护甲值。
+    pub armor: u32,
+    /// 当前总护甲韧性。
+    pub armor_toughness: u32,
+    /// 当前总击退抗性（千分比，0..=1000）。
+    pub knockback_resistance_permille: u16,
 }
 
 pub(crate) struct Life {
@@ -59,6 +65,10 @@ pub(crate) struct Life {
     pub(crate) pending: Option<DamageSource>,
     /// 当前装备/仪式加成后的憋气上限（毫秒）。
     pub(crate) max_air_ms: u32,
+    /// 当前穿戴护甲汇总属性。
+    pub(crate) armor: mw_items::ArmorStats,
+    /// 待结算的护甲耐久损耗（原始命中伤害点数）。
+    pub(crate) pending_armor_wear: Vec<u32>,
     /// 戴着谐盾护符时的护盾。
     #[cfg(feature = "factory")]
     pub(crate) shield: Option<mw_packs::ShieldCharm>,
@@ -79,6 +89,8 @@ impl Life {
             pending_activity: mw_mod_diet::Activity::default(),
             pending: None,
             max_air_ms: 15_000,
+            armor: mw_items::ArmorStats::default(),
+            pending_armor_wear: Vec::new(),
             #[cfg(feature = "factory")]
             shield: None,
             #[cfg(feature = "factory")]
@@ -99,6 +111,9 @@ impl VoxelGame {
             max_air_ms: self.life.max_air_ms.max(cfg.max_air_ms),
             burning: rec.snap.burning_ms > 0,
             dead: rec.is_dead() || self.remote_dead(),
+            armor: self.life.armor.defense,
+            armor_toughness: self.life.armor.toughness,
+            knockback_resistance_permille: self.life.armor.knockback_resistance_permille,
         }
     }
 

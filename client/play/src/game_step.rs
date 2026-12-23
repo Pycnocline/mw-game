@@ -237,6 +237,7 @@ impl VoxelGame {
             .finish_actions(results, survival.as_deref_mut(), &mut notices)
             .or(placed);
         self.settle_damage(pending_damage);
+        self.drain_armor_wear(survival.as_deref_mut());
         self.advance_environment();
         let (autosave_due, save_notices) = self.tick_saving(update.evicted, dt);
         self.times.lap("save");

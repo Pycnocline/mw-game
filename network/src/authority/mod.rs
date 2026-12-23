@@ -53,6 +53,9 @@ mod command_tests;
 mod command_village;
 mod core_sample;
 mod death;
+mod death_armor;
+#[cfg(test)]
+mod death_armor_tests;
 mod death_commit;
 mod death_query;
 mod death_scatter;

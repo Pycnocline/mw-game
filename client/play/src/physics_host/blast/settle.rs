@@ -46,7 +46,8 @@ impl VoxelGame {
             blast.actors.clear();
         }
         if let Some(hit) = hit {
-            self.player.body.vel += shove(hit);
+            let push = shove(hit).to_array();
+            self.player.body.vel += Vec3::from_array(self.life.armor.reduce_knockback_f32(push));
             if hit.damage > 0 {
                 self.apply_damage(DamageSource::Explosion, hit.damage);
             }

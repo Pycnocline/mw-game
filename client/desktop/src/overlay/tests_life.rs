@@ -49,6 +49,7 @@ fn hearts_bubbles_and_death_screen_draw() {
         max_air_ms: 15000,
         burning: false,
         dead,
+        ..VitalsView::default()
     };
     let none = frame_with(&o, &ctx, None);
     let alive = frame_with(&o, &ctx, Some(view(13, 6000, false)));
@@ -97,6 +98,7 @@ fn hunger_bar_draws_more_than_none() {
         max_air_ms: 15000,
         burning: false,
         dead: false,
+        ..VitalsView::default()
     };
     let h = HungerView {
         bar: 12,
