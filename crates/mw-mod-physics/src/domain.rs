@@ -100,7 +100,7 @@ impl Domain for PhysicsDomain {
         let mut cells = Cells::with_over(&reader, std::mem::take(&mut stage.sets));
         match &plan.intent {
             Intent::Advance { until_ms, .. } => {
-                state.run(&mut cells, *until_ms, &mut stage.broke);
+                state.run(&mut cells, *until_ms, &mut stage.broke, &mut stage.decayed);
             }
             Intent::Notify { positions, .. } => {
                 let pos: Vec<_> = positions.iter().map(|p| crate::cells::bp(*p)).collect();

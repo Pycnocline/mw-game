@@ -1,8 +1,8 @@
 //! 方块与物品映射及显式无掉落规则的单元测试。
 
 use mw_sandbox::mapping::{
-    block_for_item, bonus_drop, drop_for_block, drop_rule_for_block, is_no_drop, item_for_block,
-    DropRule, RENAMED,
+    block_for_item, bonus_drop, clear_drop, drop_for_block, drop_rule_for_block, is_no_drop,
+    is_shears_harvest, item_for_block, DropRule, RENAMED, SHEARS_HARVEST,
 };
 
 #[test]
@@ -140,7 +140,76 @@ fn a_fraction_of_grass_hides_the_first_seed() {
     };
     // 期望值按八分之一手推：一千格约 125 格，给统计波动留余量。
     assert!((90..160).contains(&count("base:grass_tuft")));
+    assert!((90..160).contains(&count("base:tall_grass")));
     assert_eq!(count("base:stone"), 0);
+    // 确定坐标对照：[6,70,3] 命中麦种，[0,70,3] 不命中，纤维均保留。
+    for block in ["base:grass_tuft", "base:tall_grass"] {
+        assert_eq!(clear_drop(&items, block), Some("fiber"));
+        assert_eq!(bonus_drop(&items, block, [6, 70, 3]), Some("seed_wheat"));
+        assert_eq!(bonus_drop(&items, block, [0, 70, 3]), None);
+    }
     let bare = mw_sandbox::builtin().unwrap().0;
-    assert_eq!(bonus_drop(&bare, "base:grass_tuft", [0, 0, 0]), None);
+    assert_eq!(bonus_drop(&bare, "base:grass_tuft", [6, 70, 3]), None);
+    assert_eq!(clear_drop(&bare, "base:grass_tuft"), Some("fiber"));
+}
+
+#[test]
+fn shears_harvest_plants_have_bidirectional_mappings_and_species_saplings() {
+    let mut catalog = mw_items::Catalog::default();
+    mw_sandbox::append_items(&mut catalog).unwrap();
+    let farm = r#"{"items":[
+        {"key":"sapling_oak","name":"s","category":"material","max_stack":64,"color":1},
+        {"key":"sapling_birch","name":"s","category":"material","max_stack":64,"color":1},
+        {"key":"sapling_pine","name":"s","category":"material","max_stack":64,"color":1},
+        {"key":"sapling_steam","name":"s","category":"material","max_stack":64,"color":1},
+        {"key":"seed_wheat","name":"s","category":"material","max_stack":64,"color":1}
+    ]}"#;
+    catalog.append(farm, r#"{"recipes":[]}"#).unwrap();
+    let items = catalog.build().unwrap().0;
+    let mut blocks = mw_world::Registry::new();
+    for block in SHEARS_HARVEST {
+        blocks
+            .register(mw_world::BlockDef::solid(block, 1))
+            .unwrap();
+        let expected_item = block.strip_prefix("base:").unwrap();
+        assert_eq!(
+            item_for_block(&items, block).as_deref(),
+            Some(expected_item)
+        );
+        assert_eq!(
+            block_for_item(&blocks, expected_item).as_deref(),
+            Some(block)
+        );
+        assert_eq!(
+            drop_rule_for_block(&items, block),
+            DropRule::SpecialTool {
+                tool: mw_world::ToolKind::Shears,
+                item: expected_item.into(),
+            }
+        );
+        assert_eq!(drop_for_block(&items, block), None);
+    }
+    assert!(!is_shears_harvest("base:grass"));
+    assert!(!is_shears_harvest("base:leaf_vine"));
+    assert_eq!(
+        bonus_drop(&items, "base:leaves", [16, 70, 3]),
+        Some("sapling_oak")
+    );
+    assert_eq!(bonus_drop(&items, "base:leaves", [0, 70, 3]), None);
+    for (leaf, sapling) in [
+        ("base:leaves_violet", "sapling_oak"),
+        ("base:leaves_rain", "sapling_oak"),
+        ("base:leaves_birch", "sapling_birch"),
+        ("base:leaves_golden", "sapling_birch"),
+        ("base:leaves_pine", "sapling_pine"),
+        ("base:leaves_redwood", "sapling_pine"),
+        ("base:leaves_steam", "sapling_steam"),
+    ] {
+        assert_eq!(
+            bonus_drop(&items, leaf, [16, 70, 3]),
+            Some(sapling),
+            "{leaf}"
+        );
+        assert_eq!(bonus_drop(&items, leaf, [0, 70, 3]), None, "{leaf}");
+    }
 }

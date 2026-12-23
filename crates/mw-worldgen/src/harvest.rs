@@ -14,6 +14,14 @@ const fn pick(min_tier: u8) -> Option<HarvestReq> {
     })
 }
 
+/// 需要主手剪刀才能完整回收的原植物；普通清理另行结算常规或概率产物。
+const fn shears() -> Option<HarvestReq> {
+    Some(HarvestReq {
+        kind: ToolKind::Shears,
+        min_tier: 1,
+    })
+}
+
 /// 按不含命名空间的方块名返回其采集门槛。
 pub(crate) fn harvest_req(name: &str) -> Option<HarvestReq> {
     match name {
@@ -26,8 +34,9 @@ pub(crate) fn harvest_req(name: &str) -> Option<HarvestReq> {
         }
         "log" => easier(ToolKind::Axe),
         _ if name.starts_with("log_") => easier(ToolKind::Axe),
-        "leaves" | "leaf_vine" => easier(ToolKind::Shears),
-        _ if name.starts_with("leaves_") => easier(ToolKind::Shears),
+        "leaves" | "grass_tuft" | "tall_grass" => shears(),
+        _ if name.starts_with("leaves_") => shears(),
+        "leaf_vine" => easier(ToolKind::Shears),
         _ => None,
     }
 }
@@ -80,7 +89,15 @@ mod tests {
             );
         }
         assert_eq!(req(p.log), easier(ToolKind::Axe));
-        assert_eq!(req(p.leaves), easier(ToolKind::Shears));
+        assert_eq!(req(p.leaves), shears());
+        let leaves_birch = reg.lookup("base:leaves_birch").unwrap();
+        assert_eq!(req(leaves_birch), shears());
+        let grass_tuft = reg.lookup("base:grass_tuft").unwrap();
+        assert_eq!(req(grass_tuft), shears());
+        let tall_grass = reg.lookup("base:tall_grass").unwrap();
+        assert_eq!(req(tall_grass), shears());
+        let leaf_vine = reg.lookup("base:leaf_vine").unwrap();
+        assert_eq!(req(leaf_vine), easier(ToolKind::Shears));
         let snow_layer = reg.lookup(mw_world::SNOW_LAYER).unwrap();
         assert_eq!(req(snow_layer), None);
         assert_eq!(reg.break_ms(snow_layer), 0);

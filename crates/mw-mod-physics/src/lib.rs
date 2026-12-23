@@ -19,6 +19,7 @@ mod domain;
 mod fall;
 mod flood;
 mod fluid;
+mod leaves;
 mod module;
 mod notice;
 mod stage;
@@ -32,6 +33,9 @@ pub use advance::Proposed;
 pub use cells::{PhysicsRead, Pos};
 pub use codec::{decode_v1, encode_v1, STATE_VERSION};
 pub use domain::{commit, Intent, PhysicsDomain, PhysicsPlan, PhysicsView};
+pub use leaves::{
+    LEAF_BUDGET, LEAF_DEFER_STEPS, LEAF_FIRST_DELAY_STEPS, LEAF_STAGGER_STEPS, MAX_LEAF_DIST,
+};
 pub use module::PhysicsModule;
 pub use stage::PhysicsStage;
 pub use state::PhysicsState;

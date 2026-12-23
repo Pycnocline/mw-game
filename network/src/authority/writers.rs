@@ -26,6 +26,8 @@ pub(super) const BLAST: u64 = u64::MAX - 8;
 pub(super) const FLEET: u64 = u64::MAX - 9;
 /// 外域货运的发射与到货。
 pub(super) const VOYAGE: u64 = u64::MAX - 10;
+/// 树叶自然枯萎与失去支撑植物产生的掉落。
+pub(super) const LEAVES: u64 = u64::MAX - 11;
 
 #[cfg(test)]
 mod tests {
@@ -43,6 +45,7 @@ mod tests {
             super::BLAST,
             super::FLEET,
             super::VOYAGE,
+            super::LEAVES,
         ];
         let unique: std::collections::BTreeSet<u64> = all.into_iter().collect();
         assert_eq!(unique.len(), all.len());

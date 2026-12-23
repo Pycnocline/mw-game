@@ -1,7 +1,7 @@
 //! 挖掘（占好几格的整机不论挖哪一格，都按主格算）：玩家（磨损与箱内物转入；创造模式不磨损不掉落）→ 地形（可破坏、工具）→ 容器（清空）→ 掉落（生存产物一律落在方块位置，400 ms 拾取延迟）。
 
 use crate::base::player_ops::{player_part, Book};
-use crate::base::tools::{harvest_outcome, HarvestOutcome};
+use crate::base::tools::{harvest_outcome, held_mining_tool, HarvestOutcome};
 use crate::base::{BasePlans, BaseViews};
 use crate::table::{CONTAINERS, DROPS};
 use crate::Part;
@@ -50,6 +50,57 @@ fn contents(views: &BaseViews<'_>, pos: [i32; 3]) -> BTreeMap<ResKey, u32> {
         *all.entry(key).or_insert(0u32) += n;
     }
     all
+}
+
+/// 生存模式下挖掘 `pos` 处方块应产出的全部物品（单机、服务端与地面掉落模式共用）。
+///
+/// 剪刀完整回收与普通清理（纤维、树苗、麦种）互斥，防止放回再剪循环增产。
+/// 副手剪刀不参与 `held_mining_tool`；创造模式、`BREAK_NO_DROP` 和显式无掉落均为空。
+fn planned_drops(
+    views: &BaseViews<'_>,
+    player: u64,
+    spec: &BreakSpec,
+    pos: [i32; 3],
+    face: u8,
+) -> Vec<(ResKey, u32)> {
+    if views.creative(player)
+        || face == BREAK_NO_DROP
+        || mw_sandbox::mapping::is_no_drop(&spec.name)
+    {
+        return Vec::new();
+    }
+    let reg = views.player.registry();
+    let mut out = Vec::new();
+    match mw_sandbox::mapping::drop_rule_for_block(reg, &spec.name) {
+        mw_sandbox::mapping::DropRule::SpecialTool { tool, item } => {
+            let qualified =
+                held_mining_tool(views, player).is_some_and(|t| t.kind == tool && t.tier >= 1);
+            if qualified {
+                out.push((ResKey::plain(item), 1));
+            } else {
+                if let Some(base) = mw_sandbox::mapping::clear_drop(reg, &spec.name) {
+                    out.push((ResKey::plain(base), 1));
+                }
+                if let Some(bonus) = mw_sandbox::mapping::bonus_drop(reg, &spec.name, pos) {
+                    out.push((ResKey::plain(bonus), 1));
+                }
+            }
+        }
+        mw_sandbox::mapping::DropRule::Default(_)
+        | mw_sandbox::mapping::DropRule::Override(_)
+        | mw_sandbox::mapping::DropRule::None => {
+            if harvest_outcome(views, player, spec, face) != HarvestOutcome::Harvest {
+                return Vec::new();
+            }
+            for (item, count) in spec.drops.iter().filter(|(_, n)| *n > 0) {
+                out.push((ResKey::plain(item.clone()), *count));
+            }
+            if let Some(bonus) = mw_sandbox::mapping::bonus_drop(reg, &spec.name, pos) {
+                out.push((ResKey::plain(bonus), 1));
+            }
+        }
+    }
+    out
 }
 
 pub(crate) fn check_player(
@@ -130,8 +181,9 @@ pub(crate) fn check_containers(
     Ok(Part::of::<ContainersDomain>(&checked))
 }
 
-/// 掉落落地：所有允许产出的生存挖掘产物（含多项、双份半砖与额外掉落）均在方块中心生成，
-/// 沿用 400 ms 游戏时间拾取延迟，按堆叠上限拆分；账记 `BlockDrop`。创造模式与无掉落模式不生成。
+/// 掉落落地：所有允许产出的生存挖掘产物（含剪刀完整回收、普通清理纤维与额外概率掉落、双份半砖）
+/// 均在方块中心生成，沿用 400 ms 游戏时间拾取延迟，按堆叠上限拆分；账记 `BlockDrop`。
+/// 创造模式与无掉落模式不生成。
 pub(crate) fn check_drops(
     views: &BaseViews<'_>,
     player: u64,
@@ -148,25 +200,17 @@ pub(crate) fn check_drops(
     };
     let home_pos = home(views.terrain, pos);
     let spec = spec_at(views, home_pos)?;
-    // 防止客户端通过 face 绕过采集门槛、创造无掉落或显式无掉落配置。
-    if harvest_outcome(views, player, &spec, face) != HarvestOutcome::Harvest {
-        return Ok(none);
-    }
-    let reg = views.player.registry();
-    let mut allowed: Vec<(String, u32)> =
-        spec.drops.iter().filter(|(_, n)| *n > 0).cloned().collect();
-    if let Some(item) = mw_sandbox::mapping::bonus_drop(reg, &spec.name, home_pos) {
-        allowed.push((item.to_owned(), 1));
-    }
+    // 与主手剪刀和普通清理互斥规则统一走 planned_drops；face 无法绕过门槛、创造或显式无掉落。
+    let allowed = planned_drops(views, player, &spec, home_pos, face);
     if allowed.is_empty() {
         return Ok(none);
     }
     // 按堆叠上限拆成若干堆，避免单堆超限或遗漏。
     let mut chunks = Vec::new();
-    for (item, mut left) in allowed {
+    for (key, mut left) in allowed {
         let max = views
             .drops
-            .max_stack(&item)
+            .max_stack(&key.item)
             .ok_or(Reject::Invalid("物品未登记"))?;
         if max == 0 {
             return Err(Reject::Invalid("物品堆叠上限无效"));
@@ -174,7 +218,7 @@ pub(crate) fn check_drops(
         while left > 0 {
             let n = left.min(max);
             left -= n;
-            chunks.push((item.clone(), n));
+            chunks.push((key.clone(), n));
         }
     }
     let total = chunks.len();
@@ -183,7 +227,7 @@ pub(crate) fn check_drops(
     }
     let center = pos.map(|v| v as f32 + 0.5);
     let (mut reads, mut writes, mut ledger) = (Vec::new(), Vec::new(), Ledger::default());
-    for (idx, (item, count)) in chunks.into_iter().enumerate() {
+    for (idx, (key, count)) in chunks.into_iter().enumerate() {
         let vel = if total == 1 {
             [0.0, 2.0, 0.0]
         } else {
@@ -193,7 +237,7 @@ pub(crate) fn check_drops(
         let intent = DropsIntent::Spawn {
             pos: center,
             vel,
-            key: ResKey::plain(item),
+            key,
             count,
             delay_ms: 400,
         };

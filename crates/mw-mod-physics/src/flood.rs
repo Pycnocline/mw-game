@@ -192,12 +192,9 @@ impl Flood {
         }
     }
 
-    pub(crate) fn decode(r: &mut Reader) -> Result<Self, String> {
-        if r.is_empty() {
-            return Ok(Self::default());
-        }
+    pub(crate) fn decode_with_kind(kind: u8, r: &mut Reader) -> Result<Self, String> {
         let mut flood = Self {
-            kind: r.u8()?,
+            kind,
             top: r.i32()?,
             left: r.u32()?,
             start: r.u64()?,

@@ -153,6 +153,7 @@ impl Frame<'_> {
     pub(crate) fn nature(
         &mut self,
         terrain: &mut TerrainState,
+        items: &mw_items::ItemRegistry,
         time: Interval,
     ) -> (Vec<Dropped>, bool) {
         self.physics.blast.state.skip_to(time.from);
@@ -163,13 +164,13 @@ impl Frame<'_> {
             // 一帧太长（卡顿补算）时最后一段并作一次，欠下的步数由爆炸域自己分摊。
             let last = edge >= time.from + u64::from(MAX_STEPS) * STEP_MS;
             let stop = if last { time.to } else { edge.min(time.to) };
-            drops.extend(self.physics_to(terrain, stop));
+            drops.extend(self.physics_to(terrain, items, stop));
             any |= self.blast_to(stop);
             if stop == time.to {
                 return (drops, any);
             }
         }
-        drops.extend(self.physics_to(terrain, time.to));
+        drops.extend(self.physics_to(terrain, items, time.to));
         self.blast_to(time.to);
         (drops, any)
     }

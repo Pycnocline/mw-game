@@ -13,6 +13,7 @@
 //! - 载入存档时放弃欠下的步数（[`PhysicsState::drop_backlog`]），队列保留。
 
 mod blast;
+mod drops;
 
 use crate::actions::WorldWriter;
 use crate::dropped::Dropped;
@@ -189,6 +190,7 @@ impl Frame<'_> {
     pub(crate) fn physics(
         &mut self,
         terrain: &mut TerrainState,
+        items: &mw_items::ItemRegistry,
         events: &[WorldEvent],
         time: Interval,
     ) -> (Vec<Dropped>, bool) {
@@ -198,35 +200,19 @@ impl Frame<'_> {
         // 整机缺了一角就整台倒下；蓝图和命令放下的主格在这里补上占位格。
         let fallen = mw_world::body::mend(self.streamer.world_mut(), self.registry, events);
         crate::beds::mend(self.streamer.world_mut(), self.registry, events);
-        let mut drops = self.drop_broken(fallen);
-        let (more, blasted) = self.nature(terrain, time);
+        let mut drops = self.drop_broken(items, fallen);
+        let (more, blasted) = self.nature(terrain, items, time);
         drops.extend(more);
         (drops, blasted)
     }
 
-    /// 碎掉的方块变成物品，门和床的另一半一起拆。
-    fn drop_broken(
+    /// 把物理推进到 `to`，返回碎掉的方块与枯萎树叶变成的物品。
+    fn physics_to(
         &mut self,
-        broken: impl IntoIterator<Item = (BlockPos, BlockId)>,
+        terrain: &mut TerrainState,
+        items: &mw_items::ItemRegistry,
+        to: u64,
     ) -> Vec<Dropped> {
-        let world = self.streamer.world_mut();
-        let mut drops = Vec::new();
-        for (at, block) in broken {
-            crate::doors::break_door_partner(world, self.registry, at, block);
-            crate::beds::break_partner(world, self.registry, at, block);
-            if let Some(item) = self.bindings.item_of(block) {
-                drops.push(Dropped {
-                    pos: at,
-                    items: vec![(item.0, 1)],
-                    fluids: Vec::new(),
-                });
-            }
-        }
-        drops
-    }
-
-    /// 把物理推进到 `to`，返回碎掉的方块变成的物品。
-    fn physics_to(&mut self, terrain: &mut TerrainState, to: u64) -> Vec<Dropped> {
         let ph = &mut *self.physics;
         let view = Cells {
             world: self.streamer.world(),
@@ -253,6 +239,19 @@ impl Frame<'_> {
             terrain.take_changes();
         }
         let broke = proposed.broke.into_iter();
-        self.drop_broken(broke.map(|(p, block)| (BlockPos::new(p[0], p[1], p[2]), block)))
+        let mut drops = self.drop_broken(
+            items,
+            broke.map(|(p, block)| (BlockPos::new(p[0], p[1], p[2]), block)),
+        );
+        drops.extend(
+            self.drop_decayed(
+                items,
+                proposed
+                    .decayed
+                    .into_iter()
+                    .map(|(p, block)| (BlockPos::new(p[0], p[1], p[2]), block)),
+            ),
+        );
+        drops
     }
 }

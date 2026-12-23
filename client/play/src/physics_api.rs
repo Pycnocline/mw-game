@@ -35,4 +35,9 @@ impl VoxelGame {
             pending_fall: s.pending_gravity() + s.pending_support(),
         }
     }
+
+    /// 活动维度待复查或待枯萎的树叶格数。
+    pub fn pending_leaves(&self) -> usize {
+        self.dim.physics.state().pending_leaves()
+    }
 }

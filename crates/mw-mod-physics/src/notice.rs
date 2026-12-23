@@ -137,14 +137,21 @@ impl PhysicsState {
             (
                 Marks::new(|reg, b| reg.fluid(b).is_some()),
                 Marks::new(loose),
+                Marks::new(crate::leaves::is_leaf),
             )
         });
+        let mut leaf_changed = Vec::new();
         for &p in changed {
             // 逐格通知流体时看的是本格与六个邻格各自的邻格，正好是两步以内。
-            if marks.as_mut().is_none_or(|(m, _)| m.near(cells, p, 2)) {
+            if marks.as_mut().is_none_or(|(m, _, _)| m.near(cells, p, 2)) {
                 self.fluid.notify(cells, p, self.fluid_steps);
             }
-            if marks.as_mut().is_some_and(|(_, m)| !m.near(cells, p, 1)) {
+            if !self.leaves.entries.is_empty()
+                || marks.as_mut().is_none_or(|(_, _, l)| l.near(cells, p, 1))
+            {
+                leaf_changed.push(p);
+            }
+            if marks.as_mut().is_some_and(|(_, m, _)| !m.near(cells, p, 1)) {
                 continue;
             }
             let around = Face::ALL.iter().map(|&f| (p.neighbor(f), f == Face::PosY));
@@ -159,6 +166,9 @@ impl PhysicsState {
                     self.fall.support.insert(key_of(arr(q)));
                 }
             }
+        }
+        if !leaf_changed.is_empty() {
+            self.leaves.observe(cells, &leaf_changed, self.fall_steps);
         }
     }
 }

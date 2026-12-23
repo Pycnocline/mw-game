@@ -68,15 +68,8 @@ impl VoxelGame {
         let tool = survival.as_ref().and_then(|s| s.inv.held());
         let harvest =
             block.is_some_and(|b| mw_world::can_harvest(self.registry.harvest(b), input.held_tool));
-        let eligible = match (survival.as_deref(), block) {
-            (Some(s), Some(_)) => {
-                // 创造模式瞬间破坏，不看采集门槛；生存模式要够格才有掉落。
-                s.mode == Mode::Creative || harvest
-            }
-            _ => false,
-        };
-        // 有玩家与方块：玩法包先认领自己的方块（作物、食槽），认领了或采集不够格就只拆除不产出，
-        // 其余照常。拆除都经动作请求；只有请求被拒时才回到直接写。
+        // 有玩家与方块：玩法包先认领自己的方块（作物、食槽），认领了就只拆除不产出；
+        // 未认领的统一按正常挖掘请求交由 `mw-actions` 按真实主手判定完整采集或普通清理掉落。
         if let (Some(sv), Some(b)) = (survival.as_deref(), block) {
             if sv.mode == Mode::Survival {
                 self.life.pending_activity.blocks_broken =
@@ -84,11 +77,7 @@ impl VoxelGame {
             }
             let mut io = fx.io(survival.as_deref_mut());
             let claimed = self.dispatch_break_block(at, b, &mut io);
-            let face = if claimed || !eligible {
-                BREAK_NO_DROP
-            } else {
-                0
-            };
+            let face = if claimed { BREAK_NO_DROP } else { 0 };
             requests.push(Req {
                 action: Action::Break {
                     pos: [at.x, at.y, at.z],

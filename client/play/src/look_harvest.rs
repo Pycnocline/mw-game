@@ -22,6 +22,14 @@ pub(crate) fn harvest_line(req: Option<HarvestReq>, held: Option<MiningTool>) ->
         req.min_tier,
         held.map(|t| (class_key(t.kind), t.tier)),
     );
+    if req.kind == ToolKind::Shears {
+        let key = if check == HarvestCheck::Qualified {
+            "play.look.harvest.shears_ok"
+        } else {
+            "play.look.harvest.shears_clear"
+        };
+        return Some(LookLine::brief(crate::i18n::tr(key)));
+    }
     let name = crate::i18n::tr(&format!("play.look.tool.{class}"));
     let need = req.min_tier.to_string();
     let args = [("class", name.as_str()), ("need", need.as_str())];
@@ -117,9 +125,27 @@ mod tests {
         for r in reqs {
             for t in tools {
                 let line = harvest_line(Some(r), t).unwrap().text;
-                let ok = line.starts_with("采集：已满足");
+                let ok = line.starts_with("采集：已满足") || line.starts_with("采集：可完整采集");
                 assert_eq!(ok, mw_world::can_harvest(Some(r), t), "{r:?} {t:?}: {line}");
             }
+        }
+        let shears_req = Some(HarvestReq {
+            kind: ToolKind::Shears,
+            min_tier: 1,
+        });
+        assert_eq!(
+            harvest_line(shears_req, Some(tool(ToolKind::Shears, 1)))
+                .unwrap()
+                .text,
+            "采集：可完整采集（剪刀）"
+        );
+        for held in [
+            None,
+            Some(tool(ToolKind::Axe, 3)),
+            Some(tool(ToolKind::Pickaxe, 3)),
+        ] {
+            let line = harvest_line(shears_req, held).unwrap().text;
+            assert_eq!(line, "采集：可清除（完整采集需剪刀）", "{held:?}");
         }
     }
 }

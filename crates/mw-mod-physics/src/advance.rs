@@ -15,6 +15,9 @@ pub struct Proposed {
     /// 因失去支撑碎掉或掉落的方块，原位置已在 `sets` 里写成空气。
     /// 宿主据此给出物品和门的另一半处理，物理不认识物品。
     pub broke: Vec<(Pos, BlockId)>,
+    /// 失去原木支撑后自然枯萎的树叶，原位置已在 `sets` 里写成空气。
+    /// 与 `broke` 分开，宿主只按坐标结算树苗概率掉落，不掉树叶本体。
+    pub decayed: Vec<(Pos, BlockId)>,
     /// 建议再次调用 [`PhysicsState::advance`] 的游戏毫秒，升序去重。
     /// 还有欠时时是当前时刻（立即再来一轮），否则是队列非空的各类步的下次到期时刻。
     pub wakes: Vec<u64>,
@@ -53,8 +56,9 @@ impl PhysicsState {
     pub fn advance(&mut self, view: &dyn PhysicsRead, until_ms: u64) -> Proposed {
         let mut cells = Cells::new(view);
         let mut broke = Vec::new();
-        self.run(&mut cells, until_ms, &mut broke);
-        self.proposed(cells, broke)
+        let mut decayed = Vec::new();
+        self.run(&mut cells, until_ms, &mut broke, &mut decayed);
+        self.proposed(cells, broke, decayed)
     }
 
     /// 在已叠加暂存格子的 `cells` 上推进，领域的 `apply` 也走这里。
@@ -63,6 +67,7 @@ impl PhysicsState {
         cells: &mut Cells,
         until_ms: u64,
         broke: &mut Vec<(Pos, BlockId)>,
+        decayed: &mut Vec<(Pos, BlockId)>,
     ) {
         self.now_ms = self.now_ms.max(until_ms);
         let (mut nf, mut ng) = (0, 0);
@@ -87,15 +92,25 @@ impl PhysicsState {
                 self.fall_steps += 1;
                 let out = self.fall.step(cells, GRAVITY_BUDGET, SUPPORT_BUDGET);
                 broke.extend(out.broke);
+                let (leaf_changed, leaf_decayed) =
+                    self.leaves.step(cells, self.fall_steps, crate::LEAF_BUDGET);
+                decayed.extend(leaf_decayed);
                 self.observe(cells, &out.changed);
+                self.observe(cells, &leaf_changed);
             }
         }
     }
 
-    pub(crate) fn proposed(&self, cells: Cells, broke: Vec<(Pos, BlockId)>) -> Proposed {
+    pub(crate) fn proposed(
+        &self,
+        cells: Cells,
+        broke: Vec<(Pos, BlockId)>,
+        decayed: Vec<(Pos, BlockId)>,
+    ) -> Proposed {
         Proposed {
             sets: cells.into_sets(),
             broke,
+            decayed,
             wakes: self.wakes(),
         }
     }
@@ -115,6 +130,9 @@ impl PhysicsState {
         }
         if !self.fall.gravity.is_empty() || !self.fall.support.is_empty() {
             out.push(g_due);
+        }
+        if let Some(t) = self.leaves.due() {
+            out.push(t.max(self.fall_steps + 1).saturating_mul(FALL_STEP_MS));
         }
         out.sort_unstable();
         out.dedup();

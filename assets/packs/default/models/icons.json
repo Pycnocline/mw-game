@@ -3707,6 +3707,10 @@
       "texture": "item/grass"
     },
     {
+      "key": "base:grass_tuft",
+      "texture": "item/grass_tuft"
+    },
+    {
       "key": "base:gravel",
       "texture": "item/gravel"
     },
@@ -7569,6 +7573,10 @@
     {
       "key": "base:tailings",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:tall_grass",
+      "texture": "item/tall_grass"
     },
     {
       "key": "base:tank",

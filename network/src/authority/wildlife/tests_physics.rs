@@ -7,6 +7,8 @@ use mw_runtime::{MemoryStore, ModuleSet, WorldConfig};
 use mw_world::{BlockId, Chunk, LocalPos, NameTable};
 use std::sync::Arc;
 
+mod leaves;
+
 const AIR: BlockId = BlockId(0);
 const STONE: BlockId = BlockId(1);
 const SAND: BlockId = BlockId(2);

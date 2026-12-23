@@ -3,6 +3,7 @@
 mod codec;
 mod domain;
 mod flood;
+mod leaves;
 mod notice;
 mod parity;
 mod schedule;

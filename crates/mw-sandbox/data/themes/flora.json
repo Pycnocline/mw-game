@@ -1,0 +1,23 @@
+{
+ "items": [
+  {
+   "key": "grass_tuft",
+   "name": "草丛",
+   "category": "block",
+   "max_stack": 64,
+   "color": 6268997
+  },
+  {
+   "key": "tall_grass",
+   "name": "高草",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5672765
+  }
+ ],
+ "recipes": [],
+ "sources": {
+  "grass_tuft": "世界里用剪刀采集",
+  "tall_grass": "世界里用剪刀采集"
+ }
+}

@@ -4,6 +4,7 @@ use crate::cells::{bp, Cells, PhysicsRead, Pos};
 use crate::fall::{key_of, FallQueue};
 use crate::flood::Flood;
 use crate::fluid::FluidQueue;
+use crate::leaves::LeafQueue;
 use crate::{FALL_STEP_MS, FLUID_STEP_MS};
 use mw_world::{BlockPos, CHUNK_SIZE};
 
@@ -16,6 +17,7 @@ pub struct PhysicsState {
     pub(crate) fluid: FluidQueue,
     pub(crate) fall: FallQueue,
     pub(crate) flood: Flood,
+    pub(crate) leaves: LeafQueue,
     pub(crate) rev: u64,
 }
 
@@ -106,6 +108,11 @@ impl PhysicsState {
     /// 待查的支撑方块格数。
     pub fn pending_support(&self) -> usize {
         self.fall.support.len()
+    }
+
+    /// 待复查或待枯萎的树叶格数。
+    pub fn pending_leaves(&self) -> usize {
+        self.leaves.len()
     }
 
     /// 内存修订：每次 [`crate::commit`] 加一。

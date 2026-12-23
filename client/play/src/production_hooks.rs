@@ -48,7 +48,7 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
     push_factory_hooks(&mut hooks);
     hooks.push(Hook("base:terrain", PreSim, |p, f, t| {
         // 爆炸与物理轮流推进，炸开的格子下一帧以方块事件回到其他各域。
-        let (broken, blown) = f.physics(&mut p.actions.terrain, f.terrain_events, t);
+        let (broken, blown) = f.physics(&mut p.actions.terrain, &p.base.items, f.terrain_events, t);
         f.drops.extend(broken);
         f.times.lap("fall");
         blown || !f.events.is_empty()

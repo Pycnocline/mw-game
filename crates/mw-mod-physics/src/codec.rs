@@ -9,6 +9,7 @@
 use crate::cells::Pos;
 use crate::fall::{key_of, pos_of};
 use crate::flood::Flood;
+use crate::leaves::{LeafQueue, LEAVES_TAG};
 use crate::{PhysicsState, FALL_STEP_MS, FLUID_STEP_MS};
 use mw_runtime::{Reader, Writer};
 use std::collections::BTreeSet;
@@ -40,6 +41,7 @@ pub fn encode_v1(s: &PhysicsState) -> Vec<u8> {
         }
     }
     s.flood.encode(&mut w);
+    s.leaves.encode(&mut w);
     w.finish()
 }
 
@@ -82,7 +84,20 @@ pub fn decode_v1(bytes: &[u8]) -> Result<PhysicsState, String> {
     }
     s.fall.gravity = read_keys(&mut r)?;
     s.fall.support = read_keys(&mut r)?;
-    s.flood = Flood::decode(&mut r)?;
+    if !r.is_empty() {
+        let tag = r.u8()?;
+        if tag == LEAVES_TAG {
+            s.leaves = LeafQueue::decode(&mut r)?;
+        } else {
+            s.flood = Flood::decode_with_kind(tag, &mut r)?;
+            if !r.is_empty() {
+                if r.u8()? != LEAVES_TAG {
+                    return Err("物理存档存在多余字节".into());
+                }
+                s.leaves = LeafQueue::decode(&mut r)?;
+            }
+        }
+    }
     if !r.is_empty() {
         return Err("物理存档存在多余字节".into());
     }

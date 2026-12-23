@@ -9,7 +9,7 @@ use mw_items::ItemRegistry;
 use mw_world::BlockRegistry;
 
 /// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
-pub const RENAMED: [(&str, &str, bool); 34] = [
+pub const RENAMED: [(&str, &str, bool); 32] = [
     ("base:lantern_hanging", "lantern", false),
     // 树苗只能经农耕包种在泥土或草地上，不能当普通方块放。
     ("base:sapling_oak", "sapling_oak", false),
@@ -36,8 +36,6 @@ pub const RENAMED: [(&str, &str, bool); 34] = [
     ("base:campfire_iron", "campfire", false),
     ("base:campfire_nickel", "campfire", false),
     ("base:shrub", "berry", false),
-    ("base:grass_tuft", "fiber", false),
-    ("base:tall_grass", "fiber", false),
     ("base:fern", "fiber", false),
     ("base:dry_tuft", "fiber", false),
     ("base:snow_tuft", "fiber", false),
@@ -187,10 +185,50 @@ fn signal_item(name: &str) -> Option<&str> {
     Some(mode.map_or(name, |(_, item)| item))
 }
 
-/// 解析方块破坏时的掉落规则。显式无掉落（[`NO_DROP_BLOCKS`]）优先于改写与同名回退。
+/// 需主手剪刀才能完整回收的原植物（与普通清理掉落互斥）。
+pub const SHEARS_HARVEST: [&str; 10] = [
+    "base:leaves",
+    "base:leaves_violet",
+    "base:leaves_rain",
+    "base:leaves_birch",
+    "base:leaves_golden",
+    "base:leaves_pine",
+    "base:leaves_redwood",
+    "base:leaves_steam",
+    "base:grass_tuft",
+    "base:tall_grass",
+];
+
+/// 判断方块是否属于剪刀完整回收的原植物。
+pub fn is_shears_harvest(block: &str) -> bool {
+    SHEARS_HARVEST.contains(&block)
+}
+
+/// 普通清理（非剪刀或失去支撑）时额外保留的常规产物：草丛和高草保留植物纤维。
+pub fn clear_drop(items: &ItemRegistry, block: &str) -> Option<&'static str> {
+    if is_no_drop(block) {
+        return None;
+    }
+    if SEED_GRASS.contains(&block) {
+        items.id("fiber")?;
+        return Some("fiber");
+    }
+    None
+}
+
+/// 解析方块破坏时的掉落规则。显式无掉落（[`NO_DROP_BLOCKS`]）优先于剪刀回收、改写与同名回退。
 pub fn drop_rule_for_block(items: &ItemRegistry, block: &str) -> DropRule {
     if is_no_drop(block) {
         return DropRule::None;
+    }
+    if is_shears_harvest(block) {
+        return match item_for_block(items, block) {
+            Some(item) => DropRule::SpecialTool {
+                tool: mw_world::ToolKind::Shears,
+                item,
+            },
+            None => DropRule::None,
+        };
     }
     if let Some((_, item)) = DROP_OVERRIDES.iter().find(|(b, _)| *b == block) {
         return match items.id(item) {
