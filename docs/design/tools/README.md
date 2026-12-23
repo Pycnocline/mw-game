@@ -19,7 +19,7 @@
 | --- | --- |
 | 工具与护甲 | `modular-tools.md` 组装工具、`tool-mastery.md` 工具熟练度、`tool-material-traits.md` 材料特性推导、`tool-extra-slots.md` 改装槽扩展、`modular-armor.md` 组装护甲 |
 | 装备与随身 | `powered-suit.md` 充能动力服、`accessory-slots.md` 饰品栏、`accessory-trinkets.md` 饰品与配方折扣、`offhand-slot.md` 副手、`dual-wield-combat.md` 双持与格挡、`expedition-pack.md` 远行背囊、`backpacks.md` 分级背包、`field-bedroll.md` 睡袋 |
-| 建造工具 | `drawbridge.md` 伸缩桥与方块装置、`area-builder.md` 区域建造器、`builder-wand.md` 延展建造杖、`blueprint-projection.md` 蓝图投影 |
+| 建造工具 | `drawbridge.md` 伸缩桥与方块装置、`area-builder.md` 区域建造器、`builder-wand.md` 延展建造杖、`blueprint-build.md` 蓝图施工 |
 | 引导与奖励 | `quest-guidance.md` 任务书引导、`reward-bags.md` 奖励袋、`coin-exchange.md` 代币兑换、`guide-pages.md` 图文指南、`trophies.md` 成就与奖杯、`puzzle-vaults.md` 谜题宝库 |
 | 查询与便利 | `recipe-lookup.md` 配方查询、`process-diagrams.md` 工艺流程图、`look-at-info.md` 准星信息、`map-waypoints.md` 地图与路标、`inventory-sorting.md` 背包整理与制作便利、`find-item.md` 附近查找、`claims-and-homes.md` 领地、队伍与回家点 |
 | 危险与防御 | `night-darkness.md` 夜晚与照明、`elite-mobs.md` 精英敌人、`mob-variants.md` 生物变种、`hostile-fauna.md` 新生物、`neutral-anger.md` 中立生物的守护、`base-turrets.md` 基地防御炮台 |

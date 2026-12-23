@@ -139,7 +139,7 @@
 | `tools-base-turrets-later` | tools | later | 12 | 14 | medium | blocked | `mw-combat` |
 | `tools-block-variants-later-1` | tools | later | 11 | 43 | medium | blocked | `mw-items` |
 | `tools-block-variants-later-2` | tools | later | 14 | 43 | medium | blocked | `mw-items` |
-| `tools-blueprint-projection-later` | tools | later | 10 | 10 | medium | blocked | `mw-gear` |
+| `tools-blueprint-later` | tools | later | 6 | 6 | medium | blocked | `mw-gear` |
 | `tools-catwalks-later` | tools | later | 13 | 22 | easy | blocked | `mw-items` |
 | `tools-claims-and-homes-later` | tools | later | 17 | 19 | medium | blocked | `mw-claims` |
 | `tools-coin-exchange-later` | tools | later | 7 | 10 | medium | blocked | `mw-economy` |

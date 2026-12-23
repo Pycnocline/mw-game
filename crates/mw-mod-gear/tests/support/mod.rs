@@ -1,7 +1,7 @@
 //! 测试用的内存宿主：世界、背包、联网存储与能量都放在映射里。
 #![allow(dead_code)]
 
-use mw_mod_gear::host::{AreaHost, BlueprintHost, Cell, CellRead, MachineSettings, Pool};
+use mw_mod_gear::host::{AreaHost, Cell, MachineSettings, Pool};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 区域建造器的内存宿主。
@@ -79,31 +79,5 @@ impl AreaHost for MemArea {
     }
     fn set_machine(&mut self, c: Cell, s: &MachineSettings) -> bool {
         self.machines.get_mut(&c).map(|m| m.0 = s.clone()).is_some()
-    }
-}
-
-/// 蓝图宿主的内存实现。
-#[derive(Default)]
-pub struct MemBp {
-    pub blocks: BTreeMap<Cell, (String, u8)>,
-    pub unloaded: BTreeSet<Cell>,
-    pub bag: BTreeMap<String, u32>,
-    pub house: BTreeMap<String, u32>,
-}
-
-impl BlueprintHost for MemBp {
-    fn cell(&self, c: Cell) -> CellRead {
-        if self.unloaded.contains(&c) {
-            return CellRead::Unloaded;
-        }
-        self.blocks
-            .get(&c)
-            .map_or(CellRead::Air, |(id, f)| CellRead::Block(id.clone(), *f))
-    }
-    fn backpack(&self) -> BTreeMap<String, u32> {
-        self.bag.clone()
-    }
-    fn warehouse(&self) -> BTreeMap<String, u32> {
-        self.house.clone()
     }
 }

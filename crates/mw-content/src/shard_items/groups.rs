@@ -116,7 +116,7 @@ pub const INDUSTRY_GROUPS: &[ShardGroup] = &[
     group!("tools-base-turrets-later"),
     group!("tools-block-variants-later-1"),
     group!("tools-block-variants-later-2"),
-    group!("tools-blueprint-projection-later"),
+    group!("tools-blueprint-later"),
     group!("tools-catwalks-later"),
     group!("tools-claims-and-homes-later"),
     group!("tools-coin-exchange-later"),

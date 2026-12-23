@@ -8,14 +8,14 @@
 - 失败与中止一律是暂停或停机，不销毁玩家财产，不爆炸，订单上写明原因与缺口，已预留的料不扣。
 - 档位按[决策 0004](../../decisions/0004-progression.md)的 t0 到 t7。“首件、稳定、规模”对应各设计篇的接入成长路线。
 - 全部 id 至少出现在一条循环里。纯装饰块集中在 L40，不属于任何生产循环。
-- 蓝图的制作、投影和缺料清单沿用 `../tools/content-building.md` 的蓝图与投影标记，本类只新增五张结构蓝图。
+- 蓝图的制作、施工和缺料清单沿用 `../tools/content-building.md` 的蓝图，本类只新增五张结构蓝图。
 
 ## A. 天体解析炉
 
 | 编号 | 循环名 | 起点 | 步骤涉及的 id | 产出与反馈 | 解锁档位 |
 | --- | --- | --- | --- | --- | --- |
 | L01 | 区域取芯 | 玩家亲自到访某区域 | `base:core_drill_tN` → `base:region_sample_tN` → `base:sample_case` → `base:resolver_sample_archive` | 取得区域样本，样本盒按区域分格不混放，档案记下已取样区域与样本等级；解析炉不取代第一次到访 | t1 到 t7，钻头等级对应区域运载等级 |
-| L02 | 解析炉建造 | 研究得到蓝图后投影 | `base:blueprint_resolver` → `base:resolver_ring_frame` → `base:resolver_controller_tN` → `base:resolver_shell_tN` → `base:resolver_energy_port_tN` → `base:resolver_sample_port` → `base:resolver_output_port` → `base:resolver_medium_in` → `base:resolver_medium_out` | 缺格清单逐项消失，成形后控制器报告结构等级；等级低于样本等级时拒绝处理并写明差几级 | t3 到 t7 |
+| L02 | 解析炉建造 | 研究得到蓝图后搭建 | `base:blueprint_resolver` → `base:resolver_ring_frame` → `base:resolver_controller_tN` → `base:resolver_shell_tN` → `base:resolver_energy_port_tN` → `base:resolver_sample_port` → `base:resolver_output_port` → `base:resolver_medium_in` → `base:resolver_medium_out` | 缺格清单逐项消失，成形后控制器报告结构等级；等级低于样本等级时拒绝处理并写明差几级 | t3 到 t7 |
 | L03 | 工质备料 | 解析炉缺轻质工质气体 | 基础气体 → `base:resolver_medium_mixer` → `base:resolver_medium_gas` → `base:resolver_medium_tank` → `base:resolver_medium_in` | 工质罐存满一批 100 升以上；订单预览显示工质缺口 | t5 |
 | L04 | 解析批次 | 把区域样本放入样本入口 | `base:region_sample_tN` → `base:resolver_sample_port` → `base:resolver_compress_ring_tN` / `base:resolver_lag_ring_tN` / `base:resolver_stab_ring_tN` → `base:resolver_output_port` → `base:resolver_status_panel` | 按产出率交付各项产物，不足一份的部分留作千分之一份余量并随存档保存；面板显示批次进度与余量 | t3，首件为一级压缩环加零级其余环 |
 | L05 | 工质回收 | 一批完工返还高温工质 | `base:resolver_medium_out` → `base:resolver_hot_tank` → `base:resolver_medium_hot` → `base:hot_medium_cooler` → `base:resolver_medium_gas` / `base:hot_medium_generator` | 80 升高温工质冷却回轻质气体再入罐，或送去发电冲抵耗能；差额 20 升单列为工质损耗 | t4 冷却、t5 发电 |
@@ -27,7 +27,7 @@
 
 | 编号 | 循环名 | 起点 | 步骤涉及的 id | 产出与反馈 | 解锁档位 |
 | --- | --- | --- | --- | --- | --- |
-| L09 | 熔炉建造 | 研究得到蓝图后投影 | `base:blueprint_star_forge` → `base:star_forge_core_controller` → `base:star_forge_core` → `base:star_forge_core_shell` → `base:star_forge_ring_tN` → `base:star_forge_module_socket` → `base:star_forge_energy_port_tN` | 结构成形，环数决定模块位数；核心外壳缺格时不允许点火 | t6，首件一环 |
+| L09 | 熔炉建造 | 研究得到蓝图后搭建 | `base:blueprint_star_forge` → `base:star_forge_core_controller` → `base:star_forge_core` → `base:star_forge_core_shell` → `base:star_forge_ring_tN` → `base:star_forge_module_socket` → `base:star_forge_energy_port_tN` | 结构成形，环数决定模块位数；核心外壳缺格时不允许点火 | t6，首件一环 |
 | L10 | 燃料备料 | 需要星核燃料 | `base:star_fuel_feedstock` + `base:stellar_particle` → `base:star_fuel_synthesizer` → `base:star_core_fuel` → `base:star_fuel_depot` | 储仓显示按当前燃烧档可烧多久；微粒来自 L41 与 L42 | t6 |
 | L11 | 点火 | 核心熄火，准备开工 | `base:star_forge_ignitor` → `base:star_core_fuel` → `base:star_forge_fuel_port` → `base:star_forge_burn_console` | 先付 100 份燃料点着核心，控制台显示核温、每分钟耗量与各舱门槛 | t6 |
 | L12 | 持续供燃 | 核心已点着 | `base:star_fuel_depot` → `base:star_forge_fuel_port` → `base:star_core_fuel` → `base:star_forge_burn_console` | 每分钟 10 × k² 份连续扣除，不足一份的部分留作余量；与模块是否工作无关，储仓断供前提前报警 | t6 |
@@ -45,7 +45,7 @@
 
 | 编号 | 循环名 | 起点 | 步骤涉及的 id | 产出与反馈 | 解锁档位 |
 | --- | --- | --- | --- | --- | --- |
-| L22 | 熔炉建造 | 研究得到蓝图后投影 | `base:blueprint_catalyst_forge` → `base:catalyst_forge_controller` → `base:catalyst_forge_shell` → `base:catalyst_forge_coil_tN` → `base:catalyst_forge_energy_port_tN` → `base:catalyst_forge_item_in` → `base:catalyst_forge_item_out` | 成形后检查炉温是否达到线圈要求；线圈等级决定可用催化液档位上限 | t6 到 t7 |
+| L22 | 熔炉建造 | 研究得到蓝图后搭建 | `base:blueprint_catalyst_forge` → `base:catalyst_forge_controller` → `base:catalyst_forge_shell` → `base:catalyst_forge_coil_tN` → `base:catalyst_forge_energy_port_tN` → `base:catalyst_forge_item_in` → `base:catalyst_forge_item_out` | 成形后检查炉温是否达到线圈要求；线圈等级决定可用催化液档位上限 | t6 到 t7 |
 | L23 | 首件手制 | 没有任何催化液 | `base:catalyst_precursor_tN` → `base:catalyst_hand_flask` → `base:catalyst_fluid_tN` | 手工得到少量催化液，够开第一批；残液先储存不再生 | t4 |
 | L24 | 催化液调配 | 催化液库存不足 | `base:catalyst_precursor_tN` → `base:catalyst_brewer` → `base:catalyst_fluid_tN` → `base:catalyst_tank` | 新催化液只能从基础原料制备；罐上标明档位，不与其他流体混装 | t5 |
 | L25 | 常规批次 | 下达催化熔炉订单 | `base:catalyst_forge_catalyst_in` → `base:catalyst_forge_controller` → `base:catalyst_forge_item_in` → `base:catalyst_forge_item_out` → `base:catalyst_forge_residue_out` → `base:catalyst_residue_tN` → `base:catalyst_residue_tank` | 每批耗 1,000 毫升、返残液 900 毫升，净损耗 100 毫升；预览写明每批用量与净损耗 | t6 |
@@ -84,7 +84,7 @@
 | 编号 | 循环名 | 起点 | 步骤涉及的 id | 产出与反馈 | 解锁档位 |
 | --- | --- | --- | --- | --- | --- |
 | L45 | 外壳建材烧结 | 结构的外壳与炉衬缺料 | `base:star_ceramic_dust` → `base:star_ceramic_ingot` → `base:dense_lattice_ingot` → `base:void_glass_plate` | 烧结成耐极高温的外壳件、晶体骨架与透明观察窗，供各结构外壳与炉衬配方 | t6 到 t7 |
-| L46 | 蓝图研究与获取 | 想建某座终局结构 | `base:blueprint_resolver` / `base:blueprint_star_forge` / `base:blueprint_catalyst_forge` / `base:blueprint_vault` / `base:blueprint_particle_array` | 研究后得到图纸，投影结构并列缺料清单，不凭空发放结构件 | t3 到 t7，随结构 |
+| L46 | 蓝图研究与获取 | 想建某座终局结构 | `base:blueprint_resolver` / `base:blueprint_star_forge` / `base:blueprint_catalyst_forge` / `base:blueprint_vault` / `base:blueprint_particle_array` | 研究后得到图纸，照图纸搭建并列缺料清单，不凭空发放结构件 | t3 到 t7，随结构 |
 | L47 | 勋章收集 | 每座结构的第一次里程碑 | `base:medal_resolver` / `base:medal_star_forge` / `base:medal_catalyst_forge` / `base:medal_vault` / `base:medal_particle_array` → `base:deco_medal_case` | 提议：五枚结构勋章加终局勋章，纯纪念与展示，不影响任何数值 | t3 到 t7 |
 | L48 | 总览与告警 | 想一页看清全部终局结构 | `base:endgame_overview_screen` → `base:resolver_status_panel` / `base:star_forge_burn_console` / `base:catalyst_forge_preview_panel` / `base:vault_panel` | 提议：汇总燃料可烧时长、催化液与残液、存量与耗尽时刻、微粒进度，可接报警灯 | t5 |
 | L49 | 存档与读档 | 玩家中途存档 | `base:resolver_controller_tN` / `base:star_forge_core_controller` / `base:catalyst_forge_controller` / `base:vault_core` / `base:dense_compressor` / `base:particle_collector` | 解析炉余量、燃烧档与星痕进度、催化液进度、储能存量、压缩进度与轮转位置、收集进度都随存档保存；读档后不重复产出 | t3 起 |

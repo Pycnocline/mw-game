@@ -27,7 +27,7 @@
 | --- | --- | --- | --- | --- | --- |
 | B13 | 区域建造器升级 | 铺一大片厂房地面太慢 | `base:area_upgrade_blank`、`base:area_upgrade_rate`、`base:area_upgrade_saving`、`base:area_link`、`base:area_builder_{l1,l2,l3}` | 增速翻倍、节能减半，取料接口接仓库；每台最多 2 件 | I3 / t3–t4 |
 | B14 | 搬迁与铺线 | 把一整条产线整体挪位，再接线 | `base:ui_area_mode_move`、`base:ui_area_mode_route`、`base:cable`、`base:pipe`、`base:ui_blueprint_selection` | 选区整体搬迁，原处与新处同步计入撤销；铺线模式沿路径自动转角 | I3 / t3 |
-| B15 | 蓝图备料与摆放 | 拿到别人蓝图，料不够、朝向不对 | `base:ui_blueprint_transform`、`base:ui_blueprint_materials`、`base:ui_blueprint_showhide`、`base:ui_blueprint_unload`、`base:surveyor_stake` | 旋转翻转后摆放，四列材料清单交给配方查询备料；测绘桩标出选区 | G3 / t0–t1 |
+| B15 | 蓝图备料与摆放 | 拿到别人蓝图，料不够、朝向不对 | `base:ui_blueprint_transform`、`base:ui_blueprint_materials`、`base:surveyor_stake` | 旋转翻转后摆放，四列材料清单交给配方查询备料；测绘桩标出选区 | G3 / t0–t1 |
 | B16 | 延展杖精调 | 铺墙面时总铺到多余的面 | `base:wand_{wood,copper,steel}`、`base:ui_wand_axis_lock`、`base:ui_wand_fluid_mode`、`base:ui_wand_undo` | 锁定方向、水下选择停或穿、错铺一键撤销 | G1 / t0–t3 |
 | B17 | 工业风外观 | 厂房想要金属质感 | `base:metal_block`、`base:look_metal_{plate,rivet,grate,vent,ribbed,diamond}`、`base:glow_brush`、`base:chisel` | 用雕刻刀切换金属外观，荧光刷提亮个别面，不改碰撞与物理 | G3 / t2 |
 | B18 | 雅致外观 | 办公室、展厅想要石与沙的质感 | `base:marble`、`base:look_marble_{polished,brick,pillar,tile,carved}`、`base:look_sand_{smooth,brick,pillar,carved}`、`base:look_dirt_{packed,brick,tile}`、`base:look_stone_{pitted,fluted,runic,inlay}` | 几类基础建材各有多种外观，挖下后仍回到基础块 | G2 / t0–t2 |

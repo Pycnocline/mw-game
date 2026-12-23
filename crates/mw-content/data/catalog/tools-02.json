@@ -552,8 +552,8 @@
       "name": "蓝图旋转与翻转",
       "kind": "data",
       "tier": null,
-      "role": "数据条目：投影时可按 90 度旋转、左右翻转、整体平移，机器朝向跟着换算",
-      "origin": "blueprint-projection",
+      "role": "数据条目：放置蓝图时可按 90 度旋转、左右翻转、整体平移，机器朝向跟着换算",
+      "origin": "blueprint-build",
       "phase": "later"
     },
     {
@@ -567,7 +567,7 @@
       "kind": "data",
       "tier": null,
       "role": "数据条目：按“需要 / 已放置 / 背包中有 / 仓库中有”四列列出，可导出为采购清单交给配方查询",
-      "origin": "blueprint-projection",
+      "origin": "blueprint-build",
       "phase": "later"
     },
     {
@@ -581,35 +581,7 @@
       "kind": "data",
       "tier": null,
       "role": "数据条目：用两个标记框选，带名称保存为蓝图，可覆盖或另存",
-      "origin": "blueprint-projection",
-      "phase": "later"
-    },
-    {
-      "file": "content-extra-build",
-      "section": "区域建造器、延展杖与蓝图（补充 15 条）",
-      "listed_as": "base:ui_blueprint_unload",
-      "ids": [
-        "base:ui_blueprint_unload"
-      ],
-      "name": "蓝图卸载",
-      "kind": "data",
-      "tier": null,
-      "role": "数据条目：卸载当前投影并保留位置记录，下次加载可回到同一处",
-      "origin": "blueprint-projection",
-      "phase": "later"
-    },
-    {
-      "file": "content-extra-build",
-      "section": "区域建造器、延展杖与蓝图（补充 15 条）",
-      "listed_as": "base:ui_blueprint_showhide",
-      "ids": [
-        "base:ui_blueprint_showhide"
-      ],
-      "name": "蓝图显隐与透明度",
-      "kind": "data",
-      "tier": null,
-      "role": "数据条目：投影的显隐、透明度与高亮缺失方块三项设置，保存在本地不改世界",
-      "origin": "blueprint-projection",
+      "origin": "blueprint-build",
       "phase": "later"
     },
     {
@@ -623,7 +595,7 @@
       "kind": "block",
       "tier": "t0",
       "role": "地面小桩，用于标出区域边角；两桩之间显示虚线框，可直接作为区域建造器与蓝图的选区（补充）",
-      "origin": "area-builder、blueprint-projection",
+      "origin": "area-builder、blueprint-build",
       "phase": "later",
       "existing": [
         "base:surveyor_stake"

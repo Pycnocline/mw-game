@@ -7,7 +7,6 @@
 | 字段 | 含义 |
 | --- | --- |
 | `fields.controller_prefix`、`controller_tier_min/max` | 蓝图对应的控制器 id 前缀与档位范围，控制器 id 为 `<前缀>_t<档位>` |
-| `fields.projectable` | 可在世界中投影预览 |
 | `fields.max_mdeg` | 炉衬最高炉温，毫度（2,000、3,000、4,500 度） |
 | `fields.batches_per_brick` | 每块耐火砖支撑的批数，开第 1、21、41……批时扣 1 块 |
 | `fields.category/processing_tier/hardness/conductive/forms` | 材料属性，煤为矿物、加工档 0、硬度 2、不导电，有粉与碎粉 |

@@ -7,8 +7,7 @@
    "fields": {
     "controller_prefix": "base:smelter_controller",
     "controller_tier_min": 1,
-    "controller_tier_max": 4,
-    "projectable": true
+    "controller_tier_max": 4
    }
   },
   {
@@ -17,8 +16,7 @@
    "fields": {
     "controller_prefix": "base:forming_controller",
     "controller_tier_min": 2,
-    "controller_tier_max": 6,
-    "projectable": true
+    "controller_tier_max": 6
    }
   },
   {
@@ -27,8 +25,7 @@
    "fields": {
     "controller_prefix": "base:foundry_controller",
     "controller_tier_min": 3,
-    "controller_tier_max": 6,
-    "projectable": true
+    "controller_tier_max": 6
    }
   },
   {
@@ -37,8 +34,7 @@
    "fields": {
     "controller_prefix": "base:ore_complex_controller",
     "controller_tier_min": 2,
-    "controller_tier_max": 6,
-    "projectable": true
+    "controller_tier_max": 6
    }
   },
   {
@@ -47,8 +43,7 @@
    "fields": {
     "controller_prefix": "base:chem_controller",
     "controller_tier_min": 2,
-    "controller_tier_max": 6,
-    "projectable": true
+    "controller_tier_max": 6
    }
   },
   {
@@ -57,8 +52,7 @@
    "fields": {
     "controller_prefix": "base:tower_controller",
     "controller_tier_min": 2,
-    "controller_tier_max": 5,
-    "projectable": true
+    "controller_tier_max": 5
    }
   },
   {
@@ -67,8 +61,7 @@
    "fields": {
     "controller_prefix": "base:assembly_line_controller",
     "controller_tier_min": 3,
-    "controller_tier_max": 7,
-    "projectable": true
+    "controller_tier_max": 7
    }
   },
   {
@@ -77,8 +70,7 @@
    "fields": {
     "controller_prefix": "base:server_room_controller",
     "controller_tier_min": 2,
-    "controller_tier_max": 5,
-    "projectable": true
+    "controller_tier_max": 5
    }
   },
   {
@@ -87,8 +79,7 @@
    "fields": {
     "controller_prefix": "base:culture_controller",
     "controller_tier_min": 2,
-    "controller_tier_max": 4,
-    "projectable": true
+    "controller_tier_max": 4
    }
   },
   {
@@ -97,8 +88,7 @@
    "fields": {
     "controller_prefix": "base:compartment_tank_controller",
     "controller_tier_min": 1,
-    "controller_tier_max": 4,
-    "projectable": true
+    "controller_tier_max": 4
    }
   },
   {
@@ -107,8 +97,7 @@
    "fields": {
     "controller_prefix": "base:beam_controller",
     "controller_tier_min": 4,
-    "controller_tier_max": 7,
-    "projectable": true
+    "controller_tier_max": 7
    }
   },
   {

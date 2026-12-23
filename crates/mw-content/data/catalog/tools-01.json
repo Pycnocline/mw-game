@@ -59,7 +59,7 @@
       "kind": "item",
       "tier": "t0",
       "role": "记录尺寸、方块表、每格编号与可选机器配置的文本蓝图",
-      "origin": "blueprint-projection",
+      "origin": "blueprint-build",
       "phase": "later",
       "existing": [
         "base:blueprint_sheet"
@@ -76,27 +76,10 @@
       "kind": "item",
       "tier": "t1",
       "role": "把选区保存成蓝图，带格式版本",
-      "origin": "blueprint-projection",
+      "origin": "blueprint-build",
       "phase": "later",
       "existing": [
         "base:blueprint_scanner"
-      ]
-    },
-    {
-      "file": "content-building",
-      "section": "建造工具（12 条）",
-      "listed_as": "base:projection_marker",
-      "ids": [
-        "base:projection_marker"
-      ],
-      "name": "投影标记",
-      "kind": "block",
-      "tier": "t1",
-      "role": "世界中的标记物，随存档保存，队伍共享；显示全部/当前层/仅错误",
-      "origin": "blueprint-projection",
-      "phase": "later",
-      "existing": [
-        "base:projection_marker"
       ]
     },
     {
@@ -127,7 +110,7 @@
       "kind": "item",
       "tier": "t0",
       "role": "右键两点显示三向距离与体积，可在世界里留 60 秒虚线；不放置不消耗，用来规划蓝图与区域（补充）",
-      "origin": "area-builder、blueprint-projection",
+      "origin": "area-builder、blueprint-build",
       "phase": "later",
       "existing": [
         "base:measure_tape"
@@ -144,7 +127,7 @@
       "kind": "item",
       "tier": "t1",
       "role": "收纳最多 16 张蓝图并按名称切换，队伍共享时按原作者保留署名（补充）",
-      "origin": "blueprint-projection",
+      "origin": "blueprint-build",
       "phase": "later",
       "existing": [
         "base:blueprint_book"

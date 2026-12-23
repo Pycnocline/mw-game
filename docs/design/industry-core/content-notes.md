@@ -42,7 +42,7 @@
 - **流体田与油田（需拍板）。** 世界类的 `../world/underground-fluids.md` 已登记流体田、`fluid_crude`、`fluid_gas`、`fluid_brine` 与 `pump_t2`…`pump_t6`，本篇第 1、7、12 节另有 `oil_field`、`oil_seep`、`pump_rig_t1`、`crude_oil`，两边重复。建议以世界类为准：本篇的油田并入流体田，`crude_oil` 与 `fluid_crude` 合一，`pump_rig_t1` 保留为手工到一级的过渡抽取机。合一前两套 id 并存，第 14.7 节的「流体田接入化工」循环按世界类的 id 写。
 - **通用设备归属。** 离心机与混合机的 t1 由生物类登记，本篇在第 15 节接管二至四档并定义通用用途，生物类的用法不变。
 - **蒸汽与动能起步。** 锅炉与蒸汽机器见 `../power/steam-boilers.md`，本类的无电起步只有手锤、锉刀与第 15 节的磨盘。
-- **蓝图投影与施工。** 投影、镜像、施工杖归工具类 `../tools/blueprint-projection.md`、`../tools/builder-wand.md`，本类的蓝图只定义结构本身。
+- **蓝图施工。** 镜像、施工杖归工具类 `../tools/blueprint-build.md`、`../tools/builder-wand.md`，本类的蓝图只定义结构本身。
 - **成就。** 首件里程碑归 `../tools/trophies.md`，本类只在第 14.7 节标明哪几步算里程碑。
 - **配方缺口。** 第 15 节新增条目的配方同样只列用途，数值（氮保护的炉衬加成、研磨球回收率等）为提案，待与各篇验收样例一并确认。
 

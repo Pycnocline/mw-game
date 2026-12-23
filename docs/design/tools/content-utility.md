@@ -68,7 +68,6 @@
 | `base:ui_claim_map` | 圈地界面 | G4 | 在地图界面按区块点选圈地、取消圈地，显示额度与他人领地；单人游戏隐藏（补充） | `claims-and-homes` |
 | `base:ui_team_panel` | 队伍面板 | G4 | 创建、邀请、移出、调整成员权限档，显示共享额度与队伍路标；替代队伍旗（补充） | `claims-and-homes` |
 | `base:ui_wand_mirror` | 延展杖对称模式 | G2 | 延展杖可设一个镜像轴，一次对称放置；不改变数量上限（补充） | `builder-wand` |
-| `base:ui_blueprint_layers` | 蓝图层切换 | I2 | 投影显示全部、当前层、仅错误三档，按键上下移动当前层；缺料汇总列出每种方块的缺口（补充） | `blueprint-projection` |
 
 ## 隐含项与交界
 

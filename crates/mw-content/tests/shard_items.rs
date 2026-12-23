@@ -28,7 +28,7 @@ const TOOLS_WIRED: [&str; 31] = [
     "tools-base-turrets-later",
     "tools-block-variants-later-1",
     "tools-block-variants-later-2",
-    "tools-blueprint-projection-later",
+    "tools-blueprint-later",
     "tools-catwalks-later",
     "tools-claims-and-homes-later",
     "tools-coin-exchange-later",

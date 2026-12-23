@@ -16,18 +16,18 @@ fn tools_catalog_is_complete() {
         "tools",
         "tools",
         Counts {
-            rows: 435,
+            rows: 431,
             first: 76,
-            later: 350,
+            later: 346,
             skip: 8,
             refs: 1,
-            entries: 435,
+            entries: 431,
         },
     );
     let batches = files("tools");
     assert_eq!(
         batches.iter().map(|b| b.entries.len()).collect::<Vec<_>>(),
-        [91, 97, 96, 96, 55]
+        [90, 95, 96, 96, 54]
     );
 }
 
@@ -143,7 +143,7 @@ fn sample_4_axes_and_secondary_shapes() {
             .flat_map(|b| &b.entries)
             .map(|e| e.ids.len())
             .sum::<usize>(),
-        835
+        831
     );
 }
 

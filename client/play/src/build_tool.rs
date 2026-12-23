@@ -9,7 +9,7 @@ mod turn;
 use crate::game::VoxelGame;
 use crate::survival::Survival;
 pub use blueprint_api::MAX_BLUEPRINT_CELLS;
-use mw_gear::tools_blueprint_projection_later::{Blueprint, Selection};
+use mw_gear::tools_blueprint_later::{Blueprint, Selection};
 use mw_player::FrameOutput;
 use mw_world::BlockPos;
 use paste::PasteJob;

@@ -126,7 +126,7 @@ pub enum Event {
     EliteDefeated,
     /// 开启宝库奖励台。
     VaultOpened,
-    /// 按蓝图投影完成整座结构。
+    /// 照蓝图完成整座结构。
     BlueprintDone,
     /// 完成某个挑战。
     ChallengeDone(Challenge),

@@ -129,7 +129,7 @@
 | base:order_terminal_t1 | 订单终端 | t1 | 下单、预览首批与整单交期、峰值功率和能耗，显示卡点原因 | 0004 |
 | base:research_bench_t3 | 研究台 | t3 | 放样品扫描，消耗算力，完成后按存档永久解锁配方 | research |
 | base:blueprint_blank | 空白蓝图 | — | 记录一种结构的外壳格、端口与伸缩段 | structures |
-| base:blueprint_<结构> | 结构蓝图 | —（×11） | 每种结构一张，对应第 2.1 节的 11 种控制器，可在世界中投影预览 | structures |
+| base:blueprint_<结构> | 结构蓝图 | —（×11） | 每种结构一张，对应第 2.1 节的 11 种控制器，可照着直接搭建 | structures |
 | base:signal_switch | 信号开关 | — | 手动或定时在信号线上发出开、关信号，用来暂停产线或开关加速器 | 查漏 |
 | base:sensor_stock | 库存传感器 | — | 读箱子、仓库或储罐的库存，高于或低于设定值时在信号线上发信号 | 查漏 |
 | base:status_lamp | 状态灯 | — | 随信号线颜色显示运行、缺料、满仓、停机，远看就能巡视产线 | 查漏 |

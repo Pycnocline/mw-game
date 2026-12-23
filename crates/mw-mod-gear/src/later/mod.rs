@@ -8,10 +8,6 @@ mod area_state;
 mod armor;
 mod armor_codec;
 mod armor_state;
-mod bp;
-mod bp_codec;
-mod bp_host;
-mod bp_state;
 mod suit;
 mod suit_codec;
 mod suit_state;
@@ -21,7 +17,6 @@ mod tools_state;
 
 pub use area::{AreaBuilderView, AreaLaterView};
 pub use armor::{ArmorLaterView, ArmorPieceView};
-pub use bp::{BlueprintLaterView, ProjectionView};
 pub use suit::{SuitLaterView, SuitPartView};
 pub use tools::{LaterToolView, ToolsLaterView};
 
@@ -37,7 +32,6 @@ pub(crate) struct Later {
     pub armor: armor_state::ArmorLater,
     pub suit: suit_state::SuitLater,
     pub area: area_state::AreaLater,
-    pub bp: bp_state::BpLater,
 }
 
 /// 后期组只读视图合集。
@@ -51,16 +45,10 @@ pub struct LaterView {
     pub suit: SuitLaterView,
     /// 区域建造器一组。
     pub area: AreaLaterView,
-    /// 蓝图与投影一组。
-    pub blueprint: BlueprintLaterView,
 }
 
 pub(crate) fn handles(op: &str) -> bool {
-    tools::handles(op)
-        || armor::handles(op)
-        || suit::handles(op)
-        || area::handles(op)
-        || bp::handles(op)
+    tools::handles(op) || armor::handles(op) || suit::handles(op) || area::handles(op)
 }
 
 pub(crate) fn exec(
@@ -81,9 +69,6 @@ pub(crate) fn exec(
     if area::handles(op) {
         return area::exec(sys, now_ms, op, parts);
     }
-    if bp::handles(op) {
-        return bp::exec(sys, now_ms, op, parts);
-    }
     Err(format!("未知装备命令：{op}"))
 }
 
@@ -92,7 +77,6 @@ pub(crate) fn write(later: &Later, table: &MaterialTable, w: &mut Writer) {
     armor_codec::write(&later.armor, w);
     suit_codec::write(&later.suit, w);
     area_codec::write(&later.area, w);
-    bp_codec::write(&later.bp, w);
 }
 
 pub(crate) fn read(r: &mut Reader<'_>, table: &MaterialTable) -> Result<Later, String> {
@@ -101,7 +85,6 @@ pub(crate) fn read(r: &mut Reader<'_>, table: &MaterialTable) -> Result<Later, S
         armor: armor_codec::read(r)?,
         suit: suit_codec::read(r)?,
         area: area_codec::read(r)?,
-        bp: bp_codec::read(r)?,
     })
 }
 
@@ -111,6 +94,5 @@ pub(crate) fn view(later: &Later, table: &MaterialTable, now_ms: u64) -> LaterVi
         armor: armor::view(&later.armor),
         suit: suit::view(&later.suit),
         area: area::area_view(&later.area, now_ms),
-        blueprint: bp::bp_view(&later.bp),
     }
 }

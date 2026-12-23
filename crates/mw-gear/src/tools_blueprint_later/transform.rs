@@ -1,4 +1,4 @@
-//! 投影变换：90 度旋转、左右翻转、整体平移，机器朝向同步换算。
+//! 蓝图变换：90 度旋转、左右翻转、整体平移，机器朝向同步换算。
 
 use super::model::Blueprint;
 
@@ -9,11 +9,11 @@ pub struct Transform {
     pub quarter_turns: u8,
     /// 是否沿 x 轴左右翻转。
     pub mirror: bool,
-    /// 整体平移（投影原点）。
+    /// 整体平移（放置原点）。
     pub offset: [i32; 3],
 }
 
-/// 投影到世界里的一格。
+/// 落到世界里的一格。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Placed {
     /// 世界位置。
@@ -22,7 +22,7 @@ pub struct Placed {
     pub block: String,
     /// 换算后的朝向。
     pub facing: u8,
-    /// 在投影内的层号（0 为最底层）。
+    /// 在蓝图内的层号（0 为最底层）。
     pub layer: u32,
 }
 
@@ -57,8 +57,8 @@ impl Transform {
         ([x, y, z], f)
     }
 
-    /// 把蓝图投影成世界里的格列表，空格跳过。
-    pub fn project(&self, bp: &Blueprint) -> Vec<Placed> {
+    /// 把蓝图展开成世界里的格列表，空格跳过。
+    pub fn place(&self, bp: &Blueprint) -> Vec<Placed> {
         let mut out = Vec::new();
         for y in 0..bp.size[1] {
             for z in 0..bp.size[2] {

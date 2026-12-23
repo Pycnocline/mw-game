@@ -56,7 +56,7 @@
 | `backpacks` | `content-utility.md`、`content-wear.md` |
 | `base-turrets` | `content-building.md`、`content-mobs.md` |
 | `block-variants` | `content-building.md` |
-| `blueprint-projection` | `content-building.md` |
+| `blueprint-build` | `content-building.md` |
 | `builder-wand` | `content-building.md` |
 | `catwalks` | `content-building.md` |
 | `claims-and-homes` | `content-utility.md` |

@@ -13,7 +13,7 @@ use std::collections::BTreeSet;
 /// 手册的三类页，随研究逐页解锁。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Page {
-    /// 五座结构的可投影结构图。
+    /// 五座结构的结构图。
     Structures,
     /// 本批预览计算器。
     Calculator,

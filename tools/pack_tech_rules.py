@@ -232,7 +232,6 @@ transfer_node_fluid|port_(supply|fluid_multi) | hull port drop teal
 plasma_tank | hull port tank violet
 plasma_.* | hull machine atom violet
 port_(exhaust|void) | hull port wind steel
-projection_marker | hull machine grid gold
 sawmill | pearl machine saw steel
 pump_rig|pump_unit.* | pearl machine pump water
 pumped_station_controller | hull control level_up water

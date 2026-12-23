@@ -1,4 +1,4 @@
-//! 工业结构规则（2/2）：结构蓝图与控制器对应、投影预览、炉衬温度上限与耐火砖消耗、煤的加工时长、冷却液用量。
+//! 工业结构规则（2/2）：结构蓝图与控制器对应、按蓝图展开成格子、炉衬温度上限与耐火砖消耗、煤的加工时长、冷却液用量。
 //!
 //! 全部为整数运算，只依赖调用方传入的游戏时间。温度单位为毫度。
 
@@ -56,7 +56,7 @@ pub fn controllers_of(blueprint_id: &str) -> Vec<String> {
         .collect()
 }
 
-/// 世界中投影预览的一格：位置与允许的方块（按蓝图的名字解析后的编号）。
+/// 蓝图展开到世界里的一格：位置与允许的方块（按蓝图的名字解析后的编号）。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PreviewCell {
     /// 世界坐标。
@@ -71,7 +71,7 @@ fn allowed(c: &Cell) -> &[mw_world::BlockId] {
     }
 }
 
-/// 把蓝图按控制器位置 `origin`、朝向 `facing` 和伸缩节数 `segments`（无伸缩段时忽略）投影成格子，按位置排序。
+/// 把蓝图按控制器位置 `origin`、朝向 `facing` 和伸缩节数 `segments`（无伸缩段时忽略）展开成格子，按位置排序。
 pub fn preview(
     bp: &Blueprint,
     origin: BlockPos,

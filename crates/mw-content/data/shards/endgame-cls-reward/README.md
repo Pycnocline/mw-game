@@ -8,8 +8,8 @@
 | --- | --- |
 | `provisional` | 蓝图与终局勋章为 false；五枚结构勋章说明列写“提议”，为 true |
 | `fields.source` | 蓝图的来源：`research`（研究后得到） |
-| `fields.projects_structure` | 蓝图投影的结构标识（结构本身的标识由后续接线登记） |
-| `fields.lists_missing` | 投影时同时列出缺料清单 |
+| `fields.projects_structure` | 蓝图对应的结构标识（结构本身的标识由后续接线登记） |
+| `fields.lists_missing` | 搭建时同时列出缺料清单 |
 | `fields.material_list` / `research_id` | 整座结构的用料表、所需研究项，均为 `pending`（说明列没给） |
 | `fields.trigger` | 勋章触发条件（英文键） |
 | `fields.stat_bonus` | 勋章不提供属性，恒为 false |
@@ -19,7 +19,7 @@
 
 ## 待设计
 
-- 每座结构整体的用料清单（方块与数量）：说明列只写“投影结构并列缺料清单”。`Blueprint::needs` 由接线时从结构成形数据生成。
+- 每座结构整体的用料清单（方块与数量）：说明列只写“照图纸搭建并列缺料清单”。`Blueprint::needs` 由接线时从结构成形数据生成。
 - 蓝图的研究项标识与研究成本：未给。
 - “终局勋章”的“进度句号”只是定位，不影响规则；它在原初合金订单完成时发放，订单本身由后续接线调用 `Medals::observe_primal_order`。
 - 储能塔勋章“存满一层”：按“当前层数的容量存满”判定，任意层数都算；若只想算单层塔，需维护者确认。

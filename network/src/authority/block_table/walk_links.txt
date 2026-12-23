@@ -1503,7 +1503,6 @@ link	base:press_t5:west	3ff
 link	base:pressure_plate_steel	3ff
 link	base:pressure_plate_wood	f000000
 link	base:pressure_plate_wood_on	f000000
-link	base:projection_marker	400003ff
 link	base:pump_rig_t1	3ff
 link	base:pump_rig_t1:east	3ff
 link	base:pump_rig_t1:south	3ff

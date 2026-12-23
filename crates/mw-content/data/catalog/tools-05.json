@@ -286,20 +286,6 @@
       "phase": "later"
     },
     {
-      "file": "content-utility",
-      "section": "界面功能（数据条目）（20 条）",
-      "listed_as": "base:ui_blueprint_layers",
-      "ids": [
-        "base:ui_blueprint_layers"
-      ],
-      "name": "蓝图层切换",
-      "kind": "data",
-      "tier": "I2",
-      "role": "投影显示全部、当前层、仅错误三档，按键上下移动当前层；缺料汇总列出每种方块的缺口（补充）",
-      "origin": "blueprint-projection",
-      "phase": "later"
-    },
-    {
       "file": "content-wear",
       "section": "护甲部件与整件（31 条）",
       "listed_as": "base:plate_{slot4}_{amat}",

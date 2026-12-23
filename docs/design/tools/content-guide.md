@@ -63,7 +63,7 @@
 | `base:trophy_tier_{t1,t2,t3,t4,t5,t6}` | 首次达到 {一至六}级能级奖杯 | t1–t6 | 里程碑 | `trophies` |
 | `base:trophy_output_record` | 订单产量纪录奖杯 | — | 首次订单产量超过某值 | `trophies` |
 | `base:trophy_challenge_{no_area_builder,low_energy}` | 挑战奖杯 不用区域建造器/低能耗 | — | 需开局主动报名，避免事后才发现失去资格 | `trophies` |
-| `base:trophy_first_{elite,vault,blueprint}` | 首次击败精英/破解宝库/复现蓝图奖杯 | — | 里程碑：对应首次击败一只精英、首次开启宝库奖励台、首次按蓝图投影完成整座结构（补充） | `trophies` |
+| `base:trophy_first_{elite,vault,blueprint}` | 首次击败精英/破解宝库/复现蓝图奖杯 | — | 里程碑：对应首次击败一只精英、首次开启宝库奖励台、首次照蓝图完成整座结构（补充） | `trophies` |
 | `base:trophy_plinth` | 奖杯底座 | t0 | 放置奖杯用，显示达成时间和达成者 | `trophies` |
 
 ## 谜题宝库（13 条）

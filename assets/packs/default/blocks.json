@@ -22294,16 +22294,6 @@
       },
       "render": "cutout"
     },
-    "base:projection_marker": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_grid_gold",
-        "side": "tech_hull_machine_grid_gold",
-        "up": "tech_hull_top"
-      },
-      "model": "faces"
-    },
     "base:pump_rig_t1": {
       "emission": 0.35,
       "faces": {

@@ -971,22 +971,20 @@
     {
       "file": "content-supplement",
       "section": "15.5",
-      "listed_as": "base:blueprint_scanner、base:projection_marker",
+      "listed_as": "base:blueprint_scanner",
       "ids": [
-        "base:blueprint_scanner",
-        "base:projection_marker"
+        "base:blueprint_scanner"
       ],
       "name": "工具类",
       "kind": "data",
       "class": "ref",
       "tier": null,
-      "role": "蓝图旋转、镜像与分层查看",
+      "role": "蓝图旋转与镜像",
       "origin": "工具类",
       "phase": "later",
       "owner": "tools",
       "existing": [
-        "base:blueprint_scanner",
-        "base:projection_marker"
+        "base:blueprint_scanner"
       ]
     },
     {

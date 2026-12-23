@@ -5,7 +5,7 @@
 
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
-use mw_gear::tools_blueprint_projection_later::{Blueprint, Transform};
+use mw_gear::tools_blueprint_later::{Blueprint, Transform};
 use mw_world::{BlockRegistry, StateKind};
 use std::collections::BTreeMap;
 

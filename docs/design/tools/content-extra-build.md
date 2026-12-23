@@ -17,12 +17,10 @@
 | `base:ui_wand_axis_lock` | 延展杖轴向锁定 | — | 数据条目：锁定南北、东西、水平或竖直方向，避免一次铺到不想要的面 | `builder-wand` |
 | `base:ui_wand_fluid_mode` | 延展杖流体模式 | — | 数据条目：切换“遇流体停止”与“穿过流体”两种；穿过时只放置在静止的水面下方 | `builder-wand` |
 | `base:ui_wand_undo` | 延展杖撤销 | — | 数据条目：撤销最近一次放置，返还材料；联机时只撤销自己的放置 | `builder-wand` |
-| `base:ui_blueprint_transform` | 蓝图旋转与翻转 | — | 数据条目：投影时可按 90 度旋转、左右翻转、整体平移，机器朝向跟着换算 | `blueprint-projection` |
-| `base:ui_blueprint_materials` | 蓝图材料清单 | — | 数据条目：按“需要 / 已放置 / 背包中有 / 仓库中有”四列列出，可导出为采购清单交给配方查询 | `blueprint-projection` |
-| `base:ui_blueprint_selection` | 蓝图选区保存 | — | 数据条目：用两个标记框选，带名称保存为蓝图，可覆盖或另存 | `blueprint-projection` |
-| `base:ui_blueprint_unload` | 蓝图卸载 | — | 数据条目：卸载当前投影并保留位置记录，下次加载可回到同一处 | `blueprint-projection` |
-| `base:ui_blueprint_showhide` | 蓝图显隐与透明度 | — | 数据条目：投影的显隐、透明度与高亮缺失方块三项设置，保存在本地不改世界 | `blueprint-projection` |
-| `base:surveyor_stake` | 测绘桩 | t0 | 地面小桩，用于标出区域边角；两桩之间显示虚线框，可直接作为区域建造器与蓝图的选区（补充） | `area-builder`、`blueprint-projection` |
+| `base:ui_blueprint_transform` | 蓝图旋转与翻转 | — | 数据条目：放置蓝图时可按 90 度旋转、左右翻转、整体平移，机器朝向跟着换算 | `blueprint-build` |
+| `base:ui_blueprint_materials` | 蓝图材料清单 | — | 数据条目：按“需要 / 已放置 / 背包中有 / 仓库中有”四列列出，可导出为采购清单交给配方查询 | `blueprint-build` |
+| `base:ui_blueprint_selection` | 蓝图选区保存 | — | 数据条目：用两个标记框选，带名称保存为蓝图，可覆盖或另存 | `blueprint-build` |
+| `base:surveyor_stake` | 测绘桩 | t0 | 地面小桩，用于标出区域边角；两桩之间显示虚线框，可直接作为区域建造器与蓝图的选区（补充） | `area-builder`、`blueprint-build` |
 
 ## 方块外观与基础建材（补充 42 条）
 

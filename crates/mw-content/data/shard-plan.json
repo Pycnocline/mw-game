@@ -2536,17 +2536,13 @@
 "base:look_glass_paneled",
 "base:look_planks_tiled"
 ],
-"tools-blueprint-projection-later": [
+"tools-blueprint-later": [
 "base:blueprint_sheet",
 "base:blueprint_scanner",
-"base:projection_marker",
 "base:blueprint_book",
 "base:ui_blueprint_transform",
 "base:ui_blueprint_materials",
-"base:ui_blueprint_selection",
-"base:ui_blueprint_unload",
-"base:ui_blueprint_showhide",
-"base:ui_blueprint_layers"
+"base:ui_blueprint_selection"
 ],
 "tools-catwalks-later": [
 "base:scaffold",
