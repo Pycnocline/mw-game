@@ -197,3 +197,61 @@ fn standard_ring_drop_stays_radial_with_grid() {
     assert!((pos[2] - 10.5).abs() < 0.05, "pos={pos:?}, vel={vel:?}");
     assert!((0.1..=0.2).contains(&pos[1]), "pos={pos:?}, vel={vel:?}");
 }
+
+#[test]
+fn legacy_ring_drop_with_tangential_velocity_comes_to_rest() {
+    let shape = RingShape::legacy();
+    let ring = Ring {
+        seat: Seat {
+            at: [0.0; 3],
+            turn: Quat::IDENTITY,
+        },
+        drive: mw_motion::Drive::steady(0, 0.0, 1.0 / 15.0),
+    };
+    let mut modules = ModuleSet::new();
+    modules.add(
+        HostDrops::new(true, None).with_space_resolver(Arc::new(RingEnvResolver {
+            ring,
+            shape,
+            grid: Some(Grid::Ring(shape)),
+            phase_ms: 0,
+        })),
+    );
+    let mut world = modules
+        .build(WorldConfig {
+            tick_ms: 50,
+            threads: 1,
+            ..Default::default()
+        })
+        .unwrap();
+    let payload = "spawn_in 500 125 10500 3000 0 0 0 1 0 base:overworld 1 42 space:42";
+    world
+        .submit(RawCmd {
+            target: DROPS_ID.into(),
+            player: 1,
+            op: 1,
+            expected_revision: 0,
+            payload: payload.as_bytes().to_vec(),
+        })
+        .unwrap();
+    for _ in 0..40 {
+        world.advance(50).unwrap();
+    }
+    let snap2 = world.snapshot_of::<DropsSnapshot>(DROPS_ID).unwrap().1;
+    let (p2, v2) = (snap2.drops[0].pos, snap2.drops[0].vel);
+    assert!(
+        v2[0].abs() < 1e-3 && v2[2].abs() < 1e-3,
+        "2s 后应停下: pos={p2:?}, vel={v2:?}"
+    );
+    for _ in 0..260 {
+        world.advance(50).unwrap();
+    }
+    let snap15 = world.snapshot_of::<DropsSnapshot>(DROPS_ID).unwrap().1;
+    let (p15, v15) = (snap15.drops[0].pos, snap15.drops[0].vel);
+    assert!(
+        (p15[0] - p2[0]).abs() < 1e-3
+            && (p15[0] - 0.5).abs() <= 2.0
+            && (p15[1] - 0.125).abs() < 0.05,
+        "15s 后应保持静止贴地: p2={p2:?}, p15={p15:?}, v15={v15:?}"
+    );
+}
