@@ -19,6 +19,7 @@ pub(super) struct Bid {
     previous: Wait,
     wait: Wait,
     tank_output: bool,
+    cooling: bool,
     count: u64,
     on: Range<usize>,
 }
@@ -53,6 +54,10 @@ pub(super) struct Page {
     active: Vec<usize>,
     on: Vec<bool>,
     ordered: Vec<usize>,
+    /// 本页不在申请表里、但仍在降温的机器行号。
+    unbid_cooling: Vec<usize>,
+    /// 本页在申请表里、但未获电而降温的机器行号。
+    idle_cooling: Vec<usize>,
 }
 
 impl Page {
@@ -115,6 +120,7 @@ impl Page {
             if m.batches.is_empty()
                 && m.last_wait == Wait::None
                 && m.turn.waited_ms.is_none()
+                && !m.is_cooling()
                 && !self.raw.has(i)
                 && m.tanks_in.is_empty()
                 && m.tanks_out.is_empty()
@@ -153,9 +159,15 @@ impl Page {
         self.bids.clear();
         self.starts.clear();
         self.running.clear();
+        self.unbid_cooling.clear();
         for i in self.inspect.iter() {
             let row = base + i;
             let m = read_lock(&cells[row]);
+            let cooling = m.is_cooling();
+            if cooling {
+                self.sealed = false;
+                self.timed = false;
+            }
             if !self.full.has(i)
                 && (m.remaining_batches() == 0
                     || self.raw.has(i)
@@ -182,6 +194,9 @@ impl Page {
                 && m.last_wait == Wait::None
                 && m.turn.waited_ms.is_none()
             {
+                if cooling {
+                    self.unbid_cooling.push(row);
+                }
                 continue;
             }
             self.bids.push(Bid {
@@ -194,6 +209,7 @@ impl Page {
                 previous: m.last_wait,
                 wait: Wait::None,
                 tank_output: !m.tanks_out.is_empty(),
+                cooling,
                 count: 0,
                 on: 0..0,
             });
@@ -209,6 +225,9 @@ impl Page {
             let (next, safe) = read_lock(&cells[bid.row]).event_limits(&self.on[bid.on.clone()]);
             self.next = self.next.min(next);
             self.safe = self.safe.min(safe);
+        }
+        for &row in self.unbid_cooling.iter().chain(&self.idle_cooling) {
+            self.next = self.next.min(read_lock(&cells[row]).cool_limit());
         }
     }
 
@@ -232,6 +251,9 @@ impl Page {
                     .set(bid.row % super::ROWS, m.batches.len() >= m.slots);
             }
         }
+        for &row in self.unbid_cooling.iter().chain(&self.idle_cooling) {
+            write_lock(&cells[row]).cool(dt);
+        }
         for &idx in &self.waiting {
             let bid = &mut self.bids[idx];
             // 刚开始等的与没在等的同序，时间一走就要排到前面。
@@ -242,6 +264,7 @@ impl Page {
         }
         if dt >= self.next {
             self.sealed = false;
+            self.timed = false;
         }
         self.next -= dt;
         self.safe -= dt;

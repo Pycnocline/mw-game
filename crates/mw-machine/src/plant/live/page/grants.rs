@@ -20,6 +20,7 @@ impl Page {
         self.on.clear();
         self.active.clear();
         self.waiting.clear();
+        self.idle_cooling.clear();
         self.overflow = false;
         self.started = false;
         self.turned = false;
@@ -63,6 +64,8 @@ impl Page {
             bid.on = from..self.on.len();
             if active || bid.count > 0 {
                 self.active.push(index);
+            } else if bid.cooling {
+                self.idle_cooling.push(bid.row);
             }
             if bid.waited.is_some() {
                 self.waiting.push(index);

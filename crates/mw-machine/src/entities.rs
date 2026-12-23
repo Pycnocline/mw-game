@@ -62,6 +62,16 @@ pub struct BlockEntities {
     pub(crate) bodies: crate::bodies::Bodies,
     /// 机器方块一批并几份配方；没登记的是一份。
     bulks: BTreeMap<BlockId, u32>,
+    /// 机器方块需要的世界条件（水面/白天）。
+    pub(crate) world_inputs: BTreeMap<BlockId, crate::WorldInput>,
+    /// 需要手动/信号控制的阀门方块。
+    pub(crate) controlled: std::collections::BTreeSet<BlockId>,
+    /// 已放置且依赖水面的机器位置。
+    pub(crate) water_machines: std::collections::BTreeSet<BlockPos>,
+    /// 已放置且依赖白天的机器位置。
+    pub(crate) daylight_machines: std::collections::BTreeSet<BlockPos>,
+    /// 新放置或重建、尚未核对世界条件的机器位置。
+    pub(crate) pending_world: std::collections::BTreeSet<BlockPos>,
 }
 
 impl BlockEntities {
@@ -193,6 +203,7 @@ impl BlockEntities {
                 if let Some(machine) = self.at.remove(&pos).and_then(|id| plant.remove_machine(id))
                 {
                     self.observed.remove(pos);
+                    self.untrack_world_machine(pos);
                     if keep {
                         saved = Some(machine.capture());
                     } else {
@@ -216,6 +227,9 @@ impl BlockEntities {
                     seq: self.next_port_seq,
                 };
                 self.next_port_seq += 1;
+                let base = self.base(new);
+                let world_input = self.world_inputs.get(&base).copied();
+                let controlled = self.controlled.contains(&base);
                 let mut machine = Machine::new(
                     kind.tier,
                     kind.slots,
@@ -224,9 +238,12 @@ impl BlockEntities {
                     Inventory::new(kind.output_cap),
                 )
                 .with_tanks(&kind.tanks_in, &kind.tanks_out)
-                .with_warmup(self.warmups.get(&self.base(new)).copied().unwrap_or(0));
-                machine.recipe_block = Some(self.base(new));
-                machine.set_bulk(self.bulks.get(&self.base(new)).copied().unwrap_or(1));
+                .with_warmup(self.warmups.get(&base).copied().unwrap_or(0))
+                .with_world_input(world_input)
+                .with_controlled(controlled);
+                machine.world_blocked = world_input.is_some();
+                machine.recipe_block = Some(base);
+                machine.set_bulk(self.bulks.get(&base).copied().unwrap_or(1));
                 if let Some(g) = &self.gate {
                     machine.set_gate(g.clone(), pos);
                 }
@@ -234,6 +251,7 @@ impl BlockEntities {
                 if let Some(state) = saved {
                     plant.machine_mut(id).restore(state);
                 }
+                self.track_world_machine(pos, world_input);
                 self.at.insert(pos, id);
                 self.observed.insert(pos, new);
             }

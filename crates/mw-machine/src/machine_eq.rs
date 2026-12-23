@@ -34,7 +34,12 @@ impl PartialEq for Machine {
             && self.energy_used == other.energy_used
             && self.last_wait == other.last_wait
             && self.turn == other.turn
-            && self.warm_ms == other.warm_ms
+            && self.warm_half_ms == other.warm_half_ms
+            && self.world_input == other.world_input
+            && self.world_blocked == other.world_blocked
+            && self.controlled == other.controlled
+            && self.valve_open == other.valve_open
+            && self.signal_open == other.signal_open
             && self.paused == other.paused
     }
 }

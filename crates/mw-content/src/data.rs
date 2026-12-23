@@ -161,6 +161,12 @@ pub struct MachineDef {
     /// 一批并几份配方（`Machine::set_bulk`），没写就是一份。
     #[serde(default)]
     pub bulk: u32,
+    /// 运行所需的世界条件（`water_surface` 或 `daylight`），没写则不限。
+    #[serde(default)]
+    pub world_input: Option<String>,
+    /// 是否为手动/信号控制的阀门（默认关闭；暂定待平衡）。
+    #[serde(default)]
+    pub controlled: bool,
 }
 
 /// A recipe on fluids. Millilitres in and out; the machine's station key picks the

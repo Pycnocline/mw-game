@@ -86,6 +86,38 @@ impl MachineProbe {
             self.notice.changed();
         }
     }
+
+    /// Drive a controlled valve's open state from a signal (`None` falls back to manual).
+    pub fn set_signal_open(&self, open: Option<bool>) {
+        let Some(machine) = self.machine.upgrade() else {
+            return;
+        };
+        let mut guard = machine.write().unwrap_or_else(|e| e.into_inner());
+        if guard.signal_open != open {
+            guard.signal_open = open;
+            drop(guard);
+            self.notice.changed();
+        }
+    }
+
+    /// Set a controlled valve's manual open/close toggle.
+    pub fn set_manual_open(&self, open: bool) {
+        let Some(machine) = self.machine.upgrade() else {
+            return;
+        };
+        let mut guard = machine.write().unwrap_or_else(|e| e.into_inner());
+        if guard.valve_open != open {
+            guard.valve_open = open;
+            drop(guard);
+            self.notice.changed();
+        }
+    }
+
+    /// Whether a controlled valve is effectively open (always `true` if uncontrolled).
+    pub fn is_open(&self) -> bool {
+        self.read(|m| !m.is_controlled() || m.effective_open())
+            .unwrap_or(false)
+    }
 }
 
 fn fullest_tank(tanks: &[mw_logistics::client::Shared<mw_logistics::store::Tank>]) -> (u32, u32) {

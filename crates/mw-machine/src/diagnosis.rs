@@ -58,7 +58,7 @@ impl Machine {
             Wait::None => Diagnosis::Running,
             wait => Diagnosis::NoPower(wait),
         };
-        if self.paused {
+        if self.is_blocked() {
             return Diagnosis::Switched;
         }
         if !self.batches.is_empty() {

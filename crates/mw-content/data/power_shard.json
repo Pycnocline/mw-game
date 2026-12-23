@@ -559,7 +559,8 @@
    "tanks_in": [],
    "tanks_out": [
     2000
-   ]
+   ],
+   "world_input": "water_surface"
   },
   {
    "block": "base:solar_still_t0",
@@ -572,7 +573,8 @@
    "tanks_in": [],
    "tanks_out": [
     2000
-   ]
+   ],
+   "world_input": "daylight"
   },
   {
    "block": "base:boiler_firebox_liquid_t2",
@@ -601,7 +603,8 @@
    "tanks_in": [
     4000
    ],
-   "tanks_out": []
+   "tanks_out": [],
+   "controlled": true
   }
  ],
  "fluid_recipes": [

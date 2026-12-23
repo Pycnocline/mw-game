@@ -187,8 +187,13 @@ fn liquid_boiler_burns_fuel_oil_for_steam() {
 #[test]
 fn relief_valve_vents_steam_without_output() {
     let mut ind = rig("base:steam_relief_valve_t0", &[(0, STEAM, 3000)]);
+    // 默认关闭：十秒不放汽。
     run(&mut ind, 100, 0.1);
-    assert_eq!(tank_amount(&ind, false), 0, "十秒放空三千毫升");
+    assert_eq!(tank_amount(&ind, false), 3000, "默认关闭时不放汽");
+    // 手动打开：十秒放空三千毫升。
+    assert_eq!(ind.shop.factory.set_valve_open(at(0), true), Some(true));
+    run(&mut ind, 100, 0.1);
+    assert_eq!(tank_amount(&ind, false), 0, "打开后十秒放空三千毫升");
 }
 
 #[test]

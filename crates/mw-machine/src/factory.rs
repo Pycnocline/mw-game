@@ -52,6 +52,7 @@ impl Factory {
             self.power
                 .refresh_site(self.plant.grid_mut(), world, events);
         }
+        self.refresh_world_inputs(world, events);
         drops
     }
 
@@ -182,28 +183,9 @@ impl Factory {
     pub(crate) fn tick_segments(
         &mut self,
         target_ms: u64,
-        mut advance: impl FnMut(&mut Plant, u64) -> Result<(), &'static str>,
+        advance: impl FnMut(&mut Plant, u64) -> Result<(), &'static str>,
     ) -> Result<(), &'static str> {
-        if !self.power.has_sun() {
-            return advance(&mut self.plant, target_ms);
-        }
-        // Sun-driven sources change output on whole seconds of game time, so the
-        // result does not depend on how the caller slices the span.
-        let mut t = self.plant.now_ms();
-        while t < target_ms {
-            let second = t / 1000 * 1000;
-            let changed = self.power.free_changes(self.plant.grid(), second);
-            if !changed.is_empty() {
-                let grid = self.plant.grid_mut();
-                for (source, power) in changed {
-                    grid.set_free_output(source, power);
-                }
-            }
-            let next = second.saturating_add(1000).min(target_ms);
-            advance(&mut self.plant, next)?;
-            t = next;
-        }
-        Ok(())
+        self.advance_segmented(target_ms, advance)
     }
 }
 

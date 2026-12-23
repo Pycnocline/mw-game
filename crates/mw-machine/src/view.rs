@@ -46,7 +46,7 @@ impl MachineView for Machine {
     }
 
     fn status(&self) -> Status {
-        if self.paused {
+        if self.is_blocked() {
             return Status::Idle(Block::Switched);
         }
         if self.batches.is_empty() {

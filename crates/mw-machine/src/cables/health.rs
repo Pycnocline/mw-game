@@ -49,7 +49,7 @@ fn lacks_power(wait: Wait) -> bool {
 fn wanted(m: &Machine) -> (u64, u64) {
     let running: u64 = m.batches.iter().map(|b| b.mode.power).sum();
     let waiting = match (m.startable(), m.candidate()) {
-        (Ok(n), Some((mode, _))) if !m.paused => n.saturating_mul(mode.power),
+        (Ok(n), Some((mode, _))) if !m.is_blocked() => n.saturating_mul(mode.power),
         _ => 0,
     };
     let short = match (lacks_power(m.last_wait), waiting) {

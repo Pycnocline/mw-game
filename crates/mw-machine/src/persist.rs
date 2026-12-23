@@ -131,6 +131,13 @@ fn encode_machine(s: &MachineState, names: &dyn ItemNames) -> Vec<u8> {
     if s.faces != 0 {
         w.u8(5).u32(u32::from(s.faces));
     }
+    // 降温余出的半毫秒位，标记 6；受控阀门手动开启，标记 7。
+    if s.warm_odd {
+        w.u8(6);
+    }
+    if s.valve_open {
+        w.u8(7);
+    }
     w.finish()
 }
 
@@ -184,6 +191,8 @@ fn decode_machine(bytes: &[u8], names: &dyn ItemNames) -> Result<MachineState, S
     let tail = fluid_codec::get_section(&mut r, &mut order, &mut batches)?;
     let mut choice = None;
     let mut warm_ms = 0;
+    let mut warm_odd = false;
+    let mut valve_open = false;
     let mut faces = 0;
     let mut turn = Turn::default();
     while !r.is_empty() {
@@ -193,6 +202,8 @@ fn decode_machine(bytes: &[u8], names: &dyn ItemNames) -> Result<MachineState, S
             3 => turn.waited_ms = Some(r.u64()?),
             4 => turn.class = PowerClass::from_code(r.u8()?).ok_or("供电档位非法")?,
             5 => faces = r.u32()? as u16,
+            6 => warm_odd = true,
+            7 => valve_open = true,
             _ => return Err("机器配方选择标记非法".into()),
         }
     }
@@ -209,6 +220,8 @@ fn decode_machine(bytes: &[u8], names: &dyn ItemNames) -> Result<MachineState, S
         next_seq,
         energy_used,
         warm_ms,
+        warm_odd,
+        valve_open,
         tanks_in: tail.0,
         tanks_out: tail.1,
         reserved_out: tail.2,

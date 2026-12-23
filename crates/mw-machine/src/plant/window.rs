@@ -25,6 +25,10 @@ impl Machine {
         if self.slots != 1
             || self.bulk != 1
             || self.gate.is_some()
+            || self.warmup_ms > 0
+            || self.warm_half_ms > 0
+            || self.world_input.is_some()
+            || self.controlled
             || !self.tanks_in.is_empty()
             || !self.tanks_out.is_empty()
             || self.batches.len() > 1

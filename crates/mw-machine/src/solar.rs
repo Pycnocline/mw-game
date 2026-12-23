@@ -9,9 +9,11 @@ use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, WorldEvent, AIR, CHUNK_
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const DAY_MS: u64 = 1_200_000;
+/// Day length with nonzero sunlight (`0..720_000` ms of each [`DAY_MS`] day).
+pub const DAYLIGHT_MS: u64 = 720_000;
 const RISE_MS: u64 = 120_000;
 const NOON_END_MS: u64 = 600_000;
-const SET_END_MS: u64 = 720_000;
+const SET_END_MS: u64 = DAYLIGHT_MS;
 
 /// How a free source gets its output.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,6 +50,21 @@ impl FreeModel {
             FreeModel::Wind => crate::wind::wind_permille(ms),
             FreeModel::Flow { .. } | FreeModel::Constant => 0,
         }
+    }
+}
+
+/// Whether game time `ms` is in daytime (nonzero sunlight on the factory clock).
+pub fn is_daylight(ms: u64) -> bool {
+    ms % DAY_MS < DAYLIGHT_MS
+}
+
+/// Next game-time boundary strictly after `ms` where daylight flips on or off.
+pub fn next_daylight_edge_ms(ms: u64) -> u64 {
+    let day_start = ms / DAY_MS * DAY_MS;
+    if ms - day_start < DAYLIGHT_MS {
+        day_start.saturating_add(DAYLIGHT_MS)
+    } else {
+        day_start.saturating_add(DAY_MS)
     }
 }
 

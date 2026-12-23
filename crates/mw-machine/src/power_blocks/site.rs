@@ -17,6 +17,11 @@ impl PowerBlocks {
         self.liquids.insert(block);
     }
 
+    /// Blocks registered as flowing liquid.
+    pub(crate) fn liquids(&self) -> &std::collections::BTreeSet<BlockId> {
+        &self.liquids
+    }
+
     /// Whether any terrain-driven generator kind exists, so callers can skip the
     /// grid when nothing could change.
     pub fn has_site_sources(&self) -> bool {

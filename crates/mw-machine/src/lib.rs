@@ -70,6 +70,7 @@ pub mod machine_blocks;
 pub mod machine_bodies;
 mod machine_eq;
 mod machine_fluids;
+mod machine_heat;
 pub mod orders;
 mod payload;
 mod persist;
@@ -89,6 +90,7 @@ mod state;
 mod turn;
 mod view;
 pub mod wind;
+mod world_input;
 
 pub use cables::{
     BusBlock, CableKind, CableMap, GridHealth, Network, MAX_SPAN, REMOTE_CAPACITY, REMOTE_UPKEEP,
@@ -122,10 +124,11 @@ pub use power_blocks::{FuelSpec, GeneratorKind, PowerBlocks, SiteKind, SiteSpec,
 pub use power_view::{GeneratorView, SourceStall, StorageView, Trend};
 pub use probe::MachineProbe;
 pub use recipe::{FluidId, FluidIo, ItemId, Mode, Recipe};
-pub use solar::{sun_permille, FreeModel, DAY_MS};
+pub use solar::{is_daylight, next_daylight_edge_ms, sun_permille, FreeModel, DAYLIGHT_MS, DAY_MS};
 pub use state::{ItemNames, MachineState, OrderState, SlotState};
 pub use turn::{PowerClass, Turn};
 pub use view::{BatchView, ItemIo, MachineView, Status};
+pub use world_input::WorldInput;
 
 /// 在基础沙盒之后追加工厂的设备、材料、输送部件和配方。全部内容装入后由宿主统一解析引用。
 pub fn append_items(catalog: &mut mw_items::Catalog) -> Result<(), mw_items::DataError> {

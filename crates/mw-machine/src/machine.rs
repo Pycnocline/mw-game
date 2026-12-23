@@ -69,10 +69,20 @@ pub struct Machine {
     pub(crate) energy_used: Energy,
     pub(crate) last_wait: Wait,
     pub(crate) turn: crate::turn::Turn,
-    /// 冷启动要多烧的时间（毫秒），0 表示没有升温。由方块种类给定。
+    /// 冷启动要多烧的时间（毫秒），0 表示没有升温。由方块种类给定（暂定待平衡）。
     pub(crate) warmup_ms: u64,
-    /// 已经付过的升温时间（毫秒），到 `warmup_ms` 就是热态。
-    pub(crate) warm_ms: u64,
+    /// 当前热度（半毫秒，范围 `0..=2 * warmup_ms`）；升温 +2/ms，停烧降温 -1/ms。
+    pub(crate) warm_half_ms: u64,
+    /// 方块需要的世界条件（水面或白天），由方块种类给定。
+    pub(crate) world_input: Option<crate::WorldInput>,
+    /// 世界条件当前是否不满足（不入档，由宿主事件与时钟同步）。
+    pub(crate) world_blocked: bool,
+    /// 是否为手动/信号控制的阀门（默认关闭）。
+    pub(crate) controlled: bool,
+    /// 手动开关状态（仅对受控阀门生效，入档保存）。
+    pub(crate) valve_open: bool,
+    /// 信号覆盖状态（不入档；`None` 退回手动状态）。
+    pub(crate) signal_open: Option<bool>,
     /// Set by the host's switch, never saved: the host derives it from its own state.
     pub(crate) paused: bool,
     /// 一批最多并成几份配方，见 [`Machine::set_bulk`]；不入档，宿主按自己的状态设定。
@@ -109,7 +119,12 @@ impl Machine {
             last_wait: Wait::None,
             turn: Default::default(),
             warmup_ms: 0,
-            warm_ms: 0,
+            warm_half_ms: 0,
+            world_input: None,
+            world_blocked: false,
+            controlled: false,
+            valve_open: false,
+            signal_open: None,
             paused: false,
             bulk: 1,
         }
@@ -154,7 +169,7 @@ impl Machine {
 
     /// How many new batches could start now, or the reason none can.
     pub fn startable(&self) -> Result<u64, Block> {
-        if self.paused {
+        if self.is_blocked() {
             return Err(Block::Switched);
         }
         let order = self
@@ -215,10 +230,7 @@ impl Machine {
                 self.output.reserve(item, k);
             }
             let fluid_out = self.take_fluids(&order.recipe);
-            // 冷态的第一批要多花升温的时间，之后保持热态；开工时刻只看游戏时间，与更新频率无关。
-            let mut mode = order.recipe.modes[order.mode];
-            mode.duration_ms += self.warmup_ms.saturating_sub(self.warm_ms);
-            self.warm_ms = self.warm_ms.max(self.warmup_ms);
+            let mode = order.recipe.modes[order.mode];
             self.batches.general().push(Batch {
                 seq: self.next_seq,
                 recipe_id: order.recipe.id,
@@ -237,42 +249,19 @@ impl Machine {
     }
 
     pub(crate) fn load(&self, id: usize, mode: Mode, min_tier: u8) -> LoadReq {
-        // A paused machine asks for a tier no port has, so it is never granted and
+        // A blocked machine asks for a tier no port has, so it is never granted and
         // every scheduling path leaves its batches where they are.
+        let blocked = self.is_blocked();
         LoadReq {
             id,
             port: self.port,
-            min_tier: if self.paused { u8::MAX } else { min_tier },
-            demand: mode.power.max(u64::from(self.paused)),
+            min_tier: if blocked { u8::MAX } else { min_tier },
+            demand: mode.power.max(u64::from(blocked)),
         }
-    }
-
-    /// Next completion and energy-counter headroom of all powered slots together.
-    pub(crate) fn event_limits(&self, powered: &[bool]) -> (u64, u64) {
-        let mut next = u64::MAX;
-        let mut power = 0_u64;
-        for (batch, &on) in self.batches.iter().zip(powered) {
-            if on {
-                next = next.min(batch.mode.duration_ms - batch.progress_ms);
-                let Some(total) = power.checked_add(batch.mode.power) else {
-                    return (next, 0);
-                };
-                power = total;
-            }
-        }
-        let safe = (u64::MAX - self.energy_used)
-            .checked_div(power)
-            .unwrap_or(u64::MAX);
-        (next, safe)
     }
 
     pub(crate) fn progress(&mut self, dt_ms: u64, powered: &[bool]) {
-        for (batch, &on) in self.batches.general().iter_mut().zip(powered) {
-            if on {
-                batch.progress_ms += dt_ms;
-                self.energy_used += batch.mode.power * dt_ms;
-            }
-        }
+        self.advance_heat_and_progress(dt_ms, powered);
     }
 
     pub(crate) fn advance(&mut self, dt_ms: u64, powered: &[bool]) {

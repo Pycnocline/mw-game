@@ -113,3 +113,54 @@ pub(crate) fn free_model(text: Option<&str>) -> Result<Option<FreeModel>, Conten
         Some(other) => Err(ContentError(format!("unknown free model {other}"))),
     }
 }
+
+/// Parse a machine's optional `world_input` field (`water_surface` or `daylight`).
+pub(crate) fn parse_world_input(
+    text: Option<&str>,
+) -> Result<Option<mw_machine::WorldInput>, ContentError> {
+    match text {
+        None => Ok(None),
+        Some(key) => mw_machine::WorldInput::from_key(key)
+            .map(Some)
+            .ok_or_else(|| ContentError(format!("unknown world_input {key}"))),
+    }
+}
+
+impl Content {
+    /// Collect optional machine traits (warmup, bulk batching, world gates, valves).
+    pub(crate) fn record_machine_traits(
+        &mut self,
+        id: BlockId,
+        m: &crate::data::MachineDef,
+    ) -> Result<(), ContentError> {
+        if m.warmup_ms > 0 {
+            self.warmups.push((id, m.warmup_ms));
+        }
+        if m.bulk > 1 {
+            self.bulks.push((id, m.bulk));
+        }
+        if let Some(input) = parse_world_input(m.world_input.as_deref())? {
+            self.world_inputs.push((id, input));
+        }
+        if m.controlled {
+            self.controlled.push(id);
+        }
+        Ok(())
+    }
+
+    /// Register optional machine traits (warmup, bulk batching, world gates, valves).
+    pub(crate) fn install_machine_traits(&self, factory: &mut mw_machine::Factory) {
+        for &(b, ms) in &self.warmups {
+            factory.machines.set_warmup(b, ms);
+        }
+        for &(b, n) in &self.bulks {
+            factory.machines.set_bulk(b, n);
+        }
+        for &(b, input) in &self.world_inputs {
+            factory.machines.set_world_input(b, input);
+        }
+        for &b in &self.controlled {
+            factory.machines.set_controlled(b, true);
+        }
+    }
+}

@@ -44,8 +44,12 @@ pub struct MachineState {
     pub batches: Vec<Batch>,
     pub next_seq: u64,
     pub energy_used: u64,
-    /// 已付过的升温毫秒数。
+    /// 已付过的升温毫秒数（整数毫秒）。
     pub warm_ms: u64,
+    /// 升温/降温余出的半毫秒位，配合 `warm_ms` 精确还原热度。
+    pub warm_odd: bool,
+    /// 受控阀门的手动开启状态（默认关闭）。
+    pub valve_open: bool,
     /// Fluid tank contents, by tank position.
     pub tanks_in: Vec<Option<(FluidId, u32)>>,
     pub tanks_out: Vec<Option<(FluidId, u32)>>,
@@ -108,7 +112,9 @@ impl Machine {
             batches,
             next_seq: self.next_seq,
             energy_used: self.energy_used,
-            warm_ms: self.warm_ms,
+            warm_ms: self.warm_half_ms / crate::machine_heat::HEAT_UP_HALF_PER_MS,
+            warm_odd: self.warm_half_ms & 1 != 0,
+            valve_open: self.valve_open,
             tanks_in: self
                 .tanks_in
                 .iter()
@@ -146,7 +152,11 @@ impl Machine {
         self.batches = crate::batches::Batches::General(s.batches);
         self.next_seq = s.next_seq;
         self.energy_used = s.energy_used;
-        self.warm_ms = s.warm_ms;
+        self.warm_half_ms = s
+            .warm_ms
+            .saturating_mul(crate::machine_heat::HEAT_UP_HALF_PER_MS)
+            .saturating_add(u64::from(s.warm_odd));
+        self.valve_open = s.valve_open;
         self.turn = s.turn;
         // Tanks keep the capacity the block kind gave them; contents are refilled.
         for (tank, saved) in self.tanks_in.iter().zip(s.tanks_in) {

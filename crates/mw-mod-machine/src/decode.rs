@@ -118,12 +118,8 @@ fn read_machine(r: &mut Reader<'_>) -> Result<SavedMachine, String> {
     let b_len = r.u32()? as usize;
     let mut batches = Vec::with_capacity(b_len.min(256));
     for _ in 0..b_len {
-        let seq = r.u64()?;
-        let recipe_id = r.u32()?;
-        let min_tier = r.u8()?;
-        let duration_ms = r.u64()?;
-        let power = r.u64()?;
-        let progress_ms = r.u64()?;
+        let (seq, recipe_id, min_tier, duration_ms, power, progress_ms) =
+            (r.u64()?, r.u32()?, r.u8()?, r.u64()?, r.u64()?, r.u64()?);
         if duration_ms == 0 {
             return Err("运行批次耗时不能为零".into());
         }
@@ -158,6 +154,8 @@ fn read_machine(r: &mut Reader<'_>) -> Result<SavedMachine, String> {
             next_seq,
             energy_used,
             warm_ms: 0,
+            warm_odd: false,
+            valve_open: false,
             tanks_in: Vec::new(),
             tanks_out: Vec::new(),
             reserved_out: Vec::new(),
