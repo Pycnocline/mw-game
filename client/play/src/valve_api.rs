@@ -1,4 +1,4 @@
-//! 大型汽轮机进汽阀的会话入口：窗口读设定、写设定；以及大堆芯的厂房条件。
+//! 大型汽轮机进汽阀的会话入口：窗口读设定、写设定；大堆芯的厂房条件；厂房控制柜的启停。
 //!
 //! 设置文本的编码在 `mw_mod_factory::valve_item`，联机走 `Configure` 命令，单机直接调这里。
 
@@ -35,5 +35,14 @@ impl VoxelGame {
             .edit(mw_mod_machine::MACHINE_ID)
             .and_then(|m| m.factory.as_ref())
             .is_some_and(|f| f.powerplants.set_valve(p, ml_s))
+    }
+
+    /// 开关厂房里 `p` 这台控制柜；那里不是时返回 `false`。
+    pub fn set_plant_switch(&mut self, p: BlockPos, on: bool) -> bool {
+        self.dim
+            .simulation
+            .edit(mw_mod_machine::MACHINE_ID)
+            .and_then(|m| m.factory.as_mut())
+            .is_some_and(|f| f.set_plant_switch(p, on))
     }
 }

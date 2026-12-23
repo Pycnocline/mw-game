@@ -17,6 +17,11 @@ const CELLS_PER_SECTION: u32 = 8;
 /// 总装用的车身段。
 const SECTION: &str = "body_painted";
 
+/// 要搬板料、吊大件的工位用齐三种配套。
+const FED: &[Module] = &[Module::Control, Module::Power, Module::Loader];
+/// 只要电和控制的工位。
+const WIRED: &[Module] = &[Module::Control, Module::Power];
+
 /// 各行共有的部分：四档设备，一种方块一种配方。
 const STEP: Step = Step {
     tier: 4,
@@ -50,57 +55,62 @@ pub(super) const PLANT: Plant = Plant {
         amount: 1,
         per: Per::Cells(CELLS_PER_FAN),
     }],
+    // 每行都是一个工位的数。冲压、焊装和总装各摆三个，其余各摆两个，就是一条完整的线。
     // 产能按“车身每秒一段”配：一套车身车间够小车线满开，剩下的料轮得到另外两条线。
     steps: &[
         Step {
             block: "car_press_t4",
             inputs: &[("plate_steel", 8)],
             outputs: &[("body_panel", 8)],
-            ms: 4_000,
-            power: 120,
+            ms: 12_000,
+            power: 40,
+            modules: FED,
             ..STEP
         },
         Step {
             block: "car_welder_t4",
             inputs: &[("body_panel", 8)],
             outputs: &[("body_frame", 4)],
-            // 三个工位抵一套冲压线。
             ms: 12_000,
             power: 35,
-            modules: &[Module::Control, Module::Power, Module::Loader],
+            modules: FED,
             ..STEP
         },
         Step {
             block: "car_sprayer_t4",
             inputs: &[("body_frame", 4), ("paint_white", 1)],
             outputs: &[("body_wet", 4)],
-            ms: 4_000,
-            power: 60,
+            ms: 8_000,
+            power: 30,
+            modules: WIRED,
             ..STEP
         },
-        // 烘干炉一次进一整批。
+        // 烘干段一次进一整批。
         Step {
             block: "car_oven_t4",
             inputs: &[("body_wet", 8)],
             outputs: &[(SECTION, 8)],
-            ms: 8_000,
-            power: 120,
+            ms: 16_000,
+            power: 60,
+            modules: WIRED,
             ..STEP
         },
         Step {
             block: "car_engine_line_t4",
             inputs: &[("plate_steel", 4), ("copper_plate", 2), ("gear_brass", 1)],
             outputs: &[("vehicle_engine", 1)],
-            ms: 5_000,
-            power: 60,
+            ms: 10_000,
+            power: 30,
+            modules: WIRED,
             ..STEP
         },
         Step {
             block: "car_tyre_press_t4",
             inputs: &[("plate_rubber", 4), ("plate_steel", 2)],
             outputs: &[("vehicle_wheel", 4)],
-            ms: 10_000,
-            power: 40,
+            ms: 20_000,
+            power: 20,
+            modules: WIRED,
             ..STEP
         },
         Step {
@@ -111,32 +121,36 @@ pub(super) const PLANT: Plant = Plant {
                 ("plate_plastic", 2),
             ],
             outputs: &[("vehicle_core", 1)],
-            ms: 12_000,
-            power: 40,
+            ms: 24_000,
+            power: 20,
+            modules: WIRED,
             ..STEP
         },
         Step {
             block: "car_final_t4",
             vehicle: "car",
             outputs: &[("vehicle_kit_car", 1)],
-            ms: 32_000,
-            power: 120,
+            ms: 96_000,
+            power: 40,
+            modules: FED,
             ..STEP
         },
         Step {
             block: "truck_final_t4",
             vehicle: "truck",
             outputs: &[("vehicle_kit_truck", 1)],
-            ms: 48_000,
-            power: 120,
+            ms: 144_000,
+            power: 40,
+            modules: FED,
             ..STEP
         },
         Step {
             block: "digger_final_t4",
             vehicle: "digger",
             outputs: &[("vehicle_kit_digger", 1)],
-            ms: 48_000,
-            power: 120,
+            ms: 144_000,
+            power: 40,
+            modules: FED,
             ..STEP
         },
     ],

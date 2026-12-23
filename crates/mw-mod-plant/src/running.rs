@@ -85,6 +85,8 @@ impl PlantSite {
             stations: rig.stations.len(),
             busy,
             modules: modules.into_iter().collect(),
+            on: self.switch(pos),
+            off: rig.off.len(),
             lacking,
             demand: demand.map(|m| m.power).sum(),
             inputs: inputs.into_iter().map(held).collect(),

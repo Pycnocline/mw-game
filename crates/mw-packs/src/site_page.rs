@@ -40,7 +40,7 @@ mod wire;
 #[cfg(feature = "machine")]
 pub use endgame::endgame_page;
 #[cfg(feature = "plant")]
-pub use piece::piece_page;
+pub use piece::{piece_page, SWITCH_OFF, SWITCH_ON};
 #[cfg(feature = "plant")]
 pub use plant::{gap_cell, plant_page};
 #[cfg(feature = "powerplant")]

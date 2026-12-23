@@ -31,6 +31,8 @@ mod site;
 #[cfg(feature = "factory")]
 mod site_research;
 #[cfg(feature = "factory")]
+mod site_rig;
+#[cfg(feature = "factory")]
 mod site_station;
 #[cfg(feature = "factory")]
 mod site_tone;

@@ -141,6 +141,23 @@ pub fn parse_charge(item: &str) -> Option<bool> {
     }
 }
 
+/// 厂房控制柜启停的前缀：`rig:on` 或 `rig:off`，作用在控制柜上。
+pub const SWITCH_PREFIX: &str = "rig:";
+
+/// 控制柜启停的设置文本。
+pub fn switch_item(on: bool) -> String {
+    format!("{SWITCH_PREFIX}{}", if on { "on" } else { "off" })
+}
+
+/// [`switch_item`] 的逆：不是这种编码为 `None`。
+pub fn parse_switch(item: &str) -> Option<bool> {
+    match item.strip_prefix(SWITCH_PREFIX)? {
+        "on" => Some(true),
+        "off" => Some(false),
+        _ => None,
+    }
+}
+
 /// 汽轮机进汽阀的前缀：`valve:<毫升/秒>`，作用在汽轮机控制器上。
 pub const VALVE_PREFIX: &str = "valve:";
 

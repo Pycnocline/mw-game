@@ -203,7 +203,9 @@ impl VoxelUi {
         if let Some(said) = self.press_raise(game, pos, &action.key) {
             return said;
         }
-        if let Some(failed) = self.press_station(game, &action.key, &actions, remote) {
+        let handled = self.press_rig(game, pos, &action.key, remote);
+        let handled = handled.or_else(|| self.press_station(game, &action.key, &actions, remote));
+        if let Some(failed) = handled {
             // 联机页面每秒重新查询；单机这里直接重读。
             if let Some(page) = (!remote).then(|| game.site_page_at(pos)).flatten() {
                 self.show_site(game, pos, &page, false);

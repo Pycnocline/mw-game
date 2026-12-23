@@ -217,7 +217,11 @@ impl Hall {
             _ => false,
         };
         found.pieces.retain(|_, b| owner && ours(b));
-        self.rigs = Rigs::assemble(catalog, &found.pieces);
+        if owner {
+            // 拆掉的控制柜重新放下时是开着的。
+            self.off.retain(|p| found.pieces.contains_key(p));
+        }
+        self.rigs = Rigs::assemble(catalog, &found.pieces, &self.off);
         self.pieces = found.pieces;
         self.sync_devices(catalog, self.rigs.ready());
         if !owner {

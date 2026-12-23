@@ -372,11 +372,11 @@
    "ids": [
     "base:car_press_t4"
    ],
-   "name": "冲压线",
+   "name": "冲压工位",
    "kind": "block",
    "class": "structure",
    "tier": "t4",
-   "role": "厂房内设备，钢板压成车身冲压件",
+   "role": "冲压线的一个工位，大压机把钢板压成车身冲压件",
    "origin": "circuits",
    "phase": "first",
    "existing": [
@@ -408,11 +408,11 @@
    "ids": [
     "base:car_sprayer_t4"
    ],
-   "name": "喷涂室",
+   "name": "喷涂工位",
    "kind": "block",
    "class": "structure",
    "tier": "t4",
-   "role": "厂房内设备，给白车身段喷漆",
+   "role": "喷涂室的一段，给白车身段喷漆",
    "origin": "circuits",
    "phase": "first",
    "existing": [
@@ -426,11 +426,11 @@
    "ids": [
     "base:car_oven_t4"
    ],
-   "name": "烘干炉",
+   "name": "烘干段",
    "kind": "block",
    "class": "structure",
    "tier": "t4",
-   "role": "厂房内设备，成批烘干漆面",
+   "role": "烘干炉的一段，成批烘干漆面",
    "origin": "circuits",
    "phase": "first",
    "existing": [
@@ -444,11 +444,11 @@
    "ids": [
     "base:car_engine_line_t4"
    ],
-   "name": "动力总成线",
+   "name": "动力装配工位",
    "kind": "block",
    "class": "structure",
    "tier": "t4",
-   "role": "厂房内设备，钢板、铜板和黄铜齿轮装成发动机",
+   "role": "动力分装线的一个工位，钢板、铜板和黄铜齿轮装成发动机",
    "origin": "circuits",
    "phase": "first",
    "existing": [
@@ -462,11 +462,11 @@
    "ids": [
     "base:car_tyre_press_t4"
    ],
-   "name": "车轮硫化机",
+   "name": "车轮硫化工位",
    "kind": "block",
    "class": "structure",
    "tier": "t4",
-   "role": "厂房内设备，橡胶板和钢板压成车轮",
+   "role": "车轮分装线的一个工位，橡胶板和钢板压成车轮",
    "origin": "circuits",
    "phase": "first",
    "existing": [
@@ -480,11 +480,11 @@
    "ids": [
     "base:car_dash_line_t4"
    ],
-   "name": "驾驶舱线",
+   "name": "驾驶舱工位",
    "kind": "block",
    "class": "structure",
    "tier": "t4",
-   "role": "厂房内设备，控制板、电池组和塑料板装成载具核心",
+   "role": "驾驶舱分装线的一个工位，控制板、电池组和塑料板装成载具核心",
    "origin": "circuits",
    "phase": "first",
    "existing": [
@@ -498,11 +498,11 @@
    "ids": [
     "base:car_final_t4"
    ],
-   "name": "小车总装线",
+   "name": "小车总装工位",
    "kind": "block",
    "class": "structure",
    "tier": "t4",
-   "role": "厂房内设备，总装并下线整车小车",
+   "role": "小车总装线的一个工位，总装并下线整车小车",
    "origin": "circuits",
    "phase": "first",
    "existing": [
@@ -516,11 +516,11 @@
    "ids": [
     "base:truck_final_t4"
    ],
-   "name": "卡车总装线",
+   "name": "卡车总装工位",
    "kind": "block",
    "class": "structure",
    "tier": "t4",
-   "role": "厂房内设备，总装并下线整车卡车",
+   "role": "卡车总装线的一个工位，总装并下线整车卡车",
    "origin": "circuits",
    "phase": "first",
    "existing": [
@@ -534,11 +534,11 @@
    "ids": [
     "base:digger_final_t4"
    ],
-   "name": "工程车总装线",
+   "name": "工程车总装工位",
    "kind": "block",
    "class": "structure",
    "tier": "t4",
-   "role": "厂房内设备，总装并下线整车工程车",
+   "role": "工程车总装线的一个工位，总装并下线整车工程车",
    "origin": "circuits",
    "phase": "first",
    "existing": [

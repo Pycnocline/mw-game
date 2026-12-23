@@ -1,5 +1,7 @@
 //! 存档：按终端位置记内部游程、门、边界摘要、洁净度与生产状态。
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use mw_enclosure::{digest, Formed, Interior, Run};
 use mw_plant_hall::Air;
 use mw_plant_line::Res;
@@ -11,7 +13,7 @@ use crate::hall::Hall;
 use crate::haul::{Haul, Trip};
 use crate::site::PlantSite;
 
-const VERSION: u8 = 4;
+const VERSION: u8 = 5;
 
 /// 读回、等终端出现的厂房。
 #[derive(Clone)]
@@ -21,6 +23,7 @@ pub(crate) struct Saved {
     line: Vec<u8>,
     haul: Haul,
     crew: Crew,
+    off: BTreeSet<BlockPos>,
 }
 
 struct Reader<'a>(&'a [u8]);
@@ -80,6 +83,9 @@ impl Reader<'_> {
             line,
             haul: self.haul()?,
             crew: Crew::from_byte(self.take::<1>()?[0])?,
+            off: (0..self.u32()?)
+                .map(|_| self.pos())
+                .collect::<Option<_>>()?,
         })
     }
 
@@ -168,6 +174,10 @@ fn put(out: &mut Vec<u8>, pos: BlockPos, saved: &Saved) {
         }
     }
     out.push(saved.crew.to_byte());
+    out.extend((saved.off.len() as u32).to_le_bytes());
+    for &p in &saved.off {
+        put_pos(out, p);
+    }
 }
 
 impl Hall {
@@ -182,6 +192,7 @@ impl Hall {
             line: self.saved_line.clone().unwrap_or_else(|| self.line.save()),
             haul: self.haul.clone(),
             crew: self.crew,
+            off: self.off.clone(),
         }
     }
 }
@@ -207,7 +218,7 @@ impl PlantSite {
             if r.take()? != [VERSION] {
                 return None;
             }
-            let mut pending = std::collections::BTreeMap::new();
+            let mut pending = BTreeMap::new();
             for _ in 0..r.u32()? {
                 let pos = r.pos()?;
                 pending.insert(pos, r.saved()?);
@@ -245,6 +256,7 @@ impl PlantSite {
         hall.saved_line = Some(saved.line);
         hall.haul = saved.haul;
         hall.crew = saved.crew;
+        hall.off = saved.off;
         hall.formed = formed;
         hall.stale = hall.formed.is_some();
         hall

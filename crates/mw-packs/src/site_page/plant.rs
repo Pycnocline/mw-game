@@ -48,6 +48,7 @@ fn stall(s: Option<Stall>) -> &'static str {
         Some(Stall::Dirty) => "plant_dirty",
         Some(Stall::NoDevices) => "plant_empty",
         Some(Stall::Module(m)) => lacking(m),
+        Some(Stall::SwitchedOff) => "piece_off",
         Some(Stall::Shared(_)) => "plant_shared",
         Some(Stall::Input(_)) => "plant_input",
         Some(Stall::Output(_)) => "plant_output",

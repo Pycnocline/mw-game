@@ -56,6 +56,8 @@ pub(crate) struct Rig {
     /// 工位与设备下标，按坐标升序。
     pub stations: BTreeMap<BlockPos, usize>,
     pub modules: BTreeMap<BlockPos, Module>,
+    /// 关着的控制柜，不带工位。
+    pub off: BTreeSet<BlockPos>,
     /// 停着的工位各缺什么。
     pub lacking: BTreeMap<BlockPos, BTreeSet<Module>>,
 }
@@ -68,8 +70,12 @@ pub(crate) struct Rigs {
 }
 
 impl Rigs {
-    /// 把这些组件分组，并给每个工位配上配套。
-    pub fn assemble(catalog: &Catalog, pieces: &BTreeMap<BlockPos, BlockId>) -> Self {
+    /// 把这些组件分组，并给每个工位配上配套；`off` 是关着的控制柜。
+    pub fn assemble(
+        catalog: &Catalog,
+        pieces: &BTreeMap<BlockPos, BlockId>,
+        off: &BTreeSet<BlockPos>,
+    ) -> Self {
         let whole = |b: BlockId| match catalog.part(b) {
             Some(Part::Device(i)) => catalog.devices.get(i).is_none_or(|d| d.modules.is_empty()),
             _ => false,
@@ -106,6 +112,9 @@ impl Rigs {
                 Some(Part::Module(kind)) => drop(rig.modules.insert(pos, kind)),
                 _ => continue,
             }
+            if off.contains(&pos) {
+                rig.off.insert(pos);
+            }
             out.owner.insert(pos, group);
         }
         for rig in &mut out.groups {
@@ -131,6 +140,12 @@ impl Rigs {
         self.groups.get(*self.owner.get(&pos)?)
     }
 
+    /// 有没有工位因为控制柜关着而停。
+    pub fn switched_off(&self) -> bool {
+        let waits = |r: &Rig| r.lacking.values().any(|m| m.contains(&Module::Control));
+        self.groups.iter().any(|r| !r.off.is_empty() && waits(r))
+    }
+
     /// 停着的工位缺的配套，全厂合在一起。
     pub fn lacking(&self) -> BTreeSet<Module> {
         let all = self.groups.iter().flat_map(|r| r.lacking.values());
@@ -141,7 +156,7 @@ impl Rigs {
 impl Rig {
     fn supply(&mut self, catalog: &Catalog) {
         let mut left: BTreeMap<Module, usize> = BTreeMap::new();
-        for &kind in self.modules.values() {
+        for (_, &kind) in self.modules.iter().filter(|(p, _)| !self.off.contains(p)) {
             *left.entry(kind).or_default() += STATIONS_PER_MODULE;
         }
         for (&pos, &index) in &self.stations {

@@ -22,6 +22,7 @@ mod shelter;
 mod site;
 mod stall;
 mod survey;
+mod switch;
 mod view;
 
 pub use catalog::{Catalog, DeviceSpec, Part};

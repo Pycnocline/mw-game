@@ -1,9 +1,9 @@
-"""Full-size machines of the car plant that make bodies: press line, welding station, spray booth, drying oven.
-One block is about a metre; bodies travel from west to east."""
+"""Work stations of the car plant that make bodies: press, welding, spray cell, oven cell. One block is about a metre;
+both ends of a station are open, so a row of the same kind reads as one line."""
 import math
 
 from pack_rig_kit import box, curve, drum, group, lamp, puffs, rig, shown, slide, spin, swing
-from pack_rigs_chip import RUN, cabinet, console
+from pack_rigs_chip import RUN
 
 LINK = 26  # length of both links of a body-shop robot
 
@@ -47,42 +47,32 @@ def robot(x, z, face, poses, period, tool, tex="lamp_amber", foot=20):
     ]
 
 
-def skids(xs, y, z, pitch, period, tex, trim=None):
-    """Bodies on skids that step one pitch to the east each period."""
-    out = []
-    for x in xs:
-        out += body(x, y + 3, z, tex, trim) + [box(x - 28, y, z + s, x + 28, y + 3, z + s + 2, "graphite") for s in (-9, 7)]
-    return group(out, slide((1, 0, 0), curve(period, [(0, 0), (period * .75, 0), (period, pitch)], ease=True)))
-
-
 def track(x0, x1, y, z):
     """A roller conveyor whose top is at `y`."""
     return [box(x0, 3, z - 12, x1, y - 2, z - 10, "gray"), box(x0, 3, z + 10, x1, y - 2, z + 12, "gray"), box(x0, y - 2, z - 13, x1, y - .4, z + 13, "graphite", up="belt"),
             *[drum("z", (x, y - 1.2, 0), 1.2, (z - 12.6, z + 12.6), "bright", sides=8) for x in range(int(x0) + 5, int(x1) - 2, 12)]]
 
 
-def press_line():
-    """A coil unrolls into three tall presses; a stack of panels grows at the end. 14 x 9 x 6."""
-    z = 46
-    solids = [box(0, 0, 0, 224, 3, 96, "graphite"), box(0, 3, 14, 224, 3.4, 16, "hazard"),
-              *[box(20 - 8, 3, s, 20 + 8, 28, s + 5, "white") for s in (22, 65)],
-              box(46, 3, 30, 200, 20, 62, "gray"), box(46, 20, 30, 200, 21, 62, "steel"), *cabinet(4, 3, 78, 60, 44, 94), box(16, 24, 77.4, 30, 34, 78.1, "screen", glow=True),
-              box(204, 3, 28, 222, 8, 64, "timber"), box(60, 132, 34, 196, 138, 58, "gray"), *console(180, 26, 18), box(178, 3, 18, 193, 22, 26, "gray")]
-    coil = lambda: [drum("z", (20, 30, 0), 17, (30, 62), "coil_across", "steel", hollow=5, sides=24)]
-    moving = [group(coil(), spin("z", (20, 30, 46), -9), when=RUN), group(coil(), when=["idle", "fault"])]
-    for k, x in enumerate((66, 112, 158)):
-        solids += [box(x - 5, 3, s, x + 25, 124, s + 10, "green_rivet") for s in (18, 64)]
-        solids += [box(x - 6, 112, 16, x + 26, 134, 76, "green_rivet"), box(x - 2, 21, 30, x + 22, 27, 62, "bright"), box(x - 4, 100, 15.4, x + 24, 104, 16.2, "cyan", glow=True),
-                   drum("y", (x + 10, 0, z), 9, (134, 143), "steel", sides=16), box(x + 2, 62, 17.2, x + 18, 78, 18.2, "vent"), box(x, 118, 15, x + 20, 128, 16.4, "white")]
-        down = slide((0, 1, 0), curve(4, [(0, 0), (.9, 0), (1.3, -30), (1.7, -30), (2.6, 0), (4, 0)], ease=True, phase=.35 * k))
-        moving.append(group([box(x - 1, 58, 29, x + 21, 84, 63, "steel_rivet"), box(x + 1, 57.4, 31, x + 19, 58, 61, "bright"), drum("y", (x + 10, 0, z), 5, (84, 118), "bright", sides=12)], down))
-    sheet = group([box(26, 27.2, 32, 60, 28, 60, "bright"), *[box(x - 15, 27.2, 33, x - 1, 28.4, 59, "bright") for x in (96, 142, 188)]])
-    arms = [group([box(x - 2, 40, 40, x + 2, 43, 52, "lamp_amber"), box(x - 6, 37, 36, x + 6, 40, 56, "graphite")],
-                  slide((1, 0, 0), curve(4, [(0, -7), (2, -7), (3, 7), (4, -7)], ease=True)), when=RUN) for x in (100, 146)]
-    stack = [box(205 + .4 * (n % 2), 8 + 2 * n, 30, 221, 9.4 + 2 * n, 62, "bright") for n in range(7)]
-    fresh = group([box(205, 22, 30, 221, 23.4, 62, "bright")], shown((213, 22, 46), 4, 2, 4), slide((0, 1, 0), curve(4, [(0, 8), (2, 8), (2.8, 0), (4, 0)])), when=RUN)
-    hit = puffs((122, 28, 28), 6, 2, 4, 1.4, "puff", (2, 0))
-    return rig((14, 9, 6), group(solids), moving, sheet, arms, group(stack), fresh, hit, lamp(60, 138, 40))
+def raised(top, period, down=-44):
+    """The lift every station shares: work comes up through the floor, stays, and sinks away again."""
+    return slide((0, 1, 0), curve(period, [(0, down), (.9, 0), (top, 0), (period - .4, down), (period, down)], ease=True))
+
+
+def press_stand():
+    """One stamping press over its bed; arms at both sides hand the sheet on. 5 x 9 x 6."""
+    x, z, t = 30, 46, 4.0
+    solids = [box(0, 0, 0, 80, 3, 96, "graphite"), box(0, 3, 14, 80, 3.4, 16, "hazard"), box(0, 3, 30, 80, 20, 62, "gray"), box(0, 20, 30, 80, 21, 62, "steel"),
+              box(0, 132, 34, 80, 138, 58, "gray"), box(0, 3, 82, 80, 9, 92, "gray"), box(6, 9, 80, 22, 40, 92, "gray"), box(9, 22, 79.4, 19, 34, 80.2, "vent")]
+    solids += [box(x - 5, 3, s, x + 25, 124, s + 10, "green_rivet") for s in (18, 64)]
+    solids += [box(x - 6, 112, 16, x + 26, 134, 76, "green_rivet"), box(x - 2, 21, 30, x + 22, 27, 62, "bright"), box(x - 4, 100, 15.4, x + 24, 104, 16.2, "cyan", glow=True),
+               drum("y", (x + 10, 0, z), 9, (134, 143), "steel", sides=16), box(x + 2, 62, 17.2, x + 18, 78, 18.2, "vent"), box(x, 118, 15, x + 20, 128, 16.4, "white")]
+    down = slide((0, 1, 0), curve(t, [(0, 0), (.9, 0), (1.3, -30), (1.7, -30), (2.6, 0), (t, 0)], ease=True))
+    ram = group([box(x - 1, 58, 29, x + 21, 84, 63, "steel_rivet"), box(x + 1, 57.4, 31, x + 19, 58, 61, "bright"), drum("y", (x + 10, 0, z), 5, (84, 118), "bright", sides=12)], down)
+    flat = group([box(1, 27.2, 33, 17, 28, 59, "bright")], slide((1, 0, 0), curve(t, [(0, 31), (2.6, 31), (2.7, 0), (3.2, 0), (t, 31)], ease=True)), shown((9, 27, z), t, 2.7, t + 1.3))
+    made = group([box(32, 27.2, 33, 48, 30, 59, "bright")], slide((1, 0, 0), curve(t, [(0, 0), (2.7, 0), (3.6, 30), (t, 30)], ease=True)), shown((40, 28, z), t, 1.4, 3.9), when=RUN)
+    arms = [group([box(a - 2, 40, 40, a + 2, 43, 52, "lamp_amber"), box(a - 6, 37, 36, a + 6, 40, 56, "graphite")],
+                  slide((1, 0, 0), curve(t, [(0, 0), (2.7, 0), (3.4, 9), (t, 0)], ease=True)), when=RUN) for a in (12, 62)]
+    return rig((5, 9, 6), group(solids), ram, flat, made, arms, puffs((x + 10, 28, 28), 6, 2, 4, 1.4, "puff", (2, 0)), lamp(x + 10, 138, 40))
 
 
 def weld_station():
@@ -112,55 +102,50 @@ def weld_station():
     return rig((5, 6, 8), group(solids), moving)
 
 
-def booth(size, solids, x0, x1, z0, z1, top, tex="white"):
-    """Roof, back wall, sill and glazed front frame shared by the spray booth and the oven."""
+def booth(size, solids, z0, z1, top, tex="white"):
+    """Roof, back wall, sill and glazed front frame shared by the spray cell and the oven cell; both ends stay open."""
     w = size[0] * 16
-    solids += [box(0, 0, 0, w, 3, size[2] * 16, "graphite"), box(x0, 3, z1 - 3, x1, top, z1, tex), box(x0, top, z0, x1, top + 6, z1, tex), box(x0, 3, z0, x1, 11, z0 + 3, tex),
-               box(x0, top - 4, z0 - .5, x1, top - 2, z0 + .4, "cyan", glow=True)]
-    solids += [box(x, 11, z0, x + 2, top, z0 + 3, "steel") for x in range(x0, x1 + 1, 32) if x + 2 <= x1 + 2]
+    solids += [box(0, 0, 0, w, 3, size[2] * 16, "graphite"), box(0, 3, z1 - 3, w, top, z1, tex), box(0, top, z0, w, top + 6, z1, tex), box(0, 3, z0, w, 11, z0 + 3, tex),
+               box(0, top - 4, z0 - .5, w, top - 2, z0 + .4, "cyan", glow=True)]
+    solids += [box(x, 11, z0, x + 2, top, z0 + 3, "steel") for x in (0, w / 2 - 1, w - 2)]
 
 
-def spray_booth():
-    """A lit booth where four robots lay paint on slow-moving bodies; ducts and paint drums outside. 14 x 7 x 7."""
-    z, y, t = 60, 14, 6.0
+def spray_cell():
+    """A lit cell where two robots lay paint: the body comes up bare and goes down white. 7 x 7 x 7."""
+    x, z, y, t = 56, 60, 17, 8.0
     solids = []
-    booth((14, 7, 7), solids, 8, 214, 18, 98, 78)
-    solids += [*track(2, 222, y, z), *[box(8, h, 94.4, 214, h + 2, 95.2, "light", glow=True) for h in (24, 44, 64)], *[box(x, 76, 36, x + 40, 78, 84, "light", glow=True) for x in (18, 68, 118, 168)],
-               *[drum("y", (x, 0, 58), 12, (84, 98), "steel_rivet", sides=18) for x in (40, 182)], drum("x", (0, 98, 58), 9, (40, 182), "steel_rivet", sides=16), box(96, 84, 40, 126, 108, 78, "gray"), box(100, 90, 39.4, 122, 104, 40.2, "vent_white"),
-               *cabinet(150, 3, 99, 214, 60, 111), *console(196, 28, 18)]
-    for n, c in enumerate(("white", "red", "green", "lamp_amber", "white")):
-        solids += [drum("y", (20 + 17 * n, 0, 105), 7, (3, 24), c, "graphite", sides=14), drum("y", (20 + 17 * n, 0, 105), 1, (24, 70), "copper", sides=8)]
-    solids.append(drum("x", (0, 70, 105), 1.4, (18, 92), "copper", sides=8))
-    # curtains at both ends
-    solids += [box(x, 11, z0, x + 2, 78, z1, "white") for x in (8, 212) for z0, z1 in ((21, 42), (78, 95))]
-    solids += [box(x, 48, 42 + 6 * n, x + 1, 78, 47.4 + 6 * n, "graphite") for x in (9, 212) for n in range(6)]
-    bell = lambda x, h, s: [drum("y", (x, 0, s), 1.6, (h - 8, h - 2), "steel", sides=10), drum("y", (x, 0, s), 2.6, (h - 11, h - 8), "bright", sides=12)]
-    moving = [skids((36, 116, 196), y, z, 80, 12, "white", "red")]
-    for k, x in enumerate((62, 150)):
-        for f, base in ((1, 28), (-1, 90)):
-            p = [(0, 20, 34), (1, 14, 30), (2, 24, 32), (3, 14, 28), (4, 24, 34), (5, 16, 30), (t, 20, 34)]
-            moving += robot(x + 6 * f, base, f, p, t, bell, "white", 22)
-            moving += puffs((x + 6 * f, 44, base + 20 * f), -10, 5, 1.6, 3, "puff", (3, 0))
-    return rig((14, 7, 7), group(solids), moving, lamp(110, 108, 60))
+    booth((7, 7, 7), solids, 18, 98, 78)
+    solids += [*track(0, 112, y - 3, z), *[box(4, h, 94.4, 108, h + 2, 95.2, "light", glow=True) for h in (24, 44, 64)], *[box(a, 76, 36, a + 36, 78, 84, "light", glow=True) for a in (10, 66)],
+               drum("y", (30, 0, 58), 12, (84, 98), "steel_rivet", sides=18), drum("x", (0, 98, 58), 9, (0, 112), "steel_rivet", sides=16), box(62, 84, 40, 92, 108, 78, "gray"), box(66, 90, 39.4, 88, 104, 40.2, "vent_white")]
+    for n, c in enumerate(("white", "red", "green", "lamp_amber")):
+        solids += [drum("y", (18 + 24 * n, 0, 105), 6.4, (3, 24), c, "graphite", sides=14), drum("y", (18 + 24 * n, 0, 105), 1, (24, 70), "copper", sides=8)]
+    solids.append(drum("x", (0, 70, 105), 1.4, (0, 112), "copper", sides=8))
+    up = raised(7, t)
+    skid = [box(x - 28, y - 3, z + s, x + 28, y, z + s + 2, "graphite") for s in (-9, 7)]
+    moving = [group(skid, up), group(body(x, y, z, "steel"), shown((x, y + 10, z), t, 0, 3.4), up), group(body(x, y, z, "white", "red"), shown((x, y + 10, z), t, 3.4, t), up)]
+    bell = lambda a, h, s: [drum("y", (a, 0, s), 1.6, (h - 8, h - 2), "steel", sides=10), drum("y", (a, 0, s), 2.6, (h - 11, h - 8), "bright", sides=12)]
+    for f, base in ((1, 28), (-1, 90)):
+        poses = [(0, 20, 36), (1.2, 14, 32), (2.4, 24, 34), (3.6, 14, 30), (4.8, 24, 36), (6.2, 16, 32), (t, 20, 36)]
+        moving += robot(x + 8 * f, base, f, poses, t, bell, "white", 22)
+        moving += puffs((x + 8 * f, 46, base + 20 * f), -10, 5, 1.6, 3, "puff", (3, 0))
+    return rig((7, 7, 7), group(solids), moving, lamp(77, 108, 60))
 
 
-def drying_oven():
-    """A long insulated tunnel with glowing heaters, burners on the roof and a stack. 16 x 5 x 6."""
-    z, y = 48, 14
+def oven_cell():
+    """One length of an insulated tunnel: glowing heaters, a burner on the roof and its stack. 8 x 5 x 6."""
+    x, z, y, t = 64, 48, 17, 16.0
     solids = []
-    booth((16, 5, 6), solids, 24, 232, 10, 86, 58)
-    solids += [*track(2, 254, y, z), box(26, 64, 14, 230, 67, 82, "graphite"), *cabinet(24, 3, 87, 96, 50, 95), *console(214, 26, 10)]
-    for x in (44, 108, 172):
-        solids += [box(x, 67, 30, x + 36, 82, 66, "gray"), box(x + 4, 70, 29.4, x + 32, 79, 30.2, "vent_white"), drum("y", (x + 18, 0, 48), 6, (82, 93), "steel", "soot", sides=14)]
-    solids += [box(x, h, 10, x + 26, h + 12, 12, "white") for x in range(28, 220, 32) for h in (42,)]
-    solids += [box(x, 40, 13 + 8 * n, x + 1, 58, 20 + 8 * n, "graphite") for x in (25, 230) for n in range(9)]
-    heat = [group([box(x, h, 82, x + 26, h + 4, 83.2, "hot", glow=True) for x in range(28, 220, 32)], when=RUN) for h in (20, 32, 44)]
-    cold = group([box(x, h, 82, x + 26, h + 4, 83.2, "dull") for x in range(28, 220, 32) for h in (20, 32, 44)], when=["idle", "fault"])
-    fans = [group([box(x + 8, 92.4, 47, x + 28, 93.2, 49, "graphite"), box(x + 17, 92.4, 38, x + 19, 93.2, 58, "graphite")], spin("y", (x + 18, 93, 48), 1.2), when=RUN) for x in (44, 108, 172)]
-    warm = [p for x in (44, 172) for p in puffs((x + 18, 92, 48), 3, 3, 4, 4, "puff", (6, 0))]
-    return rig((16, 5, 6), group(solids), skids((8 + 32, 120, 200), y, z, 80, 16, "white", "red"), heat, cold, fans, warm, lamp(232, 58, 80))
+    booth((8, 5, 6), solids, 10, 86, 58)
+    solids += [*track(0, 128, y - 3, z), box(2, 64, 14, 126, 67, 82, "graphite"), box(46, 67, 30, 82, 74, 66, "gray"), box(50, 68, 29.4, 78, 73, 30.2, "vent_white"),
+               drum("y", (100, 0, 48), 6, (67, 79), "steel", "soot", sides=14), *[box(a, 42, 10, a + 26, 54, 12, "white") for a in (4, 34, 68, 98)], box(20, 3, 86, 108, 30, 94, "gray"), box(30, 10, 93.4, 60, 24, 94.2, "vent")]
+    spots = [(a, h) for a in (4, 34, 68, 98) for h in (20, 32, 44)]
+    heat = group([box(a, h, 82, a + 26, h + 4, 83.2, "hot", glow=True) for a, h in spots], when=RUN)
+    cold = group([box(a, h, 82, a + 26, h + 4, 83.2, "dull") for a, h in spots], when=["idle", "fault"])
+    work = group([*body(x, y, z, "white", "red"), *[box(x - 28, y - 3, z + s, x + 28, y, z + s + 2, "graphite") for s in (-9, 7)]], raised(14.4, t))
+    fan = group([box(54, 74.4, 47, 74, 75.2, 49, "graphite"), box(63, 74.4, 38, 65, 75.2, 58, "graphite")], spin("y", (64, 75, 48), 1.2), when=RUN)
+    return rig((8, 5, 6), group(solids), work, heat, cold, fan, puffs((100, 78, 48), 3, 3, 4, 4, "puff", (6, 0)), lamp(8, 64, 20))
 
 
-RIGS = {"car_press": press_line, "car_welder": weld_station, "car_sprayer": spray_booth, "car_oven": drying_oven}
+RIGS = {"car_press": press_stand, "car_welder": weld_station, "car_sprayer": spray_cell, "car_oven": oven_cell}
 BLOCKS = {"car_press_t4": "car_press", "car_welder_t4": "car_welder", "car_sprayer_t4": "car_sprayer", "car_oven_t4": "car_oven"}
 CELLS = "shape"

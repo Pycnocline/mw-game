@@ -49,6 +49,8 @@ pub enum Stall {
     NoDevices,
     /// 设备都停着，旁边缺这种配套组件。
     Module(Module),
+    /// 设备都停着，旁边的控制柜关着。
+    SwitchedOff,
     /// 缺这种料。
     Input(Res),
     /// 这种产物没处放：出口堵住，或厂里后道用不完。
@@ -101,6 +103,10 @@ pub struct PieceView {
     pub busy: usize,
     /// 组里每种配套各几台。
     pub modules: Vec<(Module, usize)>,
+    /// 是控制柜时，开着没有。
+    pub on: Option<bool>,
+    /// 组里有几台控制柜关着。
+    pub off: usize,
     /// 还缺哪些配套；是工位时只说它自己缺的。
     pub lacking: BTreeSet<Module>,
     /// 组里配套齐全的工位满载用电。

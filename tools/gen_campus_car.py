@@ -94,6 +94,29 @@ def coil_yard(s):
     s.box((-162, -158), (5, 6), (z + 2, z + 4), "dye_yellow")
 
 
+# 各种工位的宽度和一条线摆几个；三个一条的要吊料，尽头配一座上下料台。
+STATIONS = {"car_press_t4": (5, 3), "car_welder_t4": (5, 3), "car_sprayer_t4": (7, 2), "car_oven_t4": (8, 2),
+            "car_engine_line_t4": (6, 2), "car_tyre_press_t4": (4, 2), "car_dash_line_t4": (5, 2),
+            "car_final_t4": (6, 3), "truck_final_t4": (8, 3), "digger_final_t4": (8, 3)}
+
+
+def line(s, block, x, y, z, south=False):
+    """以 x 为中心并排摆一条线：几个工位、上下料台，正面站着控制柜和配电柜。"""
+    wide, count = STATIONS[block]
+    turn = ":south" if south else ""
+    row = [(block, wide)] * count + [("plant_loader", 4)] * (count == 3)
+    left = x - sum(w for _, w in row) // 2
+
+    def stand(name, w, at, front):
+        s.stand(name + turn, at + ((w - 1) // 2 if south else w // 2), y, front)
+
+    front = z + 1 if south else z - 1
+    stand("plant_control", 2, left + 1, front), stand("plant_power", 3, left + 4, front)
+    for name, w in row:
+        stand(name, w, left, z)
+        left += w
+
+
 def press_shop(s):
     """冲压车间：两列冲压线，南面大玻璃；模具码在过道边上。"""
     xs, zs = (-140, -66), (-168, -94)
@@ -105,7 +128,7 @@ def press_shop(s):
     crane(s, xs, -129, 16), crane(s, xs, -150, 16)
     for x in (-126, -104, -82):
         for z in (-156, -136, -114):
-            s.stand("car_press_t4:south", x, 1, z)
+            line(s, "car_press_t4", x, 1, z, south=True)
     for x in range(-134, -72, 8):
         s.box((x, x + 4), (1, 2), (-105, -102), DARK), s.box((x + 1, x + 3), 3, (-105, -102), "dye_yellow")
     rooftop(s, xs, zs, 22)
@@ -121,7 +144,7 @@ def body_shop(s):
     for z in (-158, -142, -126, -108):
         lights(s, xs, z + 7, 10, 19)
         for x in range(-32, 82, 19):
-            s.stand("car_welder_t4:south", x, 1, z + 4)
+            line(s, "car_welder_t4", x, 1, z + 4, south=True)
     rooftop(s, xs, zs, 20)
 
 
@@ -136,10 +159,10 @@ def paint_shop(s):
             lights(s, xs, z, y - 2)
     for z in (-158, -140, -122, -102):
         for x in (122, 140, 158):
-            s.stand("car_sprayer_t4:south", x, 1, z)
+            line(s, "car_sprayer_t4", x, 1, z, south=True)
     for z in (-146, -118, -98):
         for x in (124, 144):
-            s.stand("car_oven_t4:south", x, 12, z)
+            line(s, "car_oven_t4", x, 12, z, south=True)
     for x in (118, 132, 146, 160):
         s.box((x - 4, x + 5), (34, 39), (-160, -146), WHITE), s.box((x - 4, x + 5), 37, -146, "dye_red")
         s.box((x - 1, x + 2), (40, 41), (-157, -149), METAL)
@@ -155,7 +178,7 @@ def powertrain(s):
     for z in range(zs[0] + 3, zs[1] - 9, 12):
         s.box(xs[1], (2, 8), (z, z + 9), "glass")
     for z in range(-54, 42, 16):
-        s.stand("car_engine_line_t4:south", -158, 1, z), s.stand("car_tyre_press_t4:south", -139, 1, z)
+        line(s, "car_engine_line_t4", -158, 1, z, south=True), line(s, "car_tyre_press_t4", -139, 1, z, south=True)
         lights(s, xs, z + 4, 9, 15)
     rooftop(s, xs, zs, 16, (20, 24))
 
@@ -167,11 +190,11 @@ def final_assembly(s):
     show_windows(s, xs, zs[1], (2, 10))
     s.trusses(xs, zs, 15, 12)
     for x in range(-90, 70, 40):
-        s.stand("truck_final_t4", x, 1, -52), s.stand("digger_final_t4", x, 1, -28)
+        line(s, "truck_final_t4", x, 1, -52), line(s, "digger_final_t4", x, 1, -28)
     for x in range(-94, 80, 29):
-        s.stand("car_final_t4", x, 1, -4), s.stand("car_final_t4", x, 1, 18)
+        line(s, "car_final_t4", x, 1, -4), line(s, "car_final_t4", x, 1, 18)
     for x in range(-98, 80, 14):
-        s.stand("car_dash_line_t4", x, 1, 31)
+        line(s, "car_dash_line_t4", x, 1, 31)
     s.box((xs[0] + 1, xs[1] - 1), 17, (zs[0] + 1, zs[1] - 1), "air")
     for z in (-56, -40, -31, -16, -7, 8, 15, 28):
         lights(s, xs, z, 10)

@@ -75,6 +75,11 @@ impl FactoryState {
         self.plant.site.piece_view(pos)
     }
 
+    /// 开关厂房里 `pos` 这台控制柜；不是时返回 `false`。
+    pub fn set_plant_switch(&mut self, pos: BlockPos, on: bool) -> bool {
+        self.plant.site.set_switch(pos, on)
+    }
+
     /// 物料的稳定键与是否流体。
     pub fn res_key(&self, res: Res) -> Option<(String, bool)> {
         match res {

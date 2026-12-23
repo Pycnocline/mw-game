@@ -2,8 +2,8 @@
 
 mod plant_kit;
 
-use mw_mod_plant::{Module, Part, PlantSite, Stall};
-use mw_world::{BlockId, AIR};
+use mw_mod_plant::{Catalog, Module, Part, PlantSite, Stall};
+use mw_world::{BlockId, WorldEvent, AIR};
 use plant_kit::*;
 
 const CONTROL: BlockId = BlockId(20);
@@ -11,11 +11,15 @@ const CABINET: BlockId = BlockId(21);
 
 /// 和 [`built`] 同样的厂房，设备改成要挨着控制柜和配电柜的工位。
 fn site() -> (Grid, PlantSite) {
+    built_with(parts())
+}
+
+fn parts() -> Catalog {
     let mut catalog = catalog();
     catalog.devices[0].modules = vec![Module::Control, Module::Power];
     catalog.parts.insert(CONTROL, Part::Module(Module::Control));
     catalog.parts.insert(CABINET, Part::Module(Module::Power));
-    built_with(catalog)
+    catalog
 }
 
 fn drive(world: &Grid, site: &mut PlantSite, ms: u64) {
@@ -100,4 +104,42 @@ fn whole_machines_stay_out_of_the_group() {
     let control = site.piece_view(p(1, 0, 1)).unwrap();
     assert_eq!((control.stations, control.running), (0, false));
     assert_eq!(site.piece_view(p(2, 0, 1)).unwrap().stations, 1);
+}
+
+/// 关掉控制柜：工位停下，投进去的料退回厂里，读档后还是关着；再打开就接着做。
+#[test]
+fn a_switched_off_cabinet_stops_its_stations_and_stays_off_after_loading() {
+    let (mut world, mut site) = site();
+    let control = p(1, 0, 1);
+    world.set(&mut site, control, CONTROL);
+    world.set(&mut site, p(2, 1, 1), CABINET);
+    drive(&world, &mut site, 130_000);
+    assert_eq!(site.view(TERM).unwrap().devices, 1);
+    assert_eq!(site.switch(control), Some(true));
+    assert_eq!(site.switch(p(2, 1, 1)), None, "只有控制柜有开关");
+
+    assert!(site.set_switch(control, false));
+    drive(&world, &mut site, 5_000);
+    let view = site.view(TERM).unwrap();
+    assert_eq!((view.devices, view.stall), (0, Some(Stall::SwitchedOff)));
+    let piece = site.piece_view(control).unwrap();
+    assert_eq!((piece.on, piece.off, piece.busy), (Some(false), 1, 0));
+
+    let bytes = site.save();
+    let mut again = PlantSite::new(parts());
+    again.load(&bytes).unwrap();
+    let event = WorldEvent::BlockChanged {
+        pos: TERM,
+        old: AIR,
+        new: TERMINAL,
+    };
+    again.on_events(&world, &[event]);
+    drive(&world, &mut again, 20_000);
+    assert_eq!(again.switch(control), Some(false));
+    assert_eq!(again.view(TERM).unwrap().devices, 0);
+
+    assert!(again.set_switch(control, true));
+    drive(&world, &mut again, 5_000);
+    assert_eq!(again.view(TERM).unwrap().devices, 1);
+    assert!(!again.set_switch(p(2, 0, 1), false), "工位没有开关");
 }

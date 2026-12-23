@@ -113,7 +113,8 @@ pub use mw_mod_factory::{
 };
 pub use mw_mod_factory::{
     faces_item, filter_item, list_item, parse_recipe, parse_rule, recipe_item, rule_item,
-    use_notice_code, use_notice_key, valve_item, FILTER_PREFIX, LIST_PREFIX, RULE_PREFIX,
+    switch_item, use_notice_code, use_notice_key, valve_item, FILTER_PREFIX, LIST_PREFIX,
+    RULE_PREFIX,
 };
 pub use mw_mod_plant::{HallView, PortKind as PlantPort};
 pub use mw_mod_storage::PumpedReadout;
