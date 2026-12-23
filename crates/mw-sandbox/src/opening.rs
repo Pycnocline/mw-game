@@ -20,6 +20,9 @@ pub const REVIVE_CLEAR_BLOCKS: f32 = 32.0;
 /// 出生点附近要有露头的矿：方块名和水平距离（格）。个别种子凑不齐时从前往后放宽，要紧的放后面。
 pub const NEAR_ORES: [(&str, i64); 2] = [("base:ore_copper", 192), ("base:ore_tin", 192)];
 
+/// 出生点旁边另补的浅矿：方块名和离出生点的距离（格）。第一条产线要铜约 4 锭、铁约 30 锭。
+pub const STARTER_ORES: [(&str, i64); 2] = [("base:ore_copper", 40), ("base:ore_iron", 60)];
+
 /// 没有床时能不能靠着篝火睡到天亮。
 pub const REST_BY_CAMPFIRE: bool = true;
 

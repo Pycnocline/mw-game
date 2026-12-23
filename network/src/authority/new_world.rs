@@ -7,11 +7,12 @@ use mw_pack_host::{profile_packs, ACTIVE_KEY};
 use mw_packs::BlockStage;
 use mw_runtime::profile::{WorldProfile, RECORD_KEY};
 use mw_runtime::{resolve_packs, PackPlan, SavedPacks, ENGINE_VERSION, SAVED_PACKS_RECORD_KEY};
-use mw_sandbox::opening::NEAR_ORES;
+use mw_sandbox::opening::{NEAR_ORES, STARTER_ORES};
 use mw_save::{DirStore, WorldMeta};
 use mw_world::{BlockId, BlockRegistry, Registry};
 use mw_worldgen::guarantee::{GuaranteePreset, NearOre};
 use mw_worldgen::versioning::{write_pin, GeneratorPin, DEFAULT_PRESET};
+use mw_worldgen::StarterOre;
 use mw_worldgen::{encode_overrides, new_world_with, Palette, SerialDispatch, SpawnPreset};
 use std::path::Path;
 
@@ -77,6 +78,12 @@ pub fn create_world(dir: &Path, seed: i64) -> Result<[i64; 3]> {
             &SpawnPreset::default(),
             &GuaranteePreset {
                 near_ores,
+                starter_ores: STARTER_ORES
+                    .map(|(block, distance)| StarterOre {
+                        block: block.to_owned(),
+                        distance,
+                    })
+                    .to_vec(),
                 ..GuaranteePreset::default()
             },
             1,

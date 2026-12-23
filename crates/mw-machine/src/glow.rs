@@ -11,6 +11,7 @@ impl Factory {
     pub fn alias_block(&mut self, base: BlockId, variant: BlockId) {
         self.machines.alias(base, variant);
         self.power.alias(base, variant);
+        self.cables.alias_drive(base, variant);
         self.glow.insert(variant, base);
     }
 

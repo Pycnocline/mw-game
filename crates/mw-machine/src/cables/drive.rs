@@ -191,6 +191,14 @@ impl CableMap {
         self.drives.kinds.insert(block, Part::Source);
     }
 
+    /// Let `variant` (another look or facing of `base`) be the same drive part.
+    pub(crate) fn alias_drive(&mut self, base: BlockId, variant: BlockId) {
+        if let Some(&part) = self.drives.kinds.get(&base) {
+            self.layout = None;
+            self.drives.kinds.insert(variant, part);
+        }
+    }
+
     /// Register a drive shaft, which carries rotation straight on.
     pub fn register_drive_shaft(&mut self, block: BlockId) {
         self.layout = None;

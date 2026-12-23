@@ -46,17 +46,34 @@ impl Bot {
         self.resting = false;
     }
 
+    /// 床占两格，床头朝背对人的方向伸出去，那一格也得空着、底下实。
+    pub(crate) fn roomy(&self, p: BlockPos, x: i32, z: i32) -> bool {
+        let out = if x.abs() >= z.abs() {
+            [x.signum(), 0, 0]
+        } else {
+            [0, 0, z.signum()]
+        };
+        let head = p.offset(out);
+        !self.is_solid(head) && self.is_solid(head.offset([0, -1, 0]))
+    }
+
     /// 摆下床或篝火，睡到天亮，再收走。没有床就靠着火睡，火现做也便宜。
     fn sleep(&mut self) -> Result<(), Stuck> {
-        let item = if self.have("bed") > 0 {
-            "bed"
+        // 床要两格平地，摆不开就改靠篝火过夜。
+        let bed = if self.have("bed") > 0 {
+            self.set_near("bed").ok()
         } else {
-            if self.have(FIRE) == 0 {
-                self.get(FIRE, 1)?;
-            }
-            FIRE
+            None
         };
-        let spot = self.set_near(item)?;
+        let (item, spot) = match bed {
+            Some(spot) => ("bed", spot),
+            None => {
+                if self.have(FIRE) == 0 {
+                    self.get(FIRE, 1)?;
+                }
+                (FIRE, self.set_near(FIRE)?)
+            }
+        };
         let mut slept = false;
         for _ in 0..4 {
             self.open(spot, |_| true)?;

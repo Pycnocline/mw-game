@@ -6,6 +6,7 @@ use crate::dispatch::{SerialDispatch, WorkDispatch};
 use crate::generator::WorldGen;
 use crate::spawn::{find_spawn_with_dispatch, Reject, Spawn, SpawnFailure, SpawnPreset};
 use crate::specialty::{natural_sources, GuaranteeStage, Override, SPECIALTIES};
+use crate::starter::StarterOre;
 use crate::terrain::SEA_LEVEL;
 
 #[derive(Clone, Debug)]
@@ -17,6 +18,8 @@ pub struct GuaranteePreset {
     pub keep_clear: i64,
     /// 出生点附近一定要露头的矿。默认没有要求。
     pub near_ores: Vec<NearOre>,
+    /// 出生点旁边另补的浅矿，数量够做出第一条产线。默认不补。
+    pub starter_ores: Vec<StarterOre>,
 }
 
 /// 一种矿的主矿床须在出生点 `radius` 格内至少有一处露头。
@@ -55,11 +58,12 @@ impl Default for GuaranteePreset {
             radius: 1024,
             keep_clear: 136,
             near_ores: Vec::new(),
+            starter_ores: Vec::new(),
         }
     }
 }
 
-fn d2(a: (i64, i64), b: (i64, i64)) -> i64 {
+pub(crate) fn d2(a: (i64, i64), b: (i64, i64)) -> i64 {
     (a.0 - b.0).pow(2) + (a.1 - b.1).pow(2)
 }
 
@@ -204,7 +208,10 @@ pub fn find_spawn_guaranteed_with(
             return Err(Reject::NoNearOre);
         }
         plan(wg, (s.x, s.z), g)
-            .map(|p| (s, p))
+            .map(|mut p| {
+                p.extend(crate::starter::plan(wg, (s.x, s.z), &g.starter_ores));
+                (s, p)
+            })
             .map_err(|_| Reject::NoSpecialty)
     })
 }
@@ -212,6 +219,11 @@ pub fn find_spawn_guaranteed_with(
 impl WorldGen {
     /// 应用保存下来的保底记录。重载时直接复用，不重新规划。
     pub fn apply_guarantee(&mut self, overrides: Vec<Override>) {
+        crate::starter::install(self, &overrides);
+        let overrides = overrides
+            .into_iter()
+            .filter(|o| o.specialty < crate::starter::STARTER_BASE)
+            .collect();
         self.insert_after("terrain", Box::new(GuaranteeStage { overrides }));
     }
 }

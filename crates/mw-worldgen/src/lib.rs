@@ -48,6 +48,7 @@ pub mod scatter;
 pub mod spawn;
 pub mod specialty;
 pub mod stages;
+mod starter;
 mod strata;
 pub mod support;
 pub mod surface_ctx;
@@ -77,4 +78,5 @@ pub use newworld::{
 };
 pub use palette::Palette;
 pub use spawn::{find_spawn, Reject, Spawn, SpawnFailure, SpawnPreset};
+pub use starter::{starter_sites, StarterOre};
 pub use vista::Vista;

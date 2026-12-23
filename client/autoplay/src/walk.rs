@@ -211,7 +211,8 @@ impl Bot {
             input.movement.jump = goal.y > p.y + 0.1 && (wet || flat.length() < 1.3 || i > 20);
             // 头没在水里就一直往上浮。
             input.movement.jump |= self.under_water() && goal.y > p.y - 0.5;
-            input.sprint_pressed = run && on > 0.95;
+            // 跑步耗饱食度，自动玩家不会找吃的：只在还很饱时跑。
+            input.sprint_pressed = run && on > 0.95 && self.game.hunger_view().bar > 14;
             input.movement.sprint = input.sprint_pressed;
             self.tick(input);
         }

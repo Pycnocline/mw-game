@@ -91,6 +91,7 @@ impl Bot {
                         let open = !self.is_solid(p) && !self.is_solid(p.offset([0, 1, 0]));
                         let dry = !self.wet(p) && !self.name(p).is_empty();
                         if x.abs().max(z.abs()) >= 1
+                            && (item != "bed" || self.roomy(p, x, z))
                             && !self.shades(p)
                             && open
                             && dry

@@ -77,3 +77,39 @@ fn a_machine_whose_fan_turns_another_one_says_so() {
     let starved = told.iter().filter(|t| t.contains("一架带一台")).count();
     assert_eq!(starved, 1, "{told:?}");
 }
+
+/// 风机和水轮按朝向摆出来是四种状态，哪一种都要带得动挨着的机器。
+#[test]
+fn a_fan_placed_facing_any_way_drives_its_neighbour() {
+    let cfg = StreamConfig {
+        radius_h: 2,
+        radius_v: 2,
+        threads: 2,
+        ..StreamConfig::default()
+    };
+    let mut g = VoxelGame::open(None, 303, cfg).unwrap();
+    frames(&mut g, 180);
+    arena_kit::flatten(&mut g);
+    let (items, _) = default_items().unwrap();
+    let feet = g.player().body.pos.floor().as_ivec3();
+    let crusher = g.registry().lookup("base:crusher:west").unwrap();
+    let fans = ["", ":east", ":south", ":west"].map(|way| format!("base:wind_hub{way}"));
+    let lump = items.id("iron_ore").unwrap().0;
+    let spots = [-6, -2, 2, 6].map(|z| BlockPos::new(feet.x + 3, feet.y, feet.z + z));
+    for (at, fan) in spots.into_iter().zip(&fans) {
+        let fan = g.registry().lookup(fan).unwrap();
+        g.set_block(at, crusher).unwrap();
+        g.set_block(at.offset([1, 0, 0]), fan).unwrap();
+    }
+    frames(&mut g, 40);
+    for at in spots {
+        let ind = g.industry().unwrap();
+        ind.with_machine(at, |unit| unit.input.insert(lump, 32))
+            .unwrap();
+    }
+    frames(&mut g, 40);
+    for (at, fan) in spots.into_iter().zip(&fans) {
+        let told = g.machine_status(at, &items).unwrap();
+        assert!(told.contains("运行中"), "{fan}: {told}");
+    }
+}

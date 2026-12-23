@@ -7,6 +7,8 @@ use mw_world::{BlockId, BlockPos, BlockRegistry, ToolKind};
 
 /// 找黏土时在水面附近游，这是水面那一格的高度。
 const SHOAL: f32 = 62.5;
+/// 离出生点多远以内的露头算认得出，格。
+const OUTCROP_REACH: i32 = 80;
 
 impl Bot {
     /// 没见过这种方块：地表的去远处转，矿就下去打巷道。每次只找一小段，看见了就停。
@@ -28,6 +30,14 @@ impl Bot {
             let down = self.feet() - Vec3::Y * 8.0;
             let seen = self.sense.count(block);
             return self.go_until(down, &move |_, p| mid(p).y < down.y + 1.0, block, seen);
+        }
+        // 家附近的铜铁露头老玩家扫一眼地面就认得出：先直奔过去，不行就往下挖。
+        let showing = name.ends_with("ore_copper") || name.ends_with("ore_iron");
+        if let Some(at) = self.outcrop(block).filter(|_| showing && n <= 3) {
+            let goal = if n == 1 { at } else { at - Vec3::Y * 5.0 };
+            let seen = self.sense.count(block);
+            let there = move |_: &Bot, p: BlockPos| (mid(p) - goal).length() < 2.5;
+            return self.go_until(goal, &there, block, seen);
         }
         // 去最近的一块没到过的地方。先在地面找几段露头，再下去。
         let from = self.feet();
@@ -74,6 +84,23 @@ impl Bot {
             self.sense.been.insert(place);
         }
         out
+    }
+
+    /// 出生点周围已载入的地面上，离自己最近的一块这种露头。
+    fn outcrop(&self, block: BlockId) -> Option<Vec3> {
+        let home = self.game.respawn_point();
+        let (hx, hz) = (home.x.floor() as i32, home.z.floor() as i32);
+        let top = self.cell().y + 40;
+        let span = -OUTCROP_REACH..=OUTCROP_REACH;
+        let from = self.feet();
+        span.clone()
+            .flat_map(|x| span.clone().map(move |z| (hx + x, hz + z)))
+            .filter_map(|(x, z)| {
+                let y = self.game.surface_below(x, z, top, 90)?;
+                let here = self.game.block(BlockPos::new(x, y, z)) == Some(block);
+                here.then(|| mid(BlockPos::new(x, y + 1, z)))
+            })
+            .min_by(|a, b| from.distance(*a).total_cmp(&from.distance(*b)))
     }
 
     /// 这个水平位置的地表是不是水；还没载入时为 `None`。

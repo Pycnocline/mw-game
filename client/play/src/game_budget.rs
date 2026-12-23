@@ -4,10 +4,11 @@ use crate::game::VoxelGame;
 use crate::pack::PackConfig;
 use mw_runtime::profile::WorldProfile;
 use mw_runtime::{Par, ThreadBudget, WorldWorkers};
-use mw_sandbox::opening::NEAR_ORES;
+use mw_sandbox::opening::{NEAR_ORES, STARTER_ORES};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
 use mw_worldgen::guarantee::{GuaranteePreset, NearOre};
+use mw_worldgen::StarterOre;
 use mw_worldgen::{new_world_with, NewWorld, Palette, SpawnPreset, WorkDispatch};
 use std::path::PathBuf;
 
@@ -82,6 +83,12 @@ fn generate(seed: i64, palette: Palette, workers: &WorldWorkers) -> Result<NewWo
             &SpawnPreset::default(),
             &GuaranteePreset {
                 near_ores,
+                starter_ores: STARTER_ORES
+                    .map(|(block, distance)| StarterOre {
+                        block: block.to_owned(),
+                        distance,
+                    })
+                    .to_vec(),
                 ..GuaranteePreset::default()
             },
             workers.budget().sim.min(workers.budget().chunks),
@@ -184,19 +191,22 @@ impl VoxelGame {
 mod tests {
     use super::*;
     use mw_world::{ChunkPos, Registry};
-    use mw_worldgen::{digest, new_world};
+    use mw_worldgen::digest;
 
     #[test]
     fn spawn_guarantees_and_chunk_order_match_serial_generation() {
         let palette = || Palette::register(&mut Registry::new()).unwrap();
         let seed = 2;
-        let baseline = new_world(
-            seed,
-            palette(),
-            &SpawnPreset::default(),
-            &Default::default(),
+        let workers = WorldWorkers::new(
+            &WorldProfile::test(),
+            ThreadBudget {
+                sim: 1,
+                chunks: 1,
+                reserved: 1,
+            },
         )
         .unwrap();
+        let baseline = generate(seed, palette(), &workers).unwrap();
         assert!(!baseline.overrides.is_empty());
         let positions = [
             ChunkPos::new(-3, 4, -3),
