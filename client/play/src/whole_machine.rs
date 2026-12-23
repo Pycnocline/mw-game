@@ -4,6 +4,7 @@ use crate::game::VoxelGame;
 use mw_player::{FrameOutput, UseAction};
 use mw_world::body::{cells_of, home_of};
 use mw_world::{BlockId, BlockPos, BlockRegistry, Body};
+use std::collections::HashSet;
 
 /// 格内的一个盒子，两角按 0..=1。
 pub(crate) type CellBox = ([f32; 3], [f32; 3]);
@@ -24,6 +25,19 @@ impl VoxelGame {
     /// `at` 所属整机的主格；不是整机就原样返回。
     pub fn machine_home(&self, at: BlockPos) -> BlockPos {
         home_of(self.dim.streamer.world(), &*self.registry, at).map_or(at, |(home, _)| home)
+    }
+
+    /// 占好几格、材质包里却没有造型的机器有几种。只画得出主格那一格，其余的格子看不见；
+    /// 程序和资源同一版时总是 0。
+    pub fn undrawn_machines(&self) -> usize {
+        let drawn: HashSet<&str> = self.models.rigs.blocks().map(|(name, ..)| name).collect();
+        let ids = (0..self.registry.len() as u32).map(BlockId);
+        ids.filter(|id| matches!(self.registry.body(*id), Some(Body::Home(c)) if !c.is_empty()))
+            // 四个朝向算一种。
+            .filter(|id| self.registry.state(*id).is_none_or(|s| s.index == 0))
+            .filter_map(|id| self.registry.def(id))
+            .filter(|def| !drawn.contains(def.name.as_str()))
+            .count()
     }
 
     /// 是不是整机的占位格。

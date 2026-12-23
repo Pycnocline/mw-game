@@ -4,7 +4,11 @@ use super::{Play, Shell};
 use crate::{overlay::Overlay, voxel_ui::VoxelUi, voxel_view as view};
 use glam::Vec2;
 use mw_play::VoxelGame;
-use std::{collections::HashSet, path::PathBuf, time::Instant};
+use std::{
+    collections::HashSet,
+    path::PathBuf,
+    time::{Duration, Instant},
+};
 
 use super::{gamepad, pacing, shaders};
 
@@ -150,6 +154,12 @@ impl Play {
         let notices = play.game.take_save_notices();
         play.show_save_notices(notices);
         play.notices.extend(play.vui.take_notices(), now);
+        let undrawn = play.game.undrawn_machines();
+        if undrawn > 0 {
+            let count = undrawn.to_string();
+            let text = mw_ui::i18n::tr_args("desk.pack.stale", &[("count", &count)]);
+            play.push_notice_for(text, Duration::from_secs(30));
+        }
         play.init_settings();
         play.sync_cursor();
         play

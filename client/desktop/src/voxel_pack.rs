@@ -2,16 +2,30 @@
 
 use mw_graphics::voxel::{compose, pack_load, textures::TileSet};
 use mw_scene::voxel::{cross::cross_bounds, models::Models, parts_spec::Templates};
-use std::{env, fs, path::PathBuf};
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+};
 
-/// 从当前目录和程序所在目录向上找 `assets/packs/default`。
+/// 默认材质包的目录，找法见 [`find_default`]。
 pub fn default_dir() -> Option<PathBuf> {
-    [env::current_dir().ok(), env::current_exe().ok()]
+    let program = env::current_exe().ok();
+    find_default(program.as_deref(), env::current_dir().ok().as_deref())
+}
+
+/// 先看程序旁边的 `assets/packs/default`，它和程序同一版；再从当前目录、程序所在目录向上找。
+/// 缺机器造型的是旧版留下的，找得到齐全的就跳过它。
+fn find_default(program: Option<&Path>, current: Option<&Path>) -> Option<PathBuf> {
+    let beside = program.and_then(Path::parent);
+    let above = [current, program].into_iter().flatten();
+    let found: Vec<PathBuf> = beside
         .into_iter()
-        .flatten()
-        .flat_map(|start| start.ancestors().map(PathBuf::from).collect::<Vec<_>>())
+        .chain(above.flat_map(Path::ancestors))
         .map(|dir| dir.join("assets/packs/default"))
-        .find(|dir| dir.join("pack.json").is_file())
+        .filter(|dir| dir.join("pack.json").is_file())
+        .collect();
+    let whole = found.iter().find(|dir| dir.join("models/rigs").is_dir());
+    whole.or(found.first()).cloned()
 }
 
 /// 从下到上的材质包目录，后面的盖住前面的。`MW_PACK` 优先于设置里的选择。
@@ -96,7 +110,7 @@ pub fn models() -> (Models, Vec<String>) {
             if let Ok(icons) = read("models/icons.json") {
                 models.add_icons(&icons)?;
             }
-            // 没有造型文件的包照旧画成方块。
+            // 没有造型文件的包照旧画成方块；占几格的机器会缺画面，进世界时提示，见 `VoxelGame::undrawn_machines`。
             let rigs = mw_scene::voxel::rig::book::topics(&dir)?;
             if !rigs.is_empty() {
                 models.add_rigs(&blocks, &rigs)?;

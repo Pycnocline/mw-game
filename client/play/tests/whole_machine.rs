@@ -72,6 +72,17 @@ fn every_rig_of_the_default_pack_fills_exactly_the_cells_its_machine_takes() {
 }
 
 #[test]
+fn machines_left_without_a_picture_are_counted() {
+    let full = VoxelGame::open_with(&models(), None, 7, cfg()).unwrap();
+    assert_eq!(full.undrawn_machines(), 0);
+    // 旧资源文件夹里没有造型：占几格的都算缺，一格的照旧画方块、不算。
+    let bare = VoxelGame::open_with(&Models::default(), None, 7, cfg()).unwrap();
+    let large = hulls().iter().filter(|h| h.size != [1, 1, 1]).count();
+    assert!(large > 50);
+    assert_eq!(bare.undrawn_machines(), large);
+}
+
+#[test]
 fn a_lone_home_cell_grows_into_the_whole_machine_and_falls_as_one() {
     let (mut g, at) = game();
     put(&mut g, at, "base:press_t3");

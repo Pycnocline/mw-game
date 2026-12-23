@@ -2359,6 +2359,7 @@ ui.trial.misty_river.hint = You are at the comparison viewpoint with time and we
 ui.trial.lantern_pond.name = Shaders: lantern pond
 ui.trial.lantern_pond.desc = Reflections and lamps by the water
 ui.trial.lantern_pond.hint = You are at the comparison viewpoint with time and weather held. Walk around freely; F1 hides the HUD, double-tap space toggles flight.
+desk.pack.stale = {count} machines have no model: the assets folder is from an older build. Extract the whole new archive into an empty folder and start the game from there.
 desk.trial.no_top = The top shader tier could not start on this computer (most likely not enough video memory), so this is not the tier in the comparison image.
 settings.perf_btn = Performance test…
 ui.perf.title = Performance test

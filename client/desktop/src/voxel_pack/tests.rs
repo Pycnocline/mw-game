@@ -206,3 +206,26 @@ fn blocks_that_look_different_do_not_share_a_texture_id() {
     }
     assert!(clashes.is_empty(), "共用贴图编号：{clashes:?}");
 }
+
+/// 新程序旁边的资源优先；当前目录或程序旁边留着没有造型的旧资源时，改用齐全的那份。
+#[test]
+fn a_stale_pack_does_not_win_over_the_matching_one() {
+    let root = std::env::temp_dir().join(format!("mw-pack-dirs-{}", std::process::id()));
+    let pack = |name: &str, rigs: bool| {
+        let dir = root.join(name).join("assets/packs/default");
+        std::fs::create_dir_all(dir.join(if rigs { "models/rigs" } else { "models" })).unwrap();
+        std::fs::write(dir.join("pack.json"), "{}").unwrap();
+        dir
+    };
+    let (new, other) = (pack("new", true), pack("other", true));
+    let old = pack("old", false);
+    let find = |program: &str, current: &str| {
+        super::find_default(Some(&root.join(program)), Some(&root.join(current)))
+    };
+    assert_eq!(find("new/mw-game", "other"), Some(new.clone()));
+    assert_eq!(find("new/mw-game", "old"), Some(new.clone()));
+    assert_eq!(find("old/mw-game", "new/deep/er"), Some(new));
+    assert_eq!(find("elsewhere/bin/mw-game", "other"), Some(other));
+    assert_eq!(find("old/mw-game", "elsewhere"), Some(old));
+    std::fs::remove_dir_all(&root).unwrap();
+}

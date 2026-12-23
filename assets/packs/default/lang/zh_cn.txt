@@ -2359,6 +2359,7 @@ ui.trial.misty_river.hint = 你站在对比图的机位上，时刻和天气已�
 ui.trial.lantern_pond.name = 光影·灯笼池塘
 ui.trial.lantern_pond.desc = 水面倒影和水边灯
 ui.trial.lantern_pond.hint = 你站在对比图的机位上，时刻和天气已定住，可以直接走动。F1 隐藏界面，双击空格开关飞行。
+desk.pack.stale = 有 {count} 种机器缺画面：资源文件夹 assets 是旧版的。请把新版压缩包整个解压到一个新文件夹，再从那里启动。
 desk.trial.no_top = 这台电脑没能开启最高档光影（多半是显存不够），现在看到的不是对比图那一档。
 settings.perf_btn = 性能测试…
 ui.perf.title = 性能测试
