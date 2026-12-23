@@ -1,10 +1,12 @@
 //! 每个开服实例独占一个有界加载队列。坐标相同的请求共享一次严格读盘和生成。
+mod run;
+
 use super::loader::Loader;
 use super::*;
-use crate::authority::state::Mount;
 use crate::RequestError;
 use anyhow::anyhow;
 use mw_session::PlayerId;
+use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use tokio::io::{AsyncRead, AsyncReadExt};
@@ -88,6 +90,8 @@ pub(super) struct Loads {
     pending: Arc<Mutex<Pending>>,
     permits: Arc<Semaphore>,
     loader: Arc<Loader>,
+    /// 等空闲工作线程来领的区块，先到先载。
+    waiting: Arc<Mutex<VecDeque<Work>>>,
 }
 
 impl Loads {
@@ -101,6 +105,7 @@ impl Loads {
             pending: Arc::default(),
             permits: Arc::new(Semaphore::new(budget.chunks.clamp(1, 64))),
             loader,
+            waiting: Arc::default(),
         }
     }
 }
@@ -161,28 +166,7 @@ impl AuthorityService {
                 pos: p,
                 dim,
             };
-            let permits = loads.permits.clone();
-            let loader = loads.loader.clone();
-            let queue = self.queue.clone();
-            let grants = self.grants.clone();
-            tokio::spawn(async move {
-                let Ok(_permit) = permits.acquire().await else {
-                    return;
-                };
-                if !work.needed(&grants) {
-                    work.finish(|w| {
-                        let _ = w.result.send(Err(RequestError::Rejected.into()));
-                    });
-                    return;
-                }
-                let loaded = tokio::task::spawn_blocking(move || loader.load(p))
-                    .await
-                    .context("terrain worker stopped")
-                    .and_then(|r| r);
-                let request = SimRequest::Mount(Box::new(Mount { work, loaded }));
-                // 结果数量受待加载键和工作线程上限约束，使用控制队列保证完成通知不会丢失。
-                queue.control(request);
-            });
+            loads.enqueue(work, self.queue.clone(), self.grants.clone());
         }
         rx.await.context("authority stopped")??;
         self.grants
