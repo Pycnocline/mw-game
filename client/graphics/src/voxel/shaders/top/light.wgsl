@@ -149,6 +149,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
         + max(leaked_in(skin.albedo, lit.x) - from_sky, vec3(0.)) * (canopy * ao);
     let around = room - (lamp_light(lit.y) - lamps.rest) * ao;
     var mirror = vec3(0.);
+    soaked_ground = min(mat.w * 2., 1.) * smoothstep(0.7, 1., face.y) * (1. - turf);
     if canopy < 1. { mirror = mirrored(skin, face, to, v, lit, ao, room); }
     if standing.depth > 0. { mirror = among_reeds(mirror, skin, to, v, standing.reeds, room); }
     var c = material_ambient(skin, v, around, mirror) + cloth_film(kind, skin, v, mat.w) * ao;
