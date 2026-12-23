@@ -183,3 +183,46 @@ fn idle_fluid_jump_preserves_fractional_budgets_when_flow_resumes() {
     assert_eq!(a.capture(), b.capture());
     assert_eq!((s, d), (ss, dd));
 }
+
+#[test]
+fn item_link_matches_exact_elapsed_ms_across_partial_steps() {
+    let (src, dst) = (chest(20, 4), chest(0, 8));
+    let mut a = link(&src, &dst, None);
+    let (src2, dst2) = (chest(20, 4), chest(0, 8));
+    let mut b = link(&src2, &dst2, None);
+    for now in [16, 32, 48, 48, 50, 64, 999, 1_000, 1_499, 1_500, 2_500] {
+        a.step(now, &[]);
+        assert_eq!(a.line.now_ms(), now);
+        assert!(a.next_event_ms(now).is_none_or(|t| t > now));
+    }
+    b.step(2_500, &[]);
+    assert_eq!(
+        (
+            src.read().unwrap().total(),
+            dst.read().unwrap().total(),
+            a.line.in_transit()
+        ),
+        (
+            src2.read().unwrap().total(),
+            dst2.read().unwrap().total(),
+            b.line.in_transit()
+        )
+    );
+}
+
+#[test]
+fn empty_fluid_link_with_partial_tick_reports_exact_tick_boundary() {
+    let src = Arc::new(RwLock::new(Tank::new(5000)));
+    let mut link = FluidLink {
+        line: FluidLine::new(vec![FluidSegment::tier(0)]),
+        src: src.clone(),
+        dst: Arc::new(RwLock::new(Tank::new(5000))),
+    };
+    link.deliver(23);
+    assert_eq!(link.next_event_ms(23), None);
+    src.write().unwrap().fill(1, 100).unwrap();
+    assert_eq!(link.next_event_ms(23), Some(50));
+    link.deliver(50);
+    assert_eq!(src.read().unwrap().amount(), 50);
+    assert_eq!(link.line.in_transit(), 50);
+}

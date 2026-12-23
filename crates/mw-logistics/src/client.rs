@@ -33,6 +33,8 @@ pub struct ItemLink {
 
 impl ItemLink {
     fn advance(&mut self, now_ms: u64) {
+        // 与 FluidLine（按 50ms 分 tick、需用 elapsed_ms 含 pending_ms）不同，
+        // belt::Line::now_ms 已逐毫秒计入全部经过时间，两者语义等价。
         let dt = now_ms.saturating_sub(self.line.now_ms());
         let pumped = self.pump.is_some();
         assert!(

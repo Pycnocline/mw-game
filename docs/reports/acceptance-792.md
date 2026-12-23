@@ -17,7 +17,7 @@ seed=7 pump=3437 network=true/321 chest=40 tank=700 copper=0/0/6 loose=7
 | 序号 | 任务 | 实际操作和判据 |
 | ---: | --- | --- |
 | 1 | 电网 #838 | [主机断线与复接](../../apps/mw-headless/src/wiring/tests.rs)在 400 毫秒处停工，断电期间不烧燃料。跨档复接再用 600 毫秒完成，总耗能 20,000。第 49 毫秒才接线时首步只用 20。另测[电池和拆机](../../crates/mw-mod-power/tests/block_grid.rs)。 |
-| 2 | 加工、熔炉、冷却架和结构 #814 #815 #838 | [桌面窑体](../../client/play/tests/desktop_runtime/mod.rs)验证成形、受电、断电降温、重接、热态和架位重载及重试。[分片优先级](../../crates/mw-mod-structure/tests/shard_priority.rs)验证内建和分片只认领一次。 |
+| 2 | 加工、熔炉、冷却架和结构 #814 #815 #838 | [桌面窑体](../../client/play/tests/desktop_runtime/mod.rs)验证成形、受电、断电降温、重接、热态和架位重载及重试。[分片优先级](../../crates/mw-mod-structure/tests/shard_priority.rs)验证 10 种内建机器与扩展档位无论先后登记都得到同一份 11 项句柄表，且重复分片和跨类冲突报错。 |
 | 3 | 物流 #840 | [桌面拆管](../../client/play/tests/desktop_runtime/mod.rs)保留在途 4 件，重载后仅退一次。[流体回放](../../client/play/tests/desktop_runtime/restore.rs)验证 82 毫秒落盘、99 与 100 毫秒边界和拆管退液。[物流接口](../../crates/mw-mod-logistics/tests)另测标签、箱罐、限速和传送带。 |
 | 4 | 库网 #842 | [盘架与访问](../../crates/mw-mod-vault/tests)及[满包退盘](../../client/play/tests/desktop_runtime/restore.rs)核对旧域、断网、跨重启拾取和盘内 321 件。 |
 | 5 | 流体田 #843 | [水井](../../crates/mw-mod-fluidfield/tests/wells.rs)和[桌面重载](../../client/play/tests/desktop_runtime/restore.rs)核对种子、余量、抽取、冷却、回灌与工厂同钟。 |
@@ -29,7 +29,7 @@ seed=7 pump=3437 network=true/321 chest=40 tank=700 copper=0/0/6 loose=7
 | ---: | --- | --- |
 | 7 | [热力 #850](../../crates/mw-mod-thermal/tests) | 锅炉与汽轮机按供给运行，恢复后核对燃料余量和可再生出力。 |
 | 8 | [储能 #851](../../crates/mw-mod-gridstore/tests) | 抽蓄、读数与多负载共用输电额度，重复请求不重复分配。 |
-| 9 | [农业 #852](../../crates/mw-mod-farm/tests/contract.rs) | 杂交子代能收获，温室缺料停、补料续产，两类野生点分别校验跨档再生时刻与提货。 |
+| 9 | [农业 #852](../../crates/mw-mod-farm/tests/contract.rs) | 杂交子代能收获，温室缺水后无排产时刻（`None`）、补水后恢复排产并续产，两类野生点分别校验跨档再生时刻与提货。 |
 | 10 | [饮食 #853](../../crates/mw-mod-diet/tests) | 厨房扣料、菜品多样性、营养衰减和旧版饱腹度回放。 |
 | 11 | [研究 #854](../../crates/mw-mod-research/tests) | 前置与能级约束生效，零算力暂停，在研和已完成项目重投不重复扣样品。 |
 | 12 | [勘探 #855](../../apps/mw-headless/tests/terrain.rs) | 正式入口 `scan` 查询种子矿床和流体田。挖空矿床后读数归零，抽取后读数降至 900‰。 |
@@ -49,7 +49,7 @@ seed=7 pump=3437 network=true/321 chest=40 tank=700 copper=0/0/6 loose=7
 | 21 | [终局 #870](../../crates/mw-mod-endgame/tests) | 巨构用能、催化炉在制恢复、产物领取和禁用后续产。 |
 | 22 | [世界扩展 #871](../../apps/mw-headless/tests/terrain.rs) | [遗迹、浮礁和矿表](../../crates/mw-mod-worldext/tests)按版本生成。真实旧区块与后续玩家修改优先，缺块沿用存档版本，坏档拒读。 |
 | 23 | [区域通行 #872](../../crates/mw-mod-gates/tests) | 门、返程点、权限限制和限时交付。 |
-| 24 | [自动化 #873](../../apps/mw-headless/src/wiring/tests.rs) | 调度台读取真实箱内物品、线路方向和余量。断路、可达、满箱阻塞和拆线分别有断言。另验[多段传播](../../crates/mw-mod-logistics/tests/multi_hop.rs)和重发不重复通知。 |
+| 24 | [自动化 #873](../../apps/mw-headless/src/wiring/tests.rs) | 调度台读取真实箱内物品、线路方向和余量。断路、可达、满箱阻塞和拆线分别有断言。另验[多段传播](../../crates/mw-mod-logistics/tests/multi_hop.rs)与命令重发返回同一回执（通知去重见第 29 项年表投递）。 |
 
 ## 4　底座服务
 
@@ -58,7 +58,7 @@ seed=7 pump=3437 network=true/321 chest=40 tank=700 copper=0/0/6 loose=7
 | 25 | [存档迁移 #874](../../crates/mw-runtime/tests/persistence.rs) | 正式读档路径执行版本转换，拒读未来版本，缺域不部分提交，停用期间保留原数据，再启用时钟不倒退。 |
 | 26 | [离线追帧 #816](../../apps/mw-headless/tests/offline_line.rs) | 固定单线在 25,500 毫秒时实存原料 68、产出 25、在制 1、进度 500 毫秒、交期 60,000 毫秒、耗能 510,000。另验停电、预留边界、[有限预算与重启](../../apps/mw-headless/tests/offline_cli.rs)。 |
 | 27 | [联机 #875](../../network/tests/scene_cli.rs) | 两种传输分别启动正式进程，校验票据、区块、可见掉落物、跨协议重试、越权和坏档。命令行只读发布启动时的授权存档，实时差量另由[会话测试](../../network/tests/player_scene.rs)核对。 |
-| 28 | [回放与基准 #876](../../apps/mw-headless/src/wiring/measure.rs) | 28 个注册场景分别对照四档线程摘要。独立生产与地形混合测量分开，见[性能记录](bench-792.md)。 |
+| 28 | [回放与基准 #876](../../apps/mw-headless/src/wiring/matrix.rs) | 28 个注册场景分别对照四档线程摘要。独立生产与地形混合测量分开，见[性能记录](bench-792.md)。 |
 | 29 | [年表与通道 #877](../../apps/mw-headless/tests/bridge.rs) | 目录投递先落盘后确认，故障重启续发，同号异内容拒绝覆盖。浏览器按授权读取库存 42，未授权基地隐藏。网页只读，受控命令另走[年表命令入口](../../crates/mw-mod-chronicle/tests)。 |
 
 ## 执行结果
@@ -84,4 +84,4 @@ cargo test --manifest-path client/Cargo.toml --locked -p mw-desktop overlay
 bash network/check.sh
 ```
 
-[操作日志与命令](../guides/wiring.md)可复现接电和离线推进。[配方表](../../crates/mw-machine/data/recipes.json)中的三种窑体部件的工作台配方与[桌面热设备参数](../../crates/mw-mod-machine/src/thermal_site.rs)是本次给出的初始值。窑炉暂用单工位、500 度、每批 1,000 毫秒，冷却架 4 格、每件 500 毫秒。
+[操作日志与命令](../guides/wiring.md)可复现接电和离线推进。[配方表](../../crates/mw-machine/data/recipes.json)中的三种窑体部件的工作台配方与[桌面热设备参数](../../crates/mw-mod-machine/src/thermal_site.rs)是本次给出的初始值。窑炉暂用单工位、500 度、每批 1,000 毫秒，冷却架 4 格、每件 500 毫秒。示例中的 `furnace_bricks 1`（及 `RackPut`）走受信宿主入口，当前无物品成本、不扣背包；客户端接入窑体窗口后由宿主扣料。

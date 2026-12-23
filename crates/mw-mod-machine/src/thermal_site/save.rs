@@ -95,8 +95,59 @@ impl ThermalSite {
             rack.restore(r.state);
             racks.insert(r.pos, rack);
         }
+        let mut needs_check = BTreeSet::new();
+        needs_check.extend(rows.keys().copied());
+        needs_check.extend(racks.keys().copied());
         self.racks = racks;
+        self.needs_check = needs_check;
         *self.loads.0.write().unwrap_or_else(|e| e.into_inner()) = rows;
         Ok(())
+    }
+
+    /// 读档后对照已载入地形核验炉与冷却架；位置上已不是对应方块的残留行立即移除。
+    /// 尚未载入的区块保留在待核验集合中，等区块载入后再校验。
+    pub fn validate_loaded(&mut self, factory: &Factory, world: &dyn BlockAccess) {
+        self.reconcile(factory, world);
+    }
+
+    pub(super) fn reconcile(&mut self, factory: &Factory, world: &dyn BlockAccess) {
+        let mut checked = Vec::new();
+        let mut stale_furnaces = Vec::new();
+        let mut stale_racks = Vec::new();
+        {
+            let rows = self.loads.0.read().unwrap_or_else(|e| e.into_inner());
+            for &pos in &self.needs_check {
+                let Some(block) = world.block(pos).map(|b| factory.base_block(b)) else {
+                    continue;
+                };
+                checked.push(pos);
+                let is_furnace = Some(block) == self.furnace
+                    || Some(block) == self.controller
+                    || self.smelters.is_controller(block);
+                if rows.contains_key(&pos) && !is_furnace {
+                    stale_furnaces.push(pos);
+                }
+                if self.racks.contains_key(&pos) && Some(block) != self.rack {
+                    stale_racks.push(pos);
+                }
+            }
+        }
+        for pos in checked {
+            self.needs_check.remove(&pos);
+        }
+        for pos in stale_racks {
+            self.racks.remove(&pos);
+        }
+        for pos in stale_furnaces {
+            let gone = self
+                .loads
+                .0
+                .write()
+                .unwrap_or_else(|e| e.into_inner())
+                .remove(&pos);
+            if let Some(mut h) = gone {
+                self.spill(pos, &mut h.io);
+            }
+        }
     }
 }

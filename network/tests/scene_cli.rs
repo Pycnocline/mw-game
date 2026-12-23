@@ -220,3 +220,71 @@ async fn serve_double_buffered_alt_slot_and_reject_corrupt_active_slot() -> Resu
     assert_eq!(fs::read(&alt_path)?, b"corrupt-active");
     Ok(())
 }
+
+#[test]
+fn corrupt_base_drops_domain_and_chunk_file_are_rejected_unchanged() -> Result<()> {
+    for (legacy, rel) in [
+        (false, "save/state.base-drops.mws"),
+        (false, "save/r.-1.0.0.mwr"),
+    ] {
+        let dir = tempfile::tempdir()?;
+        save(dir.path(), legacy)?;
+        let target = dir.path().join(rel);
+        ensure!(target.try_exists()?, "missing {rel}");
+        fs::write(&target, b"broken-file")?;
+        let out = server(dir.path()).output()?;
+        assert!(!out.status.success(), "{rel}");
+        assert_eq!(fs::read(&target)?, b"broken-file", "{rel}");
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn player_a_ticket_cannot_read_player_b_authorized_chunk() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let blocks = save(dir.path(), false)?;
+    let ticket_b = [91u8; 32];
+    let hex = |t: &[u8; 32]| {
+        digest(&SHA256, t)
+            .as_ref()
+            .iter()
+            .fold(String::new(), |mut s, b| {
+                let _ = write!(s, "{b:02x}");
+                s
+            })
+    };
+    let pos_b = ChunkPos::new(0, 0, 0);
+    fs::write(
+        dir.path().join("access"),
+        format!(
+            "revision 7\n{} 3 11 -1 0 0\n{} 4 12 0 0 0\n",
+            hex(&TICKET),
+            hex(&ticket_b)
+        ),
+    )?;
+    let mut running = Running(server(dir.path()).stdout(Stdio::piped()).spawn()?);
+    let mut ready = String::new();
+    BufReader::new(running.0.stdout.take().unwrap()).read_line(&mut ready)?;
+    let parts: Vec<_> = ready.split_ascii_whitespace().collect();
+    ensure!(parts.len() == 5 && parts[0] == "READY", "{ready}");
+    let (addr, trust) = (parts[1].parse()?, Trust::Pinned(parts[4].into()));
+    let client_a = Client::new(addr, trust.clone(), TICKET);
+    let client_b = Client::new(addr, trust, ticket_b);
+    assert!(client_a
+        .fetch(Mode::Tcp, OpId(1), POS, None, &blocks)
+        .await
+        .is_ok());
+    assert!(client_b
+        .fetch(Mode::Tcp, OpId(1), pos_b, None, &blocks)
+        .await
+        .is_ok());
+    assert!(client_a
+        .fetch(Mode::Tcp, OpId(2), pos_b, None, &blocks)
+        .await
+        .is_err());
+    assert!(client_b
+        .fetch(Mode::Tcp, OpId(2), POS, None, &blocks)
+        .await
+        .is_err());
+    Ok(())
+}

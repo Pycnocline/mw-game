@@ -131,6 +131,23 @@ fn corrupt_state_file_is_renamed_and_reported() {
 }
 
 #[test]
+fn read_state_checked_preserves_corrupt_file_without_renaming() {
+    let (mut s, dir) = store("checked-corrupt");
+    s.write_state("tags", b"payload").unwrap();
+    let path = dir.join("state.tags.mws");
+    let mut bytes = std::fs::read(&path).unwrap();
+    bytes[5] ^= 0xff;
+    std::fs::write(&path, &bytes).unwrap();
+    assert!(matches!(
+        s.read_state_checked("tags"),
+        Err(mw_save::SaveError::Corrupt(_))
+    ));
+    assert_eq!(std::fs::read(&path).unwrap(), bytes);
+    assert!(!path.with_extension("corrupt").exists());
+    assert!(s.problems().is_empty());
+}
+
+#[test]
 fn persist_roundtrip_through_the_store_and_bad_data_leaves_object_alone() {
     let (mut s, _) = store("persist");
     let a = Counters(vec![

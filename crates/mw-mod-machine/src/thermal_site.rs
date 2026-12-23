@@ -18,7 +18,7 @@ use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, WorldEvent, CHUNK_
 use smelter::SmelterBlocks;
 use smelter_io::Io;
 use smelter_ports::{Kinds, PortBlocks};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 const SPEC: FurnaceSpec = FurnaceSpec {
     port: Port {
@@ -51,6 +51,9 @@ struct Heater {
 }
 
 /// 按真实方块位置维护的温控设备。多方块窑必须成形，并通过蓝图指定的端口取电。
+///
+/// `FurnaceBricks` 与 `RackPut` 属受信宿主入口，只增加数量、不扣背包物品；
+/// 接入窑体窗口时由宿主在提交命令前自行扣料。
 pub struct ThermalSite {
     controller: Option<BlockId>,
     smelters: SmelterBlocks,
@@ -62,6 +65,8 @@ pub struct ThermalSite {
     port_blocks: PortBlocks,
     spilled: Vec<Dropped>,
     looks: looks::Looks,
+    /// 读档后尚待对照地形核验的位置；对应区块已载入即校验并移除。
+    needs_check: BTreeSet<BlockPos>,
 }
 
 impl ThermalSite {
@@ -80,6 +85,7 @@ impl ThermalSite {
             port_blocks: PortBlocks::new(blocks),
             spilled: Vec::new(),
             looks: looks::Looks::new(blocks),
+            needs_check: BTreeSet::new(),
         }
     }
 
@@ -146,10 +152,13 @@ impl ThermalSite {
         events: &[WorldEvent],
         formed: impl Fn(BlockPos) -> Option<Formed>,
     ) {
-        if events.is_empty() {
+        if events.is_empty() && self.needs_check.is_empty() {
             return;
         }
         let now = factory.plant.now_ms();
+        if !self.needs_check.is_empty() {
+            self.reconcile(factory, world);
+        }
         for event in events {
             match *event {
                 WorldEvent::BlockChanged { pos, old, new } => {

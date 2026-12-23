@@ -67,3 +67,6 @@ impl StateStore for MemoryStore {
 }
 
 pub mod sites;
+
+#[cfg(test)]
+mod runtime_tests;

@@ -5,6 +5,9 @@ use mw_machine::FurnaceBlock;
 
 impl ThermalSite {
     /// 接受与加工系统一致的炉衬、批次和架上装卸命令。放置与拆除以地形为准。
+    ///
+    /// `FurnaceBricks` 与 `RackPut` 为受信宿主入口，只增加对应计数而不扣背包物品；
+    /// 客户端接入窑体窗口后须由宿主在调用前扣除物品。
     pub fn command(&mut self, now: u64, bytes: &[u8]) -> Result<Vec<u8>, String> {
         let mut rows = self.loads.0.write().unwrap_or_else(|e| e.into_inner());
         match parse_cmd(bytes)? {
