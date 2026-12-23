@@ -2775,6 +2775,35 @@
    "energy": 1920
   },
   {
+   "key": "fuse_casing_t7",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "casing_t6",
+     1
+    ],
+    [
+     "stellar_particle",
+     4
+    ]
+   ],
+   "inputs": [
+    [
+     "molten_platinum",
+     800
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "casing_t7",
+     1
+    ]
+   ],
+   "time_ms": 15000,
+   "energy": 2400
+  },
+  {
    "key": "cast_casing_t2",
    "station": "caster_t2",
    "items": [

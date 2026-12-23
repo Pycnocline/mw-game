@@ -1,4 +1,4 @@
-//! 二、三档机壳走浇铸、四档走电解镀铝：都以低一档机壳作底坯；三档的飞边（黄铜粉）可回炉。
+//! 二、三档机壳走浇铸、四档走电解镀铝，五至七档在铸造控制器里做：都以低一档机壳作底坯；三档的飞边（黄铜粉）可回炉。
 
 use mw_content::shard_blocks::register_shell_blocks;
 use mw_machine::{register_machine_blocks, ItemIo};
@@ -154,6 +154,30 @@ fn a_sixth_tier_casing_is_sintered_with_tungsten_powder() {
         m.tanks_in[0].write().unwrap().fill(nitrogen, 2000).unwrap();
         ItemIo::insert(m, base, 1);
         ItemIo::insert(m, powder, 8)
+    })
+    .unwrap();
+    shop.advance(60_000).unwrap();
+    assert_eq!(shop.read_machine(spot, |m| m.output.count(out)), Some(1));
+}
+
+#[test]
+fn a_seventh_tier_casing_is_infused_with_platinum_and_star_particles() {
+    let (mut shop, spot) = powered("base:foundry_controller_t3", 3);
+    let platinum = shop.fluid_id("molten_platinum").unwrap();
+    let base = shop.items().id("casing_t6").unwrap().0;
+    let particle = shop.items().id("stellar_particle").unwrap().0;
+    let out = shop.items().id("casing_t7").unwrap().0;
+    let want = shop
+        .recipes_at(spot)
+        .into_iter()
+        .find(|r| r.outputs.first().is_some_and(|o| o.0 == out))
+        .expect("机壳有浸渗配方")
+        .id;
+    shop.set_recipe_choice(spot, Some(want)).unwrap();
+    shop.with_machine(spot, |m| {
+        m.tanks_in[0].write().unwrap().fill(platinum, 800).unwrap();
+        ItemIo::insert(m, base, 1);
+        ItemIo::insert(m, particle, 4)
     })
     .unwrap();
     shop.advance(60_000).unwrap();

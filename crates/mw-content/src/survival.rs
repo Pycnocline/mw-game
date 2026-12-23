@@ -4,11 +4,11 @@ use std::collections::BTreeSet;
 
 use mw_items::{ItemRegistry, RecipeRegistry};
 
-/// 世界里直接挖得到、砍得到的原料。
+/// 世界里直接挖得到、砍得到的原料；另有 `stellar_particle`，由微粒收集器产出、不走配方表。
 pub const RAW: &str = "log cobble sand coal stone glass copper_ore iron_ore tin_ore zinc_ore \
                        nickel_ore quartz ore_sulfur ore_tungsten clay grass \
                        vault_ore_resonite vault_ore_resonite_charged \
-                       flower_red flower_blue bloom_gold bloom_white";
+                       flower_red flower_blue bloom_gold bloom_white stellar_particle";
 
 /// 从 [`RAW`] 和水出发，连同流体配方能拿到的全部物品键。
 /// `allowed` 限定能用的工位（手工和工作台总是准许）。

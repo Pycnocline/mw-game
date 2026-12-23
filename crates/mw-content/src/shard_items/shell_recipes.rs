@@ -81,8 +81,8 @@ fn predecessor(key: &str) -> Option<String> {
     }
 }
 
-/// 升级时要用同档机壳的档位。六档机壳的钨要坐远行舱去远外域挖；七档材料未定。
-const CASED_TIERS: [u8; 5] = [2, 3, 4, 5, 6];
+/// 升级时要用同档机壳的档位。六档机壳的钨要坐远行舱去远外域挖；七档要铂和收集器的星际微粒。
+const CASED_TIERS: [u8; 6] = [2, 3, 4, 5, 6, 7];
 /// 不用机壳的系列：浇铸机壳本身要靠它们供电。
 const UNCASED: &[&str] = &["solar_panel", "battery"];
 

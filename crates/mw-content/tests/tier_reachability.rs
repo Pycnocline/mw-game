@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use mw_content::shard_items::NOT_CRAFTED;
 
 /// 组件已经能在生存里造出来的最高档。给更高档补上材料来源后把它调大。
-const REACHABLE_TIER: u8 = 6;
+const REACHABLE_TIER: u8 = 7;
 
 fn reachable() -> BTreeSet<String> {
     reachable_with(|_| true)

@@ -61,7 +61,6 @@ assembler cable_t5 1
 assembler cable_t6 1
 assembler cable_t7 1
 assembler casing_t1 1
-assembler casing_t7 1
 assembler caster_t2 1
 assembler caster_t3 1
 assembler caster_t4 1
@@ -447,7 +446,6 @@ component_line_controller_t6 actuator_t6 1
 component_line_controller_t6 control_board_t6 1
 component_line_controller_t6 drive_t6 1
 component_line_controller_t7 actuator_t7 1
-component_line_controller_t7 casing_t7 1
 component_line_controller_t7 control_board_t7 1
 component_line_controller_t7 drive_t7 1
 crusher copper_dust 5
