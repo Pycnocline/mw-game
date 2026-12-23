@@ -183,6 +183,34 @@ pub const FORGE_RECIPES: &[(&str, u64, Inputs)] = &[
         &[("casing_t5", 4), ("control_board_t5", 4), ("drive_t5", 2)],
     ),
     (
+        "star_fuel_synthesizer",
+        1,
+        &[
+            ("casing_t6", 4),
+            ("control_board_t6", 2),
+            ("actuator_t6", 2),
+        ],
+    ),
+    (
+        "star_fuel_feedstock",
+        10,
+        &[("powder_coal", 4), ("powder_sulfur", 1)],
+    ),
+    (
+        "resolver_medium_mixer",
+        1,
+        &[("casing_t5", 4), ("control_board_t5", 2), ("drive_t5", 2)],
+    ),
+    (
+        "hot_medium_cooler",
+        1,
+        &[
+            ("casing_t5", 4),
+            ("control_board_t5", 2),
+            ("actuator_t5", 2),
+        ],
+    ),
+    (
         "star_forge_plasma_out",
         1,
         &[("casing_t6", 2), ("drive_t6", 2)],
