@@ -41019,6 +41019,7 @@
       "model": "faces"
     },
     "base:solar_panel_t1": {
+      "emission": 0.35,
       "faces": {
         "down": "solar_panel_t1_side",
         "side": "solar_panel_t1_side",

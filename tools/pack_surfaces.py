@@ -6,8 +6,10 @@ from pathlib import Path
 
 from PIL import Image
 
+import pack_handdrawn
+
 from pack_palette import save
-from pack_surface_rules import surface_of
+from pack_surface_rules import _raised as raised, surface_of
 from pack_tech_blocks import surface_looks
 
 SCREEN = 0.35  # glow strength of signs, screens and lamp fields on blocks that do not light the world; the others use 1
@@ -29,7 +31,13 @@ def maps(tiles, blocks, classic_dir=None, painted=lambda name: True):
     out = {}
     for path in sorted(Path(tiles).glob("*.png")):
         if not path.stem.endswith("_m"):
-            found = surface_of(path.stem, own(path.stem), classic, own, painted(path.stem), looks)
+            hand = path.stem in pack_handdrawn.NAMES
+            if hand and not classic_dir and own(path.stem).size == (16, 16):
+                out[path.stem] = raised(pack_handdrawn.surface(path.stem))
+                continue
+            # 别的材质包画的是脚本版样子，和手绘原稿对不上，仍照脚本版定材质。
+            drawn = pack_handdrawn.scripted if hand and classic_dir else classic
+            found = surface_of(path.stem, own(path.stem), drawn, own, painted(path.stem), looks)
             if found:
                 out[path.stem] = found
     return out

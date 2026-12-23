@@ -12,6 +12,7 @@ except ImportError:  # the naming job runs without the imaging library
 from check_pack import check_pack
 from check_surfaces import check_surface_fields, check_surfaces
 from gen_modern_pack import painted
+import pack_handdrawn
 from pack_surfaces import SCREEN, maps
 from pack_tech_blocks import surface_looks
 
@@ -146,7 +147,7 @@ class Surfaces(unittest.TestCase):
 
     def test_both_packs_light_the_same_tiles(self):
         self.assertEqual(CLASSIC.keys(), MODERN.keys())
-        for name in CLASSIC:
+        for name in CLASSIC.keys() - pack_handdrawn.NAMES:  # 手绘原稿的灯和改画包的脚本版不是同一张画
             self.assertAlmostEqual(share(CLASSIC[name], "B"), share(MODERN[name], "B"), delta=0.12, msg=name)
 
     def test_only_blocks_with_screens_and_no_light_carry_emission(self):
