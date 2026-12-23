@@ -18,6 +18,8 @@ const GRID: u16 = 4;
 const MAIN: u16 = 5;
 /// 饰品槽：只能点选，不能拖放。
 const TRINKET: u16 = 6;
+/// 护甲槽：只能点选，不能拖放。
+const ARMOR: u16 = 7;
 
 fn part(p: &mut PlayerInv, sec: u16) -> &mut Inventory {
     match sec {
@@ -84,6 +86,9 @@ pub(crate) fn run(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<(
     if op.slot2 == TRINKET {
         return click_trinket(reg, p, op);
     }
+    if op.slot2 == ARMOR {
+        return click_armor(reg, p, op);
+    }
     if op.slot2 > GRID {
         return Err(Reject::Invalid("未知选区"));
     }
@@ -101,6 +106,19 @@ fn click_trinket(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<()
     match op.button {
         0 | 1 => p.click_trinket(reg, i),
         2 => p.unequip_trinket(reg, i),
+        _ => return Err(Reject::Invalid("未知按键")),
+    }
+    Ok(())
+}
+
+fn click_armor(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<(), Reject> {
+    let i = usize::from(op.slot);
+    if i >= p.armor.len() {
+        return Err(Reject::Invalid("格号越界"));
+    }
+    match op.button {
+        0 | 1 => p.click_armor(reg, i),
+        2 => p.unequip_armor(reg, i),
         _ => return Err(Reject::Invalid("未知按键")),
     }
     Ok(())

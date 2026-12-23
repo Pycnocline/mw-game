@@ -18,6 +18,7 @@ pub(crate) fn validate(reg: &ItemRegistry, p: &PlayerInv) -> Result<(), String> 
         || p.back.len() != 1
         || p.off.len() != 1
         || p.trinkets.len() != mw_items::player_trinkets::TRINKET_SLOTS
+        || p.armor.len() != mw_items::armor::ARMOR_SLOTS
         || p.selected >= HOTBAR
         || p.locked.len() > MAX_SLOTS
         || inventories(p).iter().any(|inv| inv.len() > MAX_SLOTS)
@@ -37,6 +38,7 @@ pub(crate) fn validate(reg: &ItemRegistry, p: &PlayerInv) -> Result<(), String> 
             .into_iter()
             .flat_map(|inv| inv.slots().iter().flatten().copied())
             .chain(p.grid.slots().iter().flatten().copied())
+            .chain(p.armor.slots().iter().flatten().copied())
             .chain(p.cursor.held())
     };
     if stacks().any(|s| s.item.0 as usize >= reg.len()) {
@@ -206,6 +208,7 @@ pub(crate) fn read(r: &mut Reader<'_>, reg: &ItemRegistry) -> Result<PlayerInv, 
         trinkets: inventory()?,
         cursor: Cursor(read_stack(r, reg)?),
         grid: Inventory::new(mw_items::player::GRID_SLOTS),
+        armor: Inventory::new(mw_items::armor::ARMOR_SLOTS),
     };
     validate(reg, &p)?;
     Ok(p)

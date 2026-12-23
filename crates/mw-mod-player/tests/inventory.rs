@@ -174,3 +174,47 @@ fn trinket_slots_are_reachable_through_the_section_op() {
     assert_eq!(after.trinkets.get(4), None);
     assert_eq!(total(&st, 7, "base:trinket_swift_belt_1"), 1);
 }
+
+#[test]
+fn armor_slots_section_quick_move_and_damage_op_work() {
+    use mw_items::{ItemRegistry, ItemStack};
+    use mw_mod_player::PlayersState;
+    use std::sync::Arc;
+    let reg = Arc::new(
+        ItemRegistry::from_json(
+            r#"{"items":[
+                {"key":"iron_helmet","name":"铁头盔","category":"tool","max_stack":1,
+                 "armor":{"slot":"head","defense":2,"toughness":1,"knockback_resistance_permille":50,"max_durability":10}}
+            ]}"#,
+        )
+        .unwrap(),
+    );
+    let mut st = PlayersState::new(reg.clone());
+    let helm = ItemStack::new(reg.id("iron_helmet").unwrap(), 1);
+    let mut core = PlayerCore::new(pose());
+    core.survival.inv.set(0, Some(helm));
+    st.insert(7, core, 0);
+
+    // QuickMove 自动穿戴到头盔槽（区域 7、格 0）。
+    run(&mut st, &intent(7, inv(InvKind::QuickMove, 0, 0, 0))).unwrap();
+    assert_eq!(st.core(7).unwrap().survival.armor.get(0), Some(helm));
+    assert_eq!(st.core(7).unwrap().survival.inv.get(0), None);
+
+    // 受损 20 点原始伤害 -> 扣 5 点耐久。
+    run(&mut st, &intent(7, Op::DamageArmor { raw_damage: 20 })).unwrap();
+    let worn = st.core(7).unwrap().survival.armor.get(0).unwrap();
+    assert_eq!(reg.armor_durability(worn), Some((5, 10)));
+
+    // 经 Section 7 button=2 卸回主背包，保留耐久。
+    run(&mut st, &intent(7, inv(InvKind::Section, 0, 7, 2))).unwrap();
+    assert_eq!(st.core(7).unwrap().survival.armor.get(0), None);
+    assert_eq!(
+        reg.armor_durability(st.core(7).unwrap().survival.inv.get(0).unwrap()),
+        Some((5, 10))
+    );
+
+    // 穿回并损毁。
+    run(&mut st, &intent(7, inv(InvKind::QuickMove, 0, 0, 0))).unwrap();
+    run(&mut st, &intent(7, Op::DamageArmor { raw_damage: 20 })).unwrap();
+    assert_eq!(st.core(7).unwrap().survival.armor.get(0), None);
+}

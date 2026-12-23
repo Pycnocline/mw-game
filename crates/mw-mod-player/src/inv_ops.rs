@@ -85,6 +85,9 @@ pub(crate) fn run_inv(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Resu
                     return Ok(());
                 }
             }
+            if p.wear_armor(reg, slot) {
+                return Ok(());
+            }
             let to = if slot < HOTBAR {
                 HOTBAR..p.inv.len()
             } else {

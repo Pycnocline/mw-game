@@ -95,3 +95,38 @@ fn creative_grid_round_trips_and_malformed_tails_are_rejected() {
         .set(8, Some(ItemStack::new(reg.id("stone").unwrap(), 17)));
     assert!(encode(&reg, 1, &s).is_err());
 }
+
+#[test]
+fn armor_shard_v5_and_inv_wire_round_trip_with_backward_compat() {
+    let reg = ItemRegistry::from_json(
+        r#"{"items":[
+            {"key":"stone","name":"石头","category":"block","max_stack":64},
+            {"key":"iron_helmet","name":"铁头盔","category":"tool","max_stack":1,
+             "armor":{"slot":"head","defense":2,"toughness":1,"knockback_resistance_permille":50,"max_durability":20}}
+        ]}"#,
+    )
+    .unwrap();
+    let helm = reg
+        .damage_armor(ItemStack::new(reg.id("iron_helmet").unwrap(), 1), 6)
+        .unwrap();
+
+    // 空护甲时分片保持 v3，可读回空护甲。
+    let mut s = state();
+    let v3 = encode(&reg, 1, &s).unwrap();
+    assert_eq!(u32::from_le_bytes(v3[8..12].try_into().unwrap()), 3);
+
+    // 仅护甲非空：分片升级 v5，且 inv_wire 只带护甲尾段。
+    s.survival.armor.set(0, Some(helm));
+    let v5 = encode(&reg, 1, &s).unwrap();
+    assert_eq!(u32::from_le_bytes(v5[8..12].try_into().unwrap()), 5);
+    assert_eq!(decode(&reg, 1, &v5).unwrap(), s);
+    let wire_armor = crate::encode_inv(&reg, &s.survival).unwrap();
+    assert_eq!(crate::decode_inv(&reg, &wire_armor).unwrap(), s.survival);
+
+    // 合成格 + 护甲均非空：inv_wire 双尾段可读回。
+    s.survival
+        .grid
+        .set(0, Some(ItemStack::new(reg.id("stone").unwrap(), 2)));
+    let wire_both = crate::encode_inv(&reg, &s.survival).unwrap();
+    assert_eq!(crate::decode_inv(&reg, &wire_both).unwrap(), s.survival);
+}

@@ -40,6 +40,15 @@ pub(crate) fn read(
     if r.u32()? as usize != GRID_SLOTS {
         return Err("合成格格数无效".into());
     }
+    read_body(r, reg, p)
+}
+
+/// 在已读出合成格长度头之后读取格子内容并复核整套背包。
+pub(crate) fn read_body(
+    r: &mut Reader<'_>,
+    reg: &ItemRegistry,
+    p: &mut PlayerInv,
+) -> Result<(), String> {
     for i in 0..GRID_SLOTS {
         p.grid.set(i, read_stack(r, reg)?);
     }

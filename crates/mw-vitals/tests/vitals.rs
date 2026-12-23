@@ -257,3 +257,27 @@ fn a_fresh_respawn_is_safe_for_five_seconds() {
     v.tick(&Surroundings::default(), 1);
     assert!(v.apply_damage(DamageSource::Mob(1), 2).is_some());
 }
+
+#[test]
+fn damage_source_armor_bypass_classification() {
+    for src in [
+        DamageSource::Mob(1),
+        DamageSource::Turret,
+        DamageSource::Explosion,
+        DamageSource::Fire,
+        DamageSource::Lava,
+        DamageSource::Other,
+    ] {
+        assert!(!src.bypasses_armor(), "{src:?} 应受护甲减伤");
+    }
+    for src in [
+        DamageSource::Fall,
+        DamageSource::Drowning,
+        DamageSource::Suffocation,
+        DamageSource::Void,
+        DamageSource::Command,
+        DamageSource::Starvation,
+    ] {
+        assert!(src.bypasses_armor(), "{src:?} 应穿透护甲");
+    }
+}

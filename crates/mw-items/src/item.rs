@@ -88,6 +88,9 @@ pub struct ItemDef {
     /// 挖掘工具属性：类别、等级、速度倍率与最大耐久度。
     #[serde(default)]
     pub tool: Option<crate::tool::ToolSpec>,
+    /// 护甲属性：穿戴部位、护甲值、护甲韧性、击退抗性与最大耐久度。
+    #[serde(default)]
+    pub armor: Option<crate::armor::ArmorSpec>,
 }
 
 impl ItemDef {
@@ -176,6 +179,23 @@ impl ItemRegistry {
                 if spec.speed_pct < 100 {
                     return Err(DataError(format!(
                         "工具 {} 的挖掘速度倍率不能低于 100",
+                        def.key
+                    )));
+                }
+            }
+            if let Some(spec) = def.armor {
+                if def.max_stack != 1 {
+                    return Err(DataError(format!("护甲 {} 的堆叠上限必须为 1", def.key)));
+                }
+                if spec.max_durability == 0 {
+                    return Err(DataError(format!(
+                        "护甲 {} 的最大耐久度必须大于 0",
+                        def.key
+                    )));
+                }
+                if spec.knockback_resistance_permille > 1_000 {
+                    return Err(DataError(format!(
+                        "护甲 {} 的击退抗性不能超过 1000‰",
                         def.key
                     )));
                 }

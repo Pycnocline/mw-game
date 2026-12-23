@@ -62,7 +62,9 @@ pub fn player_file_from_json(
 // 只在反序列化失败时检查实际槽位，避免解析或匹配底层错误文案。
 fn missing_item(raw: &str, items: &ItemRegistry) -> Option<String> {
     let data: Value = serde_json::from_str(raw).ok()?;
-    for section in ["inv", "upgrades", "back", "pack", "off"] {
+    for section in [
+        "inv", "upgrades", "back", "pack", "off", "trinkets", "armor",
+    ] {
         let Some(slots) = data[section]["slots"].as_array() else {
             continue;
         };

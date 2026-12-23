@@ -3,7 +3,7 @@
 //! 与玩家分片里的背包段同一格式（合成格非空时在末尾追加 `grid_wire` 的一段），只含一套 `PlayerInv`：物品用稳定物品键而不是服内编号，
 //! 所以服务端与客户端各自的物品表只要键相同就能互读。
 
-use crate::{grid_wire, inventory, PlayerError};
+use crate::{armor_wire, grid_wire, inventory, PlayerError};
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_save::{Reader, Writer};
 
@@ -18,6 +18,11 @@ pub fn encode_inv(reg: &ItemRegistry, inv: &PlayerInv) -> Result<Vec<u8>, Player
     // 合成格只在非空时作为尾巴追加：空格的字节与此前逐字相同，旧编码照常能读。
     if inv.grid.slots().iter().any(Option::is_some) {
         grid_wire::write(&mut out, reg, inv, &mut remaining).map_err(PlayerError::Invalid)?;
+    }
+    // 护甲槽只在非空时追加，前导字节与合成格长度低字节区分。
+    if inv.armor.slots().iter().any(Option::is_some) {
+        out.u8(armor_wire::ARMOR_TAG);
+        armor_wire::write(&mut out, reg, inv, &mut remaining).map_err(PlayerError::Invalid)?;
     }
     let bytes = out.finish();
     if bytes.len() > MAX_INV_BYTES {
@@ -34,7 +39,27 @@ pub fn decode_inv(reg: &ItemRegistry, bytes: &[u8]) -> Result<PlayerInv, PlayerE
     let mut r = Reader::new(bytes);
     let mut inv = inventory::read(&mut r, reg).map_err(PlayerError::Invalid)?;
     if !r.is_empty() {
-        grid_wire::read(&mut r, reg, &mut inv).map_err(PlayerError::Invalid)?;
+        let mut tag = r.u8().map_err(PlayerError::Invalid)?;
+        if tag == mw_items::player::GRID_SLOTS as u8 {
+            let head = [
+                tag,
+                r.u8().map_err(PlayerError::Invalid)?,
+                r.u8().map_err(PlayerError::Invalid)?,
+                r.u8().map_err(PlayerError::Invalid)?,
+            ];
+            if u32::from_le_bytes(head) as usize != mw_items::player::GRID_SLOTS {
+                return Err(PlayerError::Invalid("合成格格数无效".into()));
+            }
+            grid_wire::read_body(&mut r, reg, &mut inv).map_err(PlayerError::Invalid)?;
+            if r.is_empty() {
+                return Ok(inv);
+            }
+            tag = r.u8().map_err(PlayerError::Invalid)?;
+        }
+        if tag != armor_wire::ARMOR_TAG {
+            return Err(PlayerError::Invalid("背包编码尾段标记无效".into()));
+        }
+        armor_wire::read(&mut r, reg, &mut inv).map_err(PlayerError::Invalid)?;
     }
     if !r.is_empty() {
         return Err(PlayerError::Invalid("背包编码含多余字节".into()));

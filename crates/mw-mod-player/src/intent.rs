@@ -140,6 +140,11 @@ pub enum Op {
         /// 磨损点数，至少 1。
         amount: u32,
     },
+    /// 在身护甲按一次受击原始伤害 `raw_damage` 扣除耐久，耗尽则损坏移除。
+    DamageArmor {
+        /// 减伤前的原始伤害点数。
+        raw_damage: u32,
+    },
     /// 切换模式。能否进入创造由宿主授权，本域不判。
     SwitchMode(Mode),
     /// 绑定个人重生点与床。

@@ -43,6 +43,19 @@ impl DamageSource {
         self == Self::Command
     }
 
+    /// 穿透护甲（不减伤，也不损耗护甲耐久）。
+    pub fn bypasses_armor(self) -> bool {
+        matches!(
+            self,
+            Self::Fall
+                | Self::Drowning
+                | Self::Suffocation
+                | Self::Void
+                | Self::Command
+                | Self::Starvation
+        )
+    }
+
     /// 网络与存档用的编号。生物攻击不带种类。
     pub fn code(self) -> u8 {
         match self {

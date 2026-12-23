@@ -35,6 +35,8 @@ pub struct PlayerInv {
     pub grid: Inventory,
     /// 饰品槽，见 `player_trinkets`。死亡不掉落。
     pub trinkets: Inventory,
+    /// 护甲槽，四格固定对应头盔、胸甲、护腿、靴子，见 `player_armor`。死亡不掉落。
+    pub armor: Inventory,
 }
 
 impl Default for PlayerInv {
@@ -57,6 +59,7 @@ impl PlayerInv {
             off: Inventory::new(1),
             grid: Inventory::new(GRID_SLOTS),
             trinkets: Inventory::new(crate::player_trinkets::TRINKET_SLOTS),
+            armor: Inventory::new(crate::armor::ARMOR_SLOTS),
         }
     }
 

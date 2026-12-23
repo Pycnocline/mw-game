@@ -74,7 +74,7 @@ impl GameUi {
         }
     }
 
-    /// 清空背包、升级槽、背部槽、收纳包和饰品槽。
+    /// 清空背包、升级槽、背部槽、收纳包、饰品槽和护甲槽。
     pub fn clear_inventory(&mut self) {
         let p = self.host.inv_mut();
         for inv in [
@@ -83,6 +83,7 @@ impl GameUi {
             &mut p.back,
             &mut p.pack,
             &mut p.trinkets,
+            &mut p.armor,
         ] {
             for i in 0..inv.len() {
                 inv.set(i, None);

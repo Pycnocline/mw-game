@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+mod armor_wire;
 mod codec;
 #[cfg(test)]
 mod codec_tests;

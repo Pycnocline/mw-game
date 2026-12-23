@@ -10,6 +10,7 @@
 //! 以及 `serde`、`serde_json`（数据表解析与存档）。
 #![warn(missing_docs)]
 
+pub mod armor;
 mod catalog;
 pub mod data;
 pub mod expand;
@@ -25,6 +26,7 @@ pub mod lookup;
 pub mod payload;
 /// 玩家随身状态：背包、指针、手持格与各类槽位。
 pub mod player;
+pub mod player_armor;
 pub mod player_trinkets;
 pub mod recipe;
 pub mod recipe_data;
@@ -60,6 +62,7 @@ pub mod tools_utility_blocks_later;
 /// 鼠标拿放规则：左键、右键、拖动与 Shift 移动对格和指针的改动。
 pub mod transfer;
 
+pub use armor::{ArmorSlot, ArmorSpec, ArmorStats, ARMOR_KINDS, ARMOR_SLOTS, ARMOR_WEAR_KEY};
 pub use catalog::Catalog;
 pub use data::{DataId, ItemData};
 pub use expand::Expand;

@@ -1,0 +1,39 @@
+{
+ "items": [
+  {"key": "fiber_helmet", "name": "纤维头盔", "category": "tool", "max_stack": 1, "color": 10058824, "armor": {"slot": "head", "defense": 1, "toughness": 0, "knockback_resistance_permille": 0, "max_durability": 60}},
+  {"key": "fiber_chestplate", "name": "纤维胸甲", "category": "tool", "max_stack": 1, "color": 10058824, "armor": {"slot": "chest", "defense": 3, "toughness": 0, "knockback_resistance_permille": 0, "max_durability": 85}},
+  {"key": "fiber_leggings", "name": "纤维护腿", "category": "tool", "max_stack": 1, "color": 10058824, "armor": {"slot": "legs", "defense": 2, "toughness": 0, "knockback_resistance_permille": 0, "max_durability": 75}},
+  {"key": "fiber_boots", "name": "纤维靴子", "category": "tool", "max_stack": 1, "color": 10058824, "armor": {"slot": "boots", "defense": 1, "toughness": 0, "knockback_resistance_permille": 0, "max_durability": 65}},
+  {"key": "copper_helmet", "name": "铜头盔", "category": "tool", "max_stack": 1, "color": 14850658, "armor": {"slot": "head", "defense": 2, "toughness": 0, "knockback_resistance_permille": 0, "max_durability": 120}},
+  {"key": "copper_chestplate", "name": "铜胸甲", "category": "tool", "max_stack": 1, "color": 14850658, "armor": {"slot": "chest", "defense": 5, "toughness": 0, "knockback_resistance_permille": 0, "max_durability": 175}},
+  {"key": "copper_leggings", "name": "铜护腿", "category": "tool", "max_stack": 1, "color": 14850658, "armor": {"slot": "legs", "defense": 4, "toughness": 0, "knockback_resistance_permille": 0, "max_durability": 160}},
+  {"key": "copper_boots", "name": "铜靴子", "category": "tool", "max_stack": 1, "color": 14850658, "armor": {"slot": "boots", "defense": 1, "toughness": 0, "knockback_resistance_permille": 0, "max_durability": 135}},
+  {"key": "iron_helmet", "name": "铁头盔", "category": "tool", "max_stack": 1, "color": 13817564, "armor": {"slot": "head", "defense": 2, "toughness": 1, "knockback_resistance_permille": 50, "max_durability": 180}},
+  {"key": "iron_chestplate", "name": "铁胸甲", "category": "tool", "max_stack": 1, "color": 13817564, "armor": {"slot": "chest", "defense": 6, "toughness": 1, "knockback_resistance_permille": 50, "max_durability": 260}},
+  {"key": "iron_leggings", "name": "铁护腿", "category": "tool", "max_stack": 1, "color": 13817564, "armor": {"slot": "legs", "defense": 5, "toughness": 1, "knockback_resistance_permille": 50, "max_durability": 240}},
+  {"key": "iron_boots", "name": "铁靴子", "category": "tool", "max_stack": 1, "color": 13817564, "armor": {"slot": "boots", "defense": 2, "toughness": 1, "knockback_resistance_permille": 50, "max_durability": 200}},
+  {"key": "heavy_iron_helmet", "name": "重铁头盔", "category": "tool", "max_stack": 1, "color": 8226966, "armor": {"slot": "head", "defense": 3, "toughness": 2, "knockback_resistance_permille": 150, "max_durability": 360}},
+  {"key": "heavy_iron_chestplate", "name": "重铁胸甲", "category": "tool", "max_stack": 1, "color": 8226966, "armor": {"slot": "chest", "defense": 8, "toughness": 2, "knockback_resistance_permille": 150, "max_durability": 520}},
+  {"key": "heavy_iron_leggings", "name": "重铁护腿", "category": "tool", "max_stack": 1, "color": 8226966, "armor": {"slot": "legs", "defense": 6, "toughness": 2, "knockback_resistance_permille": 150, "max_durability": 480}},
+  {"key": "heavy_iron_boots", "name": "重铁靴子", "category": "tool", "max_stack": 1, "color": 8226966, "armor": {"slot": "boots", "defense": 3, "toughness": 2, "knockback_resistance_permille": 150, "max_durability": 400}}
+ ],
+ "recipes": [
+  {"id": "fiber_helmet", "station": "workbench", "shape": ["FFF", "F F"], "key": {"F": "fiber"}, "output": {"item": "fiber_helmet", "count": 1}},
+  {"id": "fiber_chestplate", "station": "workbench", "shape": ["F F", "FFF", "FFF"], "key": {"F": "fiber"}, "output": {"item": "fiber_chestplate", "count": 1}},
+  {"id": "fiber_leggings", "station": "workbench", "shape": ["FFF", "F F", "F F"], "key": {"F": "fiber"}, "output": {"item": "fiber_leggings", "count": 1}},
+  {"id": "fiber_boots", "station": "workbench", "shape": ["F F", "F F"], "key": {"F": "fiber"}, "output": {"item": "fiber_boots", "count": 1}},
+  {"id": "copper_helmet", "station": "workbench", "shape": ["CCC", "C C"], "key": {"C": "copper_ingot"}, "output": {"item": "copper_helmet", "count": 1}},
+  {"id": "copper_chestplate", "station": "workbench", "shape": ["C C", "CCC", "CCC"], "key": {"C": "copper_ingot"}, "output": {"item": "copper_chestplate", "count": 1}},
+  {"id": "copper_leggings", "station": "workbench", "shape": ["CCC", "C C", "C C"], "key": {"C": "copper_ingot"}, "output": {"item": "copper_leggings", "count": 1}},
+  {"id": "copper_boots", "station": "workbench", "shape": ["C C", "C C"], "key": {"C": "copper_ingot"}, "output": {"item": "copper_boots", "count": 1}},
+  {"id": "iron_helmet", "station": "workbench", "shape": ["III", "I I"], "key": {"I": "iron_ingot"}, "output": {"item": "iron_helmet", "count": 1}},
+  {"id": "iron_chestplate", "station": "workbench", "shape": ["I I", "III", "III"], "key": {"I": "iron_ingot"}, "output": {"item": "iron_chestplate", "count": 1}},
+  {"id": "iron_leggings", "station": "workbench", "shape": ["III", "I I", "I I"], "key": {"I": "iron_ingot"}, "output": {"item": "iron_leggings", "count": 1}},
+  {"id": "iron_boots", "station": "workbench", "shape": ["I I", "I I"], "key": {"I": "iron_ingot"}, "output": {"item": "iron_boots", "count": 1}},
+  {"id": "heavy_iron_helmet", "station": "workbench", "shape": ["IBI", "I I"], "key": {"I": "iron_ingot", "B": "iron_block"}, "output": {"item": "heavy_iron_helmet", "count": 1}},
+  {"id": "heavy_iron_chestplate", "station": "workbench", "shape": ["I I", "IBI", "BIB"], "key": {"I": "iron_ingot", "B": "iron_block"}, "output": {"item": "heavy_iron_chestplate", "count": 1}},
+  {"id": "heavy_iron_leggings", "station": "workbench", "shape": ["BIB", "I I", "I I"], "key": {"I": "iron_ingot", "B": "iron_block"}, "output": {"item": "heavy_iron_leggings", "count": 1}},
+  {"id": "heavy_iron_boots", "station": "workbench", "shape": ["I I", "B B"], "key": {"I": "iron_ingot", "B": "iron_block"}, "output": {"item": "heavy_iron_boots", "count": 1}}
+ ],
+ "sources": {}
+}
