@@ -74,6 +74,7 @@ mod diet_io;
 mod dim_route;
 mod dim_switch;
 mod dispatch;
+mod docks;
 mod drop_field;
 mod drop_replay;
 mod drop_space;

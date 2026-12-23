@@ -593,6 +593,8 @@ chat.cmd.minimap.usage = /minimap [on|off]
 chat.cmd.minimap.help = 显示或隐藏小地图
 chat.cmd.waypoint.usage = /waypoint <add 名字|remove 名字|list>
 chat.cmd.waypoint.help = 管理地图上的路标
+chat.cmd.dock.usage = /dock [序号]
+chat.cmd.dock.help = 列出巨构停靠点或传送过去
 chat.cmd.me.usage = /me <动作>
 chat.cmd.me.help = 发一条动作消息
 chat.cmd.clearchat.usage = /clearchat
@@ -822,6 +824,8 @@ desk.map.dock_go = 点击传送
 desk.map.dock_unpowered = 未通电
 desk.map.dock_arrived = 已传送到{name}
 desk.map.dock_refused = {name}还没通电：先把整机搭完整
+desk.exec.dock_none = 没有这个停靠点
+desk.exec.dock_list = 停靠点（/dock 序号 传送）：{list}
 # --- persist.rs ---
 desk.persist.waypoints_write = 路标写不进 {path}：{err}
 desk.persist.map_write = 地图写不进 {path}：{err}

@@ -7,7 +7,7 @@ use mw_wire::{MotionMode, MoveMeta};
 
 impl AuthorityState {
     #[cfg(test)]
-    pub(super) fn update_presence(
+    pub(in crate::authority) fn update_presence(
         &mut self,
         ticket: &[u8; 32],
         scope: &crate::dimension::DimScope,

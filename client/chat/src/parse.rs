@@ -237,6 +237,7 @@ pub fn parse(line: &str) -> Result<Command, String> {
             _ => Err(bad()),
         },
         "waypoint" => waypoint(&args).map(Command::Waypoint).ok_or_else(bad),
+        "dock" => Command::dock(&args).ok_or_else(bad),
         "me" if !args.is_empty() => Ok(Command::Me(args.join(" "))),
         "me" => Err(bad()),
         "clearchat" => no_args(Command::ClearChat),

@@ -23,6 +23,7 @@ mod exec;
 mod exec_boxlist;
 mod exec_diet;
 mod exec_dim;
+mod exec_dock;
 mod exec_edit;
 pub(crate) use exec_edit::sculpt_request;
 mod exec_env;

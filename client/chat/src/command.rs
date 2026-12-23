@@ -94,6 +94,8 @@ pub enum Command {
     /// `None` 为切换小地图。
     Minimap(Option<bool>),
     Waypoint(WaypointOp),
+    /// 列出巨构停靠点；带序号时传送过去。
+    Dock(Option<u32>),
     /// 动作消息：`* 名字 文本`。
     Me(String),
     ClearChat,
@@ -159,6 +161,7 @@ impl Command {
             Self::Map => "map",
             Self::Minimap(_) => "minimap",
             Self::Waypoint(_) => "waypoint",
+            Self::Dock(_) => "dock",
             Self::Me(_) => "me",
             Self::ClearChat => "clearchat",
             Self::Kill => "kill",
@@ -170,6 +173,15 @@ impl Command {
             Self::Vehicle(_) => "vehicle",
             Self::Edit(_) | Self::Boxlist { .. } => "edit",
             Self::Forceload(_) => "forceload",
+        }
+    }
+
+    /// `/dock` 的参数：空为列出，数字为序号。
+    pub(crate) fn dock(args: &[&str]) -> Option<Self> {
+        match args {
+            [] => Some(Self::Dock(None)),
+            [n] => n.parse().ok().map(|n| Self::Dock(Some(n))),
+            _ => None,
         }
     }
 

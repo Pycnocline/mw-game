@@ -211,6 +211,7 @@ pub(super) mod card;
 pub(super) mod chest_source;
 mod chunks;
 mod clock;
+mod docks;
 mod domain;
 mod furnaces;
 pub(super) mod link;

@@ -233,6 +233,7 @@ impl Overlay {
                 }));
             }
             Command::Waypoint(op) => self.waypoint(op, here),
+            Command::Dock(n) => self.dock_command(n, ui.mode() == Mode::Creative, game),
             Command::Me(t) => {
                 let who = tr("desk.exec.player");
                 self.chat

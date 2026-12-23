@@ -158,6 +158,13 @@ pub const SPECS: &[Spec] = &[
         privileged: false,
     },
     Spec {
+        name: "dock",
+        aliases: &[],
+        usage: "/dock [number]",
+        help: "chat.cmd.dock.help",
+        privileged: false,
+    },
+    Spec {
         name: "me",
         aliases: &[],
         usage: "/me <action>",

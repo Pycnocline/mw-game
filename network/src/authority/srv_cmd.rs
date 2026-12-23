@@ -6,8 +6,8 @@ use super::srv_cmd_admin::{
     parse_ban, parse_explosives, parse_kick, parse_unban, parse_whitelist, WhitelistOp,
 };
 use super::srv_cmd_parse::{
-    parse_dim, parse_give, parse_kill, parse_setblock, parse_time, parse_tp, parse_waypoint,
-    parse_weather,
+    parse_dim, parse_dock, parse_give, parse_kill, parse_setblock, parse_time, parse_tp,
+    parse_waypoint, parse_weather,
 };
 use anyhow::{bail, ensure, Context, Result};
 use mw_session::PlayerId;
@@ -93,6 +93,8 @@ pub enum ServerCommand {
     Kill,
     /// 个人路标命令，参数原样交给路标域（子命令在解析时核对）。只改发令玩家自己的路标。
     Waypoint(String),
+    /// 列出巨构停靠点，带序号时传送过去。与个人路标同样的权限。
+    Dock(Option<u32>),
     /// 领地与队伍命令（`/claim`、`/unclaim`、`/team`），规范化后交给领地域。
     Claim(String),
     /// 为发令玩家生成网页控制台配对码，回执消息里带码。需要 `web` 权限。
@@ -147,6 +149,7 @@ impl ServerCommand {
             "explosives" => parse_explosives(&parts[1..]),
             "kill" => parse_kill(&parts[1..]),
             "waypoint" => parse_waypoint(&parts[1..]),
+            "dock" => parse_dock(&parts[1..]),
             "claim" | "unclaim" => super::claims::parse_claim(parts[0], &parts[1..]),
             "team" => super::claims::parse_team(&parts[1..]),
             "webpair" => {
@@ -169,7 +172,7 @@ impl ServerCommand {
             Self::Tp { .. } | Self::TpWaypoint(_) => CommandPerm::Tp,
             Self::Cheat(c) if c.privileged() => CommandPerm::Creative,
             Self::Cheat(_) => CommandPerm::Player,
-            Self::Waypoint(_) => CommandPerm::Waypoint,
+            Self::Waypoint(_) | Self::Dock(_) => CommandPerm::Waypoint,
             Self::Claim(_) => CommandPerm::Claim,
             Self::Time(_) => CommandPerm::Time,
             Self::Weather(_) => CommandPerm::Weather,
