@@ -3,7 +3,10 @@
 //! 主线程每帧交来位置，这里按编号和时刻记成一串步子；后台把没确认的整段反复上报，丢一帧也不缺。
 //! 服务端改了位置时，从它承认的那一点起，把之后走的位移交回主线程重走一遍，人不必退回去站住。
 use crate::PlayerPose;
-use mw_network::authority::{PathStep, PlayerPath, MAX_PATH_STEPS, MAX_STEP_AGE_MS};
+use mw_network::authority::{
+    FrameStamp, MotionMode, MotionState, MoveMeta, PathStep, PlayerMove, PlayerPath,
+    MAX_PATH_STEPS, MAX_REL_SPEED, MAX_STEP_AGE_MS,
+};
 use std::collections::VecDeque;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -20,6 +23,7 @@ pub(crate) struct Step {
     sequence: u64,
     at: Instant,
     pub(crate) pose: PlayerPose,
+    pub(crate) motion: Option<MotionState>,
 }
 
 /// 服务端改了本机的位置。
@@ -58,6 +62,36 @@ impl Unconfirmed {
         }
     }
 
+    /// 若当前仅有单步且无未决挖放，可构造点位上报用于 `update_presence_ext`。
+    pub(crate) fn single_move(&self, lease: u64) -> Option<PlayerMove> {
+        if self.steps.len() != 1 || self.unsettled {
+            return None;
+        }
+        let s = self.steps[0];
+        Some(PlayerMove {
+            lease,
+            sequence: s.sequence,
+            pose: Some(s.pose),
+        })
+    }
+
+    /// 构造本次上报携带的版本化 [`MoveMeta`]（优先用显式运动状态，否则按相邻步推导）。
+    pub(crate) fn move_meta(&self, stamp: &FrameStamp) -> MoveMeta {
+        let space = self
+            .steps
+            .last()
+            .and_then(|s| s.pose.aboard.map(|a| a.space));
+        let motion = self
+            .steps
+            .last()
+            .and_then(|s| s.motion)
+            .unwrap_or_else(|| infer_step_motion(&self.steps));
+        MoveMeta {
+            stamp: FrameStamp::new(stamp.dim.as_str(), space, stamp.time_ms, stamp.version),
+            motion,
+        }
+    }
+
     #[cfg(test)]
     pub(crate) fn standing(serial: u64, pose: PlayerPose) -> Self {
         let mut trail = Trail::default();
@@ -89,22 +123,36 @@ impl Trail {
     }
 
     /// 记下此刻的位置，太密的跳过。返回有没有新的一步。
+    #[cfg(test)]
     pub(crate) fn record(&mut self, pose: PlayerPose, now: Instant) -> bool {
+        self.record_with_motion(pose, None, now)
+    }
+
+    /// 记下此刻的位置与可选运动状态；`motion` 为空时由相邻步位移与耗时自动推导。
+    pub(crate) fn record_with_motion(
+        &mut self,
+        pose: PlayerPose,
+        motion: Option<MotionState>,
+        now: Instant,
+    ) -> bool {
         self.redo.clear();
         if let Some(last) = self.steps.back() {
             let still = last.pose.feet == pose.feet && last.pose.aboard == pose.aboard;
             let gap = if still { TURN } else { STEP };
             let hop = pose.lift.is_some() && last.pose.lift.is_none();
             let toggle = pose.crouching != last.pose.crouching;
-            if last.pose == pose || (now.duration_since(last.at) < gap && !hop && !toggle) {
+            let mode_changed = motion.map(|m| m.mode) != last.motion.map(|m| m.mode);
+            if (last.pose == pose && !mode_changed)
+                || (now.duration_since(last.at) < gap && !hop && !toggle && !mode_changed)
+            {
                 return false;
             }
         }
-        self.push(pose, now);
+        self.push(pose, motion, now);
         true
     }
 
-    fn push(&mut self, pose: PlayerPose, at: Instant) {
+    fn push(&mut self, pose: PlayerPose, motion: Option<MotionState>, at: Instant) {
         if self.steps.len() >= MAX_PATH_STEPS {
             self.thin();
         }
@@ -113,6 +161,7 @@ impl Trail {
             sequence: self.last,
             at,
             pose,
+            motion,
         });
     }
 
@@ -181,7 +230,7 @@ impl Trail {
             None => Vec::new(),
         };
         self.steps.clear();
-        self.push(pose, old.first().map_or(now, |s| s.at));
+        self.push(pose, None, old.first().map_or(now, |s| s.at));
         self.redo = old.iter().skip(1).map(|s| s.at).collect();
         let after = old.windows(2).map(|w| {
             let [a, b] = [w[0].pose.feet, w[1].pose.feet];
@@ -200,7 +249,7 @@ impl Trail {
         };
         for (&feet, at) in feet.iter().zip(std::mem::take(&mut self.redo)) {
             pose.feet = feet;
-            self.push(pose, at);
+            self.push(pose, None, at);
         }
     }
 
@@ -214,6 +263,32 @@ impl Trail {
             unsettled,
             steps: self.steps.iter().skip(skip).copied().collect(),
         }
+    }
+}
+
+fn infer_step_motion(steps: &[Step]) -> MotionState {
+    if steps.len() < 2 {
+        return MotionState::default();
+    }
+    let (prev, last) = (&steps[steps.len() - 2], &steps[steps.len() - 1]);
+    let same_space = prev.pose.aboard.map(|a| a.space) == last.pose.aboard.map(|a| a.space);
+    let dt = last.at.saturating_duration_since(prev.at).as_secs_f32();
+    if !same_space || !dt.is_finite() || dt <= 1e-4 {
+        return MotionState::default();
+    }
+    let p0 = prev.pose.aboard.map_or(prev.pose.feet, |a| a.feet);
+    let p1 = last.pose.aboard.map_or(last.pose.feet, |a| a.feet);
+    let rel_vel: [f32; 3] =
+        std::array::from_fn(|i| ((p1[i] - p0[i]) / dt).clamp(-MAX_REL_SPEED, MAX_REL_SPEED));
+    let mode = if rel_vel.iter().any(|v| v.abs() > 0.05) {
+        MotionMode::Active
+    } else {
+        MotionMode::Passive
+    };
+    MotionState {
+        mode,
+        rel_vel,
+        constraint_active: false,
     }
 }
 

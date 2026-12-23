@@ -96,7 +96,8 @@ impl Rider {
         registry: &R,
         dt: f32,
     ) -> HabitatContact {
-        let view = near.view(registry);
+        let physics = std::sync::Arc::clone(&player.cfg.physics);
+        let view = near.view(registry).with_physics(&physics);
         let mut ctx = RingWalkContext {
             prev_placed: &self.here,
             placed: &near.placed,

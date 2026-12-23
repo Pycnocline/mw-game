@@ -128,3 +128,28 @@ fn body_mode_offset(ext_pos: usize) -> usize {
     // ext_tag(1) + format(1) + dim_len(1) + "base:overworld"(14) + space_tag(1) + space(1) + time_ms(2) + version(1)
     ext_pos + 1 + 1 + 1 + "base:overworld".len() + 1 + 1 + 2 + 1
 }
+
+#[test]
+fn player_path_meta_round_trips_and_legacy_open_rejects_extension() {
+    let path = mw_wire::PlayerPath {
+        lease: 9,
+        turn: 2,
+        unsettled: false,
+        steps: vec![mw_wire::PathStep {
+            sequence: 3,
+            age_ms: 15,
+            pose: PlayerPose::default(),
+        }],
+    };
+    let meta = shared_meta();
+    let plain = path.seal().unwrap();
+    let (decoded_plain, no_meta) = mw_wire::PlayerPath::open_with_meta(&plain).unwrap();
+    assert_eq!(decoded_plain, path);
+    assert_eq!(no_meta, None);
+
+    let ext = path.seal_with_meta(&meta).unwrap();
+    let (decoded_ext, got_meta) = mw_wire::PlayerPath::open_with_meta(&ext).unwrap();
+    assert_eq!(decoded_ext, path);
+    assert_eq!(got_meta, Some(meta));
+    assert!(mw_wire::PlayerPath::open(&ext).is_err());
+}

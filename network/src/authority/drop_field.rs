@@ -16,6 +16,7 @@ struct GridState {
     chunks: BTreeMap<ChunkPos, Chunk>,
     table: Option<Arc<BlockTable>>,
     solid_names: Vec<String>,
+    physics: Arc<mw_physics::PhysicsRegistry>,
 }
 
 /// 跨 `World` 系统边界共享的普通世界掉落物碰撞场。
@@ -29,6 +30,7 @@ impl Default for ServerDropField {
             chunks: BTreeMap::new(),
             table: None,
             solid_names: Vec::new(),
+            physics: Arc::new(mw_physics::PhysicsRegistry::with_defaults()),
         })))
     }
 }
@@ -41,6 +43,7 @@ impl ServerDropField {
             chunks: BTreeMap::new(),
             table: Some(table),
             solid_names: Vec::new(),
+            physics: Arc::new(mw_physics::PhysicsRegistry::with_defaults()),
         })))
     }
 
@@ -49,6 +52,13 @@ impl ServerDropField {
         if let Ok(mut g) = self.0.write() {
             g.table = Some(table);
             g.rev = u64::MAX;
+        }
+    }
+
+    /// 绑定启动时冻结的物理注册表（与单机同源）。
+    pub(super) fn set_physics(&self, physics: Arc<mw_physics::PhysicsRegistry>) {
+        if let Ok(mut g) = self.0.write() {
+            g.physics = physics;
         }
     }
 
@@ -128,5 +138,37 @@ impl Field for ServerDropField {
 
     fn flow(&self, _cell: [i32; 3]) -> [f32; 2] {
         [0.0; 2]
+    }
+
+    fn material_id(&self, cell: [i32; 3]) -> mw_mod_drops::MaterialId {
+        let Ok(g) = self.0.read() else {
+            return mw_mod_drops::MaterialId(mw_physics::DEFAULT_MATERIAL_ID.to_owned());
+        };
+        let name = block_at(&g, cell)
+            .and_then(|id| {
+                g.table
+                    .as_ref()
+                    .and_then(|t| t.name(id))
+                    .or_else(|| g.solid_names.get(id.0 as usize).map(String::as_str))
+            })
+            .unwrap_or("");
+        super::forces::block_material(&g.physics, name).0
+    }
+
+    fn material(&self, cell: [i32; 3]) -> mw_mod_drops::MaterialDef {
+        let Ok(g) = self.0.read() else {
+            return mw_physics::PhysicsRegistry::with_defaults().material_or_default(
+                &mw_physics::MaterialId(mw_physics::DEFAULT_MATERIAL_ID.to_owned()),
+            );
+        };
+        let name = block_at(&g, cell)
+            .and_then(|id| {
+                g.table
+                    .as_ref()
+                    .and_then(|t| t.name(id))
+                    .or_else(|| g.solid_names.get(id.0 as usize).map(String::as_str))
+            })
+            .unwrap_or("");
+        super::forces::block_material(&g.physics, name).1
     }
 }

@@ -69,6 +69,34 @@ pub(super) fn verify_meta(
     Ok(())
 }
 
+/// 核验管道化路径上报携带的元数据：拒绝跨维、空间不一致、非法值及超前时间戳；
+/// 若戳记早于当前权威状态（常见于高 RTT 并发在途包），返回 `None` 以忽略旧声明而非断线。
+pub(super) fn verify_path_meta<'a>(
+    cur_dim: &str,
+    proposed_space: Option<u32>,
+    now_ms: u64,
+    last_time_ms: u64,
+    last_version: u64,
+    meta: &'a MoveMeta,
+) -> Result<Option<&'a MotionState>, &'static str> {
+    if meta.stamp.check().is_err() || meta.motion.check().is_err() {
+        return Err("invalid motion meta");
+    }
+    if meta.stamp.dim != cur_dim {
+        return Err("cross-dimension space mismatch");
+    }
+    if meta.stamp.space != proposed_space {
+        return Err("space id mismatch");
+    }
+    if meta.stamp.time_ms > now_ms.saturating_add(MAX_FUTURE_MS) {
+        return Err("future motion timestamp");
+    }
+    if meta.stamp.time_ms < last_time_ms || meta.stamp.version < last_version {
+        return Ok(None);
+    }
+    Ok(Some(&meta.motion))
+}
+
 /// 核验客户端声明的运动模式与相对速度未被篡改。
 ///
 /// - `Seated` 只能由服务端真实坐席或显式约束授权；

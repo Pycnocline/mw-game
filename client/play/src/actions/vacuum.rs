@@ -48,6 +48,7 @@ pub(crate) fn advance(p: &mut PlayState, f: &mut Frame<'_>, time: Interval) -> b
             p.base.loose.step(
                 f.streamer.world(),
                 f.registry,
+                f.phys_registry,
                 1. / 64.,
                 f.eye,
                 f.survival.as_mut(),

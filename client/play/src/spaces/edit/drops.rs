@@ -12,6 +12,7 @@ use std::collections::BTreeSet;
 struct SpaceField<'a> {
     space: &'a Space,
     reg: &'a dyn BlockRegistry,
+    physics: &'a mw_physics::PhysicsRegistry,
 }
 
 impl Field for SpaceField<'_> {
@@ -31,12 +32,12 @@ impl Field for SpaceField<'_> {
 
     fn material_id(&self, c: [i32; 3]) -> MaterialId {
         let b = self.space.get(BlockPos::new(c[0], c[1], c[2]));
-        crate::loose::block_material(self.reg, Some(b)).0
+        crate::loose::block_material_in(self.reg, Some(b), self.physics).0
     }
 
     fn material(&self, c: [i32; 3]) -> MaterialDef {
         let b = self.space.get(BlockPos::new(c[0], c[1], c[2]));
-        crate::loose::block_material(self.reg, Some(b)).1
+        crate::loose::block_material_in(self.reg, Some(b), self.physics).1
     }
 }
 
@@ -99,7 +100,12 @@ impl VoxelGame {
         };
         let loc = DropLocation::in_space(DEFAULT_DIM, key.0);
         let reg = self.registry.as_ref();
-        let field = SpaceField { space, reg };
+        let physics = self.physics.as_ref();
+        let field = SpaceField {
+            space,
+            reg,
+            physics,
+        };
         if let Some(state) = self.dim.simulation.edit(DROPS_ID) {
             let items = &state.base.items;
             let limit = |item: u32| crate::dropped::max_stack_or(items, item);

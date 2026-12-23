@@ -3,7 +3,7 @@
 //! 每帧带上全部还没确认的步子，所以丢一帧或晚到一帧都不缺内容，服务端按步子编号去重。
 use crate::{
     codec::{put, Input},
-    open, try_seal, Kind, PlayerPose, WireError,
+    open, try_seal, Kind, MoveMeta, PlayerPose, WireError,
     WireError::BadRun,
     WIRE_VERSION,
 };
@@ -53,8 +53,7 @@ impl PlayerPath {
             .ok_or(BadRun)
     }
 
-    /// 编码一段路。
-    pub fn seal(&self) -> Result<Vec<u8>, WireError> {
+    fn encode_body(&self) -> Result<Vec<u8>, WireError> {
         self.check()?;
         let mut out = Vec::new();
         put(&mut out, self.lease);
@@ -68,16 +67,22 @@ impl PlayerPath {
             put(&mut out, u64::from(step.age_ms));
             step.pose.write(&mut out)?;
         }
+        Ok(out)
+    }
+
+    /// 编码一段路。
+    pub fn seal(&self) -> Result<Vec<u8>, WireError> {
+        try_seal(WIRE_VERSION, Kind::PlayerPath, &self.encode_body()?)
+    }
+
+    /// 编码一段携带版本化 [`MoveMeta`] 扩展段的路。
+    pub fn seal_with_meta(&self, meta: &MoveMeta) -> Result<Vec<u8>, WireError> {
+        let mut out = self.encode_body()?;
+        meta.write(&mut out)?;
         try_seal(WIRE_VERSION, Kind::PlayerPath, &out)
     }
 
-    /// 解码整帧。编号不递增、时间倒流、步数超限或有多余字节都拒收。
-    pub fn open(frame: &[u8]) -> Result<Self, WireError> {
-        let (_, kind, body) = open(frame)?;
-        if kind != Kind::PlayerPath {
-            return Err(WireError::BadKind(kind.tag()));
-        }
-        let mut input = Input::new(body)?;
+    fn read_body(input: &mut Input<'_>) -> Result<Self, WireError> {
         let lease = input.num()?;
         let turn = input.small()?;
         let unsettled = match input.byte()? {
@@ -96,10 +101,9 @@ impl PlayerPath {
             steps.push(PathStep {
                 sequence: previous,
                 age_ms: input.small()?,
-                pose: PlayerPose::read(&mut input)?,
+                pose: PlayerPose::read(input)?,
             });
         }
-        input.end()?;
         let path = Self {
             lease,
             turn,
@@ -108,5 +112,30 @@ impl PlayerPath {
         };
         path.check()?;
         Ok(path)
+    }
+
+    /// 解码整帧。编号不递增、时间倒流、步数超限或有多余字节都拒收。
+    pub fn open(frame: &[u8]) -> Result<Self, WireError> {
+        let (_, kind, body) = open(frame)?;
+        if kind != Kind::PlayerPath {
+            return Err(WireError::BadKind(kind.tag()));
+        }
+        let mut input = Input::new(body)?;
+        let path = Self::read_body(&mut input)?;
+        input.end()?;
+        Ok(path)
+    }
+
+    /// 解码整帧，允许末尾附带单个合法 [`MoveMeta`] 扩展段。
+    pub fn open_with_meta(frame: &[u8]) -> Result<(Self, Option<MoveMeta>), WireError> {
+        let (_, kind, body) = open(frame)?;
+        if kind != Kind::PlayerPath {
+            return Err(WireError::BadKind(kind.tag()));
+        }
+        let mut input = Input::new(body)?;
+        let path = Self::read_body(&mut input)?;
+        let meta = MoveMeta::read_optional(&mut input)?;
+        input.end()?;
+        Ok((path, meta))
     }
 }

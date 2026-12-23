@@ -69,6 +69,7 @@ impl VoxelGame {
         self.wear_effects(survival.as_deref());
         let own = survival.as_deref_mut();
         let pos_before = self.player.body.pos;
+        self.settle_forces(time.from, time.to);
         let mut out = self.walk(&input, dt, time.to, (held, hand), own, &mut notices);
         self.aim_at_home(&mut out);
         self.times.lap("player");
@@ -194,6 +195,7 @@ impl VoxelGame {
             player: &self.player,
             bindings: &self.bindings,
             physics: &mut self.dim.physics,
+            phys_registry: &self.physics,
             survival: survival.as_deref_mut().map(Survival::borrow_frame),
             events: &device_events,
             terrain_events: &events,

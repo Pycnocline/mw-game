@@ -13,6 +13,8 @@ pub(crate) struct Frame<'a> {
     pub player: &'a Player,
     pub bindings: &'a Bindings,
     pub physics: &'a mut crate::physics_host::Physics,
+    /// 启动时冻结的只读物理注册表（底座默认材质 + 玩法包声明）。
+    pub phys_registry: &'a mw_physics::PhysicsRegistry,
     pub survival: Option<Survival<'a>>,
     pub events: &'a [WorldEvent],
     pub terrain_events: &'a [WorldEvent],

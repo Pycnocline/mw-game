@@ -27,6 +27,10 @@ pub struct VoxelGame {
     pub(crate) dim: DimensionInstance,
     pub(crate) dims: DimensionTable,
     pub(crate) registry: Arc<Registry>,
+    /// 本局启动时冻结的只读物理注册表（与独服同源）。
+    pub(crate) physics: Arc<mw_physics::PhysicsRegistry>,
+    /// 本局权威受力请求队列与目标验权表。
+    pub(crate) forces: crate::physics_forces::ForceHost,
     pub(crate) player: Player,
     pub(crate) hotbar: Hotbar,
     pub(crate) slots: Arc<TextureSlots>,

@@ -39,7 +39,10 @@ impl AuthorityService {
             .await?;
         let invalid = |e| anyhow!("invalid movement frame: {e:?}");
         let input = match mw_wire::open(&bytes).map_err(invalid)?.1 {
-            Kind::PlayerPath => Report::Path(PlayerPath::open(&bytes).map_err(invalid)?),
+            Kind::PlayerPath => {
+                let (path, meta) = PlayerPath::open_with_meta(&bytes).map_err(invalid)?;
+                Report::Path(path, meta)
+            }
             _ => {
                 let (input, meta) = PlayerMove::open_with_meta(&bytes).map_err(invalid)?;
                 Report::Point(input, meta)
@@ -115,6 +118,21 @@ impl LiveClient {
         let (transport, snapshot, _) = self.exchange_presence(mode, &frame).await?;
         ensure!(snapshot.lease == path.lease, "stale presence");
         Ok((transport, snapshot))
+    }
+
+    /// 携带版本化 [`MoveMeta`] 的路径上报；回复同时带回服务端权威运动元数据。
+    pub async fn report_path_ext(
+        &self,
+        mode: Mode,
+        path: &PlayerPath,
+        meta: &MoveMeta,
+    ) -> Result<(Transport, Presence, Option<MoveMeta>)> {
+        let frame = path
+            .seal_with_meta(meta)
+            .map_err(|e| anyhow!("invalid path frame: {e:?}"))?;
+        let reply = self.exchange_presence(mode, &frame).await?;
+        ensure!(reply.1.lease == path.lease, "stale presence");
+        Ok(reply)
     }
 
     async fn exchange_presence(

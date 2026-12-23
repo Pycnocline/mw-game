@@ -27,23 +27,32 @@ pub(crate) fn surface_material_id(surface: Surface) -> MaterialId {
     MaterialId(key.to_owned())
 }
 
-/// 按方块名映射到共享表面材质定义（与 `mw-player` 共用同一份参数）。
-pub(crate) fn block_material(
+/// 按方块名和已冻结物理注册表映射到共享表面材质定义。
+pub(crate) fn block_material_in(
     reg: &dyn BlockRegistry,
     block: Option<BlockId>,
+    physics: &mw_physics::PhysicsRegistry,
 ) -> (MaterialId, MaterialDef) {
     let name = block
         .and_then(|id| reg.def(id))
         .map_or("", |d| d.name.as_str());
-    let surface = match name.strip_prefix("base:").unwrap_or(name) {
-        "ice" => Surface::Ice,
-        "sand" | "red_sand" | "gravel" => Surface::Sand,
-        "clay" | "silt" => Surface::Mud,
-        "snow" => Surface::Snow,
-        _ => Surface::Plain,
+    let id = if let Some(mat) = physics.block_material(name) {
+        mat.clone()
+    } else {
+        let surface = match name.strip_prefix("base:").unwrap_or(name) {
+            "ice" => Surface::Ice,
+            "sand" | "red_sand" | "gravel" => Surface::Sand,
+            "clay" | "silt" => Surface::Mud,
+            "snow" => Surface::Snow,
+            _ => Surface::Plain,
+        };
+        surface_material_id(surface)
     };
-    let id = surface_material_id(surface);
-    let def = PlayerConfig::default().surface_material(&id);
+    let def = if id.as_str() == mw_physics::DEFAULT_MATERIAL_ID {
+        PlayerConfig::default().surface_material(&id)
+    } else {
+        physics.material_or_default(&id)
+    };
     (id, def)
 }
 
@@ -51,6 +60,7 @@ pub(crate) fn block_material(
 struct Ground<'a> {
     world: &'a World,
     reg: &'a dyn BlockRegistry,
+    physics: &'a mw_physics::PhysicsRegistry,
 }
 
 impl Ground<'_> {
@@ -74,11 +84,11 @@ impl Field for Ground<'_> {
     }
 
     fn material_id(&self, c: [i32; 3]) -> MaterialId {
-        block_material(self.reg, self.block(c)).0
+        block_material_in(self.reg, self.block(c), self.physics).0
     }
 
     fn material(&self, c: [i32; 3]) -> MaterialDef {
-        block_material(self.reg, self.block(c)).1
+        block_material_in(self.reg, self.block(c), self.physics).1
     }
 }
 
@@ -214,6 +224,7 @@ impl Loose {
         &mut self,
         world: &World,
         reg: &dyn BlockRegistry,
+        physics: &mw_physics::PhysicsRegistry,
         dt: f32,
         eye: Vec3,
         survival: Option<&mut Survival<'_>>,
@@ -222,8 +233,17 @@ impl Loose {
         let limit = |item: u32| items.map_or(64, |r| max_stack_or(r, item));
         let env = DropEnv::base_overworld();
         let overworld = DropLocation::overworld();
-        self.drops
-            .step_in(&overworld, dt, &env, &Ground { world, reg }, &limit);
+        self.drops.step_in(
+            &overworld,
+            dt,
+            &env,
+            &Ground {
+                world,
+                reg,
+                physics,
+            },
+            &limit,
+        );
         if survival.is_some() {
             let body = crate::actions::body(eye);
             self.drops

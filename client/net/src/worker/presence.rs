@@ -2,6 +2,7 @@
 //!
 //! 主循环负责领租约、离场和出错后的恢复；任务只管收发。同一段路会重复出现在几帧里，服务端按
 //! 编号去重，所以回复乱序或丢失都不要紧。
+use super::presence_meta::{send_point, send_trail, StampTracker};
 use super::{Duration, Instant, SessionEvent, Worker};
 use crate::trail::Unconfirmed;
 use crate::PlayerPose;
@@ -34,6 +35,7 @@ pub(super) struct Updates {
     pub(super) trail: Option<watch::Receiver<Unconfirmed>>,
     pub(super) spawn_serial: u64,
     lease: u64,
+    stamps: StampTracker,
     /// 主循环跑起来后才有；测试直接驱动时为空，在主循环里原地收发。
     mover: Option<Mover>,
 }
@@ -86,6 +88,7 @@ struct Sender {
     mode: Mode,
     trail: watch::Receiver<Unconfirmed>,
     lease: watch::Receiver<Lease>,
+    stamps: StampTracker,
     events: mpsc::Sender<SessionEvent>,
     done: tokio_mpsc::UnboundedSender<Outcome>,
 }
@@ -107,8 +110,11 @@ impl Sender {
                     }
                     sent += 1;
                     let (client, mode, n) = (self.client.clone(), self.mode, sent);
+                    let stamps = self.stamps.clone();
+                    let allow_point = flying.is_empty();
                     flying.spawn(async move {
-                        let reply = client.report_path(mode, &trail.path(lease.id)).await;
+                        let reply =
+                            send_trail(&client, mode, lease.id, &trail, &stamps, allow_point).await;
                         (n, lease, reply)
                     });
                 }
@@ -122,8 +128,9 @@ impl Sender {
                     let result = match reply {
                         // 更晚发出的那份已经到了，这份没有新内容。
                         Ok(_) if n < newest => continue,
-                        Ok((transport, reply)) => {
+                        Ok((transport, reply, out_meta)) => {
                             newest = n;
+                            self.stamps.observe(out_meta.as_ref());
                             // TCP 上一条连接一次只走一个请求，多发只会排队变旧。
                             limit = if transport == Transport::Tcp { 1 } else { IN_FLIGHT };
                             Ok(publish(&self.events, reply))
@@ -174,6 +181,7 @@ impl Worker {
             mode: self.cfg.mode,
             trail,
             lease: leases,
+            stamps: self.presence.stamps.clone(),
             events: self.event_tx.clone(),
             done: done_tx,
         };
@@ -193,7 +201,7 @@ impl Worker {
                 sequence: 1,
                 pose: None,
             };
-            let _ = self.client.update_presence(self.cfg.mode, leave).await;
+            let _ = send_point(&self.client, self.cfg.mode, leave, &self.presence.stamps).await;
         }
     }
 
@@ -206,10 +214,13 @@ impl Worker {
             return;
         };
         if self.presence.lease == 0 {
-            match self
-                .client
-                .update_presence(self.cfg.mode, PlayerMove::default())
-                .await
+            match send_point(
+                &self.client,
+                self.cfg.mode,
+                PlayerMove::default(),
+                &self.presence.stamps,
+            )
+            .await
             {
                 Ok((_, reply)) => self.presence.lease = reply.lease,
                 Err(e) => {
@@ -220,9 +231,18 @@ impl Worker {
         }
         self.presence.tell_mover(self.connected);
         if self.presence.mover.is_none() {
-            let path = trail.path(self.presence.lease);
-            match self.client.report_path(self.cfg.mode, &path).await {
-                Ok((_, reply)) => {
+            match send_trail(
+                &self.client,
+                self.cfg.mode,
+                self.presence.lease,
+                &trail,
+                &self.presence.stamps,
+                true,
+            )
+            .await
+            {
+                Ok((_, reply, out_meta)) => {
+                    self.presence.stamps.observe(out_meta.as_ref());
                     let feet = publish(&self.event_tx, reply);
                     self.update_server_chunk_center(feet);
                 }

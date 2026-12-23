@@ -44,13 +44,22 @@ impl Walk {
 impl NetSession {
     /// 每帧交来此刻的位姿；走过的路由会话记下，逐步报给服务端。失去碰撞基线时传空。
     pub fn set_pose(&self, pose: Option<PlayerPose>) {
+        self.set_pose_with_motion(pose, None);
+    }
+
+    /// 每帧交来此刻的位姿与可选运动元数据（未传时由相邻步位移与耗时自动推导）。
+    pub fn set_pose_with_motion(
+        &self,
+        pose: Option<PlayerPose>,
+        motion: Option<mw_network::authority::MotionState>,
+    ) {
         let serial = self.spawn_serial.load(Ordering::Relaxed);
         self.pose.send_replace((serial, pose));
         let Ok(mut state) = self.walk.state.lock() else {
             return;
         };
         let changed = match pose {
-            Some(pose) => state.trail.record(pose, Instant::now()),
+            Some(pose) => state.trail.record_with_motion(pose, motion, Instant::now()),
             None => {
                 state.trail.clear();
                 true

@@ -81,7 +81,15 @@ impl VoxelGame {
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
         let env = crate::environment::EnvState::open(None);
-        let player = Player::new(spawn, PlayerConfig::default());
+        let physics = Arc::new(crate::registry_setup::build_physics_with(
+            &pack_plan,
+            &effective.packs,
+        )?);
+        let player_cfg = PlayerConfig {
+            physics: Arc::clone(&physics),
+            ..PlayerConfig::default()
+        };
+        let player = Player::new(spawn, player_cfg);
         let slots = Arc::new(crate::tile_use::slots(&registry, models)?);
         let mapper = slots.clone();
         let profile = mw_runtime::profile::WorldProfile {
@@ -106,6 +114,8 @@ impl VoxelGame {
             dim,
             dims: DimensionTable::new(),
             registry,
+            physics,
+            forces: Default::default(),
             player,
             hotbar,
             slots,

@@ -4,7 +4,11 @@ use crate::cruise::CruiseConfig;
 pub use crate::swim::LiquidFeel;
 use crate::swim::DEFAULT_LAVA;
 use crate::voxel::Surface;
-use mw_physics::{MaterialDef, MaterialId, MaterialPairOverride, UniformGravity};
+use mw_physics::{
+    MaterialDef, MaterialId, MaterialPairOverride, PhysicsRegistry, UniformGravity,
+    DEFAULT_MATERIAL_ID,
+};
+use std::sync::Arc;
 
 /// 默认起跳高度（格），与历史 `9.0² / (2 * 32.0)` 保持一致。
 const DEFAULT_JUMP_HEIGHT: f32 = 81.0 / 64.0;
@@ -64,6 +68,8 @@ pub struct PlayerConfig {
     pub snow: SurfaceFeel,
     /// 玩家脚底与支撑面配对时的默认材质参数。
     pub player_material: MaterialDef,
+    /// 启动时冻结的只读物理注册表（底座默认材质 + 玩法包声明）。
+    pub physics: Arc<PhysicsRegistry>,
     pub air_accel: f32,
     pub air_drag: f32,
     // 重力与跳跃
@@ -150,6 +156,7 @@ impl Default for PlayerConfig {
                 kinetic_friction: 0.98,
                 restitution: 0.0,
             },
+            physics: Arc::new(PhysicsRegistry::with_defaults()),
             air_accel: 18.0,
             air_drag: 1.0,
             gravity: UniformGravity::overworld().magnitude() as f32,
@@ -207,51 +214,19 @@ impl PlayerConfig {
         }
     }
 
-    /// 地面稳定材质标识对应的默认物理材质声明。
+    /// 地面稳定材质标识对应的物理材质声明（优先查询已冻结的 [`Self::physics`] 注册表）。
     pub fn surface_material(&self, id: &MaterialId) -> MaterialDef {
-        match id.as_str() {
-            "base:ice" => MaterialDef {
-                static_friction: 0.12,
-                kinetic_friction: 0.09,
-                restitution: 0.0,
-            },
-            "base:sand" => MaterialDef {
-                static_friction: 1.30,
-                kinetic_friction: 1.20,
-                restitution: 0.0,
-            },
-            "base:mud" => MaterialDef {
-                static_friction: 1.60,
-                kinetic_friction: 1.50,
-                restitution: 0.0,
-            },
-            "base:snow" => MaterialDef {
-                static_friction: 1.00,
-                kinetic_friction: 0.90,
-                restitution: 0.0,
-            },
-            // 普通地面和鞋底同一种材质，换重力手感时一起跟着换。
-            _ => self.player_material,
+        // 普通地面与鞋底默认同质，换重力手感时跟着 player_material 一起变。
+        if id.as_str() == DEFAULT_MATERIAL_ID {
+            return self.player_material;
         }
+        self.physics.material(id).unwrap_or(self.player_material)
     }
 
-    /// 玩家鞋底与标准地面材质的显式配对覆盖表。
+    /// 玩家鞋底与地面材质的显式配对覆盖表（来自已冻结的 [`Self::physics`] 注册表）。
     ///
-    /// `base:plain` 走默认 `sqrt` 配对公式；其余标准地面使用显式覆盖，
-    /// 未登记的扩展材质回退到默认 `sqrt` 配对。
+    /// 未命中显式覆盖的扩展材质回退到默认 `sqrt` 配对。
     pub fn material_overrides(&self) -> Vec<MaterialPairOverride> {
-        let player = MaterialId("base:player".to_owned());
-        ["base:ice", "base:sand", "base:mud", "base:snow"]
-            .into_iter()
-            .map(|name| {
-                let id = MaterialId(name.to_owned());
-                let effective = self.surface_material(&id);
-                MaterialPairOverride {
-                    pair: (player.clone(), id),
-                    effective,
-                    source_pack: "base".to_owned(),
-                }
-            })
-            .collect()
+        self.physics.overrides().to_vec()
     }
 }

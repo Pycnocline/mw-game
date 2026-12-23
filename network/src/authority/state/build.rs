@@ -61,7 +61,9 @@ pub(in crate::authority) fn build_state(
     let has_runtime = store.read_state("runtime-meta")?.is_some();
     let drops_enabled = !crate::save_read::is_drops_disabled(&save.meta, &cfg.publish);
     let drop_field = crate::authority::drop_field::ServerDropField::default();
+    let physics = Arc::new(crate::authority::pack_wire::physics_registry(&packs.plan)?);
     drop_field.set_names(block_names.clone());
+    drop_field.set_physics(Arc::clone(&physics));
     let space_drops = crate::authority::drop_space::ServerSpaceDrops::default();
     let mut set = ModuleSet::new();
     set.add(TerrainModule::new((*blocks).clone(), initial_chunks));
@@ -179,6 +181,7 @@ pub(in crate::authority) fn build_state(
     let handoff = crate::authority::handoff::HandoffLog::open(&cfg.save_dir)?;
     let applied_upto = crate::authority::handoff::applied_upto(&mut store, &handoff)?;
     let regional = cfg.grants.regional();
+    let initial_ms = world.now_ms();
     let last_terrain_rev = world.revision(TERRAIN_ID).unwrap_or(0);
     let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
     let mut state = {
@@ -213,6 +216,8 @@ pub(in crate::authority) fn build_state(
             blocks,
             items,
             block_table,
+            physics,
+            forces: crate::authority::forces::ForceHost::new(initial_ms),
             chunk_revs: BTreeMap::new(),
             block_names,
             grants: cfg.grants,

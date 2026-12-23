@@ -29,6 +29,13 @@ impl<'a, R: BlockRegistry> SpaceView<'a, R> {
         }
     }
 
+    /// 绑定启动时冻结的只读物理注册表，使空间内方块也能按登记表解析材质。
+    #[must_use]
+    pub fn with_physics(mut self, physics: &'a mw_physics::PhysicsRegistry) -> Self {
+        self.cells = self.cells.with_physics(physics);
+        self
+    }
+
     /// 空间网格形状。
     #[must_use]
     pub fn grid(&self) -> Grid {
@@ -85,6 +92,14 @@ impl<R: BlockRegistry> VoxelView for SpaceView<'_, R> {
             Surface::Plain
         } else {
             self.cells.surface(c)
+        }
+    }
+
+    fn material(&self, c: IVec3) -> mw_physics::MaterialId {
+        if self.frame(c) {
+            Surface::Plain.material_id()
+        } else {
+            self.cells.material(c)
         }
     }
 

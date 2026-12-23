@@ -37,6 +37,10 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for Loaded<'_, W, R> {
         self.0.surface(c)
     }
 
+    fn material(&self, c: IVec3) -> mw_physics::MaterialId {
+        self.0.material(c)
+    }
+
     fn current(&self, c: IVec3) -> glam::Vec2 {
         self.0.current(c)
     }
@@ -127,7 +131,8 @@ impl VoxelGame {
         if self.dim.spaces.quiet() {
             self.dim.spaces.view = None;
             self.forget_stance();
-            let world = WorldView::new(self.dim.streamer.world(), &*self.registry);
+            let world = WorldView::new(self.dim.streamer.world(), &*self.registry)
+                .with_physics(&self.physics);
             let mut out = self.player.update(&world, input, dt);
             if self.clamp_player_horizontal(now_ms, notices) {
                 out.camera = self.player.camera();
@@ -137,7 +142,8 @@ impl VoxelGame {
         self.lean_view(dt);
         let free_to_walk =
             !self.player.body.flying && self.riding().is_none() && self.driving().is_none();
-        let world = WorldView::new(self.dim.streamer.world(), &*self.registry);
+        let world =
+            WorldView::new(self.dim.streamer.world(), &*self.registry).with_physics(&self.physics);
         let host = &mut self.dim.spaces;
         host.restore(&mut self.player);
         let current = host.rider.current();

@@ -151,6 +151,7 @@ impl AuthorityState {
             },
         );
         self.presence.1.remove(&id);
+        let _ = self.forces.register_target(id.0, 1.0, None);
         self.grants.track_position(id, pose.feet);
         let out_meta = meta.map(|_| {
             let sp = pose.aboard.map(|a| a.space);

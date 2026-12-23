@@ -9,6 +9,7 @@ impl AuthorityState {
         publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
         published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
     ) -> Self {
+        let initial_ms = world.now_ms();
         let last_terrain_rev = world.revision(TERRAIN_ID).unwrap_or(0);
         let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
         Self {
@@ -77,6 +78,8 @@ impl AuthorityState {
                 )
                 .unwrap(),
             ),
+            physics: Arc::new(mw_physics::PhysicsRegistry::with_defaults()),
+            forces: super::super::forces::ForceHost::new(initial_ms),
             chunk_revs: BTreeMap::new(),
             block_names: blocks.names().to_vec(),
             blocks,

@@ -143,6 +143,7 @@ mod pack_factory;
 mod pack_manifest;
 pub mod packs;
 mod physics_api;
+mod physics_forces;
 mod physics_host;
 mod pick;
 #[cfg(feature = "factory")]

@@ -85,7 +85,7 @@ pub(super) struct Decks {
 /// 某一刻的一个附着空间。
 #[derive(Clone, Copy)]
 pub(super) struct Deck<'a> {
-    space: &'a Space,
+    pub(super) space: &'a Space,
     pub(super) placed: Placed,
     pub(super) hold: Hold,
 }

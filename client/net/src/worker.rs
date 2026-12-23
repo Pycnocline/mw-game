@@ -28,6 +28,7 @@ mod motions;
 mod ops;
 mod polls;
 mod presence;
+mod presence_meta;
 #[cfg(test)]
 mod resync_tests;
 mod run;

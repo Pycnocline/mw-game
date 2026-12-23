@@ -15,6 +15,7 @@ impl AuthorityState {
         self.close_frequency_windows(id.0);
         self.presence.0.remove(&id);
         self.presence.1.remove(&id);
+        self.forces.remove_target(id.0);
         self.active_players.remove(&id);
         self.grants.clear_position(id);
     }

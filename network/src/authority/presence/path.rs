@@ -10,7 +10,7 @@ use crate::authority::state::AuthorityState;
 use crate::dimension::DimScope;
 use anyhow::{ensure, Context, Result};
 use mw_session::PlayerId;
-use mw_wire::{MotionMode, MotionState, PathStep};
+use mw_wire::{MotionMode, MotionState, MoveMeta, PathStep};
 
 /// 客户端有挖放还没结果时，走不过去的一步最多等多久才判为走错，毫秒。
 const SETTLE_MS: u64 = 3000;
@@ -47,12 +47,25 @@ impl Walk {
 }
 
 impl AuthorityState {
+    #[cfg(test)]
     pub(super) fn follow_path(
         &mut self,
         ticket: &[u8; 32],
         scope: &DimScope,
         path: &PlayerPath,
     ) -> Result<Presence> {
+        self.follow_path_ext(ticket, scope, path, None)
+            .map(|(reply, _)| reply)
+    }
+
+    /// 逐步核对一段路，可选携带并回执版本化 [`MoveMeta`]。
+    pub(super) fn follow_path_ext(
+        &mut self,
+        ticket: &[u8; 32],
+        scope: &DimScope,
+        path: &PlayerPath,
+        meta: Option<&MoveMeta>,
+    ) -> Result<(Presence, Option<MoveMeta>)> {
         self.expire_players();
         let (id, generation) = self
             .grants
@@ -63,6 +76,21 @@ impl AuthorityState {
             .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
         let digest = super::hash_ticket(ticket);
         let now = self.started.elapsed().as_millis() as u64;
+        let ms = self.world.now_ms();
+        let claimed = if let Some(m) = meta {
+            let p = self.presence.0.get(&id).context("expired presence")?;
+            let sp = path
+                .steps
+                .last()
+                .and_then(|s| s.pose.aboard.map(|a| a.space));
+            physics::verify_path_meta(self.cur_dim.as_str(), sp, ms, p.last_time_ms, p.version, m)
+                .map_err(|e| {
+                self.presence.2.record(RejectReason::Other);
+                anyhow::anyhow!("{e}")
+            })?
+        } else {
+            None
+        };
         let p = self.presence.0.get_mut(&id).context("expired presence")?;
         ensure!(
             p.lease == path.lease && p.generation == generation && p.digest == digest,
@@ -70,23 +98,38 @@ impl AuthorityState {
         );
         p.last_ms = now;
         let turn = *p.walk.turn.get_or_insert(path.turn);
-        if turn == path.turn && self.walk_steps(id, ticket, path, now) {
+        if turn == path.turn && self.walk_steps(id, ticket, path, now, claimed) {
             self.settle_in(id, now);
         }
         let players = self.visible(id, ticket);
         let p = &self.presence.0[&id];
-        Ok(Presence {
-            lease: path.lease,
-            sequence: p.walk.settled,
-            turn: p.walk.turn(),
-            pose: self.pose_now(id, p),
-            held: self.held_news(id, &players),
-            players,
-        })
+        let pose = self.pose_now(id, p);
+        let out_meta = meta.map(|_| {
+            let sp = pose.aboard.map(|a| a.space);
+            physics::server_meta(self.cur_dim.as_str(), sp, ms, p.version, p.mode, p.rel_vel)
+        });
+        Ok((
+            Presence {
+                lease: path.lease,
+                sequence: p.walk.settled,
+                turn: p.walk.turn(),
+                pose,
+                held: self.held_news(id, &players),
+                players,
+            },
+            out_meta,
+        ))
     }
 
     /// 走到不能走为止，返回有没有采纳至少一步。没有新步子也算站在原处。
-    fn walk_steps(&mut self, id: PlayerId, ticket: &[u8; 32], path: &PlayerPath, now: u64) -> bool {
+    fn walk_steps(
+        &mut self,
+        id: PlayerId,
+        ticket: &[u8; 32],
+        path: &PlayerPath,
+        now: u64,
+        claimed: Option<&MotionState>,
+    ) -> bool {
         let creative = self.creative(id);
         let ms = self.world.now_ms();
         let settled = self.presence.0[&id].walk.settled;
@@ -96,7 +139,7 @@ impl AuthorityState {
             // 也不早于上一步，免得同一段时间算两遍。
             let spent = self.presence.0[&id].budget.spent_until();
             let at = ms.saturating_sub(step.age_ms.into()).max(spent);
-            let accepted = self.try_step(id, ticket, step, (at, creative));
+            let accepted = self.try_step(id, ticket, step, (at, creative), claimed);
             if !self.presence.0.contains_key(&id) {
                 return false;
             }
@@ -134,11 +177,12 @@ impl AuthorityState {
         ticket: &[u8; 32],
         step: &PathStep,
         when: (u64, bool),
+        claimed: Option<&MotionState>,
     ) -> std::result::Result<Accepted, RejectReason> {
         // 步子很密，几步微小的位移就能冒充滑行越滑越快，所以惯性不从上一步累积，只认参考系给的。
         let judge = |st: &Self| {
             let from = (&st.presence.0[&id], MotionMode::Active);
-            st.judge(id, ticket, from, step.pose, when, None)
+            st.judge(id, ticket, from, step.pose, when, claimed)
         };
         let p = &self.presence.0[&id];
         let first = judge(self);

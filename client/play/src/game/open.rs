@@ -154,6 +154,10 @@ impl VoxelGame {
         };
         let dims = DimensionTable::for_game(palette_copy, &effective, opened.seed, &cfg, &slots);
         let main_dim_id = mw_worldgen::dimension::DimensionId::main();
+        let physics = Arc::new(crate::registry_setup::build_physics_with(
+            &pack_plan,
+            &effective.packs,
+        )?);
         let mut dim = DimensionInstance::open(
             &registry,
             opened.seed,
@@ -165,7 +169,11 @@ impl VoxelGame {
             Arc::new(move |id| mapper.slot(id)),
         )?;
         let bindings = Bindings::new(&*registry, &dim.simulation.state().base.items);
-        let mut player = Player::new(opened.feet, PlayerConfig::default());
+        let player_cfg = PlayerConfig {
+            physics: Arc::clone(&physics),
+            ..PlayerConfig::default()
+        };
+        let mut player = Player::new(opened.feet, player_cfg);
         if let Some(m) = opened.player_motion {
             if !m.migrated_from_legacy && m.dim == main_dim_id.as_str() {
                 match m.space {
@@ -195,6 +203,8 @@ impl VoxelGame {
             dim,
             dims,
             registry,
+            physics,
+            forces: Default::default(),
             player,
             hotbar,
             slots,

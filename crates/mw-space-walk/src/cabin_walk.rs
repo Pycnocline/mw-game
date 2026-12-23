@@ -35,7 +35,8 @@ impl Rider {
         registry: &R,
         dt: f32,
     ) -> Option<ContactResult> {
-        let view = near.view(registry);
+        let physics = std::sync::Arc::clone(&player.cfg.physics);
+        let view = near.view(registry).with_physics(&physics);
         step_cabin_player(player, &view, sample, input, &mut self.substep_accum, dt)
     }
 }

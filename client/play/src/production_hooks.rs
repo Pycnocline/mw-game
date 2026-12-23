@@ -123,6 +123,7 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
         p.base.loose.step(
             f.streamer.world(),
             f.registry,
+            f.phys_registry,
             f.dt,
             f.eye,
             f.survival.as_mut(),

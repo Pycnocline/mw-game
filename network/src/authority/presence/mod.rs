@@ -52,9 +52,9 @@ impl Query {
                 Report::Point(input, meta) => {
                     st.update_presence_ext(&self.ticket, &self.scope, input, meta.as_ref())
                 }
-                Report::Path(path) => st
-                    .follow_path(&self.ticket, &self.scope, &path)
-                    .map(|reply| (reply, None)),
+                Report::Path(path, meta) => {
+                    st.follow_path_ext(&self.ticket, &self.scope, &path, meta.as_ref())
+                }
             })
             .and_then(|r| r);
         let _ = self.reply.send(res);
@@ -65,7 +65,7 @@ impl Query {
 pub(super) enum Report {
     /// 入场、离开，或只报此刻在哪，可附运动元数据。
     Point(PlayerMove, Option<MoveMeta>),
-    Path(PlayerPath),
+    Path(PlayerPath, Option<MoveMeta>),
 }
 
 #[derive(Default)]
@@ -112,6 +112,16 @@ impl Players {
     /// 玩家是否已建立位姿租约。
     pub(in crate::authority) fn has_lease(&self, id: PlayerId) -> bool {
         self.0.contains_key(&id)
+    }
+
+    /// 供受力结算更新在线玩家相对速度与轨迹修订号。
+    pub(in crate::authority) fn add_rel_vel(&mut self, id: PlayerId, delta: [f64; 3]) {
+        if let Some(entry) = self.0.get_mut(&id) {
+            for (v, &dv) in entry.rel_vel.iter_mut().zip(&delta) {
+                *v = (*v + dv as f32).clamp(-mw_wire::MAX_REL_SPEED, mw_wire::MAX_REL_SPEED);
+            }
+            entry.version = entry.version.saturating_add(1);
+        }
     }
 }
 
@@ -206,6 +216,8 @@ mod tests_physics;
 mod tests_scenarios;
 #[cfg(test)]
 mod tests_walls;
+#[cfg(test)]
+mod tests_wiring;
 
 impl AuthorityState {
     /// 传送只改变请求者本人的已验证位姿，未挂载或越界的落点一律拒绝。

@@ -5,6 +5,7 @@
 
 mod mock;
 mod physics;
+mod physics_wiring;
 
 use mock::{
     cfg, open_mock, settle, temp_dir, Log, MOCK_BLOCK, MOCK_ITEM, MOCK_ITEM_JSON, MOCK_KIND,
