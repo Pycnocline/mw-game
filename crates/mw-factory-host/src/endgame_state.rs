@@ -7,8 +7,8 @@ use crate::domains::{
 use crate::industry::Industry;
 use crate::FactoryState;
 use mw_mod_endgame_site::{
-    CatalystIds, CatalystSite, DrillSite, EndgameView, ResolverIds, ResolverSite, StarForgeIds,
-    StarForgeSite, Vein,
+    CatalystIds, CatalystSite, DrillSite, EndgameView, Node, ResolverIds, ResolverSite,
+    StarForgeIds, StarForgeSite, Vein,
 };
 use mw_save::StateStore;
 use mw_world::{BlockId, BlockPos, BlockRegistry, Registry};
@@ -156,5 +156,38 @@ impl FactoryState {
                 failed.push(format!("{domain}：{e}"));
             }
         }
+    }
+}
+/// 终局页面按钮键的前缀；后面接节点键。
+const NODE: &str = "catalyst_node_";
+
+fn node(key: &str) -> Option<Node> {
+    let (_, name) = key.strip_prefix(NODE)?.split_once(':')?;
+    Node::ALL.into_iter().find(|n| n.key() == name)
+}
+
+impl FactoryState {
+    /// 终局设备页面上的按钮；不是这类按钮或那里按不了时返回假。
+    pub fn press_endgame(&mut self, p: BlockPos, key: &str) -> bool {
+        node(key).is_some_and(|n| self.catalyst_forges.toggle_node(p, n))
+    }
+
+    /// 那里有没有这个按钮：终局设备或站点。
+    pub(crate) fn site_pressable(&self, p: BlockPos, key: &str) -> bool {
+        if let Some(n) = node(key) {
+            return self
+                .catalyst_forges
+                .reading(p)
+                .is_some_and(|r| r.can_toggle(n));
+        }
+        self.sites.as_ref().is_some_and(|s| s.pressable(p, key))
+    }
+
+    pub(crate) fn press_site(&mut self, p: BlockPos, key: &str) -> Result<(), String> {
+        if self.press_endgame(p, key) {
+            return Ok(());
+        }
+        let sites = self.sites.as_mut().ok_or("工厂线没有装配站点")?;
+        sites.press(p, key)
     }
 }

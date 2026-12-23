@@ -182,3 +182,23 @@ fn collector_snapshot_at_credits_progress_between_events_and_take_up_to_keeps_th
     assert_eq!(u.take_up_to(5), 1);
     assert_eq!(u.made(), 0);
 }
+
+/// 满汇聚时长与分几次推进无关：汇聚度攒满要 2 小时，连续开 2 小时 100 秒，记下 100 秒。
+#[test]
+fn full_focus_time_does_not_depend_on_step_size() {
+    let run = |step: u64| {
+        let mut f = Forge::new(1, 0, 10_000_000, 10_000_000);
+        f.converge_array = true;
+        let mut u = CatalystUnit::new(port(), f, 100);
+        u.order(400);
+        let mut now = 0;
+        u.step(now, &[u64::MAX]);
+        while now < 7_300_000 {
+            now = (now + step).min(7_300_000);
+            u.step(now, &[u64::MAX]);
+        }
+        u.nodes().full_ms
+    };
+    assert_eq!(run(1_000), 100_000);
+    assert_eq!(run(7_000), 100_000);
+}

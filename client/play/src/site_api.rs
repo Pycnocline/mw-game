@@ -53,6 +53,12 @@ impl VoxelGame {
 
     /// 单机：按下页面按钮，向站点发命令。
     pub fn site_press(&mut self, p: BlockPos, action: &SiteAction) -> Result<(), String> {
+        let edit = self.dim.simulation.edit(mw_mod_machine::MACHINE_ID);
+        if let Some(factory) = edit.and_then(|s| s.factory.as_mut()) {
+            if factory.press_endgame(p, &action.key) {
+                return Ok(());
+            }
+        }
         let sites = self
             .dim
             .simulation

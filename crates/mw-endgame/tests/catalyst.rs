@@ -114,3 +114,12 @@ fn focus_builds_while_running_and_drains_after_the_grace() {
     f.rest(1_800_000);
     assert_eq!(f.permille(), 0);
 }
+
+/// 省液节点：常规一批 900 毫升，返还 810。
+#[test]
+fn thrift_takes_a_tenth_less_catalyst() {
+    let mut f = Forge::new(1, 0, 900, 10_000);
+    f.thrift = true;
+    assert_eq!(f.batch_ml(), (900, 810));
+    assert_eq!(f.blocked(), None);
+}

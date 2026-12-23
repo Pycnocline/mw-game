@@ -2,6 +2,7 @@
 
 use crate::catalyst_client::Forges;
 use crate::catalyst_row::{CatalystIds, CatalystWait, Row};
+use mw_endgame::catalyst_milestones::{Node, Nodes, NODE_COST};
 use mw_machine::{Factory, SiteKind, SiteSpec};
 use mw_power::ChargeMode;
 use mw_structure::catalyst_forge_blueprint as blueprint;
@@ -23,6 +24,22 @@ pub struct CatalystReading {
     pub focus: Option<u8>,
     /// 没开工的原因。
     pub wait: Option<CatalystWait>,
+    /// 累计喂入的催化液（毫升）。里程碑按它和完工批数算点。
+    pub fed_ml: u64,
+    /// 点了哪些节点、满汇聚开过多久。
+    pub nodes: Nodes,
+}
+
+impl CatalystReading {
+    /// 已得的里程碑点数。
+    pub fn points(&self) -> u32 {
+        self.nodes.earned(u64::from(self.batches), self.fed_ml)
+    }
+
+    /// 这个节点现在能不能点上或退掉。
+    pub fn can_toggle(&self, node: Node) -> bool {
+        self.nodes.has(node) || self.points() >= self.nodes.spent() + NODE_COST
+    }
 }
 
 /// 没成形时保留的状态。
@@ -98,7 +115,15 @@ impl CatalystSite {
             batches: r.unit.forge().done,
             focus: (r.unit.forge().converge_array).then(|| (r.unit.focus_permille() / 10) as u8),
             wait: r.wait,
+            fed_ml: r.unit.forge().consumed_ml,
+            nodes: r.unit.nodes(),
         })
+    }
+
+    /// 点上或退掉 `pos` 处熔炉的一个节点。
+    pub fn toggle_node(&mut self, pos: BlockPos, node: Node) -> bool {
+        let mut rows = self.forges.rows.write().unwrap_or_else(|e| e.into_inner());
+        rows.get_mut(&pos).is_some_and(|r| r.unit.toggle_node(node))
     }
 
     /// 在结构复检完成后更新熔炉。`formed` 回答某个控制器位置当前成形的结构。

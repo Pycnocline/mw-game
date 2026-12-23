@@ -62,6 +62,8 @@ pub struct Forge {
     pub parallel: u32,
     /// 汇聚阵列是否已装；没装时不能切到汇聚。
     pub converge_array: bool,
+    /// 省液：每批催化液与残液都少一成。
+    pub thrift: bool,
     pub regen_units: u32,
     pub catalyst_ml: u64,
     pub residue_ml: u64,
@@ -88,6 +90,7 @@ impl Forge {
             mode: Mode::Normal,
             parallel,
             converge_array: false,
+            thrift: false,
             regen_units,
             catalyst_ml,
             residue_ml: 0,
@@ -116,33 +119,43 @@ impl Forge {
         (u64::from(self.parallel) * (1_000 + self.mode.permille()) / 1_000) as usize
     }
 
+    /// 按现在的模式开一批要的催化液与返还的残液，毫升。
+    pub fn batch_ml(&self) -> (u64, u64) {
+        let tenths = if self.thrift { 9 } else { 10 };
+        (
+            self.mode.cost_ml() * tenths / 10,
+            self.mode.residue_ml() * tenths / 10,
+        )
+    }
+
     pub fn in_flight(&self) -> usize {
         self.running.len()
     }
 
     /// 下一批现在能不能开。
     pub fn blocked(&self) -> Option<Blocked> {
-        let m = self.mode;
-        if self.catalyst_ml < m.cost_ml() {
+        let (cost, residue) = self.batch_ml();
+        if self.catalyst_ml < cost {
             return Some(Blocked::Catalyst {
-                missing_ml: m.cost_ml() - self.catalyst_ml,
+                missing_ml: cost - self.catalyst_ml,
             });
         }
         let reserved: u64 = self.running.iter().map(|r| r.1).sum();
         let free = self
             .residue_cap_ml
             .saturating_sub(self.residue_ml + reserved);
-        (free < m.residue_ml()).then(|| Blocked::ResidueSpace {
-            missing_ml: m.residue_ml() - free,
+        (free < residue).then(|| Blocked::ResidueSpace {
+            missing_ml: residue - free,
         })
     }
 
     fn fill(&mut self) {
         while self.waiting > 0 && self.running.len() < self.cap() && self.blocked().is_none() {
             self.waiting -= 1;
-            self.catalyst_ml -= self.mode.cost_ml();
-            self.consumed_ml += self.mode.cost_ml();
-            self.running.push((self.batch_ms, self.mode.residue_ml()));
+            let (cost, residue) = self.batch_ml();
+            self.catalyst_ml -= cost;
+            self.consumed_ml += cost;
+            self.running.push((self.batch_ms, residue));
             self.starts.push(self.clock_ms);
         }
     }
@@ -162,7 +175,7 @@ impl Forge {
 
     /// 催化液要多久才够下一批（再生跟得上时）。
     fn ms_until_enough(&self) -> Option<u64> {
-        let need = self.mode.cost_ml().checked_sub(self.catalyst_ml)?;
+        let need = self.batch_ml().0.checked_sub(self.catalyst_ml)?;
         if self.regen_units == 0 || self.residue_ml < need {
             return None;
         }

@@ -77,6 +77,9 @@ pub use catalyst_smelts::{CatalystSmelt, CATALYST_SMELTS};
 pub use client::HOLD_MAX;
 pub use drill::{DrillSite, Vein, DRILL_BLOCKS, DRILL_POWER};
 pub use drill_unit::DRILL_HOLD_MAX;
+pub use mw_endgame::catalyst_milestones::{
+    Node, Nodes, BATCH_STEPS, FED_STEPS, FULL_STEPS, NODE_COST,
+};
 pub use mw_endgame::resolver::Blocked;
 pub use resolver::{ResolverReading, ResolverSite};
 pub use resolver_parts::{ResolverIds, MEDIUM_GAS, MEDIUM_HOT, SAMPLE_YIELDS};

@@ -1,8 +1,9 @@
 //! 储能塔与解析炉的页面：状态放第一行，缺什么直接写出来。
 
-use super::{SitePage, SiteValue};
+use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_endgame_site::{
-    Blocked, CatalystReading, CatalystWait, EndgameView, ResolverReading, TowerReading, TowerStatus,
+    Blocked, CatalystReading, CatalystWait, EndgameView, Node, ResolverReading, TowerReading,
+    TowerStatus, BATCH_STEPS, FED_STEPS, FULL_STEPS,
 };
 
 const TOWER_CORE: &str = "base:vault_core";
@@ -90,7 +91,38 @@ fn catalyst(r: &CatalystReading) -> SitePage {
         text(&mut p, "catalyst_focus", format!("{percent}%"));
     }
     text(&mut p, "endgame_batches", r.batches.to_string());
+    milestones(&mut p, r);
     p
+}
+
+/// 里程碑三条轨道的进度、剩余点数和每个节点的开关按钮。
+fn milestones(p: &mut SitePage, r: &CatalystReading) {
+    let next = |v: u64, steps: [u64; 3], unit: u64| match steps.iter().find(|&&s| v < s) {
+        Some(s) => format!("{} / {}", v / unit, s / unit),
+        None => format!("{}", v / unit),
+    };
+    let batches = next(u64::from(r.batches), BATCH_STEPS, 1);
+    text(p, "catalyst_made", batches);
+    text(p, "catalyst_fed", next(r.fed_ml, FED_STEPS, 1000));
+    text(
+        p,
+        "catalyst_full",
+        next(r.nodes.full_ms, FULL_STEPS, 60_000),
+    );
+    let free = r.points().saturating_sub(r.nodes.spent());
+    text(p, "catalyst_points", format!("{free} / {}", r.points()));
+    for node in Node::ALL {
+        if !r.can_toggle(node) {
+            continue;
+        }
+        let verb = if r.nodes.has(node) { "drop" } else { "pick" };
+        p.actions.push(SiteAction {
+            key: format!("catalyst_node_{verb}:{}", node.key()).into(),
+            target: "".into(),
+            op: "".into(),
+            args: "".into(),
+        });
+    }
 }
 
 /// 终局设备页面。

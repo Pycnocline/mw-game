@@ -258,3 +258,14 @@ fn primal_alloy_needs_the_tier_seven_coil() {
     assert_eq!(s.with(ITEM_OUT, |m| m.output.count(ingot)), 1);
     assert_eq!(s.residue(), 900);
 }
+
+/// 页面按钮：点数不够时按不了；100 批加喂入 100 升得 2 点，才能点一个节点。
+#[test]
+fn milestone_nodes_need_points() {
+    let mut s = Site::open(None);
+    s.build(true);
+    let pos = O;
+    assert!(!s.state.press_endgame(pos, "catalyst_node_pick:fast"));
+    let reading = s.reading();
+    assert_eq!((reading.points(), reading.nodes.picked), (0, 0));
+}

@@ -39,6 +39,12 @@ pub(super) fn row(key: &str, value: &SiteValue) -> String {
 
 /// 按钮的文字。
 pub(super) fn button(key: &str) -> String {
+    if let Some((verb, node)) = key.split_once(':') {
+        if verb.starts_with("catalyst_node_") {
+            let name = tr(&format!("ui.site.node.{node}"));
+            return tr_args(&format!("ui.site.act.{verb}"), &[("name", &name)]);
+        }
+    }
     match key.strip_prefix("unlock:") {
         Some(id) => {
             let name = tr(&format!("ui.site.research.{id}"));

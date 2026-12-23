@@ -178,9 +178,9 @@ impl Row {
             return Some(CatalystWait::Items);
         }
         let (fluid, residue) = (smelt.fluid, smelt.residue);
-        let mode = self.unit.next_mode();
+        let (cost, made) = self.unit.next_batch_ml();
         // 一批不超过 1,000 毫升。
-        let cost = mode.cost_ml() as u32;
+        let cost = cost as u32;
         if !self.hatches[FLUID_IN].holds_batch(fluid, cost) {
             return Some(CatalystWait::Catalyst);
         }
@@ -199,7 +199,7 @@ impl Row {
                 .sum::<u64>()
         });
         let batches = self.unit.forge().in_flight() as u64 + 1;
-        if self.unit.forge().residue_ml > 0 || room.unwrap_or(0) < mode.residue_ml() * batches {
+        if self.unit.forge().residue_ml > 0 || room.unwrap_or(0) < made * batches {
             return Some(CatalystWait::ResidueFull);
         }
         self.hatches[ITEM_IN].with(|m| {

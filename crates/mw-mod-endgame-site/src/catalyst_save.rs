@@ -4,7 +4,7 @@ use crate::catalyst::{CatalystSite, Kept};
 use mw_world::BlockPos;
 use std::collections::BTreeMap;
 
-const VERSION: u8 = 2;
+const VERSION: u8 = 3;
 
 impl CatalystSite {
     /// 全部熔炉的存档字节，含暂时没成形的。
