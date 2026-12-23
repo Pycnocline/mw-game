@@ -83,6 +83,7 @@ pub struct ChunkStreamer {
     timings: StreamTimings,
     metrics: metrics::StreamMetrics,
     worker_ns: Arc<[AtomicU64; 6]>,
+    pub(crate) clean_cache: crate::clean_cache::CacheSlot,
 }
 
 impl ChunkStreamer {
@@ -98,6 +99,7 @@ impl ChunkStreamer {
         let lod_enabled = !cfg.lod.is_empty();
         let offsets_radii = (cfg.radius_h, cfg.radius_v);
         let load_offsets = ChunkLoader::sorted_offsets(offsets_radii.0, offsets_radii.1);
+        let clean_cache = crate::clean_cache::CacheSlot::new(cfg.clean_cache_bytes, &*registry);
         ChunkStreamer {
             world: World::new(),
             registry,
@@ -141,6 +143,7 @@ impl ChunkStreamer {
             timings: StreamTimings::default(),
             metrics: metrics::StreamMetrics::default(),
             worker_ns: Arc::default(),
+            clean_cache,
         }
     }
 

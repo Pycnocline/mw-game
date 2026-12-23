@@ -168,6 +168,10 @@ impl VoxelGame {
             cfg,
             Arc::new(move |id| mapper.slot(id)),
         )?;
+        if let Some(maker) = dims.maker() {
+            dim.streamer
+                .bind_clean_cache(main_dim_id.as_str(), opened.seed, maker.clean_cache());
+        }
         let bindings = Bindings::new(&*registry, &dim.simulation.state().base.items);
         let player_cfg = PlayerConfig {
             physics: Arc::clone(&physics),

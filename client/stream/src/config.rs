@@ -15,6 +15,8 @@ pub struct StreamConfig {
     pub max_snapshots: usize,
     /// 远处区块的粗网格环，按 `from` 升序。空表示全部用细网格。
     pub lod: Vec<crate::LodRing>,
+    /// 单机干净区块 LRU 缓存的内存预算（字节）；`0` 表示关闭。
+    pub clean_cache_bytes: usize,
 }
 
 pub(crate) fn clamp_default_threads(cores: usize) -> usize {
@@ -34,6 +36,7 @@ impl Default for StreamConfig {
             max_generating: threads * 4,
             max_snapshots: 24,
             lod: Vec::new(),
+            clean_cache_bytes: crate::default_clean_cache_bytes(),
         }
     }
 }

@@ -38,6 +38,7 @@ pub fn streamer_lod(
         max_generating: threads * 4,
         max_snapshots: 24,
         lod,
+        ..StreamConfig::default()
     };
     ChunkStreamer::new(
         Arc::new(WorldGen::standard(seed, palette)),

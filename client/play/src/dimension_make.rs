@@ -4,7 +4,7 @@ use crate::dimension::DimensionInstance;
 use crate::pack_factory::PackFactory;
 use crate::saving::Saving;
 use crate::saving_meta::generator_catalog;
-use mw_stream::{SlotMap, StreamConfig};
+use mw_stream::{SharedCleanCache, SlotMap, StreamConfig};
 use mw_world::Registry;
 use mw_worldgen::dimension::{derive_seed, DimensionDef};
 use mw_worldgen::Palette;
@@ -17,6 +17,7 @@ pub(crate) struct DimMaker {
     seed: i64,
     cfg: StreamConfig,
     slot_of: SlotMap,
+    clean_cache: SharedCleanCache,
 }
 
 impl DimMaker {
@@ -27,13 +28,20 @@ impl DimMaker {
         cfg: StreamConfig,
         slot_of: SlotMap,
     ) -> Self {
+        let clean_cache = SharedCleanCache::new(cfg.clean_cache_bytes);
         Self {
             palette,
             packs,
             seed,
             cfg,
             slot_of,
+            clean_cache,
         }
+    }
+
+    /// 供主维度与各额外维度共用的干净区块缓存句柄。
+    pub(crate) fn clean_cache(&self) -> &SharedCleanCache {
+        &self.clean_cache
     }
 
     /// 按 `def` 造一个实例。有存档时从该维度的命名空间读已存的状态；没存过的维度是全新的。
@@ -64,7 +72,46 @@ impl DimMaker {
             self.cfg.clone(),
             self.slot_of.clone(),
         )?;
+        made.streamer
+            .bind_clean_cache(def.id.as_str(), seed, &self.clean_cache);
         made.install_container_guards();
         Ok(made)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::game::VoxelGame;
+    use mw_stream::{StreamConfig, DEFAULT_CLEAN_CACHE_BYTES};
+    use mw_world::{BlockId, Chunk, ChunkPos, LocalPos};
+
+    #[test]
+    fn game_binds_main_dimension_to_shared_clean_cache() {
+        let cfg = StreamConfig {
+            radius_h: 1,
+            radius_v: 0,
+            threads: 1,
+            clean_cache_bytes: DEFAULT_CLEAN_CACHE_BYTES,
+            ..StreamConfig::default()
+        };
+        let game = VoxelGame::new(42, cfg).expect("open");
+        let shared = game.dims.maker().expect("maker").clean_cache().clone();
+        let pos = ChunkPos::new(10, 0, 10);
+        let alt: std::sync::Arc<str> = std::sync::Arc::from("base:other");
+        shared.with(|c| {
+            c.insert(&alt, pos, Chunk::filled(BlockId(2)));
+        });
+        assert_eq!(
+            game.dim.streamer.clean_cache_stats().entries,
+            1,
+            "主维度流应与维度表共用同一共享缓存"
+        );
+        assert_eq!(
+            shared
+                .with(|c| c.take("base:other", pos))
+                .unwrap()
+                .get(LocalPos::new(0, 0, 0)),
+            BlockId(2)
+        );
     }
 }

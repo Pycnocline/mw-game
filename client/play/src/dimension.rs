@@ -88,8 +88,9 @@ impl DimensionInstance {
         let cut = crate::cutaway::Cut::default();
         let mesher = cut.wrap(mesher);
         let precipitation = crate::precipitation::local(seed);
-        let streamer =
+        let mut streamer =
             ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of.clone());
+        streamer.set_clean_cache_dim(dim_id, seed);
         Ok(Self {
             dim_id: dim_id.to_owned(),
             cut,
@@ -124,9 +125,10 @@ impl DimensionInstance {
         registry: &Arc<Registry>,
         simulation: Host,
         source: Arc<dyn ChunkSource + Send + Sync>,
-        cfg: StreamConfig,
+        mut cfg: StreamConfig,
         slot_of: mw_stream::SlotMap,
     ) -> Result<Self, String> {
+        cfg.clean_cache_bytes = 0;
         let actors = ActorsState::open(0, None, &simulation.state().packs, simulation.now_ms())?;
         #[cfg(feature = "factory")]
         let mesher = crate::plates::mesher(simulation.state().models.as_ref());

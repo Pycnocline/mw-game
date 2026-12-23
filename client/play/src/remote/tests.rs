@@ -177,3 +177,12 @@ fn predict_remote_place_skips_same_block() {
     });
     assert_eq!(sent, 0, "同格同方块不得记录预测或发请求");
 }
+
+#[test]
+fn remote_instance_disables_clean_chunk_cache() {
+    let game = remote();
+    let stats = game.dim.streamer.clean_cache_stats();
+    assert_eq!(stats.budget_bytes, 0);
+    assert_eq!(stats.entries, 0);
+    assert_eq!(stats.inserts, 0);
+}

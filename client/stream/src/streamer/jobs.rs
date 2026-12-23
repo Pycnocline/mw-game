@@ -23,7 +23,7 @@ impl ChunkStreamer {
     /// 立即撤销地形、网格及在途结果。下一帧通知渲染器移除。
     pub fn revoke(&mut self, pos: ChunkPos) {
         let mut out = StreamUpdate::default();
-        self.unload(&[pos], &mut out);
+        self.unload_with(&[pos], false, &mut out);
         self.lighting.remove(&pos);
         self.revoked.extend(out.removed);
     }
@@ -134,6 +134,12 @@ impl ChunkStreamer {
             return;
         }
         self.metrics.on_requested(pos);
+        if !self.source.deferred() {
+            if let Some(chunk) = self.clean_cache.take(pos) {
+                self.arrived.push_back((pos, chunk));
+                return;
+            }
+        }
         let (source, tx, ns) = (
             Arc::clone(&self.source),
             self.tx.clone(),
