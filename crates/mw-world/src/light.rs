@@ -18,11 +18,13 @@ mod estimate;
 #[cfg(test)]
 mod incr_tests;
 mod incremental;
+mod open;
 mod plain;
 mod scratch;
 mod seed;
 pub use apply::apply_region;
 pub use estimate::estimate_sky;
+pub use open::estimate_open;
 pub use plain::PlainLight;
 use scratch::{with_scratch, LightScratch};
 use seed::{flood, seed_from_outside};

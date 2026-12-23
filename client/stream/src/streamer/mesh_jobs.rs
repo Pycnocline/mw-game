@@ -8,7 +8,7 @@ use crate::convert::part;
 use crate::lod::step_for;
 use crate::snapshot::Snapshot;
 use mw_scene::voxel::lamps::lamps_in;
-use mw_world::{estimate_sky, CoarseView, LodMesher, SharedChunk};
+use mw_world::{estimate_open, estimate_sky, CoarseView, LodMesher, SharedChunk};
 
 impl ChunkStreamer {
     /// 运行中改视距和细节距离：水平半径和粗网格环一起换，下一次 `update` 起生效，
@@ -133,13 +133,19 @@ impl ChunkStreamer {
         self.live.contains(&pos) && (unsettled(pos) || neighbours(pos).any(unsettled))
     }
 
-    /// 改过方块、新光照还没算完的区块也按直射天光估一下：爆炸掏出来的面不会先黑一阵。
-    fn estimate_stale(&self, parts: &mut [SharedChunk]) {
+    /// 改过方块、新光照还没算完的区块按估值画：爆炸掏出来的面不会先黑一阵。
+    /// 返回其中手头还有旧亮度的，那些亮度可以再往新打开的格子传。
+    fn estimate_stale(&self, parts: &mut [SharedChunk]) -> Vec<ChunkPos> {
+        let mut edited = Vec::new();
         for p in parts {
             if self.waiting_light.contains(&p.pos) || self.lighting.contains_key(&p.pos) {
                 p.lit = None;
+                if p.light.is_some() {
+                    edited.push(p.pos);
+                }
             }
         }
+        edited
     }
 
     /// `pos` 周围还有光照没算完的区块时，取它们上方直到加载顶端的区块，供网格任务估算直射天光。
@@ -226,7 +232,7 @@ impl ChunkStreamer {
         self.latest.insert(pos, serial);
         self.meshing += 1;
         let mut shared = self.world.share_around(pos, 1);
-        self.estimate_stale(&mut shared);
+        let edited = self.estimate_stale(&mut shared);
         let above = self.unlit_cover(pos, &shared);
         let step = self.step_at(pos);
         self.mesh_step.insert(pos, step);
@@ -259,6 +265,10 @@ impl ChunkStreamer {
             mw_trace::zone!("区块.网格");
             let t = Instant::now();
             estimate_sky(&mut shared, &above, &*registry);
+            // 只有成批换上和玩家改动这类网格要传开；加载途中的不值得花这个时间。
+            if interactive {
+                estimate_open(&mut shared, &edited, &*registry);
+            }
             let snap = Snapshot::from_shared(shared);
             let is_coarse = |c: ChunkPos| coarse.contains(&c);
             let mut m = if coarse.is_empty() {

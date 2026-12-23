@@ -95,7 +95,8 @@ pub use fluid_sim::FluidSim;
 pub use gravity::{Fall, Gravity};
 pub use greedy::GreedyMesher;
 pub use light::{
-    apply_region, compute_region, estimate_sky, FloodLight, LightEngine, PlainLight, RegionLight,
+    apply_region, compute_region, estimate_open, estimate_sky, FloodLight, LightEngine, PlainLight,
+    RegionLight,
 };
 pub use light_rows::LightRows;
 pub use links::ChunkCuts;
