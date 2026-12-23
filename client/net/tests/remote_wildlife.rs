@@ -53,6 +53,7 @@ fn consume(game: &mut VoxelGame, session: &NetSession, ready: impl Fn(&VoxelGame
                         pos_mm: a.pos_mm,
                         vel_mm_s: a.vel_mm_s,
                         yaw_mdeg: a.yaw_mdeg,
+                        hurt_seq: a.hurt_seq,
                     }),
                 ),
                 _ => {}

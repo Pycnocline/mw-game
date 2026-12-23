@@ -90,6 +90,7 @@ mod tests {
             pos_mm: [x, 18_000, 500],
             vel_mm_s: [0; 3],
             yaw_mdeg: working_mark(working),
+            hurt_seq: 0,
         });
         game.apply_remote_wildlife(serial, 1, Environment::new(24_000).unwrap(), actors);
     }

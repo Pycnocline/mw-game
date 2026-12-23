@@ -13,6 +13,7 @@ fn actor(id: u64, kind: &str, at: Vec3) -> RemoteActor {
         pos_mm: at.to_array().map(|v| (v * 1000.) as i32),
         vel_mm_s: [0; 3],
         yaw_mdeg: 0,
+        hurt_seq: 0,
     }
 }
 
@@ -89,12 +90,49 @@ fn attack_ignores_out_of_reach_and_non_mob_actors() {
 
 const MOB: &str = "base:mob_wanderer";
 
-/// 联机没有本地模拟时钟，闪红也要自己退掉。
+/// 联机没有本地模拟时钟（`now_ms() == 0`），闪红也要按表现时钟自己退掉。
 #[test]
 fn the_red_flash_wears_off_online() {
     let mut game = crate::remote::tests::remote();
+    assert_eq!(game.dim.simulation.now_ms(), 0);
     game.flash_actor(7);
     assert!(game.actor_is_flashing(7));
-    std::thread::sleep(std::time::Duration::from_millis(300));
+    assert!(game.actor_hurt(7) > 0.9);
+    std::thread::sleep(std::time::Duration::from_millis(350));
+    assert_eq!(game.dim.simulation.now_ms(), 0);
     assert!(!game.actor_is_flashing(7), "过了闪红时间还是红的");
+    assert_eq!(game.actor_hurt(7), 0.0);
+}
+
+#[test]
+fn remote_hurt_seq_triggers_flash_and_dedups_local_prediction() {
+    let mut game = remote();
+    ready(&mut game);
+    let near = ahead(&game, 2.0);
+    let make = |seq| {
+        let mut a = actor(7, MOB, near);
+        a.hurt_seq = seq;
+        a
+    };
+    game.apply_remote_wildlife(1, 1, Environment::new(24_000).unwrap(), [make(0)]);
+    assert_eq!(game.actor_hurt(7), 0.0);
+    assert!(game.drain_hurt_events().is_empty());
+
+    // 本地近战预测立即触发红闪和事件。
+    game.predict_hurt_actor(7);
+    assert!(game.actor_hurt(7) > 0.9);
+    let predicted = game.drain_hurt_events();
+    assert_eq!(predicted.len(), 1);
+    assert!(predicted[0].predicted);
+
+    // 服务端确认这 1 次命中：不重复叠加、不重复发火花事件。
+    game.apply_remote_wildlife(2, 2, Environment::new(24_000).unwrap(), [make(1)]);
+    assert!(game.drain_hurt_events().is_empty());
+
+    // 爆炸或其他玩家再次伤害（hurt_seq = 2）：立即触发红闪和事件。
+    game.apply_remote_wildlife(3, 3, Environment::new(24_000).unwrap(), [make(2)]);
+    let remote_hits = game.drain_hurt_events();
+    assert_eq!(remote_hits.len(), 1);
+    assert!(!remote_hits[0].predicted);
+    assert!(game.actor_hurt(7) > 0.9);
 }

@@ -220,6 +220,7 @@ impl Sequence {
             tip: Default::default(),
             block_light: 0,
             sky_light: 255,
+            hurt: 0.0,
         }
     }
 

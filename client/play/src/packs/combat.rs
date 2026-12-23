@@ -183,6 +183,7 @@ impl GameplayPack for CombatPack {
         if ctx.actors.kind_name(rec.kind) == Some(HOUND_KIND) {
             let now = ctx.now_ms;
             if self.core(ctx).hurt_hound(now, actor_id) {
+                ctx.actors.hurt(actor_id);
                 ctx.notice(crate::i18n::tr("play.combat.hound_down"));
             }
             return InteractionOutcome::Consumed;
@@ -213,6 +214,7 @@ impl GameplayPack for CombatPack {
         match strike {
             Strike::Void | Strike::Immune => {}
             Strike::Hit => {
+                ctx.actors.hurt(actor_id);
                 if let Some(pose) = pushed {
                     ctx.actors.set_pose(actor_id, pose);
                 }
@@ -221,7 +223,10 @@ impl GameplayPack for CombatPack {
                 loot,
                 powder,
                 affixes,
-            } => finish_kill(actor_id, &rec.pose, loot, powder, affixes, ctx),
+            } => {
+                ctx.actors.hurt(actor_id);
+                finish_kill(actor_id, &rec.pose, loot, powder, affixes, ctx);
+            }
         }
         InteractionOutcome::Consumed
     }

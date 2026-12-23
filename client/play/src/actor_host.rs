@@ -28,6 +28,15 @@ impl<'a> ActorHost<'a> {
         self.state.motions.strike(id);
     }
 
+    /// 生物 `id` 受到伤害，触发全身乘色变红并记下受击表现事件。
+    pub fn hurt(&mut self, id: u64) {
+        let pos = self
+            .state
+            .record(id)
+            .map(|r| r.pose.pos_mm.map(|v| v as f32 / 1_000.0));
+        self.state.motions.hurt(id, pos);
+    }
+
     /// 移除指定编号的活跃生物，返回被移除的记录。
     pub fn remove(&mut self, id: u64) -> Option<ActorRecord> {
         self.state.remove_actor(id)

@@ -101,7 +101,7 @@ pub struct Rig {
     pub _home: tempfile::TempDir,
     pub dir: std::path::PathBuf,
     pub blocks: Registry,
-    items: Arc<mw_items::ItemRegistry>,
+    pub items: Arc<mw_items::ItemRegistry>,
     pub auth: Arc<AuthorityService>,
     pub client: LiveClient,
     pub op: std::sync::atomic::AtomicU64,

@@ -91,13 +91,15 @@ impl VoxelGame {
         let mut attacked = false;
         if input.attack_held && self.attack_cooldown_ms == 0 {
             let seen = self.seen_actor(hit.id);
+            let before = self.dim.actors.motions.event_count;
             let mut io = fx.io(s.as_deref_mut());
             if self.dispatch_attack_actor(hit.id, &mut io) {
                 self.attack_cooldown_ms = MELEE_COOLDOWN_MS;
                 attacked = true;
                 self.life.pending_activity.attacks =
                     self.life.pending_activity.attacks.saturating_add(1);
-                self.hit_feedback(hit.id, seen);
+                let pack_hurt = self.dim.actors.motions.event_count != before;
+                self.hit_feedback_with_flag(hit.id, seen, !pack_hurt);
             }
         }
         let mut used = false;

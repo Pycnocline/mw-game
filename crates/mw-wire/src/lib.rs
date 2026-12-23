@@ -1,6 +1,7 @@
 //! Bounded, canonical messages. Revision tracking is independent of local chunk edits.
 #![forbid(unsafe_code)]
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+mod actor_hurt;
 mod actors;
 mod actors_codec;
 mod actors_undo;
@@ -16,6 +17,7 @@ mod presence;
 mod receiver;
 mod spectacle;
 mod table;
+pub use actor_hurt::*;
 pub use actors::*;
 pub use actors_codec::*;
 pub use actors_undo::ActorUndoLog;

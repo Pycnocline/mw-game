@@ -22,6 +22,7 @@ fn boarding_sends_commands_rows_locally_and_refusal_dismounts() {
             pos_mm: [2_500, 16_000, 2_000],
             vel_mm_s: [0; 3],
             yaw_mdeg: 0,
+            hurt_seq: 0,
         }],
     );
     assert!(game.board(9));

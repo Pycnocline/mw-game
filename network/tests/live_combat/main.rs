@@ -3,6 +3,7 @@
 #![cfg(feature = "combat")]
 
 mod hound;
+mod hurt;
 mod items;
 mod rig;
 use anyhow::Result;

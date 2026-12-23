@@ -14,6 +14,9 @@ pub use crate::base_state::{BaseSnapshot, CHESTS_ID, FURNACES_ID};
 pub use crate::blocks::{Hotbar, HOTBAR_NAMES};
 pub use crate::booms::Boom;
 pub use crate::chests::{Chest, ChestStack, Chests, SharedChest, CHEST_SLOTS};
+pub use crate::combat_motion::{
+    hurt_intensity, ActorHurtEvent, HURT_FADE_MS, HURT_HOLD_MS, HURT_TINT, HURT_TOTAL_MS,
+};
 pub use crate::creative::{held_mining_tool, is_weapon};
 pub use crate::debug_probe::{unpack_light, LightLevels};
 pub use crate::dimension_api::main_dimension_slug;

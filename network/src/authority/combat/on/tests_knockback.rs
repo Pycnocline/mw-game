@@ -169,3 +169,16 @@ fn server_blast_knocks_back_mob_even_without_damage() {
     assert_eq!(landed.pos_mm[1], 5_000);
     assert_eq!(landed.vel_mm_s, [0, 0, 0]);
 }
+
+#[test]
+fn blast_damage_increments_hurt_seq_but_zero_damage_push_does_not() {
+    let (mut st, _, _, mob_id, _) = make_authority();
+    let seq = |st: &mut crate::authority::state::AuthorityState| {
+        st.wildlife.encode_hurt_seqs_for_test(mob_id)
+    };
+    assert_eq!(seq(&mut st), 0);
+    st.blast_mobs(&[(mob_id, 0, [10, 0, 0], 48)]).unwrap();
+    assert_eq!(seq(&mut st), 0, "无伤害推开不应递增 hurt_seq");
+    st.blast_mobs(&[(mob_id, 1, [0, 0, 0], 0)]).unwrap();
+    assert_eq!(seq(&mut st), 1, "造成伤害的爆炸必须递增 hurt_seq");
+}

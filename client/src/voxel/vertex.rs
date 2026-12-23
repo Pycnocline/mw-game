@@ -65,6 +65,13 @@ pub mod flags {
     /// without [`LIQUID`]. Test with [`is_flame`].
     pub const FLAME: u8 = 32 | EMISSIVE;
 
+    /// Hurt tint on an actor vertex: 16 doubles as a water tone bit, and water
+    /// always sets [`LIQUID`] while cards always set [`SWAY`], so bit 16 without
+    /// either marks a hurt-tinted actor vertex. The quantized intensity (1..=4,
+    /// i.e. `0.25..=1.0`) lives in `ao` (`0..=3`) while lighting treats AO as `1.0`.
+    /// Test with [`is_hurt`].
+    pub const HURT: u8 = 16;
+
     /// Whether `flags` mark a flame card.
     pub fn is_flame(flags: u8) -> bool {
         flags & (FLAME | LIQUID) == FLAME
@@ -73,6 +80,25 @@ pub mod flags {
     /// Whether `flags` mark a leaf card.
     pub fn is_card(flags: u8) -> bool {
         flags & CARD == CARD
+    }
+
+    /// Whether `flags` mark a hurt-tinted actor vertex.
+    pub fn is_hurt(flags: u8) -> bool {
+        flags & (HURT | SWAY | LIQUID) == HURT
+    }
+
+    /// Encodes a hurt tint intensity (`0.0..=1.0`) into `(ao, flags)` when
+    /// `flags` has neither [`SWAY`] nor [`LIQUID`].
+    pub fn apply_hurt(ao: &mut u8, flags: &mut u8, hurt: f32) {
+        if hurt <= 0.0 || *flags & (SWAY | LIQUID) != 0 {
+            return;
+        }
+        let step = (hurt.clamp(0.0, 1.0) * 4.0).round() as u8;
+        if step == 0 {
+            return;
+        }
+        *flags |= HURT;
+        *ao = (step - 1).min(3);
     }
 }
 
@@ -172,5 +198,30 @@ mod tests {
         assert_eq!(ChunkVertex::from_bytes(&v.to_bytes()), v);
         assert_eq!(pack(&[v, v]).len(), 2 * VERTEX_BYTES);
         assert_eq!(v.uv(), [3., 2.]);
+    }
+
+    #[test]
+    fn hurt_flag_does_not_collide_with_card_water_or_flame() {
+        assert!(!flags::is_hurt(flags::CARD));
+        assert!(!flags::is_hurt(flags::LIQUID | flags::HURT));
+        assert!(!flags::is_hurt(flags::FLAME));
+        assert!(flags::is_hurt(flags::HURT));
+        assert!(flags::is_hurt(
+            flags::HURT | flags::EMISSIVE | flags::FINE_UV
+        ));
+        assert!(!flags::is_flame(flags::HURT | flags::EMISSIVE));
+        assert!(!flags::is_card(flags::HURT | flags::FINE_UV));
+
+        let (mut ao, mut f) = (0, flags::FINE_UV);
+        flags::apply_hurt(&mut ao, &mut f, 1.0);
+        assert_eq!((ao, f), (3, flags::FINE_UV | flags::HURT));
+
+        let (mut ao, mut f) = (0, 0);
+        flags::apply_hurt(&mut ao, &mut f, 0.5);
+        assert_eq!((ao, f), (1, flags::HURT));
+
+        let (mut ao, mut f) = (0, 0);
+        flags::apply_hurt(&mut ao, &mut f, 0.0);
+        assert_eq!((ao, f), (0, 0));
     }
 }

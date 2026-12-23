@@ -46,6 +46,7 @@ struct Out {
     @location(6) @interpolate(flat) flags: u32,
     @location(7) sky: f32,
     @location(8) water: vec3<f32>,
+    @location(9) @interpolate(flat) hurt: f32,
 }
 
 const SWAY = 1u;
@@ -54,6 +55,12 @@ const CARD = 17u;
 const LIQUID = 2u;
 const EMISSIVE = 4u;
 const FINE_UV = 8u;
+// 生物受击乘色：16 无摆动无液体时标出受伤强度，写入 ao 两位。
+const HURT = 16u;
+const HURT_TINT = vec3(1., 0.35, 0.35);
+fn is_hurt(flags: u32) -> bool { return (flags & (HURT | SWAY | LIQUID)) == HURT; }
+fn hurt_level(flags: u32, ao: u32) -> f32 { return select(0., f32(ao + 1u) * 0.25, is_hurt(flags)); }
+fn hurt_rgb(rgb: vec3<f32>, s: f32) -> vec3<f32> { return rgb * mix(vec3(1.), HURT_TINT, s); }
 // 标志 16|32：所在生态的水色（原色、热带、沼泽、寒带）。
 const WATER_TONE = array<vec3<f32>, 4>(
     vec3(1., 1., 1.), vec3(0.62, 1.2, 0.98), vec3(0.9, 1.0, 0.55), vec3(0.66, 0.74, 1.04));
@@ -224,7 +231,9 @@ fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {
         // 叶片薄，背光的一面也透出光来。
         facing = mix(facing, 0.75, 0.5);
     }
-    let ao = AO[i.a.w & 3u];
+    let hurt = is_hurt(flags);
+    o.hurt = hurt_level(flags, i.a.w & 3u);
+    let ao = select(AO[i.a.w & 3u], 1., hurt);
     o.ambient = ambient_light(sky_side(n), sky, block, ao);
     // 直射光也吃一点遮蔽，墙角不至于发平。
     o.sun = direct_sun(facing, sky) * mix(1., ao, 0.35);
@@ -248,7 +257,7 @@ fn hazy(to: vec3<f32>) -> vec3<f32> {
         lit = to_linear(f.rgb) * (0.75 + 0.7 * f.a);
     } else {
         if tex.a < 0.5 { discard; }
-        lit = shade(i, tex);
+        lit = shade(i, vec4(hurt_rgb(tex.rgb, i.hurt), tex.a));
     }
     let shown = encode(haze(tone(lit), hazy(i.world - g.eye_time.xyz)));
     // 发光方块真正比白墙亮，后处理才有光晕可取；显示空间里装不下这部分。

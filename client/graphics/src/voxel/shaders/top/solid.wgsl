@@ -10,8 +10,8 @@ struct Solid {
     @location(5) at: vec3<f32>,      // 相对相机的位置
     @location(6) @interpolate(flat) face: u32,
     @location(7) block: f32,         // 这一格真正的方块光，发光的方块也不当成最亮
+    @location(8) @interpolate(flat) hurt: f32,
 }
-
 // 四张薄贴图，格式见 voxel/deferred.rs。
 struct Layers {
     @location(0) albedo: vec4<f32>,  // 显示空间的颜色；a 是面法线的编号（normal_of）除以 255，转过角度的模型记 TURNED，大环记 LOFTY
@@ -19,10 +19,8 @@ struct Layers {
     @location(2) light: vec4<f32>,   // 天光、方块光、发光（开方，1 是 64 倍）、透光
     @location(3) material: vec4<f32>,// 粗糙度、金属、灯的高光（开方，1 是 LAMP_SHINE）、湿润
 }
-
-// 面不朝着编号能表示的方向，打光时改看像素法线。
+// 面不朝着编号能表示的方向，打光时改看像素法线；LOFTY 是大环上的面，见 air.wgsl。
 const TURNED = 255u;
-// 大环上的面：同样看像素法线，另外比地形融得晚，见 air.wgsl。
 const LOFTY = 254u;
 
 // 顶点要插值的部分，不透明和半透明共用。
@@ -39,7 +37,8 @@ fn surface_of(i: In, world: vec3<f32>, normal: vec3<f32>) -> Solid {
     o.tile = i.l.x | (i.l.y << 8u);
     o.normal = normal;
     o.block = f32(i.l.z) / 255.;
-    o.light = vec3(f32(i.l.w) / 255., select(o.block, 1., (flags & EMISSIVE) != 0u), AO[i.a.w & 3u]);
+    o.light = vec3(f32(i.l.w) / 255., select(o.block, 1., (flags & EMISSIVE) != 0u), select(AO[i.a.w & 3u], 1., is_hurt(flags)));
+    o.hurt = hurt_level(flags, i.a.w & 3u);
     o.flags = flags;
     return o;
 }
@@ -152,7 +151,7 @@ fn solid_layers(i: Solid) -> Layers {
     let beside = (i.flags & EMISSIVE) != 0u && skin.a > 0. && skin.b < 0.05;
     let lamp = facing_lamp(select(i.light.y, min(i.block + 0.13, BESIDE_FLAME), beside), i.at, flat_n, n, to, wet_rough(rough, wet), sways);
     var o: Layers;
-    o.albedo = vec4(tex.rgb, f32(select(i.face, TURNED, slant && !sways && i.face != LOFTY)) / 255.);
+    o.albedo = vec4(hurt_rgb(tex.rgb, i.hurt), f32(select(i.face, TURNED, slant && !sways && i.face != LOFTY)) / 255.);
     var ao = i.light.z;
     var thin = thinness(fine.z) * select(0., 1., on(FX_LEAVES));
     let sunk = below_tip(i.flags, i.uv);

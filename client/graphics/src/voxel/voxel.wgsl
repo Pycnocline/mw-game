@@ -55,6 +55,7 @@ struct Out {
     @location(5) water: vec3<f32>,
     @location(6) world: vec3<f32>,
     @location(7) @interpolate(flat) flags: u32,
+    @location(8) @interpolate(flat) hurt: f32,
 }
 
 const FACE_SHADE = array<f32, 6>(0.78, 0.78, 1.0, 0.55, 0.66, 0.66);
@@ -154,7 +155,9 @@ fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {
     var block = f32(i.l.z) / 255.;
     if (flags & 4u) != 0u { block = 1.; }
     o.light = vec2(block, f32(i.l.w) / 255. * g.sun.w);
-    o.shade = face_shade(n) * AO_SHADE[i.a.w & 3u];
+    let hurt = (flags & 19u) == 16u;
+    o.hurt = select(0., f32((i.a.w & 3u) + 1u) * 0.25, hurt);
+    o.shade = face_shade(n) * select(AO_SHADE[i.a.w & 3u], 1., hurt);
     // 大环比地形融得晚，见 `RingBend::CLEAR`。
     o.dist = distance(p, g.eye_time.xyz) / max(space.ring.z, 1.);
     return o;
@@ -184,7 +187,7 @@ fn shade(i: Out, tex: vec4<f32>) -> vec3<f32> {
         return encode(mix(f.rgb, g.fog.rgb, smoothstep(g.range.x, g.range.y, i.dist)));
     }
     if tex.a < 0.5 { discard; }
-    return encode(shade(i, tex));
+    return encode(shade(i, vec4(tex.rgb * mix(vec3(1.), vec3(1., 0.35, 0.35), i.hurt), tex.a)));
 }
 
 // 半透明方块里完全不透明的像素（玻璃的边框）先当实心的画，写了深度，前后次序才对。

@@ -54,6 +54,7 @@ pub(super) fn handle_blasted(
     }
     let now = ctx.now_ms;
     if damage > 0 {
+        ctx.actors.hurt(actor_id);
         if let Strike::Killed {
             loot,
             powder,

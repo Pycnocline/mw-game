@@ -51,8 +51,13 @@ impl AuthorityState {
                         self.land_spoil(at, item, count)?;
                     }
                 }
-            } else if let Some(pose) = pushed {
-                self.wildlife.set_pose(id, pose);
+            } else {
+                if damage > 0 {
+                    self.wildlife.mark_hurt(id);
+                }
+                if let Some(pose) = pushed {
+                    self.wildlife.set_pose(id, pose);
+                }
             }
         }
         Ok(())

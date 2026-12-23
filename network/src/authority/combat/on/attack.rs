@@ -84,9 +84,10 @@ fn strike_hound(st: &mut AuthorityState, feet: [f64; 3], actor_id: u64) -> Resul
     if !combat.host.hurt_hound(now, actor_id) {
         bail!("attack had no effect");
     }
+    st.wildlife.mark_hurt(actor_id);
     Ok(CommandReceipt {
         chunk: ChunkPos::new(0, 0, 0),
-        revision: combat.host.view().kills,
+        revision: st.combat.as_ref().context("combat")?.host.view().kills,
         placements: 0,
     })
 }
@@ -230,8 +231,11 @@ pub(in crate::authority) fn run(
     }
     if matches!(strike, Strike::Killed { .. }) {
         st.wildlife.despawn(actor_id);
-    } else if let Some(pose) = pushed {
-        st.wildlife.set_pose(actor_id, pose);
+    } else {
+        st.wildlife.mark_hurt(actor_id);
+        if let Some(pose) = pushed {
+            st.wildlife.set_pose(actor_id, pose);
+        }
     }
     Ok(receipt)
 }

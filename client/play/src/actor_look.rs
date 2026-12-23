@@ -29,7 +29,7 @@ impl VoxelGame {
             .chain(self.falling_actors())
             .map(|(a, tip)| {
                 let a = &a;
-                let hurt = self.actor_is_flashing(a.id);
+                let hurt = self.actor_hurt(a.id);
                 let tile = self
                     .dim
                     .actors
@@ -43,7 +43,7 @@ impl VoxelGame {
                     a.pos[2].floor() as i32,
                 );
                 let light = world.light_or_sky(at, self.registry());
-                let mut draw = ActorDraw {
+                ActorDraw {
                     actor: a.clone(),
                     skin: self.actor_skin(&a.kind_name),
                     anim: Default::default(),
@@ -53,30 +53,10 @@ impl VoxelGame {
                     eye_tile,
                     block_light: light.block * 17,
                     sky_light: light.sky * 17,
-                };
-                if hurt {
-                    self.flash(&mut draw);
+                    hurt,
                 }
-                draw
             })
             .collect()
-    }
-
-    /// 挨打的那一瞬整只换成红色；内容包缺贴图时不换。
-    fn flash(&self, draw: &mut ActorDraw) {
-        let Some(red) = self.models.icon_id("base:creature_hurt") else {
-            return;
-        };
-        let red = self.slots.slot(red);
-        (draw.tile, draw.eye_tile) = (red, red);
-        if let Some(creature) = &mut draw.creature {
-            creature.tiles = [red; 6];
-        }
-        if let Some(skin) = &mut draw.skin {
-            (skin.head, skin.torso) = ([red; 6], [red; 6]);
-            (skin.arm, skin.leg) = (red, red);
-            skin.cap = skin.cap.map(|_| [red; 3]);
-        }
     }
 
     /// 有专门造型的种类；内容包缺贴图时退回盒子。

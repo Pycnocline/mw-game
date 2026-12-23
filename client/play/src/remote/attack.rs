@@ -37,7 +37,7 @@ impl VoxelGame {
             return;
         };
         edits.sync.attack = Some(id);
-        self.flash_actor(id);
+        self.predict_hurt_actor(id);
         self.attack_cooldown_ms = MELEE_COOLDOWN_MS;
     }
 

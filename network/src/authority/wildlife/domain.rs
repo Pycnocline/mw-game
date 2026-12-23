@@ -8,7 +8,24 @@ use mw_mod_environment::{
     commit as commit_env, EnvironmentDomain, EnvironmentStage, EnvironmentState,
     Intent as EnvIntent, Op as EnvOp,
 };
-use mw_runtime::{ActorDelta, Domain, Reject};
+use mw_runtime::{
+    actors_save::{ACTORS_DOMAIN, ACTOR_CLOCK_DOMAIN, ACTOR_NAMES_DOMAIN},
+    ActorDelta, Domain, Reject, StateStore,
+};
+use std::collections::BTreeMap;
+
+/// 读本世界的三个旧生物域，缺的域交给解码当作没存过。
+pub(super) fn read_actor_group(
+    store: &mut dyn StateStore,
+) -> anyhow::Result<BTreeMap<&'static str, Vec<u8>>> {
+    let mut out = BTreeMap::new();
+    for name in [ACTORS_DOMAIN, ACTOR_CLOCK_DOMAIN, ACTOR_NAMES_DOMAIN] {
+        if let Some(bytes) = store.read_state(name)? {
+            out.insert(name, bytes);
+        }
+    }
+    Ok(out)
+}
 
 /// 在环境域上执行一个操作。被拒绝时状态不变。
 pub(super) fn run_env(state: &mut EnvironmentState, op: EnvOp) -> Result<(), Reject> {

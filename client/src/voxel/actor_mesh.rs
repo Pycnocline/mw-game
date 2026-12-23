@@ -41,6 +41,8 @@ pub struct ActorDraw {
     pub block_light: u8,
     /// Sky light at the actor, 0..=255.
     pub sky_light: u8,
+    /// Multiplicative red hurt-tint strength in `0.0..=1.0`.
+    pub hurt: f32,
 }
 
 /// Meshes for every actor, one [`ChunkMesh`] per chunk that holds any: legs, a
@@ -66,6 +68,11 @@ pub fn actor_meshes(actors: &[ActorDraw], revision: u64) -> Vec<ChunkMesh> {
         push_actor(&mut mesh.opaque, feet, d);
         let yaw = d.anim.yaw.unwrap_or(a.yaw);
         tip(&mut mesh.opaque.vertices[first..], feet, yaw, d.tip);
+        if d.hurt > 0.0 {
+            for v in &mut mesh.opaque.vertices[first..] {
+                crate::voxel::vertex::flags::apply_hurt(&mut v.ao, &mut v.flags, d.hurt);
+            }
+        }
     }
     by_chunk.into_values().collect()
 }
@@ -183,6 +190,7 @@ mod tests {
             anim: ActorAnim::default(),
             block_light: 0,
             sky_light: 255,
+            hurt: 0.0,
         }
     }
 
@@ -222,5 +230,19 @@ mod tests {
         for v in &m.opaque.vertices {
             assert!(v.pos[1] >= 1.0 - 0.01 && v.pos[1] <= 1.0 + 1.3);
         }
+    }
+
+    #[test]
+    fn hurt_encodes_vertex_tint_without_replacing_tiles() {
+        let mut d = draw([1.0, 1.0, 1.0]);
+        d.hurt = 1.0;
+        let m = &actor_meshes(&[d], 1)[0];
+        assert!(m.opaque.vertices.iter().any(|v| v.tile == 3));
+        assert!(m.opaque.vertices.iter().any(|v| v.tile == 4));
+        assert!(m
+            .opaque
+            .vertices
+            .iter()
+            .all(|v| crate::voxel::vertex::flags::is_hurt(v.flags) && v.ao == 3));
     }
 }

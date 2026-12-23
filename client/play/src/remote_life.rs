@@ -19,6 +19,8 @@ pub struct RemoteActor {
     pub vel_mm_s: [i32; 3],
     /// 毫度朝向。
     pub yaw_mdeg: i32,
+    /// 服务端维护的受伤序号，任何来源的伤害都会让它递增。
+    pub hurt_seq: u16,
 }
 /// 与地形同版的掉落物。携带外层坐标（归属区块）、局部坐标（随舱显示）、空间标识与采样时刻。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -52,6 +54,8 @@ pub(crate) struct RemoteLife {
     motions: Vec<ActorMotion>,
     /// 工程单位，只画不参与碰撞和点选。
     pub(crate) crew: crate::remote::crew::Units,
+    /// 各远端生物最近见到的受伤序号，用于检测新伤害并与本地近战预测去重。
+    hurt_seqs: BTreeMap<u64, u16>,
     pub(crate) drops: BTreeMap<u64, (ChunkPos, u64, ItemDrop)>,
     /// 扩展元数据表（空间、参考系、局部坐标与采样时刻），与 `drops` 同键同生命周期。
     pub(crate) drop_meta: BTreeMap<u64, RemoteDropEntry>,
@@ -121,6 +125,7 @@ impl VoxelGame {
         let prev_alpha = state.alpha;
         let prev_motions: BTreeMap<u64, ActorMotion> =
             state.motions.drain(..).map(|m| (m.id, m)).collect();
+        let prev_hurt = std::mem::take(&mut state.hurt_seqs);
         state.alpha = 0.;
         state.crew.begin();
         for a in actors {
@@ -133,6 +138,7 @@ impl VoxelGame {
             let Some(spec) = self.dim.actors.spec(kind) else {
                 continue;
             };
+            state.hurt_seqs.insert(a.id, a.hurt_seq);
             let pose = ActorPose {
                 pos_mm: a.pos_mm,
                 vel_mm_s: a.vel_mm_s,
@@ -172,6 +178,16 @@ impl VoxelGame {
                 height_mm: spec.height_mm,
             });
         }
+        let next_hurt = &state.hurt_seqs;
+        let records = &state.records;
+        self.dim
+            .actors
+            .motions
+            .sync_remote_hurt(&prev_hurt, next_hurt, |id| {
+                records
+                    .get(&id)
+                    .map(|r| r.pose.pos_mm.map(|v| v as f32 / 1_000.0))
+            });
     }
     /// 在一次帧边界同时替换地形和所属掉落。旧区块清空不能误删已经迁出的物品。
     pub fn apply_remote_scene(
@@ -262,6 +278,8 @@ impl VoxelGame {
         state.drop_meta.retain(|_, e| e.chunk != pos);
         state.records.retain(|_, rec| chunk(rec.pose.pos_mm) != pos);
         state.motions.retain(|a| chunk(a.curr_pos_mm) != pos);
+        let live = &state.records;
+        state.hurt_seqs.retain(|id, _| live.contains_key(id));
         state.crew.forget(pos);
         for m in &mut state.motions {
             if chunk(m.prev_pos_mm) == pos {
