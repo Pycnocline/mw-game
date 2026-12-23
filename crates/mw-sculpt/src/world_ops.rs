@@ -12,8 +12,8 @@ use crate::region::Region;
 pub const MAX_EDIT_CELLS: usize = 262_144;
 /// 允许编辑的最大垂直绝对坐标。
 pub const MAX_ABS_Y: i32 = 4096;
-/// 允许编辑的最大水平绝对坐标。
-pub const MAX_ABS_XZ: i32 = 30_000_000;
+/// 允许编辑的最大水平绝对坐标（取自世界层统一水平上限）。
+pub const MAX_ABS_XZ: i32 = mw_world::HORIZONTAL_LIMIT as i32;
 /// 几何图形与笔刷允许的最大半径。
 pub const MAX_RADIUS: u32 = 64;
 /// 柱体等图形允许的最大高度。
@@ -149,8 +149,7 @@ impl SculptWorld for WorldAdapter<'_> {
 
 /// 校验单格坐标是否位于允许编辑范围内。
 pub fn check_bounds(pos: BlockPos) -> Result<(), SculptError> {
-    if pos.x.unsigned_abs() > MAX_ABS_XZ as u32
-        || pos.z.unsigned_abs() > MAX_ABS_XZ as u32
+    if !mw_world::in_horizontal_bounds(i64::from(pos.x), i64::from(pos.z))
         || pos.y.unsigned_abs() > MAX_ABS_Y as u32
     {
         return Err(SculptError::OutOfBounds);

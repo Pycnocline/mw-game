@@ -17,6 +17,8 @@ pub(crate) struct Admin {
     pub spawn: Vec3,
     /// 已下达但目的地区块还没加载好的传送。
     pub pending: Option<Vec3>,
+    /// 上次提示已达水平边界的游戏时间（毫秒），用于节流避免刷屏。
+    pub boundary_hint_ms: Option<u64>,
 }
 
 impl Admin {
@@ -25,12 +27,15 @@ impl Admin {
             seed,
             spawn,
             pending: None,
+            boundary_hint_ms: None,
         }
     }
 }
 
 /// 传送落点最多向上找多少格。
 const LIFT_MAX: i32 = 96;
+/// 水平边界提示的最短间隔（游戏时间，毫秒）。
+const BOUNDARY_HINT_COOLDOWN_MS: u64 = 3_000;
 
 impl VoxelGame {
     pub fn seed(&self) -> i64 {
@@ -49,10 +54,85 @@ impl VoxelGame {
 
     /// 传送到 `feet`（脚底中心）。目的地区块没加载时玩家停在原地等它加载，
     /// 加载好后若落点卡在方块里，会往上抬到有两格空位的地方。
+    /// 非有限或超出水平世界边界时拒绝执行并提示，不做静默截断。
     pub fn teleport(&mut self, feet: Vec3) {
+        if !mw_world::pos_in_horizontal_f32([feet.x, feet.y, feet.z]) {
+            self.admin.pending = None;
+            self.push_boundary_notice(self.dim.simulation.now_ms());
+            return;
+        }
         self.admin.pending = Some(feet);
         self.dims.travel.search = None;
         self.player.teleport(feet);
+    }
+
+    fn push_boundary_notice(&mut self, now_ms: u64) {
+        let due = self
+            .admin
+            .boundary_hint_ms
+            .is_none_or(|last| now_ms.saturating_sub(last) >= BOUNDARY_HINT_COOLDOWN_MS);
+        if due {
+            self.admin.boundary_hint_ms = Some(now_ms);
+            self.life.pending_notices.push(crate::i18n::tr_args(
+                "play.world.boundary_reached",
+                &[("limit", &mw_world::HORIZONTAL_LIMIT.to_string())],
+            ));
+        }
+    }
+
+    /// 把玩家水平位置限制在世界边界内，并在触边或越界时按游戏时间节流提示。
+    /// 返回是否实际修改了位置（调用方据此刷新相机）。
+    pub(crate) fn clamp_player_horizontal(
+        &mut self,
+        now_ms: u64,
+        notices: &mut Vec<String>,
+    ) -> bool {
+        let pos = self.player.body.pos;
+        let (x, hit_x) = mw_world::clamp_horizontal_f32(pos.x);
+        let (z, hit_z) = mw_world::clamp_horizontal_f32(pos.z);
+        let lim = mw_world::HORIZONTAL_LIMIT_F32;
+        let edge_x = (pos.x >= lim && self.player.body.vel.x > 0.0)
+            || (pos.x <= -lim && self.player.body.vel.x < 0.0);
+        let edge_z = (pos.z >= lim && self.player.body.vel.z > 0.0)
+            || (pos.z <= -lim && self.player.body.vel.z < 0.0);
+        if hit_x || hit_z {
+            let prev = self.player.previous();
+            let (px, _) = mw_world::clamp_horizontal_f32(prev.x);
+            let (pz, _) = mw_world::clamp_horizontal_f32(prev.z);
+            let mut vel = self.player.body.vel;
+            if hit_x {
+                vel.x = 0.0;
+            }
+            if hit_z {
+                vel.z = 0.0;
+            }
+            self.player.carry(mw_player::Carried {
+                pos: Vec3::new(x, pos.y, z),
+                previous: Vec3::new(px, prev.y, pz),
+                vel,
+                look: self.player.look,
+            });
+        }
+        if edge_x {
+            self.player.body.vel.x = 0.0;
+        }
+        if edge_z {
+            self.player.body.vel.z = 0.0;
+        }
+        if hit_x || hit_z || edge_x || edge_z {
+            let due = self
+                .admin
+                .boundary_hint_ms
+                .is_none_or(|last| now_ms.saturating_sub(last) >= BOUNDARY_HINT_COOLDOWN_MS);
+            if due {
+                self.admin.boundary_hint_ms = Some(now_ms);
+                notices.push(crate::i18n::tr_args(
+                    "play.world.boundary_reached",
+                    &[("limit", &mw_world::HORIZONTAL_LIMIT.to_string())],
+                ));
+            }
+        }
+        hit_x || hit_z
     }
 
     /// 是否有传送正在等区块加载。
@@ -138,8 +218,18 @@ impl VoxelGame {
             self.player.teleport(at);
             return;
         }
-        let (x, z) = (at.x.floor() as i32, at.z.floor() as i32);
-        let mut y = at.y.floor() as i32;
+        let (Some(x), Some(z)) = (
+            mw_world::floor_to_coord(f64::from(at.x)),
+            mw_world::floor_to_coord(f64::from(at.z)),
+        ) else {
+            self.admin.pending = None;
+            self.push_boundary_notice(self.dim.simulation.now_ms());
+            return;
+        };
+        let Some(mut y) = mw_world::floor_to_coord(f64::from(at.y)) else {
+            self.admin.pending = None;
+            return;
+        };
         if self.block(BlockPos::new(x, y, z)).is_none() {
             self.player.teleport(at);
             return;

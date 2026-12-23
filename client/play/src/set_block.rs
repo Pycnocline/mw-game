@@ -7,14 +7,15 @@ use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
 
 /// 高度范围之外的格不接受，避免命令把方块写到永远不会加载的地方。
 const MAX_ABS_Y: i32 = 4096;
-const MAX_ABS_XZ: i32 = 30_000_000;
 
 impl VoxelGame {
     /// 把 `at` 格换成 `name`（`air` 即清除；不带命名空间时先试 `base:` 前缀）。
     /// 区块没加载、坐标越界、方块没注册，或新旧方块任一带有玩家可操作的状态（箱子、机器等），都返回错误文字。
     /// 成功时返回方块的注册名。写入会计入该区块的修改记录，随存档保存。
     pub fn set_block_checked(&mut self, at: IVec3, name: &str) -> Result<String, String> {
-        if at.y.abs() > MAX_ABS_Y || at.x.abs() > MAX_ABS_XZ || at.z.abs() > MAX_ABS_XZ {
+        if i64::from(at.y).abs() > i64::from(MAX_ABS_Y)
+            || !mw_world::in_horizontal_bounds(i64::from(at.x), i64::from(at.z))
+        {
             return Err(crate::i18n::tr("play.setblock.out_of_range"));
         }
         let pos = BlockPos::new(at.x, at.y, at.z);

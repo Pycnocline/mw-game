@@ -6,24 +6,48 @@ use mw_chat::{TpTarget, WaypointOp};
 use mw_play::VoxelGame;
 use mw_ui::i18n::{tr, tr_args};
 
+/// 传送允许的垂直绝对坐标上限（单位：格）。
+const MAX_TP_Y: f64 = 1e5;
+
+fn validate_tp_dest(d: [f64; 3]) -> Result<Vec3, String> {
+    if !d.iter().all(|v| v.is_finite()) {
+        return Err(tr("desk.exec.tp_invalid"));
+    }
+    let limit = mw_world::HORIZONTAL_LIMIT_F32 as f64;
+    if !mw_world::in_horizontal_bounds_f64(d[0], d[2])
+        || d[0].abs() > limit
+        || d[2].abs() > limit
+        || d[1].abs() >= MAX_TP_Y
+    {
+        return Err(tr_args(
+            "desk.exec.tp_far",
+            &[("limit", &mw_world::HORIZONTAL_LIMIT.to_string())],
+        ));
+    }
+    Ok(Vec3::new(d[0] as f32, d[1] as f32, d[2] as f32))
+}
+
 impl Overlay {
     pub(super) fn teleport(&mut self, target: TpTarget, here: Vec3, game: &mut VoxelGame) {
         let dest = match target {
-            TpTarget::Coords([x, y, z]) => Some(Vec3::new(
-                x.resolve(here.x as f64) as f32,
-                y.resolve(here.y as f64) as f32,
-                z.resolve(here.z as f64) as f32,
-            )),
-            TpTarget::Spawn => Some(game.spawn()),
+            TpTarget::Coords([x, y, z]) => Some([
+                x.resolve(f64::from(here.x)),
+                y.resolve(f64::from(here.y)),
+                z.resolve(f64::from(here.z)),
+            ]),
+            TpTarget::Spawn => {
+                let s = game.spawn();
+                Some([f64::from(s.x), f64::from(s.y), f64::from(s.z)])
+            }
             TpTarget::Home => match self.waypoints.home {
-                Some(h) => Some(stand(h)),
+                Some(h) => Some(stand_f64(h)),
                 None => {
                     self.fail(tr("desk.exec.tp_nohome"));
                     None
                 }
             },
             TpTarget::Waypoint(name) => match self.waypoints.find(&name) {
-                Some(w) => Some(stand(w.pos)),
+                Some(w) => Some(stand_f64(w.pos)),
                 None => {
                     self.fail(tr_args("desk.exec.wp_unknown", &[("name", &name)]));
                     None
@@ -31,9 +55,10 @@ impl Overlay {
             },
         };
         let Some(d) = dest else { return };
-        if !(d.x.abs() < 3e7 && d.z.abs() < 3e7 && d.y.abs() < 1e5) {
-            return self.fail(tr("desk.exec.tp_far"));
-        }
+        let d = match validate_tp_dest(d) {
+            Ok(v) => v,
+            Err(msg) => return self.fail(msg),
+        };
         game.teleport(d);
         self.ok(tr_args(
             "desk.exec.tp_ok",
@@ -48,7 +73,12 @@ impl Overlay {
     pub(super) fn waypoint(&mut self, op: WaypointOp, here: Vec3) {
         match op {
             WaypointOp::Add(name) => {
-                let at = cell(here);
+                let Some(at) = try_cell(here) else {
+                    return self.fail(tr_args(
+                        "desk.exec.wp_out_of_range",
+                        &[("limit", &mw_world::HORIZONTAL_LIMIT.to_string())],
+                    ));
+                };
                 if name.trim().is_empty() {
                     return self.fail(tr("desk.exec.wp_empty_name"));
                 }
@@ -80,13 +110,26 @@ impl Overlay {
     }
 }
 
-pub(super) fn cell(p: Vec3) -> [i32; 3] {
-    [p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32]
+/// 安全将脚底位置向下取整为格坐标；非有限或超出水平边界时返回 `None`。
+pub(super) fn try_cell(p: Vec3) -> Option<[i32; 3]> {
+    let x = mw_world::floor_to_coord(f64::from(p.x))?;
+    let y = mw_world::floor_to_coord(f64::from(p.y))?;
+    let z = mw_world::floor_to_coord(f64::from(p.z))?;
+    mw_world::in_horizontal_bounds(i64::from(x), i64::from(z)).then_some([x, y, z])
 }
 
-/// 站在这一格正中。
-pub(super) fn stand(c: [i32; 3]) -> Vec3 {
-    Vec3::new(c[0] as f32 + 0.5, c[1] as f32, c[2] as f32 + 0.5)
+/// 将脚底位置向下取整为格坐标；非有限或越界时返回原点，避免静默截断。
+pub(super) fn cell(p: Vec3) -> [i32; 3] {
+    try_cell(p).unwrap_or([0, 0, 0])
+}
+
+/// 站在这一格正中（双精度，便于先校验边界再转 `f32`）。
+fn stand_f64(c: [i32; 3]) -> [f64; 3] {
+    [
+        f64::from(c[0]) + 0.5,
+        f64::from(c[1]),
+        f64::from(c[2]) + 0.5,
+    ]
 }
 
 /// 带 x y z 三个坐标参数的翻译。

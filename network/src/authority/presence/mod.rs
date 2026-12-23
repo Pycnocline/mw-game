@@ -177,6 +177,8 @@ mod tests_aboard;
 #[cfg(test)]
 mod tests_deck;
 #[cfg(test)]
+mod tests_limit;
+#[cfg(test)]
 mod tests_path;
 #[cfg(test)]
 mod tests_physics;
@@ -191,7 +193,10 @@ impl AuthorityState {
         ticket: &[u8; 32],
         feet: [f32; 3],
     ) -> bool {
-        if self.player_position(id).is_none() || !clear(self, ticket, feet, feet) {
+        if self.player_position(id).is_none()
+            || !mw_world::pos_in_horizontal_f32(feet)
+            || !clear(self, ticket, feet, feet)
+        {
             return false;
         }
         let Some(player) = self.presence.0.get_mut(&id) else {

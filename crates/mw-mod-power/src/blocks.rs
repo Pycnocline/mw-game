@@ -68,10 +68,7 @@ enum BlockCmd<'a> {
 }
 
 fn check(pos: BlockPos) -> Result<(), String> {
-    if [pos.x, pos.y, pos.z]
-        .iter()
-        .any(|i| i.unsigned_abs() > 30_000_000)
-    {
+    if !mw_world::in_horizontal_bounds(i64::from(pos.x), i64::from(pos.z)) {
         return Err("电力设备坐标越界".into());
     }
     Ok(())

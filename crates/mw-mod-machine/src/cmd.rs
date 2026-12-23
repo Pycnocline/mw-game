@@ -63,10 +63,7 @@ fn next_num<T: FromStr>(
 }
 
 pub(crate) fn check_pos(pos: BlockPos) -> Result<BlockPos, String> {
-    if [pos.x, pos.y, pos.z]
-        .iter()
-        .any(|x| x.unsigned_abs() > 30_000_000)
-    {
+    if !mw_world::in_horizontal_bounds(i64::from(pos.x), i64::from(pos.z)) {
         return Err("设备坐标越界".into());
     }
     Ok(pos)
@@ -178,4 +175,20 @@ pub(crate) fn parse_cmd(payload: &[u8]) -> Result<MachineCmd, String> {
     };
     finish(&mut parts)?;
     Ok(cmd)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn check_pos_uses_unified_horizontal_limit() {
+        assert!(check_pos(BlockPos::new(40_000_000, 0, -40_000_000)).is_ok());
+        assert!(check_pos(BlockPos::new(i32::MAX, 0, -i32::MAX)).is_ok());
+        assert!(check_pos(BlockPos::new(i32::MIN, 0, 0)).is_err());
+        assert!(check_pos(BlockPos::new(0, 0, i32::MIN)).is_err());
+        assert!(parse_cmd(b"remove_machine 99999999999999 0 0").is_err());
+        assert!(parse_cmd(b"remove_machine nan 0 0").is_err());
+        assert!(parse_cmd(b"remove_machine inf 0 0").is_err());
+    }
 }

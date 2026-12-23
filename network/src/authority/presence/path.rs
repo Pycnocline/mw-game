@@ -159,6 +159,9 @@ impl AuthorityState {
         (ms, creative): (u64, bool),
         claimed: Option<&MotionState>,
     ) -> Option<Accepted> {
+        if !mw_world::pos_in_horizontal_f32(proposed.feet) {
+            return None;
+        }
         if p.pose.aboard.is_some() || proposed.aboard.is_some() {
             let from = (&p.pose, &p.budget, p.rel_vel, mode, p.last_time_ms);
             let (pose, budget, rel_vel, mode) =

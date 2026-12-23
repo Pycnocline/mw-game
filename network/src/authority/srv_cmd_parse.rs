@@ -5,8 +5,8 @@ use anyhow::{bail, ensure, Result};
 
 /// 单次 `/give` 允许的最大数量。
 const MAX_GIVE_COUNT: u32 = 4096;
-/// `/tp` 允许的绝对坐标上限。
-const MAX_COORD_ABS: f64 = 30_000_000.0;
+/// `/tp` 允许的垂直绝对坐标上限。
+const MAX_TP_Y: f64 = 100_000.0;
 /// 传送与管理命令修订。玩家位置和环境只保存在对应权威模块中。
 #[derive(Default)]
 pub(super) struct ServerWorldState {
@@ -25,7 +25,12 @@ pub(super) fn parse_setblock(args: &[&str]) -> Result<ServerCommand> {
     let &[xs, ys, zs, block] = args else {
         bail!("usage: /setblock <x> <y> <z> <block>");
     };
-    let pos = [xs.parse()?, ys.parse()?, zs.parse()?];
+    let pos: [i32; 3] = [xs.parse()?, ys.parse()?, zs.parse()?];
+    ensure!(
+        mw_world::in_horizontal_bounds(i64::from(pos[0]), i64::from(pos[2])),
+        "setblock coordinates out of range (max ±{})",
+        mw_world::HORIZONTAL_LIMIT
+    );
     ensure!(is_valid_id(block), "invalid block id");
     Ok(ServerCommand::SetBlock {
         pos,
@@ -50,15 +55,31 @@ pub(super) fn parse_give(args: &[&str]) -> Result<ServerCommand> {
     })
 }
 
+fn parse_finite_f64(raw: &str) -> Result<f64> {
+    let v = raw
+        .parse::<f64>()
+        .map_err(|_| anyhow::anyhow!("invalid coordinate: {raw}"))?;
+    ensure!(v.is_finite(), "teleport coordinates must be finite");
+    Ok(v)
+}
+
 pub(super) fn parse_tp(args: &[&str]) -> Result<ServerCommand> {
     let &[xs, ys, zs] = args else {
         bail!("usage: /tp <x> <y> <z>");
     };
-    let pos = [xs.parse::<f64>()?, ys.parse::<f64>()?, zs.parse::<f64>()?];
+    let pos = [
+        parse_finite_f64(xs)?,
+        parse_finite_f64(ys)?,
+        parse_finite_f64(zs)?,
+    ];
+    let limit_f32 = mw_world::HORIZONTAL_LIMIT_F32 as f64;
     ensure!(
-        pos.iter()
-            .all(|v| v.is_finite() && v.abs() <= MAX_COORD_ABS),
-        "teleport coordinates out of range"
+        mw_world::in_horizontal_bounds_f64(pos[0], pos[2])
+            && pos[0].abs() <= limit_f32
+            && pos[2].abs() <= limit_f32
+            && pos[1].abs() <= MAX_TP_Y,
+        "teleport coordinates out of range (max ±{})",
+        mw_world::HORIZONTAL_LIMIT
     );
     Ok(ServerCommand::Tp { pos })
 }

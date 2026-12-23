@@ -80,7 +80,11 @@ pub use block::{BlockDef, BlockId, BlockRegistry, Registry, AIR, UNBREAKABLE, WH
 pub use body::Body;
 pub use chunk::Chunk;
 pub use chunk_map::PosMap;
-pub use coords::{BlockPos, ChunkPos, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME};
+pub use coords::{
+    clamp_horizontal_f32, floor_to_coord, in_horizontal_bounds, in_horizontal_bounds_f64,
+    pos_in_horizontal_f32, BlockPos, ChunkPos, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME,
+    HORIZONTAL_LIMIT, HORIZONTAL_LIMIT_F32, WORLD_LIMIT,
+};
 pub use finish::{BlockFinish, Cover, MeshDetail, Petals, Tall};
 pub use fluid::{
     drift, flow_vector, fluid_at, level_height, submerged_in, surface_y, FASTEST_DRIFT,

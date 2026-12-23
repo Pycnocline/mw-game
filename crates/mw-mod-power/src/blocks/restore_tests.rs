@@ -59,3 +59,20 @@ fn malformed_or_overcharged_records_cannot_partially_replace_a_live_grid() {
     assert!(live.restore(1, &[saved.as_slice(), &[0]].concat()).is_err());
     assert!(live.restore(2, &saved).is_err());
 }
+
+#[test]
+fn power_block_bounds_follow_world_horizontal_limit() {
+    let live = Blocks::new().unwrap();
+    assert!(check(BlockPos::new(40_000_000, 0, -40_000_000)).is_ok());
+    assert!(check(BlockPos::new(i32::MAX, 0, -i32::MAX)).is_ok());
+    assert!(check(BlockPos::new(i32::MIN, 0, 0)).is_err());
+    assert!(check(BlockPos::new(0, 0, i32::MIN)).is_err());
+    for bad in [
+        b"place -2147483648 0 0 base:cable".as_slice(),
+        b"place 99999999999999 0 0 base:cable".as_slice(),
+        b"place nan 0 0 base:cable".as_slice(),
+        b"place inf 0 0 base:cable".as_slice(),
+    ] {
+        assert!(live.parse_command(bad).is_err());
+    }
+}

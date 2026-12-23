@@ -117,11 +117,19 @@ impl Overlay {
                 }
             }
             Command::SetBlock { at, block } => {
-                let cell = glam::IVec3::new(
-                    at[0].resolve(here.x.floor() as f64).floor() as i32,
-                    at[1].resolve(here.y.floor() as f64).floor() as i32,
-                    at[2].resolve(here.z.floor() as f64).floor() as i32,
-                );
+                let raw = [
+                    at[0].resolve(f64::from(here.x.floor())),
+                    at[1].resolve(f64::from(here.y.floor())),
+                    at[2].resolve(f64::from(here.z.floor())),
+                ];
+                let (Some(x), Some(y), Some(z)) = (
+                    mw_world::floor_to_coord(raw[0]),
+                    mw_world::floor_to_coord(raw[1]),
+                    mw_world::floor_to_coord(raw[2]),
+                ) else {
+                    return self.fail(tr("play.setblock.out_of_range"));
+                };
+                let cell = glam::IVec3::new(x, y, z);
                 match game.set_block_checked(cell, &block) {
                     Ok(name) => self.ok(tr_args(
                         "desk.exec.setblock_ok",

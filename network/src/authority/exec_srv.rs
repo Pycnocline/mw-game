@@ -132,6 +132,14 @@ fn run_inner(
                 .teleport_revision
                 .checked_add(1)
                 .context("teleport revision exhausted")?;
+            let limit_f32 = mw_world::HORIZONTAL_LIMIT_F32 as f64;
+            anyhow::ensure!(
+                pos.iter().all(|v| v.is_finite())
+                    && mw_world::in_horizontal_bounds_f64(pos[0], pos[2])
+                    && pos[0].abs() <= limit_f32
+                    && pos[2].abs() <= limit_f32,
+                "teleport coordinates out of range"
+            );
             anyhow::ensure!(
                 st.teleport_player(player, ticket, pos.map(|v| v as f32)),
                 "unsafe or unauthorized destination"

@@ -85,9 +85,11 @@ impl WaypointsServer {
         self.state.books.keys().map(of).collect()
     }
 
-    /// 玩家死亡：在服务端权威位置记一个死亡点。路标已满等失败不影响死亡本身。
+    /// 玩家死亡：在服务端权威位置记一个死亡点。路标已满或位置越界等失败不影响死亡本身。
     pub(in crate::authority) fn record_death(&mut self, player: u64, dim: &str, at: [f32; 3]) {
-        let [x, y, z] = at.map(|v| v.floor() as i32);
+        let Some([x, y, z]) = floor_pos(at) else {
+            return;
+        };
         if self
             .state
             .apply(player, &format!("@{dim} death {x} {y} {z}"))
@@ -110,7 +112,8 @@ impl WaypointsServer {
         };
         match args.as_slice() {
             ["add", name @ ..] => {
-                let [x, y, z] = at.context("position unknown")?.map(|v| v.floor() as i32);
+                let raw = at.context("position unknown")?;
+                let [x, y, z] = floor_pos(raw).context("waypoint coordinates out of range")?;
                 let out = self
                     .state
                     .apply(
@@ -142,6 +145,13 @@ impl WaypointsServer {
             [] => Err(anyhow!("empty waypoint command")),
         }
     }
+}
+
+fn floor_pos(at: [f32; 3]) -> Option<[i32; 3]> {
+    let x = mw_world::floor_to_coord(f64::from(at[0]))?;
+    let y = mw_world::floor_to_coord(f64::from(at[1]))?;
+    let z = mw_world::floor_to_coord(f64::from(at[2]))?;
+    mw_world::in_horizontal_bounds(i64::from(x), i64::from(z)).then_some([x, y, z])
 }
 
 fn row(id: u32, wp: &mw_items::tools_map_waypoints::Waypoint, enabled: bool) -> String {

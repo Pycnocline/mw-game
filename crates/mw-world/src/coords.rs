@@ -1,5 +1,81 @@
 //! 世界坐标。x、z 为水平轴，y 向上。区块为 16 × 16 × 16 的立方体，向上下无限延伸。
 
+/// 水平方向唯一的世界边界上限（单位：格）。
+///
+/// 后续翻转到 64 位坐标时继续复用本常量；当前 `i32` 坐标下实际生效上限见 [`HORIZONTAL_LIMIT`]。
+pub const WORLD_LIMIT: i64 = 100_000_000_000;
+
+/// 当前坐标宽度下实际生效的水平边界绝对值上限（单位：格）。
+///
+/// 翻转到 64 位坐标前取 `min(WORLD_LIMIT, i32::MAX)`；翻转后直接等于 [`WORLD_LIMIT`]。
+pub const HORIZONTAL_LIMIT: i64 = if (i32::MAX as i64) < WORLD_LIMIT {
+    i32::MAX as i64
+} else {
+    WORLD_LIMIT
+};
+
+/// 单精度浮点位置下可无损落入 [`HORIZONTAL_LIMIT`] 的最大水平绝对值。
+///
+/// `i32::MAX`（2,147,483,647）在 `f32` 中会向上舍入为 2,147,483,648；
+/// 取不超过 [`HORIZONTAL_LIMIT`] 的最大可精确表示 `f32` 值（当前为 2,147,483,520.0）。
+pub const HORIZONTAL_LIMIT_F32: f32 = {
+    let max = HORIZONTAL_LIMIT as f64;
+    let v = max as f32;
+    if (v as f64) <= max {
+        v
+    } else {
+        f32::from_bits(v.to_bits() - 1)
+    }
+};
+
+/// 判断整数水平坐标 `(x, z)` 是否位于 [`HORIZONTAL_LIMIT`] 范围内。
+pub const fn in_horizontal_bounds(x: i64, z: i64) -> bool {
+    x >= -HORIZONTAL_LIMIT
+        && x <= HORIZONTAL_LIMIT
+        && z >= -HORIZONTAL_LIMIT
+        && z <= HORIZONTAL_LIMIT
+}
+
+/// 判断双精度水平坐标 `(x, z)` 是否有限且位于 [`HORIZONTAL_LIMIT`] 范围内。
+pub fn in_horizontal_bounds_f64(x: f64, z: f64) -> bool {
+    let limit = HORIZONTAL_LIMIT as f64;
+    x.is_finite() && z.is_finite() && x.abs() <= limit && z.abs() <= limit
+}
+
+/// 把单精度水平坐标限制在 `[-HORIZONTAL_LIMIT_F32, HORIZONTAL_LIMIT_F32]` 内。
+/// 返回 `(限制后的坐标, 是否触碰或超出边界)`；非有限值视为越界并回到 0。
+pub fn clamp_horizontal_f32(v: f32) -> (f32, bool) {
+    if !v.is_finite() {
+        return (0.0, true);
+    }
+    if v > HORIZONTAL_LIMIT_F32 {
+        (HORIZONTAL_LIMIT_F32, true)
+    } else if v < -HORIZONTAL_LIMIT_F32 {
+        (-HORIZONTAL_LIMIT_F32, true)
+    } else {
+        (v, false)
+    }
+}
+
+/// 判断三维单精度脚底位置是否有限且水平分量位于 [`HORIZONTAL_LIMIT_F32`] 内。
+pub fn pos_in_horizontal_f32(pos: [f32; 3]) -> bool {
+    pos.iter().all(|v| v.is_finite())
+        && pos[0].abs() <= HORIZONTAL_LIMIT_F32
+        && pos[2].abs() <= HORIZONTAL_LIMIT_F32
+}
+
+/// 把双精度世界坐标向下取整为整数格坐标；非有限或超出 `i32` / [`HORIZONTAL_LIMIT`] 时返回 `None`。
+pub fn floor_to_coord(v: f64) -> Option<i32> {
+    let f = v.floor();
+    if !f.is_finite() || f.abs() > HORIZONTAL_LIMIT as f64 {
+        return None;
+    }
+    if f < i32::MIN as f64 || f > i32::MAX as f64 {
+        return None;
+    }
+    Some(f as i32)
+}
+
 /// 区块边长的二进制位数。
 pub const CHUNK_BITS: u32 = 4;
 /// 区块边长。

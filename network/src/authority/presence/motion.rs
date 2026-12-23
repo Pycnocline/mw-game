@@ -106,6 +106,9 @@ pub(in crate::authority) fn clear(
     from: [f32; 3],
     to: [f32; 3],
 ) -> bool {
+    if !mw_world::pos_in_horizontal_f32(from) || !mw_world::pos_in_horizontal_f32(to) {
+        return false;
+    }
     let Some((_, terrain)) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
         return false;
     };

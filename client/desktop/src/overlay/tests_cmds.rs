@@ -83,3 +83,61 @@ fn give_takes_standard_names_in_any_case_and_suggests_on_typos() {
     let reply = say(&mut o, &mut g, &mut u, "/give base:tnnt");
     assert!(reply.contains("base:tnt"), "{reply}");
 }
+
+#[test]
+fn tp_and_waypoints_reject_out_of_bounds_nan_inf_and_overflow() {
+    let (mut o, mut g, mut u) = rig();
+    say(&mut o, &mut g, &mut u, "/cheats on");
+    let before = g.player().body.pos;
+    for bad in [
+        "/tp 1e30 64 0",
+        "/tp nan 64 0",
+        "/tp inf 64 0",
+        "/tp -inf 64 0",
+        "/tp 1e309 64 0",
+        "/tp -2147483648 64 0",
+        "/tp 2147483647 64 0",
+    ] {
+        let reply = say(&mut o, &mut g, &mut u, bad);
+        assert!(
+            !reply.contains("已传送") && !reply.to_ascii_lowercase().contains("teleported"),
+            "{bad} 不应成功传送：{reply}"
+        );
+        assert_eq!(g.player().body.pos, before, "{bad} 不应移动玩家");
+        assert!(!g.teleporting(), "{bad} 不应进入等待态");
+    }
+
+    // 越界 / 非有限位置下添加路标应被拒绝。
+    for bad_pos in [
+        glam::Vec3::new(1e30, 64.0, 0.0),
+        glam::Vec3::new(f32::NAN, 64.0, 0.0),
+        glam::Vec3::new(f32::INFINITY, 64.0, 0.0),
+    ] {
+        g.player_mut().body.pos = bad_pos;
+        let reply = say(&mut o, &mut g, &mut u, "/waypoint add badwp");
+        assert!(
+            reply.contains(&mw_world::HORIZONTAL_LIMIT.to_string()),
+            "越界添加路标应报错：{reply}"
+        );
+        assert!(o.waypoints.find("badwp").is_none());
+    }
+    g.player_mut().body.pos = before;
+
+    // 传送到已存在的越界路标也应被拒绝（此时尚未有合法传送挂起）。
+    o.waypoints.add("edge_oob", [i32::MAX, 64, 0]).unwrap();
+    let wp_reply = say(&mut o, &mut g, &mut u, "/tp edge_oob");
+    assert!(
+        wp_reply.contains(&mw_world::HORIZONTAL_LIMIT.to_string()),
+        "传送到越界路标应报错：{wp_reply}"
+    );
+    assert!(!g.teleporting());
+
+    // /setblock 极大值应报错而不静默截断。
+    let sb = say(&mut o, &mut g, &mut u, "/setblock 1e30 64 0 stone");
+    assert!(sb.contains("超出"), "{sb}");
+
+    // 旧 3000 万限制以上但在统一水平上限内应当允许。
+    let ok_far = say(&mut o, &mut g, &mut u, "/tp 40000000 64 0");
+    assert!(ok_far.contains("已传送"), "{ok_far}");
+    assert!(g.teleporting());
+}
