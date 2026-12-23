@@ -1,31 +1,15 @@
+mod kit;
+use kit::{cfg, run};
 use mw_play::VoxelGame;
-use mw_player::FrameInput;
-use mw_stream::StreamConfig;
 #[cfg(feature = "factory")]
 use mw_world::BlockRegistry;
 use mw_world::{BlockId, BlockPos};
 use std::path::PathBuf;
 
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
-
 fn dir(name: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("mw-play-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     d
-}
-
-fn run(game: &mut VoxelGame, frames: usize) {
-    for _ in 0..frames {
-        game.frame(&FrameInput::default(), 0.016);
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
 }
 
 #[test]

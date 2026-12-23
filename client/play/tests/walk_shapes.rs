@@ -4,8 +4,9 @@
 //! （权威端不读资源包）。改了默认资源包或代码里的外形后，用
 //! `MW_WRITE_SHAPES=1 cargo test --test walk_shapes` 重写。
 #![cfg(feature = "factory")]
+mod kit;
+use kit::pack_models;
 use mw_play::VoxelGame;
-use mw_scene::voxel::{models::Models, parts_spec::Templates};
 use mw_stream::StreamConfig;
 use mw_world::walk::{is_barrier, raise_barrier, walk_boxes};
 use mw_world::{
@@ -23,13 +24,6 @@ const LINKS: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../network/src/authority/block_table/walk_links.txt"
 );
-
-fn pack_models() -> Models {
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/packs/default/");
-    let read = |f: &str| std::fs::read_to_string(format!("{dir}{f}")).unwrap();
-    let templates = Templates::parse(&read("models/templates.json")).unwrap();
-    Models::from_pack(&templates, &read("blocks.json"), &mw_play::conduit_group).unwrap()
-}
 
 fn open() -> VoxelGame {
     let cfg = StreamConfig {

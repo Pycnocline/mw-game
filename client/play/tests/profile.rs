@@ -1,16 +1,8 @@
+mod kit;
+use kit::cfg_single as cfg;
 use mw_play::VoxelGame;
 use mw_runtime::profile::{SimMode, WorldProfile};
 use mw_scene::voxel::models::Models;
-use mw_stream::StreamConfig;
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 1,
-        radius_v: 1,
-        threads: 1,
-        ..StreamConfig::default()
-    }
-}
 
 fn assert_profile(game: &VoxelGame, mut expected: WorldProfile) {
     expected.packs = mw_pack_host::profile_packs(game.pack_plan());

@@ -1,6 +1,8 @@
 //! 环境与生物改由 `mw-mod-environment`、`mw-mod-actors` 独占后的宿主验收：
 //! 分段推进不变、存档与旧版逐字节兼容、生物与独立推导的参照一致、旧档生物读入。
 
+mod kit;
+use kit::cfg_single as cfg;
 use mw_play::{
     PackConfig, VoxelGame, ACTORS_DOMAIN, ACTOR_CLOCK_DOMAIN, ACTOR_NAMES_DOMAIN, WANDERER_KIND,
 };
@@ -10,19 +12,9 @@ use mw_runtime::{
     Writer, ACTOR_KIND,
 };
 use mw_save::DirStore;
-use mw_stream::StreamConfig;
 use mw_world::environment::{Environment, TimeOfDay, WeatherRegistry, DEFAULT_DAY_MS};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 1,
-        radius_v: 1,
-        threads: 1,
-        ..StreamConfig::default()
-    }
-}
 
 fn dir(name: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("mw-play-{name}-{}", std::process::id()));

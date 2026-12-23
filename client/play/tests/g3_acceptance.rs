@@ -1,23 +1,15 @@
 //! 决策 0005 G3（建立基地）核心不变量验收测试：
 //! 305s `/time set day` 隔离、工场批次不变量与创造/生存规则切换。
 
+mod kit;
+use kit::{cfg, settle_above as settle};
 use mw_items::PlayerInv;
 use mw_play::{
     DamageSource, FurnaceStack, Intensity, Mode, PackConfig, SharedFurnace, Survival, TimeOfDay,
     VoxelGame, FURNACE_FUEL_SLOT,
 };
 use mw_player::FrameInput;
-use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
+use mw_world::BlockRegistry;
 
 fn sandbox(seed: i64) -> VoxelGame {
     VoxelGame::open_with_packs(
@@ -29,19 +21,6 @@ fn sandbox(seed: i64) -> VoxelGame {
         PackConfig::sandbox_only(),
     )
     .unwrap()
-}
-
-fn settle(game: &mut VoxelGame) -> BlockPos {
-    for _ in 0..300 {
-        game.frame(&FrameInput::default(), 0.016);
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-    let f = game.player().body.pos;
-    BlockPos::new(
-        f.x.floor() as i32 + 2,
-        f.y.floor() as i32 + 3,
-        f.z.floor() as i32,
-    )
 }
 
 fn advance_to_ms(game: &mut VoxelGame, target_ms: u64) {

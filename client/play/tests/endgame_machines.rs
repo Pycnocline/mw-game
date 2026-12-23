@@ -8,20 +8,11 @@
 //! - 合成器六档、功率 6：100 份原料 + 1 份微粒得 50 份燃料，暂定 20 秒，耗能 20000 / 50 × 6 = 2400。
 #![cfg(feature = "factory")]
 
+mod kit;
+use kit::new_game as game;
 use mw_items::Kind;
 use mw_play::VoxelGame;
-use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry};
-
-fn game() -> VoxelGame {
-    let cfg = StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    };
-    VoxelGame::new(7, cfg).unwrap()
-}
 
 /// (输入物品键与数量, 工时, 能耗, 产物键与数量)
 type Row = (Vec<(String, u32)>, u32, u32, (String, u32));

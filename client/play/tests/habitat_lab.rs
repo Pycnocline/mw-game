@@ -1,20 +1,10 @@
 //! #2483 旋转居住舱单机试验场景集成测试：静止、正转、反转、急/平滑变速、停转惯性与速度可逆。
-use mw_play::{RingSpinMode, VoxelGame};
+mod kit;
+use kit::open_seeded as open;
+use mw_play::RingSpinMode;
 use mw_player::FrameInput;
-use mw_stream::StreamConfig;
-use std::path::Path;
 
 const DT: f32 = 1.0 / 60.0;
-
-fn open(dir: &Path) -> VoxelGame {
-    let cfg = StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    };
-    VoxelGame::open(Some(dir.to_path_buf()), 2026, cfg).unwrap()
-}
 
 #[test]
 fn habitat_test_scene_supports_modes_ramp_return_and_ground_round_trip() {

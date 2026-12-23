@@ -2,9 +2,10 @@
 //! 两个维度各有一台带电的破碎机；不论帧率、切维次数与切维时刻，同一游戏时刻的工业状态相同。
 #![cfg(feature = "factory")]
 
+mod kit;
+use kit::{cfg_near as cfg, settle_loaded as settle};
 use mw_machine::{Machine, MachineState};
 use mw_play::VoxelGame;
-use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry};
 use mw_worldgen::dimension::{DimensionDef, DimensionId};
 use mw_worldgen::versioning::GeneratorPin;
@@ -22,17 +23,6 @@ struct Snapshot {
     fuel: u64,
     stored: u64,
     machines: usize,
-}
-
-fn settle(game: &mut VoxelGame, p: BlockPos) {
-    for _ in 0..3000 {
-        game.frame(&Default::default(), 0.0);
-        if game.block(p).is_some() && game.stream_is_idle() {
-            return;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-    panic!("区块没有载入：{p:?}");
 }
 
 /// 在当前活动维度里摆发电机、电缆、破碎机并加料，返回破碎机位置。
@@ -70,15 +60,6 @@ fn snapshot(game: &mut VoxelGame, crusher: BlockPos) -> Snapshot {
         fuel: production.fuel,
         stored: production.stored,
         machines: production.machines,
-    }
-}
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 1,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
     }
 }
 

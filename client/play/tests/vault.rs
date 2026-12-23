@@ -1,25 +1,9 @@
 #![cfg(feature = "vault")]
+mod kit;
+use kit::{cfg, run};
 use mw_play::{disk_for, VoxelGame};
-use mw_player::FrameInput;
-use mw_stream::StreamConfig;
 use mw_vault::media::Medium;
 use mw_world::{BlockId, BlockPos, BlockRegistry};
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
-
-fn run(game: &mut VoxelGame, frames: usize) {
-    for _ in 0..frames {
-        game.frame(&FrameInput::default(), 0.016);
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-}
 
 fn id(game: &VoxelGame, name: &str) -> BlockId {
     game.registry().lookup(name).unwrap()

@@ -1,19 +1,13 @@
 //! 两格长的床在单机里：人站在被面上，不是整格高；两半都能睡。
 
+mod kit;
+use kit::pack_models;
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::{Mode, PackConfig, Survival, VoxelGame};
 use mw_player::FrameInput;
-use mw_scene::voxel::{models::Models, parts_spec::Templates};
 use mw_stream::StreamConfig;
 use mw_world::walk::walk_boxes;
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, World};
-
-fn pack_models() -> Models {
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/packs/default/");
-    let read = |f: &str| std::fs::read_to_string(format!("{dir}{f}")).unwrap();
-    let templates = Templates::parse(&read("models/templates.json")).unwrap();
-    Models::from_pack(&templates, &read("blocks.json"), &mw_play::conduit_group).unwrap()
-}
 
 #[test]
 fn both_halves_are_low_and_the_mattress_tops_match() {

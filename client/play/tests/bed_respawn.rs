@@ -1,9 +1,10 @@
 //! 床铺合成、夜间睡觉跳过黑夜、重生点持久化、毁床回退与饱腹补满验收测试。
 
+mod kit;
+use kit::cfg;
 use mw_items::{Grid, ItemStack, PlayerInv};
 use mw_play::{Mode, PackConfig, Survival, TimeOfDay, VoxelGame};
 use mw_player::FrameInput;
-use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry, AIR};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -15,15 +16,6 @@ fn temp_dir(tag: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("mw-bed-respawn-{tag}-{}-{n}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     d
-}
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
 }
 
 fn sandbox(dir: Option<PathBuf>, seed: i64) -> VoxelGame {

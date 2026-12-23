@@ -1,26 +1,11 @@
 //! 抽屉柜：每格容量独立于物品堆叠上限的箱子（分片 logistics-drawers）。
 //! 期望数量取自分片说明：单格 1×2048、双格 2×1024、四格 4×512，薄型柜容量减半。
+mod kit;
+use kit::{cfg, run};
 use mw_play::{ChestStack, VoxelGame};
 use mw_player::FrameInput;
-use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry, AIR};
 use std::path::PathBuf;
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
-
-fn run(game: &mut VoxelGame, frames: usize) {
-    for _ in 0..frames {
-        game.frame(&FrameInput::default(), 0.016);
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-}
 
 fn spot(g: &VoxelGame, dx: i32) -> BlockPos {
     let f = g.player().body.pos;

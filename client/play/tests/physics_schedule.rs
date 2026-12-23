@@ -1,19 +1,11 @@
 //! 流体与下落改由 `mw-mod-physics` 以整数游戏毫秒推进后的宿主验收：
 //! 文档第 5 节的算例、帧率无关、卡顿补算收敛、维度停放期间冻结。
 
+mod kit;
+use kit::cfg;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
-use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry, AIR};
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
 
 fn frames(g: &mut VoxelGame, dts: &[f32]) {
     for &dt in dts {

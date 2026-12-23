@@ -1,27 +1,11 @@
 //! 导入口和导出口：箱子里的货进库网，指定的货送出去。
 #![cfg(feature = "vault")]
+mod kit;
+use kit::{cfg, run_coarse as run};
 use mw_items::ItemStack;
 use mw_play::{disk_for, PortUse, VoxelGame};
-use mw_player::FrameInput;
-use mw_stream::StreamConfig;
 use mw_vault::terminal::Terminal;
 use mw_world::{BlockPos, BlockRegistry};
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
-
-fn run(game: &mut VoxelGame, frames: usize) {
-    for _ in 0..frames {
-        game.frame(&FrameInput::default(), 0.1);
-        std::thread::sleep(std::time::Duration::from_millis(1));
-    }
-}
 
 #[test]
 fn ports_move_goods_between_chests_and_the_network() {

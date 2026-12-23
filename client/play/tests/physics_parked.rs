@@ -1,21 +1,13 @@
 //! 停放维度里物理与生物保持冻结：回到该维度时不把停放的那段时间当欠时一口气补算。
 
+mod kit;
+use kit::cfg_near as cfg;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_runtime::Residency;
-use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry, AIR};
 use mw_worldgen::dimension::{DimensionDef, DimensionId};
 use mw_worldgen::versioning::GeneratorPin;
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 1,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
 
 fn frames(g: &mut VoxelGame, n: usize, dt: f32) {
     for _ in 0..n {

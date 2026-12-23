@@ -1,23 +1,13 @@
 //! 单机里的大环：从下面被吸上环顶、跟着转、挖放、存档后还站在原处、传送离开。
+mod kit;
 use glam::Vec3;
+use kit::open_seeded as open;
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::{default_items, Mode, RingPlan, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
-use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry, AIR};
-use std::path::Path;
 
 const DT: f32 = 1.0 / 60.0;
-
-fn open(dir: &Path) -> VoxelGame {
-    let cfg = StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    };
-    VoxelGame::open(Some(dir.to_path_buf()), 2026, cfg).unwrap()
-}
 
 fn run(game: &mut VoxelGame, s: &mut Survival, input: &FrameInput, frames: u32) {
     for _ in 0..frames {

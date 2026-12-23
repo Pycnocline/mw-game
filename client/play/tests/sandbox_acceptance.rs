@@ -1,11 +1,12 @@
 //! 纯沙盒闭环与空玩法包热装卸验收测试。同种子一致性见 `sandbox_determinism.rs`。
 //! 本文件在 `--no-default-features` 与默认特性下均参与编译与执行。
 
+mod kit;
+use kit::{cfg, settle_above as settle};
 use mw_items::{Grid, ItemRegistry, ItemStack, RecipeRegistry};
 use mw_play::{ChestStack, GameplayPack, PackConfig, VoxelGame};
 use mw_player::FrameInput;
-use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::BlockRegistry;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -16,28 +17,6 @@ fn temp_dir(tag: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("mw-play-accept-{tag}-{}-{n}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     d
-}
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
-
-fn settle(game: &mut VoxelGame) -> BlockPos {
-    for _ in 0..300 {
-        game.frame(&FrameInput::default(), 0.016);
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-    let f = game.player().body.pos;
-    BlockPos::new(
-        f.x.floor() as i32 + 2,
-        f.y.floor() as i32 + 3,
-        f.z.floor() as i32,
-    )
 }
 
 fn craft_once(

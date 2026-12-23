@@ -1,18 +1,10 @@
+mod kit;
 use glam::Vec2;
+use kit::cfg;
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::default_items;
 use mw_play::{Mode, Pick, Survival, VoxelGame};
 use mw_player::FrameInput;
-use mw_stream::StreamConfig;
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
 
 #[test]
 fn creative_pick_selects_an_existing_slot_or_fills_the_current_or_next_empty_one() {

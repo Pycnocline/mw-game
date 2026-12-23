@@ -1,19 +1,11 @@
 //! #937 第 5 步：额外维度的建档、同代存读、玩家所在维度，以及同坐标隔离。
+mod kit;
+use kit::{cfg_near as cfg, settle_loaded as settle};
 use mw_play::VoxelGame;
-use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry};
 use mw_worldgen::dimension::{DimensionDef, DimensionId};
 use mw_worldgen::versioning::GeneratorPin;
 use std::path::{Path, PathBuf};
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 1,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
 
 fn deep() -> DimensionId {
     DimensionId::parse("pack:deep").unwrap()
@@ -31,18 +23,6 @@ fn root(name: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("mw-dims-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     d
-}
-
-/// 帧推进到 `p` 所在区块载入。时间不走，异步地形只消耗墙钟。
-fn settle(game: &mut VoxelGame, p: BlockPos) {
-    for _ in 0..3000 {
-        game.frame(&Default::default(), 0.0);
-        if game.block(p).is_some() && game.stream_is_idle() {
-            return;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-    panic!("区块没有载入：{p:?}");
 }
 
 fn feet_cell(game: &VoxelGame) -> BlockPos {

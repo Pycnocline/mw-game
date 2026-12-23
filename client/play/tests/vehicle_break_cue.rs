@@ -1,24 +1,14 @@
 //! 组装成载具后破坏方块时的挖掘与破坏音效提示回归测试。
+mod kit;
 use glam::Vec3;
+use kit::{build_car as build_cart, open_wide as open};
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::{default_items, Mode, SpaceBlockAction, SpaceBlockCue, Survival, VoxelGame};
 use mw_player::FrameInput;
-use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry};
-use std::path::Path;
 
 const DT: f32 = 1.0 / 60.0;
 const FLOOR: i32 = 180;
-
-fn open(dir: &Path) -> VoxelGame {
-    let cfg = StreamConfig {
-        radius_h: 3,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    };
-    VoxelGame::open(Some(dir.to_path_buf()), 2026, cfg).unwrap()
-}
 
 fn load(game: &mut VoxelGame, s: &mut Survival) {
     for _ in 0..500 {
@@ -34,31 +24,6 @@ fn load(game: &mut VoxelGame, s: &mut Survival) {
         std::thread::sleep(std::time::Duration::from_millis(2));
     }
     panic!("区块没有载入");
-}
-
-fn build_cart(game: &mut VoxelGame, core: BlockPos) {
-    let id = |n: &str| game.registry().lookup(n).unwrap();
-    let [planks, wheel, engine, middle] = [
-        "base:planks",
-        "base:vehicle_wheel",
-        "base:vehicle_engine",
-        "base:vehicle_core",
-    ]
-    .map(id);
-    let middle = game.registry().variant(middle, 2).unwrap();
-    for x in -2i32..=2 {
-        for z in -2i32..=2 {
-            let block = match (x.abs(), z.abs()) {
-                (0, 0) => middle,
-                (1, 0) => engine,
-                _ => planks,
-            };
-            game.set_block(core.offset([x, 0, z]), block);
-            if (x.abs(), z.abs()) == (2, 2) {
-                game.set_block(core.offset([x, -1, z]), wheel);
-            }
-        }
-    }
 }
 
 fn face_point(game: &mut VoxelGame, target: Vec3) {

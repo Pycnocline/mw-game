@@ -2,33 +2,18 @@
 //! deterministic stepping, interpolation, AABB raycast, chunk unload/reload,
 //! and save/reopen persistence via `NameRemap`.
 
+mod kit;
+use kit::{cfg, run};
 use mw_play::{encode_actor_names, VoxelGame, ACTORS_DOMAIN, ACTOR_NAMES_DOMAIN, WANDERER_KIND};
 use mw_player::FrameInput;
 use mw_runtime::{ActorBook, NameTable, Reader, Residency, StateStore};
 use mw_save::{ChunkStore, DirStore};
-use mw_stream::StreamConfig;
 use std::path::PathBuf;
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
 
 fn dir(name: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("mw-play-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     d
-}
-
-fn run(game: &mut VoxelGame, frames: usize) {
-    for _ in 0..frames {
-        game.frame(&FrameInput::default(), 0.016);
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
 }
 
 fn warp(game: &mut VoxelGame, x: f32, y: f32, z: f32) {

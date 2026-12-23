@@ -1,6 +1,8 @@
 //! 信号电路开关机器：一个维度有玩家在，另一个停放着，两边同一时刻的机器完全相同；帧长不影响结果。
 #![cfg(feature = "factory")]
 
+mod kit;
+use kit::settle_loaded as settle;
 use mw_factory_host::{cover_item, CoverWant};
 use mw_machine::{Machine, MachineState};
 use mw_play::VoxelGame;
@@ -13,17 +15,6 @@ const TOP: u8 = 2;
 
 fn deep() -> DimensionId {
     DimensionId::parse("pack:deep").unwrap()
-}
-
-fn settle(game: &mut VoxelGame, p: BlockPos) {
-    for _ in 0..3000 {
-        game.frame(&Default::default(), 0.0);
-        if game.block(p).is_some() && game.stream_is_idle() {
-            return;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-    panic!("区块没有载入：{p:?}");
 }
 
 /// 自振电路约 0.9 秒一个来回，经线接到粉碎机顶上的开关件。返回粉碎机的位置。

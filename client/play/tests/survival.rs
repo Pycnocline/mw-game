@@ -1,18 +1,10 @@
+mod kit;
 use glam::Vec2;
+use kit::{cfg, settle_play as settle};
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::default_items;
 use mw_play::{Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
-use mw_stream::StreamConfig;
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
 
 fn total(p: &PlayerInv) -> u32 {
     p.inv.slots().iter().flatten().map(|s| s.count).sum()
@@ -34,13 +26,6 @@ fn dig(game: &mut VoxelGame, s: &mut Survival, secs: f32) -> Vec<String> {
         notices.extend(game.frame_with(&attack, 0.05, s).notices);
     }
     notices
-}
-
-fn settle(game: &mut VoxelGame, s: &mut Survival) {
-    for _ in 0..300 {
-        game.frame_with(&FrameInput::default(), 0.016, s);
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
 }
 
 #[test]

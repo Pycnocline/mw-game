@@ -4,40 +4,25 @@
 
 #![cfg(feature = "farm")]
 
+mod kit;
+use kit::{cfg, settle_200 as settle};
 use mw_items::{Catalog, ItemStack, PlayerInv};
 use mw_play::{
     farm_pack, Mode, PackConfig, Survival, VoxelGame, CROP_STAGE_BLOCKS, FARMLAND_BLOCK,
     FARM_PLOTS_DOMAIN, PRODUCE_WHEAT, SEED_WHEAT, WOODEN_HOE,
 };
 use mw_player::FrameInput;
-use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry, AIR};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 static SEQ: AtomicU64 = AtomicU64::new(0);
 
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
-
 fn temp_dir(tag: &str) -> PathBuf {
     let n = SEQ.fetch_add(1, Ordering::Relaxed);
     let d = std::env::temp_dir().join(format!("mw-play-farm-{tag}-{}-{n}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     d
-}
-
-fn settle(game: &mut VoxelGame) {
-    for _ in 0..200 {
-        game.frame(&FrameInput::default(), 0.016);
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
 }
 
 fn warp(game: &mut VoxelGame, x: f32, y: f32, z: f32) {

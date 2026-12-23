@@ -3,20 +3,12 @@
 
 #![cfg(feature = "combat")]
 
+mod kit;
+use kit::cfg;
 use mw_mod_combat::CombatSystem;
 use mw_play::{combat_pack, PackConfig, VoxelGame, COMBAT_STATE_DOMAIN, MOB_WANDERER_KIND};
 use mw_player::FrameInput;
 use mw_runtime::{Reader, Residency, StateStore, System, Writer};
-use mw_stream::StreamConfig;
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
 
 fn open(dir: &std::path::Path) -> VoxelGame {
     VoxelGame::open_with_packs(

@@ -3,6 +3,8 @@
 
 #![cfg(feature = "combat")]
 
+mod kit;
+use kit::cfg;
 mod arena_kit;
 
 use mw_play::{
@@ -11,7 +13,6 @@ use mw_play::{
 };
 use mw_player::FrameInput;
 use mw_runtime::Residency;
-use mw_stream::StreamConfig;
 
 /// 玩家右键任意生物时，当作精英（两个词缀）倒下，发出通知后放行。
 struct EliteEmitter;
@@ -33,15 +34,6 @@ impl GameplayPack for EliteEmitter {
             dist: 0,
         });
         InteractionOutcome::Consumed
-    }
-}
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
     }
 }
 

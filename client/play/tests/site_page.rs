@@ -1,16 +1,8 @@
 //! 基因实验室站点页（单机）：放下终端后有页面，按钮改变状态，拆除后页面消失，存读后仍在。
+mod kit;
+use kit::cfg_near as cfg;
 use mw_play::{SiteValue, VoxelGame};
-use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry, AIR};
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 1,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
 
 fn run(game: &mut VoxelGame, p: BlockPos) {
     for _ in 0..3000 {

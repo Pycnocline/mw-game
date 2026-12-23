@@ -1,17 +1,9 @@
+mod kit;
 use glam::IVec3;
+use kit::cfg;
 use mw_play::VoxelGame;
 use mw_player::{FrameInput, Hit};
-use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry};
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
 
 fn run(g: &mut VoxelGame, frames: usize) {
     for _ in 0..frames {

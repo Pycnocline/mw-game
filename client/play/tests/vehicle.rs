@@ -1,25 +1,15 @@
 //! 单机里的载具：右键核心出发、开走、下车站在甲板上、挖放、存档再开、停车放回世界。
+mod kit;
 use glam::Vec3;
+use kit::open_wide as open;
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::{default_items, Mode, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
-use mw_stream::StreamConfig;
 use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
-use std::path::Path;
 
 const DT: f32 = 1.0 / 60.0;
 /// 场地在高空，周围没有别的方块。
 const FLOOR: i32 = 180;
-
-fn open(dir: &Path) -> VoxelGame {
-    let cfg = StreamConfig {
-        radius_h: 3,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    };
-    VoxelGame::open(Some(dir.to_path_buf()), 2026, cfg).unwrap()
-}
 
 fn run(game: &mut VoxelGame, s: &mut Survival, input: &FrameInput, frames: u32) {
     for _ in 0..frames {

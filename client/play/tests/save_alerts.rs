@@ -1,24 +1,16 @@
 //! 存读档错误、坏域、坏区域与诊断模块列表的可见性测试。
 
+mod kit;
+use kit::cfg_single as cfg;
 use mw_play::{SaveNotice, VoxelGame};
 use mw_player::FrameInput;
 use mw_save::{ChunkStore, DirStore, WorldMeta};
-use mw_stream::StreamConfig;
 use mw_world::Registry;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 1,
-        radius_v: 1,
-        threads: 1,
-        ..StreamConfig::default()
-    }
-}
 
 fn temp_dir(name: &str) -> PathBuf {
     let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);

@@ -1,32 +1,13 @@
 #![cfg(feature = "factory")]
 //! 单机线缆钳：右键电缆拆掉那一格、电缆回到背包、两侧断开；手持别的东西没有效果。
 
-use glam::Vec2;
+mod kit;
+use kit::aim_down;
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::{default_items, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry, AIR};
-
-/// 低头站稳，返回脚下被瞄准的格子。
-fn aim_down(g: &mut VoxelGame, s: &mut Survival) -> BlockPos {
-    let look = FrameInput {
-        mouse_delta: Vec2::new(0., 4000.),
-        ..FrameInput::default()
-    };
-    g.frame_with(&look, 0.016, s);
-    for _ in 0..400 {
-        let out = g.frame_with(&FrameInput::default(), 0.016, s);
-        let cell = out
-            .target
-            .map(|h| BlockPos::new(h.cell.x, h.cell.y, h.cell.z));
-        if let Some(p) = cell.filter(|&p| g.block(p).is_some()) {
-            return p;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(5));
-    }
-    panic!("没有瞄准到方块");
-}
 
 /// 两端各外一格的接点是否经电缆相连。
 fn connected(g: &mut VoxelGame, a: BlockPos, b: BlockPos) -> bool {

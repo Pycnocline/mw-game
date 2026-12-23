@@ -1,23 +1,15 @@
 //! 客户端世界时间、天气确定性推进、持久化与睡觉重生点测试。
 
+mod kit;
 use glam::Vec3;
+use kit::cfg_single as cfg;
 use mw_play::{TimeOfDay, VoxelGame};
 use mw_player::FrameInput;
-use mw_stream::StreamConfig;
 use mw_world::environment::{
     Environment, WeatherRegistry, WEATHER_CLEAR, WEATHER_RAIN, WEATHER_THUNDER,
 };
 use mw_world::BlockPos;
 use std::path::PathBuf;
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 1,
-        radius_v: 1,
-        threads: 1,
-        ..StreamConfig::default()
-    }
-}
 
 fn temp_dir(name: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("mw-play-env-{name}-{}", std::process::id()));

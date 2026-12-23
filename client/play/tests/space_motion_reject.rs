@@ -1,21 +1,13 @@
 //! #2487 损坏记录、未知版本、跨维度同号附着与合法拆除空间区分验收。
+mod kit;
+use kit::cfg;
 use mw_motion::{Quat, Seat};
 use mw_play::{RingPlan, VoxelGame};
 use mw_save::{ChunkStore, DirStore};
 use mw_space_store::{SpaceKey, Spaces, Wrap};
 use mw_space_walk::{encode_ring_state, Ring, RingSaveState, RING_NOTE_VERSION};
-use mw_stream::StreamConfig;
 use mw_world::BlockRegistry;
 use std::path::{Path, PathBuf};
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
 
 fn rewrite_note(dir: &Path, reg: &mw_world::Registry, key: SpaceKey, note: Vec<u8>) {
     let mut store = DirStore::open(dir, reg).unwrap();

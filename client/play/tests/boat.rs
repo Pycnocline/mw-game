@@ -1,18 +1,10 @@
+mod kit;
 use glam::{Vec2, Vec3};
+use kit::cfg;
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::{default_items, vehicles::BOAT_KIND, Mode, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
-use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry};
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
 
 fn frames(game: &mut VoxelGame, s: &mut Survival, input: FrameInput, n: u32) {
     for _ in 0..n {

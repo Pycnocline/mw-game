@@ -1,27 +1,11 @@
 //! 外接口：旁边箱子里的东西在终端里看得到、取得出、存得进。
 #![cfg(feature = "vault")]
+mod kit;
+use kit::{cfg, run_coarse as run};
 use mw_items::ItemStack;
 use mw_play::{disk_for, VoxelGame};
-use mw_player::FrameInput;
-use mw_stream::StreamConfig;
 use mw_vault::terminal::Terminal;
 use mw_world::{BlockPos, BlockRegistry};
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
-
-fn run(game: &mut VoxelGame, frames: usize) {
-    for _ in 0..frames {
-        game.frame(&FrameInput::default(), 0.1);
-        std::thread::sleep(std::time::Duration::from_millis(1));
-    }
-}
 
 fn count(g: &mut VoxelGame, term: BlockPos) -> u64 {
     let lines = g.vault_entries(term, &Terminal::default()).unwrap();

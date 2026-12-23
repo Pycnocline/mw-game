@@ -1,20 +1,12 @@
 //! 客户端掉落物集成测试：满背包舱内挖掘留舱、空间隔离与合并、空包普通世界平台落地。
 
+mod kit;
+use kit::cfg;
 use mw_items::{ItemStack, PlayerInv};
 use mw_mod_drops::{DropEnv, DropLocation, FrameSample, DEFAULT_DIM};
 use mw_play::{default_items, Mode, RingPlan, Survival, VoxelGame};
 use mw_player::FrameInput;
-use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry, AIR};
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
 
 fn total(p: &PlayerInv) -> u32 {
     p.inv.slots().iter().flatten().map(|s| s.count).sum()

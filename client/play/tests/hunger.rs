@@ -1,4 +1,6 @@
 //! 饥饿与进食：饱腹条随时间下降，右键长按吃东西，饱腹为 0 停止回复，创造模式不消耗。
+mod kit;
+use kit::settle_ground as settle;
 #[allow(dead_code)]
 mod common;
 use common::cfg;
@@ -6,26 +8,6 @@ use mw_items::{ItemStack, PlayerInv};
 use mw_play::default_items;
 use mw_play::{DamageSource, Intensity, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
-use mw_world::BlockPos;
-use std::time::{Duration, Instant};
-
-fn settle(g: &mut VoxelGame) {
-    let deadline = Instant::now() + Duration::from_secs(60);
-    let loaded = |g: &VoxelGame| {
-        let p = g.player().body.pos;
-        let cell = BlockPos::new(
-            p.x.floor() as i32,
-            p.y.floor() as i32 - 1,
-            p.z.floor() as i32,
-        );
-        g.block(cell).is_some()
-    };
-    while Instant::now() < deadline && !(g.player().body.on_ground && !g.teleporting() && loaded(g))
-    {
-        g.frame(&FrameInput::default(), 1. / 60.);
-        std::thread::sleep(Duration::from_millis(5));
-    }
-}
 
 fn run(g: &mut VoxelGame, s: &mut Survival, input: FrameInput, seconds: f32) {
     let mut t = 0.0;

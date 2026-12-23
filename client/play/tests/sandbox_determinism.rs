@@ -1,31 +1,9 @@
 //! 默认特性下同种子行为一致、登记过的物品与配方都装进了游戏。从 `sandbox_acceptance.rs` 拆出以守单文件行数上限。
 
+mod kit;
+use kit::{cfg, settle_above as settle};
 use mw_play::{PackConfig, VoxelGame};
-use mw_player::FrameInput;
-use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
-
-fn settle(game: &mut VoxelGame) -> BlockPos {
-    for _ in 0..300 {
-        game.frame(&FrameInput::default(), 0.016);
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-    let f = game.player().body.pos;
-    BlockPos::new(
-        f.x.floor() as i32 + 2,
-        f.y.floor() as i32 + 3,
-        f.z.floor() as i32,
-    )
-}
+use mw_world::BlockRegistry;
 
 /// 每个工位做每种成品各有几条配方。配方编号会随插入变动，所以按工位和成品认。
 #[cfg(all(feature = "factory", feature = "vault"))]

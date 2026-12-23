@@ -1,29 +1,13 @@
 //! 导入口和导出口的液体部分：储罐里的液体进库网，指定的液体送回储罐。
 #![cfg(all(feature = "vault", feature = "factory"))]
+mod kit;
+use kit::{cfg, run_coarse as run};
 use mw_play::{disk_for, VoxelGame};
-use mw_player::FrameInput;
-use mw_stream::StreamConfig;
 use mw_vault::terminal::Terminal;
 use mw_world::{BlockPos, BlockRegistry};
 
 /// 储罐里用的液体编号。
 const FLUID: u32 = 0;
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
-
-fn run(game: &mut VoxelGame, frames: usize) {
-    for _ in 0..frames {
-        game.frame(&FrameInput::default(), 0.1);
-        std::thread::sleep(std::time::Duration::from_millis(1));
-    }
-}
 
 #[test]
 fn ports_move_fluid_between_tanks_and_the_network() {

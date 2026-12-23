@@ -1,12 +1,13 @@
 //! 农耕与水桶经地形域提交后的区块修订序列与重放一致性测试。
 //! 期望修订号由每次提交规则独立推导（每次实际写入使涉及区块修订加一，无操作不加）。
 
+mod kit;
 use glam::Vec2;
+use kit::{cfg, settle_play as settle};
 use mw_items::{ItemStack, PlayerInv};
 use mw_mod_terrain::{TerrainStage, TerrainState, TerrainWrite};
 use mw_play::{default_items, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
-use mw_stream::StreamConfig;
 use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
 
 struct NoopWriter;
@@ -18,22 +19,6 @@ impl TerrainWrite for NoopWriter {
 fn chunk_key(pos: BlockPos) -> [i32; 3] {
     let c = pos.chunk();
     [c.x, c.y, c.z]
-}
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
-
-fn settle(game: &mut VoxelGame, s: &mut Survival) {
-    for _ in 0..300 {
-        game.frame_with(&FrameInput::default(), 0.016, s);
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
 }
 
 fn right_click(game: &mut VoxelGame, s: &mut Survival) {

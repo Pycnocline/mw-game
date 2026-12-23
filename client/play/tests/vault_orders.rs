@@ -1,20 +1,12 @@
 #![cfg(feature = "vault")]
 //! 从写卡、下单到机器出货的整条链：装配订单、机器订单、读档续做和撤单。
 
+mod kit;
+use kit::cfg;
 use mw_items::Kind;
 use mw_play::{disk_for, OrderState, PatternDraft, VoxelGame};
 use mw_player::FrameInput;
-use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry};
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
 
 fn run(game: &mut VoxelGame, frames: usize, dt: f32) {
     for _ in 0..frames {

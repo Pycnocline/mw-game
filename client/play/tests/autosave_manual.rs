@@ -1,18 +1,10 @@
 //! 宿主接管自动存档：到期只发信号，不由本包单独写盘；宿主保存后世界与玩家位置同时落盘。
 
+mod kit;
+use kit::cfg_near as cfg;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
-use mw_stream::StreamConfig;
 use std::path::PathBuf;
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 1,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
 
 fn open(tag: &str) -> (VoxelGame, PathBuf) {
     let dir = std::env::temp_dir().join(format!("mw-autosave-{tag}-{}", std::process::id()));

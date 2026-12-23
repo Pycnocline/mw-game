@@ -1,13 +1,14 @@
 //! 可制作、可开关的两格高木门端到端与支撑清理测试。
 //! 本文件在 `--no-default-features` 与默认特性下均参与编译与执行。
 
+mod kit;
 use glam::{IVec3, Vec2, Vec3};
+use kit::{cfg, settle_play as settle_with};
 use mw_items::{Grid, ItemStack, PlayerInv};
 use mw_play::{
     default_items, place_door, toggle_door, DoorIds, Mode, PackConfig, Survival, VoxelGame,
 };
 use mw_player::{FrameInput, Medium, VoxelView, WorldView};
-use mw_stream::StreamConfig;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, Chunk, World, AIR};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -21,25 +22,9 @@ fn temp_dir(tag: &str) -> PathBuf {
     d
 }
 
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
-
 fn step_frames(game: &mut VoxelGame, n: usize) {
     for _ in 0..n {
         game.frame(&FrameInput::default(), 0.016);
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-}
-
-fn settle_with(game: &mut VoxelGame, s: &mut Survival) {
-    for _ in 0..300 {
-        game.frame_with(&FrameInput::default(), 0.016, s);
         std::thread::sleep(std::time::Duration::from_millis(2));
     }
 }

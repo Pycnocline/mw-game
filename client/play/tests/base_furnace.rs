@@ -1,11 +1,12 @@
 //! 底座燃料熔炉验收测试：在默认特性与 `--no-default-features` 下均可运行。
 
+mod kit;
+use kit::{cfg, settle_above as settle};
 use mw_items::{Grid, ItemRegistry, ItemStack, PlayerInv, RecipeRegistry};
 use mw_play::{
     fuel_burn_ms, FurnaceStack, Furnaces, Mode, PackConfig, Survival, VoxelGame, FURNACE_FUEL_SLOT,
 };
 use mw_player::{FrameInput, Hit};
-use mw_stream::StreamConfig;
 use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, Registry, World, AIR};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -19,15 +20,6 @@ fn temp_dir(tag: &str) -> PathBuf {
     d
 }
 
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
-
 fn sandbox(dir: Option<PathBuf>, seed: i64) -> VoxelGame {
     VoxelGame::open_with_packs(
         &Default::default(),
@@ -38,19 +30,6 @@ fn sandbox(dir: Option<PathBuf>, seed: i64) -> VoxelGame {
         PackConfig::sandbox_only(),
     )
     .unwrap()
-}
-
-fn settle(game: &mut VoxelGame) -> BlockPos {
-    for _ in 0..300 {
-        game.frame(&FrameInput::default(), 0.016);
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-    let f = game.player().body.pos;
-    BlockPos::new(
-        f.x.floor() as i32 + 2,
-        f.y.floor() as i32 + 3,
-        f.z.floor() as i32,
-    )
 }
 
 fn step_ms(game: &mut VoxelGame, mut left: u64) {

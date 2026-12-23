@@ -1,26 +1,11 @@
+mod kit;
 use glam::Vec2;
+use kit::{cfg, settle_play as settle};
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::default_items;
 use mw_play::{Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
-use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry};
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
-
-fn settle(game: &mut VoxelGame, s: &mut Survival) {
-    for _ in 0..300 {
-        game.frame_with(&FrameInput::default(), 0.016, s);
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-}
 
 fn right_click(game: &mut VoxelGame, s: &mut Survival) {
     let click = FrameInput {

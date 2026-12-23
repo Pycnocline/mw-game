@@ -1,23 +1,15 @@
 //! `VoxelGame` 存档锁、生成器版本钉选与未知版本拒绝打开测试。
 
+mod kit;
+use kit::cfg_single as cfg;
 use mw_play::VoxelGame;
 use mw_save::DirStore;
-use mw_stream::StreamConfig;
 use mw_world::Registry;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 1,
-        radius_v: 1,
-        threads: 1,
-        ..StreamConfig::default()
-    }
-}
 
 fn temp_dir(name: &str) -> PathBuf {
     let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);

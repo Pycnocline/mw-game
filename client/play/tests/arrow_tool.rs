@@ -1,5 +1,6 @@
 #![cfg(feature = "factory")]
-use glam::Vec2;
+mod kit;
+use kit::aim_down;
 use mw_items::{ItemStack, PlayerInv};
 use mw_logistics::conduit::{block_name, Family};
 use mw_play::default_items;
@@ -7,26 +8,6 @@ use mw_play::{Mode, Survival, VoxelGame, ARROW_ITEM};
 use mw_player::{FrameInput, MoveInput};
 use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry};
-
-/// 低头站稳，返回脚下被瞄准的格子。
-fn aim_down(g: &mut VoxelGame, s: &mut Survival) -> BlockPos {
-    let look = FrameInput {
-        mouse_delta: Vec2::new(0., 4000.),
-        ..FrameInput::default()
-    };
-    g.frame_with(&look, 0.016, s);
-    for _ in 0..400 {
-        let out = g.frame_with(&FrameInput::default(), 0.016, s);
-        let cell = out
-            .target
-            .map(|h| BlockPos::new(h.cell.x, h.cell.y, h.cell.z));
-        if let Some(p) = cell.filter(|&p| g.block(p).is_some()) {
-            return p;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(5));
-    }
-    panic!("没有瞄准到方块");
-}
 
 fn click(g: &mut VoxelGame, s: &mut Survival, sneak: bool) -> Vec<String> {
     let input = FrameInput {

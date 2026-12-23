@@ -1,16 +1,10 @@
 //! 库存信号口：按库网里指定物品的存量点亮信号线那头的灯。
 #![cfg(feature = "vault")]
+mod kit;
+use kit::run_coarse as run;
 use mw_play::{disk_for, PortUse, VoxelGame};
-use mw_player::FrameInput;
 use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry};
-
-fn run(game: &mut VoxelGame, frames: usize) {
-    for _ in 0..frames {
-        game.frame(&FrameInput::default(), 0.1);
-        std::thread::sleep(std::time::Duration::from_millis(1));
-    }
-}
 
 #[test]
 fn the_signal_port_follows_the_stock_of_the_chosen_item() {

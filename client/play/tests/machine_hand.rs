@@ -2,19 +2,11 @@
 
 #![cfg(feature = "factory")]
 
+mod kit;
+use kit::cfg;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
-use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry};
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
 
 #[cfg(feature = "factory")]
 mod aim {

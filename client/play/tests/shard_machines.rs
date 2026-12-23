@@ -2,20 +2,10 @@
 //! 只在默认的工厂特性下编译。
 #![cfg(feature = "factory")]
 
-use mw_play::VoxelGame;
-use mw_stream::StreamConfig;
+mod kit;
+use kit::new_game as game;
 use mw_world::BlockPos;
 use mw_world::BlockRegistry;
-
-fn game() -> VoxelGame {
-    let cfg = StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    };
-    VoxelGame::new(7, cfg).unwrap()
-}
 
 #[test]
 fn shell_blocks_follow_every_old_block_and_have_items() {

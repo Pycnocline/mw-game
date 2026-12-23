@@ -1,27 +1,12 @@
 //! 生存模式挖掘损耗耐久、破损提示、存档往返与创造模式不损耗的端到端测试。
 
+mod kit;
 use glam::Vec2;
+use kit::{cfg, settle_play as settle};
 use mw_items::{Inventory, ItemStack, PlayerInv};
 use mw_play::{default_items, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
-use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry, AIR};
-
-fn cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    }
-}
-
-fn settle(game: &mut VoxelGame, s: &mut Survival) {
-    for _ in 0..300 {
-        game.frame_with(&FrameInput::default(), 0.016, s);
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-}
 
 fn look_down(game: &mut VoxelGame, s: &mut Survival) -> BlockPos {
     let look = FrameInput {

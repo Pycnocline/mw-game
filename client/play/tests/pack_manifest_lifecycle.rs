@@ -1,5 +1,7 @@
 //! 玩法包清单接入单机建档、读档、休眠保留、冲突拒载与旧档恢复集成测试。
 
+mod kit;
+use kit::cfg_single as stream_cfg;
 #[cfg(any(
     feature = "vault",
     all(feature = "farm", feature = "combat", feature = "husbandry")
@@ -13,22 +15,12 @@ use mw_play::{
 use mw_play::{SaveNotice, SavedPacks};
 use mw_save::{read_world_meta, ChunkStore};
 use mw_scene::voxel::models::Models;
-use mw_stream::StreamConfig;
 use std::path::PathBuf;
 
 fn temp_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("mw-pack-1144-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     dir
-}
-
-fn stream_cfg() -> StreamConfig {
-    StreamConfig {
-        radius_h: 1,
-        radius_v: 1,
-        threads: 1,
-        ..StreamConfig::default()
-    }
 }
 
 fn open_with(

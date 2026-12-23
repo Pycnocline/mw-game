@@ -1,5 +1,7 @@
 //! 单机直格舱乘员集成测试（#2484）：真实载具加速、离座单次速度换算、起跳与存档重载。
+mod kit;
 use glam::Vec3;
+use kit::build_car;
 use mw_items::PlayerInv;
 use mw_play::{default_items, Mode, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
@@ -42,31 +44,6 @@ fn wait_loaded(game: &mut VoxelGame, s: &mut Survival) {
         std::thread::sleep(std::time::Duration::from_millis(2));
     }
     panic!("测试区块未载入");
-}
-
-fn build_car(game: &mut VoxelGame, core: BlockPos) {
-    let id = |n: &str| game.registry().lookup(n).unwrap();
-    let [planks, wheel, engine, middle] = [
-        "base:planks",
-        "base:vehicle_wheel",
-        "base:vehicle_engine",
-        "base:vehicle_core",
-    ]
-    .map(id);
-    let middle = game.registry().variant(middle, 2).unwrap();
-    for x in -2i32..=2 {
-        for z in -2i32..=2 {
-            let block = match (x.abs(), z.abs()) {
-                (0, 0) => middle,
-                (1, 0) => engine,
-                _ => planks,
-            };
-            game.set_block(core.offset([x, 0, z]), block);
-            if (x.abs(), z.abs()) == (2, 2) {
-                game.set_block(core.offset([x, -1, z]), wheel);
-            }
-        }
-    }
 }
 
 #[test]
