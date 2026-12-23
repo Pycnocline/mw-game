@@ -3,6 +3,7 @@
 //! 内容仍归工厂，只是搬到口袋坐标（`mw_fleet::pocket`）停放。能在车上运转的由 `running.rs` 把方块
 //! 报给工厂后认领，其余一直停放着：不推进，照常存档，停车后接着用。搬动的清单和方块变化写在同一条日志里，重放时照着再搬一遍。
 use super::cargo::{elders, Spilt};
+pub(in crate::authority) use super::work::Work;
 use super::Decks;
 use crate::authority::block_table::packs;
 use crate::authority::state::AuthorityState;
@@ -11,43 +12,9 @@ use anyhow::{Context, Result};
 use mw_factory_host::Haul;
 use mw_fleet::{orphans, pocket, pocketed, Moved, Outcome, Place, SpaceKey};
 use mw_runtime::action::ResKey;
-use mw_save::{Reader, Writer};
 use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
 use std::collections::BTreeSet;
 use std::sync::Arc;
-
-/// 对停放内容的一次改动。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(in crate::authority) enum Work {
-    Haul(Haul),
-    /// 方块没了，内容倒出来。
-    Discard(BlockPos),
-}
-
-impl Work {
-    pub(super) fn write(&self, w: &mut Writer) {
-        match self {
-            Self::Haul(h) => {
-                w.u8(h.turn % 4).pos(h.from).pos(h.to);
-            }
-            Self::Discard(at) => {
-                w.u8(4).pos(*at);
-            }
-        }
-    }
-
-    pub(super) fn read(r: &mut Reader<'_>) -> Result<Self, String> {
-        Ok(match r.u8()? {
-            turn @ 0..4 => Self::Haul(Haul {
-                from: r.pos()?,
-                to: r.pos()?,
-                turn,
-            }),
-            4 => Self::Discard(r.pos()?),
-            _ => return Err("设备搬动的种类不认识".into()),
-        })
-    }
-}
 
 impl Decks {
     /// 等着和方块变化一起进日志的搬动。
@@ -76,7 +43,7 @@ impl AuthorityState {
     }
 
     /// 改停放的内容并记下来，由紧接着的 `commit_decks` 写进日志。
-    fn carry_works(&mut self, works: Vec<Work>) -> Result<Vec<(BlockPos, ResKey, u32)>> {
+    pub(super) fn carry_works(&mut self, works: Vec<Work>) -> Result<Vec<(BlockPos, ResKey, u32)>> {
         if works.is_empty() {
             return Ok(Vec::new());
         }
@@ -91,12 +58,21 @@ impl AuthorityState {
         let mut out = Vec::new();
         // 接连的搬动是同一次搬家，要一起交：整条管线都在里面，管里的货才跟得上。
         let mut hauls = Vec::new();
+        let mut current = Vec::new();
         for (i, work) in works.iter().enumerate() {
             match *work {
                 Work::Haul(h) => {
                     hauls.push(h);
                     if !matches!(works.get(i + 1), Some(Work::Haul(_))) {
                         host.state_mut().haul(&std::mem::take(&mut hauls));
+                    }
+                }
+                Work::Current(change) => {
+                    current.push(change);
+                    // 一起改，电网只重接一次。
+                    if !matches!(works.get(i + 1), Some(Work::Current(_))) {
+                        let state = host.state_mut();
+                        state.apply_current(&std::mem::take(&mut current));
                     }
                 }
                 Work::Discard(at) => {

@@ -65,6 +65,21 @@ impl Factory {
         cut
     }
 
+    /// Charging ports that parted and ports that met. A pair may name ports whose blocks
+    /// arrive later; it carries energy once both ends stand beside a cable.
+    pub fn switch_docks(&mut self, parted: &[BlockPos], met: &[(BlockPos, BlockPos)]) {
+        if parted.is_empty() && met.is_empty() {
+            return;
+        }
+        for &a in parted {
+            self.cables.unpair_remote(a);
+        }
+        for &(a, b) in met {
+            self.cables.restore_pair(a, b);
+        }
+        self.rewire_all();
+    }
+
     /// Flip the line switch at `pos` and rebuild the network at once; returns whether it is
     /// open now, `None` when no switch stands there.
     pub fn toggle_switch(&mut self, pos: BlockPos) -> Option<bool> {

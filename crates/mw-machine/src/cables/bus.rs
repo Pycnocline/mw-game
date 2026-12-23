@@ -21,10 +21,16 @@ pub enum BusBlock {
     Terminal { tier: u8 },
     /// One end of a remote link, joined to its partner by [`Bus::pair`].
     Remote,
+    /// A charging port. Two ports face to face are joined like a remote link, but by the
+    /// host that sees them meet, and without upkeep.
+    Dock,
 }
 
 /// Capacity of a remote link in both directions, units per second.
 pub const REMOTE_CAPACITY: Power = 10_000;
+
+/// Capacity between two joined charging ports in both directions, units per second.
+pub const DOCK_CAPACITY: Power = 2_000;
 
 #[derive(Default)]
 pub(super) struct Bus {
@@ -79,9 +85,9 @@ impl Bus {
         }
     }
 
-    /// A pair only stands while both ends are remote stations.
+    /// A pair only stands while both ends are remote stations or charging ports.
     fn pairs_prune(&mut self, pos: BlockPos) {
-        if self.at.get(&pos) == Some(&BusBlock::Remote) {
+        if matches!(self.at.get(&pos), Some(BusBlock::Remote | BusBlock::Dock)) {
             return;
         }
         if let Some(other) = self.pairs.remove(&pos) {
@@ -165,6 +171,14 @@ impl Bus {
         self.at.get(&pos) == Some(&BusBlock::Remote)
     }
 
+    pub(super) fn is_dock(&self, pos: BlockPos) -> bool {
+        self.at.get(&pos) == Some(&BusBlock::Dock)
+    }
+
+    pub(super) fn is_dock_block(&self, block: BlockId) -> bool {
+        self.kinds.get(&block) == Some(&BusBlock::Dock)
+    }
+
     pub(super) fn partner(&self, a: BlockPos) -> Option<BlockPos> {
         self.pairs.get(&a).copied()
     }
@@ -235,7 +249,7 @@ impl Bus {
                         capacity: rated_power(tier) * 4,
                     });
                 }
-                BusBlock::Remote => {
+                BusBlock::Remote | BusBlock::Dock => {
                     if let (Some(node), Some(_)) = (grid_side(pos), self.pairs.get(&pos)) {
                         stations.insert(pos, node);
                     }
@@ -246,13 +260,20 @@ impl Bus {
         let mut live = BTreeMap::new();
         for (a, b) in self.pairs() {
             if let (Some(&na), Some(&nb)) = (stations.get(&a), stations.get(&b)) {
-                live.insert(a, na);
-                live.insert(b, nb);
+                let docks = self.is_dock(a) && self.is_dock(b);
+                if !docks {
+                    live.insert(a, na);
+                    live.insert(b, nb);
+                }
                 links.push(Link {
                     a: na,
                     b: nb,
                     kind: LinkKind::Remote,
-                    capacity: REMOTE_CAPACITY,
+                    capacity: if docks {
+                        DOCK_CAPACITY
+                    } else {
+                        REMOTE_CAPACITY
+                    },
                 });
             }
         }

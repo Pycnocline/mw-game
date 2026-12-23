@@ -4,6 +4,7 @@
 //! 发给客户端见 `decks_query`。载具的推进在 `yard`，方块变化怎样进交接日志在 `journal`，出发和停车的
 //! 命令在 `exec_fleet`。
 mod cargo;
+mod current;
 mod forge;
 #[cfg(test)]
 mod forge_tests;
@@ -21,6 +22,7 @@ mod store;
 mod strays;
 #[cfg(test)]
 mod tests;
+mod work;
 mod works;
 mod yard;
 

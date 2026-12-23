@@ -693,7 +693,9 @@ link	base:display_rack	3ff
 link	base:disposal_bin	c00003ff
 link	base:disposal_sink	c00003ff
 link	base:dock_in	3ff
+link	base:dock_office_t4	3ff
 link	base:dock_out	3ff
+link	base:dock_power	3ff
 link	base:door_airlock	3ff
 link	base:door_bars	3ff
 link	base:door_bars_open	3ff
@@ -1263,6 +1265,7 @@ link	base:pump_unit_large_t6	c00003ff
 link	base:pump_unit_t2	c00003ff
 link	base:pumped_station_controller_t2	c00003ff
 link	base:quarry	3ff
+link	base:quay_crane_t4	3ff
 link	base:quest_observe_station	c00003ff
 link	base:quest_submit_station	c00003ff
 link	base:rack_cabinet	c00003ff
@@ -1783,6 +1786,7 @@ link	base:vehicle_engine	3ff
 link	base:vehicle_envelope	c00003ff
 link	base:vehicle_fin	3ff
 link	base:vehicle_gyro	3ff
+link	base:vehicle_motor	3ff
 link	base:vehicle_propeller	3ff
 link	base:vehicle_rotor	3ff
 link	base:vehicle_wheel	3ff

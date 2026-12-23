@@ -108,7 +108,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"plant_screen_(lit|ready)_(front|side)", lit(flat(220), lambda p: max(p[:3]) > 200)),  # the drawing on the glass
     (r"safe_front", shell(170, screens=False)),
     (r"plant_(core|coil|controller)_(front|side|top)|exp_(depot|locker|pump)", shell(150, screens=False)),
-    (r"vehicle_(frame|brass|hub|engine_side|engine_front|dash)|dock_(out|in)_(front|side)", shell(170, screens=False)),
+    (r"vehicle_(frame|brass|hub|engine_side|engine_front|motor_side|motor_front|dash)|dock_(out|in|power)_(front|side)", shell(170, screens=False)),
     (r"steam_boiler_front", hearth(BRICK)),
     (r"furnace_front|smelting_furnace_t1_front", hearth(BRICK)),
     (r"smelting_furnace_t1_(side|top)", shell(80, screens=False)),

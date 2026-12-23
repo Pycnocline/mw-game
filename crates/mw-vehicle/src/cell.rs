@@ -24,6 +24,8 @@ pub enum Part {
     Wheel,
     /// 发动机，给车轮和螺旋桨供力。
     Engine,
+    /// 电动机，和发动机一样出力，但要供电，见 [`crate::World::energize`]。
+    Motor,
     /// 螺旋桨，推力沿 [`DIRS`] 的这个方向。
     Propeller(u8),
     /// 水平翼面，产生升力；靠外的随滚转偏，靠后的随俯仰偏。

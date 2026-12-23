@@ -119,6 +119,28 @@ impl World {
         }
     }
 
+    /// 电动机在哪几格，此刻各要出几成力（0 到 1）。停稳休眠的不用电。
+    #[must_use]
+    pub fn motors(&self, id: CraftId) -> (&[Cell3], f32) {
+        let Some(c) = self.crafts.get(&id) else {
+            return (&[], 0.0);
+        };
+        let rests = self.bodies[c.body].is_sleeping() && c.controls.idle();
+        let effort = if rests {
+            0.0
+        } else {
+            c.works.effort(&c.controls)
+        };
+        (&c.works.motors, effort)
+    }
+
+    /// 电动机分到的电，折合几台供足。一直有效，直到下次设置。
+    pub fn energize(&mut self, id: CraftId, current: f32) {
+        if let Some(c) = self.crafts.get_mut(&id) {
+            c.current = if current.is_finite() { current } else { 0.0 };
+        }
+    }
+
     /// 存档时除了格子和姿态还要存的东西。
     #[must_use]
     pub fn memory(&self, id: CraftId) -> Option<Memory> {

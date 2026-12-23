@@ -124,6 +124,7 @@ impl FactoryState {
         industry.register_priority_use(registry);
         industry.register_creative_use();
         industry.bind_blocks(registry);
+        crate::current::register_charge_ports(&mut industry.shop.factory, registry);
         let mut conduits = Conduits::new(registry);
         let mut tanks = Tanks::new(registry);
         let mut frequencies = crate::frequency::Frequencies::new(registry);

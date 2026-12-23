@@ -1,4 +1,4 @@
-"""Looks of the vehicle parts: seat, wheel, engine, propellers, wing, fin, balloon cloth, burner, gyroscope and the two docking ports.
+"""Looks of the vehicle parts: seat, wheel, engine, propellers, wing, fin, balloon cloth, burner, gyroscope electric motor and the three docking ports.
 
 Mirrors `mw_packs::vehicle`. In a facing block the -z side looks at the player who placed it, so a seat placed
 from behind has its back there. Final art is the art owner's.
@@ -146,6 +146,38 @@ def _dock_side(size, ramp):
     return c.image()
 
 
+def _motor_side(size):
+    """Copper windings under a steel shell."""
+    c = _plate(size, STEEL)
+    c.rect(2, 4, 14, 12, COPPER[0])
+    for x in range(2, 14, 2):
+        c.rect(x, 4, x + 1, 12, COPPER[3])
+    c.rect(2, 7, 14, 9, GLOW[1])
+    return c.image()
+
+
+def _motor_front(size):
+    c = _plate(size, STEEL)
+    c.rect(3, 3, 13, 13, STEEL[0])
+    c.rect(4, 4, 12, 12, COPPER[2])
+    for x, y in ((4, 4), (10, 4), (4, 10), (10, 10)):  # gaps between the poles
+        c.rect(x, y, x + 2, y + 2, STEEL[1])
+    c.rect(6, 6, 10, 10, STEEL[4])
+    c.rect(7, 7, 9, 9, GLOW[3])
+    return c.image()
+
+
+def _charge_front(size):
+    """Two contact strips and a bolt between them."""
+    c = _plate(size, STEEL)
+    c.rect(2, 2, 14, 14, STEEL[0])
+    for x in (3, 11):
+        c.rect(x, 3, x + 2, 13, COPPER[3])
+    for x, y, w in ((8, 4, 2), (7, 6, 2), (6, 7, 4), (7, 9, 2), (6, 11, 2)):
+        c.rect(x, y, x + w, y + 2 if y != 7 else y + 1, AMBER[4])
+    return c.image()
+
+
 def vehicle_tiles(size=16):
     return {
         "vehicle_frame": _plate(size, STEEL).image(), "vehicle_brass": _plate(size, COPPER).image(),
@@ -155,6 +187,8 @@ def vehicle_tiles(size=16):
         "vehicle_flame": _flame(size),
         "dock_out_front": _dock_front(size, AMBER, True), "dock_out_side": _dock_side(size, AMBER),
         "dock_in_front": _dock_front(size, GLOW, False), "dock_in_side": _dock_side(size, GLOW),
+        "vehicle_motor_side": _motor_side(size), "vehicle_motor_front": _motor_front(size),
+        "dock_power_front": _charge_front(size), "dock_power_side": _dock_side(size, COPPER),
     }
 
 
@@ -179,6 +213,13 @@ def _engine():
     out = [_box([1, 0, 0], [15, 10, 16], "vehicle_engine_side", north="vehicle_engine_front", south="vehicle_engine_front")]
     out += [_box([x, 10, z], [x + 4, 14, z + 4], "vehicle_frame") for x in (2, 10) for z in (2, 10)]  # cylinders
     return out + [_box([7, 10, 1], [9, 13, 15], "vehicle_brass")]
+
+
+def _motor():
+    front = "vehicle_motor_front"
+    return [_box([2, 1, 1], [14, 13, 15], "vehicle_motor_side", north=front, south=front),
+            _box([1, 0, 3], [15, 2, 13], "vehicle_frame"), _box([5, 13, 5], [11, 15, 11], "vehicle_brass"),
+            _box([6.5, 5.5, 0], [9.5, 8.5, 16], "vehicle_hub")]
 
 
 def _propeller():
@@ -232,4 +273,6 @@ def vehicle_blocks():
         "vehicle_gyro": _entry(_gyro(), "vehicle_brass"),
         "dock_out": _dock("dock_out"),
         "dock_in": _dock("dock_in"),
+        "vehicle_motor": _entry(_motor(), "vehicle_motor_side", "vehicle_motor_front"),
+        "dock_power": _dock("dock_power"),
     }

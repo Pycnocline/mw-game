@@ -27,6 +27,8 @@ pub struct Factory {
     pub machines: BlockEntities,
     pub power: PowerBlocks,
     pub plant: Plant,
+    /// Electric motors aboard vehicles.
+    pub(crate) motors: crate::motors::Motors,
     /// Look variants (see `mw_world::glow`) to the block they look like.
     pub(crate) glow: std::collections::BTreeMap<BlockId, BlockId>,
 }
@@ -38,6 +40,7 @@ impl Factory {
             machines: BlockEntities::default(),
             power: PowerBlocks::default(),
             plant,
+            motors: Default::default(),
             glow: Default::default(),
         }
     }

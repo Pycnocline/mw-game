@@ -193,7 +193,8 @@ impl World {
         skin::lift(&mut f, &c.solids, &mut holds, c.heat, dt, &tune);
         c.holds = holds;
         skin::drag(&mut f, &c.faces, &tune);
-        c.works.apply(&mut f, &ctl, (c.mass, dt), &tune);
+        c.works
+            .apply(&mut f, (&ctl, c.current), (c.mass, dt), &tune);
         if !c.wheels.is_empty() {
             let filter = rp::QueryFilter::default().exclude_rigid_body(c.body);
             let dispatch = self.narrow.query_dispatcher();
@@ -203,7 +204,7 @@ impl World {
             };
             let bodies = &self.bodies;
             let colliders = &self.colliders;
-            let push = c.works.wheel_push(&tune);
+            let push = c.works.wheel_push(c.current, &tune);
             c.presses = wheel::apply(
                 &mut c.wheels,
                 &mut f,

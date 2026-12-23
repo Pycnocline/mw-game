@@ -41,6 +41,26 @@ impl CableMap {
         self.bus.pairs().collect()
     }
 
+    /// Whether the block is a charging port.
+    pub fn is_dock_block(&self, block: BlockId) -> bool {
+        self.bus.is_dock_block(block)
+    }
+
+    /// Every charging port, in position order.
+    pub fn dock_ports(&self) -> Vec<BlockPos> {
+        let all = self.bus.positions();
+        all.filter(|&p| self.bus.is_dock(p)).collect()
+    }
+
+    /// Joined charging ports, each pair once. A port whose block is not known yet does not count.
+    pub fn dock_pairs(&self) -> Vec<(BlockPos, BlockPos)> {
+        let dock = |p| self.bus.is_dock(p);
+        self.bus
+            .pairs()
+            .filter(|&(a, b)| dock(a) || dock(b))
+            .collect()
+    }
+
     /// Whether `pos` holds a remote station.
     pub fn is_remote_station(&self, pos: BlockPos) -> bool {
         self.bus.is_remote(pos)

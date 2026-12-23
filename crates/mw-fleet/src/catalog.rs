@@ -14,6 +14,8 @@ pub const CORE: &str = "base:vehicle_core";
 pub const WHEEL: &str = "base:vehicle_wheel";
 /// 发动机。
 pub const ENGINE: &str = "base:vehicle_engine";
+/// 电动机，要供电。
+pub const MOTOR: &str = "base:vehicle_motor";
 /// 推进桨，朝车头方向推。
 pub const PROPELLER: &str = "base:vehicle_propeller";
 /// 升力桨，往上推。
@@ -34,10 +36,11 @@ const UP: u8 = 2;
 const AHEAD: u8 = 5;
 
 /// 部件的质量和耐撞，数值与原型一致。
-const PARTS: [(&str, Cell); 10] = [
+const PARTS: [(&str, Cell); 11] = [
     (CORE, Cell::block(0.5, 96.0)),
     (WHEEL, Cell::part(0.6, 96.0, Part::Wheel)),
     (ENGINE, Cell::part(1.5, 96.0, Part::Engine)),
+    (MOTOR, Cell::part(1.2, 96.0, Part::Motor)),
     (PROPELLER, Cell::part(0.3, 32.0, Part::Propeller(AHEAD))),
     (ROTOR, Cell::part(0.3, 32.0, Part::Propeller(UP))),
     (WING, Cell::part(0.07, 22.4, Part::Wing)),

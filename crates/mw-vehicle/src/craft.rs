@@ -53,6 +53,8 @@ pub(crate) struct Craft {
     pub controls: Controls,
     pub wheels: Vec<Wheel>,
     pub works: Works,
+    /// 电动机一共分到几台的电。
+    pub current: f32,
     pub faces: Vec<Face>,
     pub solids: Vec<Vector>,
     pub holds: Vec<Hold>,
@@ -82,6 +84,7 @@ impl Craft {
             controls: Controls::default(),
             wheels: Vec::new(),
             works: Works::default(),
+            current: 0.0,
             faces: Vec::new(),
             solids: Vec::new(),
             holds: Vec::new(),

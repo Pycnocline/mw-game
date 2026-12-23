@@ -18,6 +18,8 @@ pub struct Tune {
     pub gas_lift: f32,
     /// 每台发动机的最大推力，默认 186。
     pub engine_push: f32,
+    /// 每台电动机供足电时的最大推力，默认 280。
+    pub motor_push: f32,
     /// 螺旋桨推力降到零的速度，默认 46。
     pub propeller_speed: f32,
     /// 车轮推力降到零的速度，默认 28。
@@ -51,6 +53,7 @@ impl Default for Tune {
             water_damp: 0.35,
             gas_lift: 5.2,
             engine_push: 186.0,
+            motor_push: 280.0,
             propeller_speed: 46.0,
             wheel_speed: 28.0,
             grip: 1.1,

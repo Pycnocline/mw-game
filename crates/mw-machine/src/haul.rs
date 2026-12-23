@@ -82,7 +82,9 @@ impl Factory {
         if self.power.is_terminal(block) {
             return self.power.is_portable(block) && !self.machines.is_machine(block);
         }
-        self.cables.is_cable(block) || self.machines.is_machine(block)
+        self.cables.is_cable(block)
+            || self.cables.is_dock_block(block)
+            || self.machines.is_machine(block)
     }
 
     /// 搬走以后，这种方块的内容和设置会不会全部保住。能不能接着运转另见 [`Self::can_haul`]。

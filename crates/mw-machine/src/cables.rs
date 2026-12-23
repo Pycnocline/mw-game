@@ -36,7 +36,7 @@ pub struct Network {
     pub driven: std::collections::BTreeSet<BlockPos>,
 }
 
-pub use bus::{BusBlock, MAX_SPAN, REMOTE_CAPACITY};
+pub use bus::{BusBlock, DOCK_CAPACITY, MAX_SPAN, REMOTE_CAPACITY};
 pub use bus_rules::REMOTE_UPKEEP;
 pub use health::GridHealth;
 

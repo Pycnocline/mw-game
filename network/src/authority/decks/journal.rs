@@ -260,6 +260,7 @@ impl Decks {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mw_factory_host::Current;
 
     #[test]
     fn deltas_survive_the_round_trip_and_bad_bytes_are_refused() {
@@ -277,6 +278,9 @@ mod tests {
                     turn: 3,
                 }),
                 Work::Discard(at),
+                Work::Current(Current::Meet(at, at.offset([2, 0, 0]))),
+                Work::Current(Current::Part(at)),
+                Work::Current(Current::Motor(at, 30)),
             ]),
         ];
         let bytes = encode_deltas(&deltas);

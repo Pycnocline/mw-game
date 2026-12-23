@@ -1,6 +1,6 @@
 //! 操作杆、螺旋桨、翼面、陀螺仪和加热器。
 use crate::body::Frame;
-use crate::cell::{Part, DIRS};
+use crate::cell::{Cell3, Part, DIRS};
 use crate::grid::{mid, Grid};
 use crate::skin::point;
 use crate::tune::Tune;
@@ -71,6 +71,8 @@ struct Foil {
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Works {
     pub engines: usize,
+    /// 电动机所在的格子。
+    pub motors: Vec<Cell3>,
     props: Vec<(Vector, Vector)>,
     foils: Vec<Foil>,
     /// 没有车轮：左右两边的桨可以一快一慢来转向。
@@ -96,6 +98,7 @@ impl Works {
             let aft = (at.z - center.z) / half;
             match cell.part {
                 Part::Engine => w.engines += 1,
+                Part::Motor => w.motors.push(c),
                 Part::Burner => w.burners += 1,
                 Part::Gyro => w.gyros += 1,
                 Part::Propeller(d) => {
@@ -124,13 +127,37 @@ impl Works {
         w
     }
 
+    /// 发动机和通了电的电动机合起来的推力。`current` 是电动机一共分到几台的电。
+    fn push(&self, current: f32, tune: &Tune) -> f32 {
+        let live = current.clamp(0.0, self.motors.len() as f32);
+        self.engines as f32 * tune.engine_push + live * tune.motor_push
+    }
+
+    /// 电动机此刻要出几成力，0 到 1。升降桨不论有没有人开都在托着机身。
+    pub fn effort(&self, c: &Controls) -> f32 {
+        if self.motors.is_empty() {
+            return 0.0;
+        }
+        let lifts = self.props.iter().any(|(_, d)| d.y != 0.0);
+        let turns = self.twin && !self.props.is_empty();
+        if lifts {
+            1.0
+        } else if !c.manned {
+            0.0
+        } else if turns {
+            c.throttle.abs().max(c.steer.abs())
+        } else {
+            c.throttle.abs()
+        }
+    }
+
     /// 有动力可用时，车轮能分到的份额：有水平螺旋桨时只剩滑行。
-    pub fn wheel_push(&self, tune: &Tune) -> f32 {
+    pub fn wheel_push(&self, current: f32, tune: &Tune) -> f32 {
         let level = self.props.iter().any(|(_, d)| d.y == 0.0);
         if level {
             0.0
         } else {
-            self.engines as f32 * tune.engine_push
+            self.push(current, tune)
         }
     }
 
@@ -154,8 +181,14 @@ impl Works {
         (weight / full * (1.0 + 0.09 * (want - f.velocity.y))).clamp(0.0, 1.0)
     }
 
-    pub fn apply(&self, f: &mut Frame, c: &Controls, (mass, dt): (f32, f32), tune: &Tune) {
-        let share = self.engines as f32 * tune.engine_push / self.props.len().max(1) as f32;
+    pub fn apply(
+        &self,
+        f: &mut Frame,
+        (c, current): (&Controls, f32),
+        (mass, dt): (f32, f32),
+        tune: &Tune,
+    ) {
+        let share = self.push(current, tune) / self.props.len().max(1) as f32;
         // 没有发动机就没有推力，也没有吹过舵面的尾流。
         let stream = 16.7 * (share / tune.engine_push).min(1.0);
         let mut wash = 0.0f32;

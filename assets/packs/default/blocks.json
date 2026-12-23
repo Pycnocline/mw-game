@@ -12093,6 +12093,96 @@
         ]
       }
     },
+    "base:dock_power": {
+      "faces": {
+        "down": "dock_power_side",
+        "front": "dock_power_front",
+        "side": "dock_power_side",
+        "up": "dock_power_side"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "dock_power_side",
+              "north": "dock_power_front"
+            },
+            "from": [
+              0,
+              0,
+              3
+            ],
+            "to": [
+              16,
+              16,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "vehicle_tyre"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              3,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "vehicle_tyre"
+            },
+            "from": [
+              0,
+              13,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "vehicle_tyre"
+            },
+            "from": [
+              0,
+              3,
+              0
+            ],
+            "to": [
+              3,
+              13,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "vehicle_tyre"
+            },
+            "from": [
+              13,
+              3,
+              0
+            ],
+            "to": [
+              16,
+              13,
+              3
+            ]
+          }
+        ]
+      }
+    },
     "base:door_airlock": {
       "faces": {
         "all": "metal_block"
@@ -49322,6 +49412,82 @@
               9,
               14,
               9
+            ]
+          }
+        ]
+      }
+    },
+    "base:vehicle_motor": {
+      "faces": {
+        "down": "vehicle_motor_side",
+        "front": "vehicle_motor_front",
+        "side": "vehicle_motor_side",
+        "up": "vehicle_motor_side"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "vehicle_motor_side",
+              "north": "vehicle_motor_front",
+              "south": "vehicle_motor_front"
+            },
+            "from": [
+              2,
+              1,
+              1
+            ],
+            "to": [
+              14,
+              13,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "vehicle_frame"
+            },
+            "from": [
+              1,
+              0,
+              3
+            ],
+            "to": [
+              15,
+              2,
+              13
+            ]
+          },
+          {
+            "faces": {
+              "all": "vehicle_brass"
+            },
+            "from": [
+              5,
+              13,
+              5
+            ],
+            "to": [
+              11,
+              15,
+              11
+            ]
+          },
+          {
+            "faces": {
+              "all": "vehicle_hub"
+            },
+            "from": [
+              6.5,
+              5.5,
+              0
+            ],
+            "to": [
+              9.5,
+              8.5,
+              16
             ]
           }
         ]

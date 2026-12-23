@@ -5,7 +5,7 @@ use super::handoff::Ledger;
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
-use mw_fleet::{pocketed, Mouth};
+use mw_fleet::{pocketed, Mouth, Trade};
 use mw_mod_containers::crafter::CRAFTER_SLOTS;
 use mw_mod_containers::dock::{dock, DOCK_SLOTS};
 use mw_mod_containers::hopper::{craft_stage, hopper_stage, HOPPER_PERIOD_MS, HOPPER_SLOTS};
@@ -112,7 +112,9 @@ impl AuthorityState {
     }
 
     /// 地上或载具上某一格的方块名；区块没加载时没有。
-    fn block_names_near<'a>(&'a self) -> Result<impl Fn([i32; 3]) -> Option<&'a str> + 'a> {
+    pub(super) fn block_names_near<'a>(
+        &'a self,
+    ) -> Result<impl Fn([i32; 3]) -> Option<&'a str> + 'a> {
         let snap = self
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
@@ -149,8 +151,9 @@ impl AuthorityState {
         let name = self.block_names_near()?;
         let mouth = |at: [i32; 3]| {
             let d = dock(name(at)?)?;
-            let (toward, sends) = (d.toward, d.sends);
-            Some(Mouth { toward, sends })
+            let toward = d.toward;
+            let trade = if d.sends { Trade::Sends } else { Trade::Takes };
+            Some(Mouth { toward, trade })
         };
         let aboard = ports.into_iter().filter_map(|at| {
             let (key, cell) = pocketed(BlockPos::new(at[0], at[1], at[2]))?;
@@ -158,6 +161,10 @@ impl AuthorityState {
         });
         let raw = |p: BlockPos| [p.x, p.y, p.z];
         let links = yard.fleet.docked(aboard, |p| mouth(raw(p)));
-        Ok(links.into_iter().map(|(a, b)| (raw(a), raw(b))).collect())
+        Ok(links
+            .goods
+            .into_iter()
+            .map(|(a, b)| (raw(a), raw(b)))
+            .collect())
     }
 }
