@@ -1,12 +1,16 @@
 //! 饮品、蛋糕、饼干、冻点、腌菜、炒菜与串烤玩法验收：读分片，驱动 `bio_cls_dish_later_1` 公开接口。
 //! 期望值（名称、做法、工序、份数、饱足、类别）按登记册说明列手工抄录，不取自被测实现。
 
+#[macro_use]
+mod dish_kit;
+
 use mw_diet::bio_cls_dish_later_1::*;
 use mw_diet::Category;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 
-const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../mw-content/data");
+cls_dish_tests!();
+
 const GROUP: &str = "bio-cls-dish-later-1";
 /// 标识|名称|做法|工序|食材*份数|饱足|类别|加水|可选配料
 const TABLE: &str = "base:dish_infuse_tea|茶|冲|煮|tea_dried*1|0|-|1|-
@@ -39,84 +43,6 @@ base:dish_stirfry_fish_leek|葱炒鱼|炒|切,煎|fish_raw*1,produce_leek*2|5|�
 base:dish_skewer_meat_chili|辣椒肉串|串|切,烤|raw_meat*1,produce_chili*1|5|肉蛋,蔬果|0|-
 base:dish_skewer_meat_shroom|菇肉串|串|切,烤|raw_meat*1,produce_shroom*1|5|肉蛋,蔬果|0|-
 base:dish_skewer_fish_citrus|柑橘鱼串|串|切,烤|fish_raw*1,citrus*1|3|肉蛋,蔬果|0|-";
-const MACHINES: [(&str, &str); 8] = [
-    ("切", "base:cookware_board"),
-    ("煮", "base:cookware_clay_pot"),
-    ("煎", "base:cookware_pan"),
-    ("烤", "base:cookware_earth_oven"),
-    ("榨", "base:cookware_juicer"),
-    ("发酵", "base:cookware_ferment_jar"),
-    ("蒸", "base:cookware_steamer"),
-    ("冻", "base:cookware_icebox"),
-];
-
-struct Row {
-    id: String,
-    name: String,
-    craft: String,
-    procs: Vec<String>,
-    parts: Vec<(String, u8)>,
-    satiety: u32,
-    groups: Vec<Category>,
-    water: bool,
-    optional: Vec<(String, u8)>,
-}
-
-fn list(s: &str) -> Vec<String> {
-    if s == "-" {
-        return Vec::new();
-    }
-    s.split(',').map(str::to_owned).collect()
-}
-
-fn counted(s: &str) -> Vec<(String, u8)> {
-    list(s)
-        .iter()
-        .map(|p| {
-            let (id, n) = p.split_once('*').unwrap();
-            (format!("base:{id}"), n.parse().unwrap())
-        })
-        .collect()
-}
-
-fn rows() -> Vec<Row> {
-    TABLE
-        .lines()
-        .map(|l| {
-            let f: Vec<&str> = l.split('|').collect();
-            Row {
-                id: f[0].into(),
-                name: f[1].into(),
-                craft: f[2].into(),
-                procs: list(f[3]),
-                parts: counted(f[4]),
-                satiety: f[5].parse().unwrap(),
-                groups: list(f[6])
-                    .iter()
-                    .map(|g| match g.as_str() {
-                        "谷物" => Category::Grain,
-                        "蔬果" => Category::Produce,
-                        "肉蛋" => Category::MeatEgg,
-                        "植物蛋白" => Category::PlantProtein,
-                        _ => Category::Dairy,
-                    })
-                    .collect(),
-                water: f[7] == "1",
-                optional: counted(f[8]),
-            }
-        })
-        .collect()
-}
-
-fn shard() -> Value {
-    let p = format!("{ROOT}/shards/{GROUP}/shard.json");
-    serde_json::from_str(&std::fs::read_to_string(p).unwrap()).unwrap()
-}
-
-fn entry(s: &Value, id: &str) -> Value {
-    let all = s["entries"].as_array().unwrap();
-    all.iter().find(|e| e["id"] == id).unwrap().clone()
-}
 
 #[test]
 fn shard_covers_plan_exactly() {
@@ -159,80 +85,6 @@ fn every_dish_cooks_to_its_listed_name_satiety_and_groups() {
         assert_eq!(opt, row.optional, "{}", row.id);
         assert_eq!(r.water, row.water, "{}", row.id);
     }
-}
-
-#[test]
-fn shard_rows_match_the_listed_recipes() {
-    let s = shard();
-    for row in rows() {
-        let e = entry(&s, &row.id);
-        assert_eq!(e["kind"], "item");
-        assert_eq!(e["tier"], 0);
-        assert_eq!(e["provisional"], false);
-        assert_eq!(e["fields"]["craft"], row.craft.as_str());
-        assert_eq!(e["fields"]["satiety"], row.satiety);
-        assert_eq!(e["fields"]["processes"], json!(row.procs));
-        let rec = &e["fields"]["recipes"][0];
-        let pairs =
-            |v: &[(String, u8)]| json!(v.iter().map(|p| json!([p.0, p.1])).collect::<Vec<_>>());
-        assert_eq!(rec["inputs"], pairs(&row.parts), "{}", row.id);
-        assert_eq!(rec["outputs"], json!([[row.id, 1]]));
-        if row.optional.is_empty() {
-            assert!(rec.get("optional_inputs").is_none(), "{}", row.id);
-        } else {
-            assert_eq!(rec["optional_inputs"], pairs(&row.optional), "{}", row.id);
-        }
-        assert_eq!(
-            rec["needs_water"].as_bool().unwrap_or(false),
-            row.water,
-            "{}",
-            row.id
-        );
-        let machines: Vec<&str> = row
-            .procs
-            .iter()
-            .map(|p| MACHINES.iter().find(|m| m.0 == p).unwrap().1)
-            .collect();
-        assert_eq!(rec["machines"], json!(machines));
-        assert_eq!(machines_needed(recipe(&row.id).unwrap()), machines);
-    }
-}
-
-#[test]
-fn cookware_decides_whether_a_dish_can_be_made() {
-    let r = recipe(RECIPES[0].id).unwrap();
-    assert_eq!(missing_for(r, &machines_needed(r)), Vec::<String>::new());
-    assert_eq!(missing_for(r, &[]).len(), r.processes.len());
-    // 电灶只提供煮、煎、烤，不提供切、榨、发酵、蒸、冻。
-    let stove = ["base:stove_electric_t1"];
-    for row in rows() {
-        let r = recipe(&row.id).unwrap();
-        let want: Vec<String> = row
-            .procs
-            .iter()
-            .filter(|p| !["煮", "煎", "烤"].contains(&p.as_str()))
-            .cloned()
-            .collect();
-        assert_eq!(missing_for(r, &stove), want, "{}", row.id);
-    }
-}
-
-#[test]
-fn unknown_recipes_and_foreign_extras_are_rejected() {
-    assert!(matches!(
-        cook("base:dish_missing"),
-        Err(CookError::UnknownRecipe(_))
-    ));
-    let id = RECIPES[0].id;
-    assert_eq!(
-        cook_with(id, &["base:egg_x"]),
-        Err(CookError::NotOptional("base:egg_x".into()))
-    );
-    let r = recipe(id).unwrap();
-    let t = template(r).unwrap();
-    let x = ingredient(r.parts[0].0).unwrap();
-    let short: Vec<Vec<&_>> = vec![vec![&x; 5]];
-    assert!(mw_diet::compose(&t, &short).is_err());
 }
 
 #[test]
