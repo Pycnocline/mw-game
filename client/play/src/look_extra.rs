@@ -70,8 +70,12 @@ impl VoxelGame {
 
     /// 箱子的内容摘要：占用格数，展开时列出数量最多的几种。
     pub(crate) fn chest_lines(&mut self, pos: BlockPos) -> Vec<LookLine> {
-        if self.remote_edits.is_some() {
-            return Vec::new();
+        // 联机本机没有内容：记下想看哪一只，连接那边隔一阵问服务端，到了才显示。
+        let kind = self.window_block(pos);
+        if self.remote_life.is_some() && kind.and_then(|b| self.chests().size_of(b)).is_some() {
+            if let Some(life) = self.remote_life.as_mut() {
+                life.looked_chest = Some(pos);
+            }
         }
         let Some(chest) = self.chest_at(pos) else {
             return Vec::new();

@@ -83,6 +83,11 @@ impl Play {
                 SessionEvent::Village(data) => self.game.adopt_village(&data),
                 SessionEvent::ChestContents { pos, data, .. } => {
                     let pos = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
+                    let shown = self.vui.open_box_pos();
+                    let inv = &mut self.remote_inv;
+                    if inv.looked_arrived(&mut self.game, pos, shown, data.as_deref()) {
+                        continue;
+                    }
                     let Some(open) = self.remote_inv.chest_arrived(pos, self.vui.open_box_pos())
                     else {
                         continue;
@@ -141,6 +146,12 @@ impl Play {
                 ev @ (SessionEvent::VaultContents { .. }
                 | SessionEvent::VaultQueryFailed { .. }) => self.on_vault_event(ev),
                 SessionEvent::ChestQueryFailed { pos, error } => {
+                    let at = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
+                    let shown = self.vui.open_box_pos();
+                    let inv = &mut self.remote_inv;
+                    if inv.looked_arrived(&mut self.game, at, shown, None) {
+                        continue;
+                    }
                     self.vui.close_lock_target(pos);
                     self.remote_inv
                         .chest_failed(mw_world::BlockPos::new(pos[0], pos[1], pos[2]));

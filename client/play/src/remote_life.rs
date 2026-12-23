@@ -50,6 +50,8 @@ pub(crate) struct RemoteLife {
     pub(crate) drop_high_water: BTreeMap<u64, u64>,
     /// 只保留最后一扇窗口的权威副本，撤权或换维时清空。
     pub(crate) chest: Option<(BlockPos, BlockId, crate::chests::SharedChest)>,
+    /// 准星正指着、想知道里面有什么的箱子。
+    pub(crate) looked_chest: Option<BlockPos>,
     /// 全局发布号，合并同一轮场景差量和在线列表带来的吸物箱通知。
     vacuum_revision: u64,
     scenes: BTreeMap<ChunkPos, u64>,
