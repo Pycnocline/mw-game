@@ -125,4 +125,16 @@ pub(crate) fn bind(
         target: mw_mod_magic::CHARGER_ID,
         place_args: "",
     });
+    modules.add(mw_mod_magic::SewingModule);
+    sites.push(PackSite {
+        block: mw_mod_magic::SEWING_BLOCK,
+        target: mw_mod_magic::SEWING_ID,
+        place_args: "",
+    });
+    modules.add(mw_mod_magic::EnrichModule);
+    sites.push(PackSite {
+        block: mw_mod_magic::ENRICH_BLOCK,
+        target: mw_mod_magic::ENRICH_ID,
+        place_args: "",
+    });
 }

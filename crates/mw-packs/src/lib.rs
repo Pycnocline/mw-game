@@ -85,6 +85,8 @@ pub use mw_mod_magic::{
 /// 充谐台。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{ChargerView, CHARGER_BLOCK, CHARGER_ID};
+#[cfg(feature = "magic")]
+pub use mw_mod_magic::{EnrichView, SewingView, ENRICH_ID, SEWING_ID};
 /// `pos` 处充谐台上的刚、流、炽、蚀；那里没有充谐台为 `None`。
 #[cfg(feature = "magic")]
 pub fn charger_stock(sim: &mw_runtime::World, [x, y, z]: [i32; 3]) -> Option<[u32; 4]> {

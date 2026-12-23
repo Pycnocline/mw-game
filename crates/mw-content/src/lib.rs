@@ -32,6 +32,7 @@ pub mod shard;
 pub mod shard_alias;
 pub mod shard_blocks;
 pub mod shard_extra;
+mod shard_extra_textile;
 pub mod shard_items;
 pub mod shard_names;
 mod station_book;

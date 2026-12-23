@@ -65,5 +65,7 @@
  {"id": "magic_wand_t3_gold", "station": "workbench", "shapeless": ["wand_cap_t3", "wand_shaft_gold"], "output": {"item": "wand_t3", "count": 1}},
  {"id": "magic_wand_focus_blank", "station": "workbench", "shapeless": ["quartz", "iron_plate", "iron_plate"], "output": {"item": "wand_focus_blank", "count": 1}},
  {"id": "magic_wand_focus_mend", "station": "workbench", "shapeless": ["wand_focus_blank", "iron_ingot", "iron_ingot"], "output": {"item": "wand_focus_mend", "count": 1}},
- {"id": "magic_wand_focus_grow", "station": "workbench", "shapeless": ["wand_focus_blank", "bone_meal", "bone_meal"], "output": {"item": "wand_focus_grow", "count": 1}}
+ {"id": "magic_wand_focus_grow", "station": "workbench", "shapeless": ["wand_focus_blank", "bone_meal", "bone_meal"], "output": {"item": "wand_focus_grow", "count": 1}},
+{"id": "magic_sewing_table", "station": "workbench", "shapeless": ["plank", "plank", "plank", "plank", "iron_ingot", "cloth"], "output": {"item": "sewing_table", "count": 1}},
+{"id": "magic_enrich_table", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "plate_bronze", "plate_bronze", "quartz", "quartz"], "output": {"item": "enrich_table", "count": 1}}
 ]}
