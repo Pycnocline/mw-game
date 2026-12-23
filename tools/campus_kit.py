@@ -12,6 +12,8 @@ class Site:
         self.cells = {}
         self.stands = []
         self.views = []
+        # 运转的厂区才有：管道往哪边流、开工前哪只柜放什么、成品进哪只柜。
+        self.arrows, self.goods, self.product = [], [], None
 
     def put(self, x, y, z, key):
         self.cells[(round(x), round(y), round(z))] = key
@@ -232,4 +234,7 @@ class Site:
         for key in sorted(by_key):
             out += [f"= {key}", *by_key[key]]
         out += ["+ " + " ".join(map(str, v)) for v in self.stands]
+        out += ["> " + " ".join(map(str, (*a, *b))) for a, b in self.arrows]
+        out += ["* " + " ".join(map(str, (*at, key, n))) for at, key, n in self.goods]
+        out += ["! " + " ".join(map(str, self.product))] if self.product else []
         return "\n".join(out) + "\n"

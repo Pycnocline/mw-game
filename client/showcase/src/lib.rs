@@ -14,6 +14,7 @@
 
 mod battery_hall;
 pub mod campus;
+mod campus_run;
 mod car_hall;
 mod car_shop;
 mod car_yard;

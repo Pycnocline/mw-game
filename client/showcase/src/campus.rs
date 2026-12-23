@@ -3,9 +3,11 @@
 //! 数据由 `tools/gen_campus_*.py` 生成。`view` 行是机位（名称、眼睛坐标、偏航、俯仰、时刻），
 //! `= 方块名` 之后每行是一个长方体的两角 `x y z x y z`；y=0 是地面那一层。
 //! `+ 名称 x y z` 最后才放：名称是载具图纸就摆一辆整车，否则是一台机器的主格，它自己占好其余格子。
+//! 汽车厂区还带供料和管道流向，搭好后自己开工，见 [`Flow`]。
 //! [`running_hall`] 里的样板厂房例外：它们通了电、正在运转，不是纯造型。
 //! 存档目录里另放一份 `campus-views.txt`，截图工具按它取景。
 
+use crate::campus_run::Flow;
 use crate::{ctx, running_hall};
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
@@ -34,6 +36,7 @@ pub(crate) struct Plan<'a> {
     /// 最后才放的机器和整车。
     late: Vec<(BlockPos, &'a str)>,
     pub(crate) views: Vec<&'a str>,
+    flow: Flow<'a>,
 }
 
 pub(crate) fn parse(text: &str) -> Result<Plan<'_>, String> {
@@ -41,6 +44,7 @@ pub(crate) fn parse(text: &str) -> Result<Plan<'_>, String> {
         chunks: BTreeMap::new(),
         late: Vec::new(),
         views: Vec::new(),
+        flow: Flow::default(),
     };
     let ground = FLAT_SURFACE as i32;
     let mut name = "";
@@ -55,7 +59,14 @@ pub(crate) fn parse(text: &str) -> Result<Plan<'_>, String> {
             let [x, y, z] = n[..] else {
                 return Err(format!("看不懂的一行：{line}"));
             };
-            plan.late.push((BlockPos::new(x, y + ground, z), what));
+            let at = BlockPos::new(x, y + ground, z);
+            if mw_vehicle_plan::plan(what).is_none() {
+                plan.flow.machines.push(at);
+            }
+            plan.late.push((at, what));
+            continue;
+        }
+        if plan.flow.take(line)? {
             continue;
         }
         if let Some(block) = line.strip_prefix("= ") {
@@ -66,6 +77,9 @@ pub(crate) fn parse(text: &str) -> Result<Plan<'_>, String> {
         let [x0, y0, z0, x1, y1, z1] = n[..] else {
             return Err(format!("看不懂的一行：{line}"));
         };
+        if name.starts_with("plant_terminal") {
+            plan.flow.terminals.push(BlockPos::new(x0, y0 + ground, z0));
+        }
         for x in x0..=x1 {
             for y in y0 + ground..=y1 + ground {
                 for z in z0..=z1 {
@@ -158,6 +172,9 @@ fn build(text: &str, dir: &Path) -> Result<usize, String> {
     let mut game = open(dir)?;
     let plan = parse(text)?;
     let count = place(&mut game, &plan)?;
+    if let Some(n) = plan.flow.start(&mut game)? {
+        println!("ok 厂区开工，产出 {n} 件成品");
+    }
     if let Some(view) = plan.views.first() {
         let n: Vec<f32> = view.split(' ').filter_map(|v| v.parse().ok()).collect();
         if let [x, y, z, ..] = n[..] {
@@ -168,6 +185,15 @@ fn build(text: &str, dir: &Path) -> Result<usize, String> {
     game.save()?;
     std::fs::write(dir.join(VIEWS_FILE), plan.views.join("\n")).map_err(|e| e.to_string())?;
     Ok(count)
+}
+
+/// 在开着的世界里搭好一座样板厂区，带生产的顺便开工。返回产出多少件成品，只是造型的返回 `None`。
+pub fn raise(game: &mut VoxelGame, slug: &str) -> Result<Option<u32>, String> {
+    let found = ALL.iter().find(|c| c.0 == slug);
+    let (_, text) = found.ok_or_else(|| format!("没有厂区 {slug}"))?;
+    let plan = parse(text)?;
+    place(game, &plan)?;
+    plan.flow.start(game)
 }
 
 /// 正在运转的一座样板厂房。

@@ -19,6 +19,7 @@ const LANDMARKS: &[(&str, [i32; 3], &str)] = &[
     ("sky_towers", [-52, 273, 0], "base:lift_pad"),
     ("voyage", [0, 1, -7], "base:voyage_console"),
     ("refinery", [662, 1, 171], "base:plant_terminal_refinery"),
+    ("car_campus", [151, 1, -93], "base:plant_terminal_car"),
     ("forge", [0, 112, -50], "base:star_forge_core_controller"),
 ];
 

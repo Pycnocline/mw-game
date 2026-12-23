@@ -40,6 +40,11 @@ Step {
 - 主格放在正面底下正中。
 - 图纸里每一块写一行，坐标是主格。参考 `hall_print/car_shop.rs` 里的焊装线：三个工位并排，上下料台在一头，配电柜在背后，控制柜在正面。
 
+整座厂区的大厂房不手写图纸，由厂区脚本画好再导出：`tools/campus_hall.py` 的 `Hall` 负责摆设备、开进出料口、检查漏风，
+`export` 写成 `crates/mw-factory-host/data/prints/*.txt`，`hall_print/drawing.rs` 读进来，和手写图纸一样能一键搭。
+改了 `tools/campus_car_halls.py` 就重跑 `python3 tools/gen_campus_car.py`，样板厂区和图纸会一起更新。
+车间之间靠出料口、管道、进料口相连，供料关系写在同一个文件的 `links`。
+
 ## 验证
 
 `crates/mw-factory-host/tests/car_hall.rs` 是整厂测试的样子：照图纸搭好、供料，核对成品数和设备台数。

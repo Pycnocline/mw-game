@@ -6,6 +6,7 @@ use mw_machine::{machine_bodies::hulls, Machine};
 use mw_mod_logistics::site::Containers;
 use mw_save::DirStore;
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use std::collections::BTreeSet;
 
 /// 载具部件和整车由玩法包声明，这里照同样的键补上。
 fn vehicle_items() -> String {
@@ -34,6 +35,14 @@ impl Hall {
         mw_content::press_line_items::register_press_line_blocks(&mut reg).unwrap();
         for name in mw_mod_structure::KILN_BLOCKS {
             reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
+        }
+        // 大车间图纸上的装饰方块由建筑和库网的玩法包登记，这里照名字补上。
+        let drawn = mw_factory_host::HALL_PRINTS.iter().flat_map(|p| p.layout());
+        for name in drawn.map(|(_, name)| name).collect::<BTreeSet<_>>() {
+            let full = format!("base:{name}");
+            if !name.contains(':') && reg.lookup(&full).is_none() {
+                reg.register(mw_world::BlockDef::solid(&full, 0)).unwrap();
+            }
         }
         let (items, recipes) = mw_content::default_items_with(&vehicle_items()).unwrap();
         let (state, now) = FactoryState::open(&reg, items, &recipes, 1, store).unwrap();
