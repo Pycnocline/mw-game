@@ -1,8 +1,9 @@
 //! 时域超分的启用与退路：在工作线程里编译时域超分要的一整套管线。
-use super::{Built, Kit, Recipe, Stage, Temporal};
+use super::{Built, Kit, Mode, Recipe, Stage, Temporal};
 use crate::motion::Motion;
-use crate::pipeline::Output;
-use crate::targets::WIDE;
+use crate::pipeline::{Output, PassLayouts};
+use crate::post::Post;
+use crate::targets::{Targets, WIDE};
 use crate::upscale::{self, Guides, Method, Source};
 use crate::voxel::pipeline_set::PipelineSet;
 use std::sync::mpsc::{Receiver, TryRecvError};
@@ -16,6 +17,60 @@ pub(super) const TEMPORAL: Output = Output {
 };
 
 impl Stage {
+    /// 换场景的写法。先在受保护作用域里建好后处理、管线与目标再切换，失败时保留原状态。
+    pub fn set_mode(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        mode: Mode,
+        passes: &PassLayouts,
+    ) -> Result<(), String> {
+        if mode == self.mode {
+            return Ok(());
+        }
+        let output = self.base_output(mode);
+        let (display, scale) = (self.targets.display, self.quality.scale);
+        let (post, base, targets) = crate::guarded(device, || {
+            let post = mode
+                .linear
+                .then(|| Post::new(device, queue, self.window.format));
+            let base = passes.build(device, output);
+            let targets = Targets::new(device, display, scale, output, false, mode.linear);
+            (post, base, targets)
+        })?;
+        self.mode = mode;
+        self.post = post;
+        self.base = base;
+        self.targets = targets;
+        self.restart();
+        Ok(())
+    }
+
+    /// 改场景的多重采样数。先在受保护作用域里重建管线与目标，失败时保留原状态。
+    pub fn set_samples(
+        &mut self,
+        device: &Device,
+        samples: u32,
+        passes: &PassLayouts,
+    ) -> Result<(), String> {
+        let mode = self.mode;
+        let output = Output {
+            format: self.base_output(mode).format,
+            samples: if mode.single { 1 } else { samples },
+        };
+        let (display, scale) = (self.targets.display, self.quality.scale);
+        let (base, targets) = crate::guarded(device, || {
+            let base = passes.build(device, output);
+            let targets = Targets::new(device, display, scale, output, false, mode.linear);
+            (base, targets)
+        })?;
+        self.window.samples = samples;
+        self.base = base;
+        self.targets = targets;
+        self.restart();
+        Ok(())
+    }
+
     /// 超分这一帧算好的运动与上一帧深度；没走时域超分、算法不提供或丢了历史时为 `None`。
     pub fn guides(&self) -> Option<Guides<'_>> {
         match &self.temporal {
@@ -146,12 +201,9 @@ fn build(
 ) -> Built {
     // 先试超分本身，不行就不必编译其余管线。
     let (upscaler, method) = upscale::create(device, queue, source, method, linear)?;
-    let scope = device.push_error_scope(ErrorFilter::Validation);
-    let passes = recipe.passes.build(device, TEMPORAL);
-    let motion = Motion::new(device);
-    if let Some(e) = pollster::block_on(scope.pop()) {
-        return Err(e.to_string());
-    }
+    let (passes, motion) = crate::guarded(device, || {
+        (recipe.passes.build(device, TEMPORAL), Motion::new(device))
+    })?;
     let voxels = recipe
         .voxels
         .map(|(layouts, pack)| layouts.build(device, &pack, TEMPORAL))

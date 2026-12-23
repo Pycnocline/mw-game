@@ -50,7 +50,7 @@ impl Renderer {
             return Ok(());
         }
         let passes = &self.pipelines.layouts;
-        self.stage.set_samples(&s.device, samples, passes);
+        self.stage.set_samples(&s.device, samples, passes)?;
         if let Some(v) = &mut self.voxel {
             v.set_output(&s.device, self.stage.base_output(self.stage.mode()))?;
         }

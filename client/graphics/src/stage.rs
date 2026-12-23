@@ -153,38 +153,6 @@ impl Stage {
         }
     }
 
-    /// 换场景的写法。区块渲染器的管线由调用方同时换掉。
-    pub fn set_mode(&mut self, device: &Device, queue: &Queue, mode: Mode, passes: &PassLayouts) {
-        if mode == self.mode {
-            return;
-        }
-        self.mode = mode;
-        let on = mode.linear;
-        self.post = on.then(|| Post::new(device, queue, self.window.format));
-        self.rebuild(device, passes);
-    }
-
-    /// 改场景的多重采样数。区块渲染器的管线由调用方同时换掉。
-    pub fn set_samples(&mut self, device: &Device, samples: u32, passes: &PassLayouts) {
-        self.window.samples = samples;
-        self.rebuild(device, passes);
-    }
-
-    fn rebuild(&mut self, device: &Device, passes: &PassLayouts) {
-        let mode = self.mode;
-        self.base = passes.build(device, self.base_output(mode));
-        let (display, scale) = (self.targets.display, self.quality.scale);
-        self.targets = Targets::new(
-            device,
-            display,
-            scale,
-            self.base_output(mode),
-            false,
-            mode.linear,
-        );
-        self.restart();
-    }
-
     /// 场景现在的写法。
     pub fn mode(&self) -> Mode {
         self.mode

@@ -86,6 +86,7 @@ pub struct Horizon {
     textures: Textures,
     uniforms: Buffer,
     pipeline: Option<Pipeline>,
+    unsupported: Option<(u32, TextureFormat, bool)>,
     /// 最高档本帧备好的绑定组；有它时画进场景通道，不再事后叠加。
     ready: Option<BindGroup>,
     /// 最高档本帧的全局量，画倒影时只换相机。
@@ -106,6 +107,7 @@ impl Horizon {
                 mapped_at_creation: false,
             }),
             pipeline: None,
+            unsupported: None,
             ready: None,
             now: Uniforms::zeroed(),
             mirrors: Mirrors::default(),
@@ -127,12 +129,25 @@ impl Horizon {
         }
         let (origin, top) = self.textures.loaded?;
         let on_top = matches!(target, Target::Scene);
+        let key = (frame.samples, frame.format, on_top);
+        if self.unsupported == Some(key) {
+            return None;
+        }
         let fits = |p: &Pipeline| {
             p.top == on_top && p.samples == frame.samples && p.format == frame.format
         };
         if !self.pipeline.as_ref().is_some_and(fits) {
-            let made = Pipeline::new(device, frame.samples, frame.format, on_top);
-            self.pipeline = Some(made);
+            match mw_graphics::guarded(device, || {
+                Pipeline::new(device, frame.samples, frame.format, on_top)
+            }) {
+                Ok(made) => self.pipeline = Some(made),
+                Err(e) => {
+                    eprintln!("超远视距管线不可用，已跳过：{e}");
+                    self.unsupported = Some(key);
+                    self.pipeline = None;
+                    return None;
+                }
+            }
         }
         let p = self.pipeline.as_ref()?;
         let linear = frame.linear || frame.format.is_srgb();

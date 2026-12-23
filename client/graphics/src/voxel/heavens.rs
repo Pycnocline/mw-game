@@ -32,6 +32,7 @@ pub(super) struct Heavens {
     panorama: TextureView,
     sampler: Sampler,
     painter: Option<Painter>,
+    painter_failed: bool,
     now: Option<(SkyState, Daylight)>,
     /// 颜色换过了，全景还没重画。
     stale: bool,
@@ -104,6 +105,7 @@ impl Heavens {
                 ..Default::default()
             }),
             painter: None,
+            painter_failed: false,
             now: None,
             stale: true,
         }
@@ -232,11 +234,19 @@ impl VoxelRenderer {
     /// 光变了就重画天空全景。须在 `prepare` 之后、用到天空颜色的通道之前。
     pub(crate) fn paint_heavens(&mut self, device: &Device, encoder: &mut CommandEncoder) {
         let heavens = &mut self.heavens;
-        if !heavens.stale || heavens.now.is_none() {
+        if !heavens.stale || heavens.now.is_none() || heavens.painter_failed {
             return;
         }
         if heavens.painter.is_none() {
-            heavens.painter = Some(heavens.painter(device, &self.queue));
+            match crate::guarded(device, || heavens.painter(device, &self.queue)) {
+                Ok(painter) => heavens.painter = Some(painter),
+                Err(e) => {
+                    eprintln!("天空全景不可用，已跳过：{e}");
+                    heavens.painter_failed = true;
+                    heavens.stale = false;
+                    return;
+                }
+            }
         }
         let Some(painter) = &heavens.painter else {
             return;

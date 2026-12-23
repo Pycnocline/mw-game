@@ -76,19 +76,8 @@ impl Surfaces {
     }
 }
 
-/// 建显存资源，显存不够时返回原因。建失败的资源接着用会再报一次用法错误，也在这里接住，
-/// 否则程序会直接退出。
-pub(crate) fn guarded<T>(device: &Device, make: impl FnOnce() -> T) -> Result<T, String> {
-    let misuse = device.push_error_scope(ErrorFilter::Validation);
-    let memory = device.push_error_scope(ErrorFilter::OutOfMemory);
-    let made = make();
-    let memory = pollster::block_on(memory.pop());
-    let misuse = pollster::block_on(misuse.pop());
-    match memory.or(misuse) {
-        Some(e) => Err(e.to_string()),
-        None => Ok(made),
-    }
-}
+/// 复用根模块的统一错误捕获作用域，覆盖校验、后端内部编译与显存不足。
+pub(crate) use crate::guarded;
 
 impl super::VoxelRenderer {
     /// `pack` 要读材质图时，确保已经上传。

@@ -84,6 +84,7 @@ impl Behind {
 pub(super) struct Wet {
     /// 视野里有水时才建，换着色器包时放掉。
     pub live: Option<Water>,
+    pub failed: bool,
     pub liquids: Liquids,
     cells: cells::Cells,
     pub levels: levels::Levels,
@@ -124,7 +125,7 @@ impl VoxelRenderer {
         eye: Vec3,
     ) {
         self.find_surface(eye);
-        if !self.any_water() {
+        if self.water.failed || !self.any_water() {
             if let Some(water) = &mut self.water.live {
                 water.rest.leave();
             }
@@ -134,31 +135,14 @@ impl VoxelRenderer {
         let kept = self.water.live.take();
         let mut water = match kept {
             Some(w) if w.fits(self, color, depth) => w,
-            old => {
-                let (waves, sized) = match old {
-                    Some(w) => (w.waves, Some((w.behind, w.planar, w.probe))),
-                    None => (Waves::new(device, &self.queue), None),
-                };
-                let (behind, planar, probe) =
-                    sized.filter(|(b, ..)| b.fits(color)).unwrap_or_else(|| {
-                        let behind = Behind::new(device, color, depth, 1);
-                        (behind, Planar::new(self, device), SkyProbe::new(device))
-                    });
-                let groups =
-                    self.water_groups(device, (&waves, &behind, &planar), depth, here(self));
-                self.spaces.all.values_mut().for_each(|s| s.water = None);
-                Water {
-                    waves,
-                    rest: Rest::new(),
-                    behind,
-                    planar,
-                    probe,
-                    origins: self.origins.buffer().clone(),
-                    depth: depth.clone(),
-                    cells: self.water.cells.clone(),
-                    groups,
+            old => match self.build_water(device, color, depth, old) {
+                Ok(w) => w,
+                Err(e) => {
+                    eprintln!("水面特效不可用，已跳过：{e}");
+                    self.water.failed = true;
+                    return;
                 }
-            }
+            },
         };
         let covered = water.probe.begin_frame(device);
         // 探针只看得到区块里的水面，远海和镜头在水里时照常更新。

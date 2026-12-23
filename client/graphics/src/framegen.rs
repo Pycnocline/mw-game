@@ -101,11 +101,7 @@ impl Renderer {
         self.remove_frame_generator();
         self.generation_problem = None;
         let s = &mut self.screen;
-        let validation = s.device.push_error_scope(ErrorFilter::Validation);
-        let generator = make(&s.device);
-        if let Some(e) = pollster::block_on(validation.pop()) {
-            return Err(e.to_string());
-        }
+        let generator = crate::guarded(&s.device, || make(&s.device))?;
         let presenter = s.lend_surface().map(|(surface, config)| {
             let gpu = (s.device.clone(), s.queue.clone());
             let presenter = Presenter::start(gpu, surface, config, SLOTS);

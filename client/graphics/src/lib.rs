@@ -10,6 +10,7 @@ pub mod framegen;
 mod geometry;
 mod gpu_timer;
 pub mod grid;
+mod guard;
 mod hud_cache;
 mod hud_pass;
 mod hud_sync;
@@ -43,6 +44,7 @@ use device::Screen;
 pub use draw_times::{DrawDetail, DrawTimes};
 use geometry::{cube_mesh, Batch};
 pub use gpu_timer::{PassCounts, PassTime};
+pub use guard::guarded;
 pub use memory::{GpuMemory, MemoryProbe, MemoryUse, PageUse};
 use mw_scene::scene::Frame;
 use pipeline::Passes;
@@ -124,15 +126,14 @@ impl Renderer {
 
     fn new(screen: Screen) -> Result<Self, String> {
         let device = &screen.device;
-        let validation = device.push_error_scope(ErrorFilter::Validation);
-        let pipelines = Passes::new(device);
-        let stage = stage::Stage::new(device, screen.size, screen.output(), &pipelines.layouts);
-        let mesh = cube_mesh(device);
-        let shafts = shafts::Shafts::new(device);
-        let hud = egui_wgpu::Renderer::new(device, screen.format, Default::default());
-        if let Some(err) = pollster::block_on(validation.pop()) {
-            return Err(err.to_string());
-        }
+        let (pipelines, stage, mesh, shafts, hud) = guarded(device, || {
+            let pipelines = Passes::new(device);
+            let stage = stage::Stage::new(device, screen.size, screen.output(), &pipelines.layouts);
+            let mesh = cube_mesh(device);
+            let shafts = shafts::Shafts::new(device);
+            let hud = egui_wgpu::Renderer::new(device, screen.format, Default::default());
+            (pipelines, stage, mesh, shafts, hud)
+        })?;
         Ok(Self {
             times: DrawTimes::default(),
             screen,
@@ -178,11 +179,7 @@ impl Renderer {
         if !s.mdi {
             return Err("这块显卡不支持间接多绘".into());
         }
-        let validation = s.device.push_error_scope(ErrorFilter::Validation);
-        let culler = make(&s.device);
-        if let Some(e) = pollster::block_on(validation.pop()) {
-            return Err(e.to_string());
-        }
+        let culler = guarded(&s.device, || make(&s.device))?;
         self.culler = Some(culler);
         Ok(())
     }

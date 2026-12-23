@@ -103,66 +103,63 @@ impl Own {
         (backend == Backend::Gl).then_some("当前图形后端不支持超分")
     }
 
-    /// 编译管线。校验错误在这里返回，不会留到正式画面。
+    /// 编译管线。校验、后端内部编译或显存错误在这里返回，不会留到正式画面。
     pub fn new(device: &Device, queue: &Queue, linear: bool) -> Result<Self, String> {
-        let scope = device.push_error_scope(ErrorFilter::Validation);
-        let sizes = [[1; 2]; 2];
-        let one = Output {
-            format: WIDE,
-            samples: 1,
-        };
-        let made = Self {
-            device: device.clone(),
-            queue: queue.clone(),
-            linear,
-            params: device.create_buffer(&BufferDescriptor {
-                label: Some("own upscale"),
-                size: size_of::<Params>() as u64,
-                usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
-                mapped_at_creation: false,
-            }),
-            smooth: device.create_sampler(&SamplerDescriptor {
-                mag_filter: FilterMode::Linear,
-                min_filter: FilterMode::Linear,
-                ..Default::default()
-            }),
-            no_exposure: texture(
-                device,
-                "no exposure",
-                [1; 2],
-                one,
-                TextureUsages::TEXTURE_BINDING,
-            )
-            .create_view(&Default::default()),
-            prepare: Step::new(
-                device,
-                "own prepare",
-                include_str!("own/prepare.wgsl"),
-                &[WIDE, DEPTH_WAS],
-            ),
-            resolve: Step::new(
-                device,
-                "own resolve",
-                include_str!("own/resolve.wgsl"),
-                &[WIDE, WIDE],
-            ),
-            sharpen: Step::new(
-                device,
-                "own sharpen",
-                include_str!("own/sharpen.wgsl"),
-                &[WIDE],
-            ),
-            sizes,
-            images: Images::new(device, sizes),
-            turn: 0,
-            jitter_was: [0.; 2],
-            empty: true,
-            linked: false,
-        };
-        match pollster::block_on(scope.pop()) {
-            Some(e) => Err(e.to_string()),
-            None => Ok(made),
-        }
+        crate::guarded(device, || {
+            let sizes = [[1; 2]; 2];
+            let one = Output {
+                format: WIDE,
+                samples: 1,
+            };
+            Self {
+                device: device.clone(),
+                queue: queue.clone(),
+                linear,
+                params: device.create_buffer(&BufferDescriptor {
+                    label: Some("own upscale"),
+                    size: size_of::<Params>() as u64,
+                    usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+                    mapped_at_creation: false,
+                }),
+                smooth: device.create_sampler(&SamplerDescriptor {
+                    mag_filter: FilterMode::Linear,
+                    min_filter: FilterMode::Linear,
+                    ..Default::default()
+                }),
+                no_exposure: texture(
+                    device,
+                    "no exposure",
+                    [1; 2],
+                    one,
+                    TextureUsages::TEXTURE_BINDING,
+                )
+                .create_view(&Default::default()),
+                prepare: Step::new(
+                    device,
+                    "own prepare",
+                    include_str!("own/prepare.wgsl"),
+                    &[WIDE, DEPTH_WAS],
+                ),
+                resolve: Step::new(
+                    device,
+                    "own resolve",
+                    include_str!("own/resolve.wgsl"),
+                    &[WIDE, WIDE],
+                ),
+                sharpen: Step::new(
+                    device,
+                    "own sharpen",
+                    include_str!("own/sharpen.wgsl"),
+                    &[WIDE],
+                ),
+                sizes,
+                images: Images::new(device, sizes),
+                turn: 0,
+                jitter_was: [0.; 2],
+                empty: true,
+                linked: false,
+            }
+        })
     }
 }
 

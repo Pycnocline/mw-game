@@ -142,144 +142,142 @@ impl Layouts {
         pack: &ShaderPack,
         output: Output,
     ) -> Result<PipelineSet, String> {
-        let validation = device.push_error_scope(ErrorFilter::Validation);
-        let caps = pack.caps();
-        let source = if caps.deferred {
-            clear_pipelines::source(device, &pack.source).into()
-        } else {
-            pack.source.as_str().into()
-        };
-        let module = device.create_shader_module(ShaderModuleDescriptor {
-            label: Some("voxel"),
-            source: ShaderSource::Wgsl(source),
-        });
-        let shadowed = pack.tier.shadow_map().is_some();
-        let world = if shadowed { &self.shadowed } else { &self.base };
-        // 立体云的天空要读云图，它在第 3 组。
-        let sky = if caps.cloud_sheet { world } else { &self.sky };
-        // 最高档的天空、云和半透明方块有自己的入口，都写线性亮度。
-        let (clear, heavens, clouds) = if caps.deferred {
-            let clouds = ("lit_clouds_fs", &self.lighting);
-            (["clear_vs", "clear_fs"], "heavens_fs", clouds)
-        } else {
-            (["vs", "translucent"], "sky_fs", ("clouds_fs", world))
-        };
-        let sheets = &[SHEET, PACE][..1 + usize::from(caps.deferred)];
-        let depth_only = |entry, cut, buffers: &[VertexBufferLayout]| {
-            super::shadow::pipeline(device, &module, &self.base, (entry, cut), buffers)
-        };
-        let has = |entry: &str| pack.source.contains(&format!("fn {entry}("));
-        let mesh: &[_] = &[VERTICES];
-        let posed: &[_] = &[VERTICES, INSTANCES];
-        let make = |label, layout, (vs, fs), buffers: &[VertexBufferLayout], blend: bool| {
-            let sky = buffers.is_empty();
-            device.create_render_pipeline(&RenderPipelineDescriptor {
-                label: Some(label),
-                layout: Some(layout),
-                vertex: VertexState {
-                    module: &module,
-                    entry_point: Some(vs),
-                    buffers,
-                    compilation_options: Default::default(),
+        crate::guarded(device, || {
+            let caps = pack.caps();
+            let source = if caps.deferred {
+                clear_pipelines::source(device, &pack.source).into()
+            } else {
+                pack.source.as_str().into()
+            };
+            let module = device.create_shader_module(ShaderModuleDescriptor {
+                label: Some("voxel"),
+                source: ShaderSource::Wgsl(source),
+            });
+            let shadowed = pack.tier.shadow_map().is_some();
+            let world = if shadowed { &self.shadowed } else { &self.base };
+            // 立体云的天空要读云图，它在第 3 组。
+            let sky = if caps.cloud_sheet { world } else { &self.sky };
+            // 最高档的天空、云和半透明方块有自己的入口，都写线性亮度。
+            let (clear, heavens, clouds) = if caps.deferred {
+                let clouds = ("lit_clouds_fs", &self.lighting);
+                (["clear_vs", "clear_fs"], "heavens_fs", clouds)
+            } else {
+                (["vs", "translucent"], "sky_fs", ("clouds_fs", world))
+            };
+            let sheets = &[SHEET, PACE][..1 + usize::from(caps.deferred)];
+            let depth_only = |entry, cut, buffers: &[VertexBufferLayout]| {
+                super::shadow::pipeline(device, &module, &self.base, (entry, cut), buffers)
+            };
+            let has = |entry: &str| pack.source.contains(&format!("fn {entry}("));
+            let mesh: &[_] = &[VERTICES];
+            let posed: &[_] = &[VERTICES, INSTANCES];
+            let make = |label, layout, (vs, fs), buffers: &[VertexBufferLayout], blend: bool| {
+                let sky = buffers.is_empty();
+                device.create_render_pipeline(&RenderPipelineDescriptor {
+                    label: Some(label),
+                    layout: Some(layout),
+                    vertex: VertexState {
+                        module: &module,
+                        entry_point: Some(vs),
+                        buffers,
+                        compilation_options: Default::default(),
+                    },
+                    primitive: PrimitiveState {
+                        cull_mode: (!blend && !sky).then_some(Face::Back),
+                        ..Default::default()
+                    },
+                    depth_stencil: Some(DepthStencilState {
+                        format: DEPTH,
+                        depth_write_enabled: Some(!blend && !sky),
+                        // The sky sits at depth 1, so this keeps it behind
+                        // everything already drawn.
+                        depth_compare: Some(CompareFunction::LessEqual),
+                        stencil: Default::default(),
+                        bias: Default::default(),
+                    }),
+                    multisample: MultisampleState {
+                        count: output.samples,
+                        ..Default::default()
+                    },
+                    fragment: Some(FragmentState {
+                        module: &module,
+                        entry_point: Some(fs),
+                        targets: &[Some(ColorTargetState {
+                            format: output.format,
+                            blend: blend.then_some(BlendState::ALPHA_BLENDING),
+                            write_mask: ColorWrites::ALL,
+                        })],
+                        compilation_options: Default::default(),
+                    }),
+                    cache: None,
+                    multiview_mask: None,
+                })
+            };
+            let layers = |entry, buffers| {
+                deferred::solid_pipeline(device, &module, &self.solid, entry, buffers)
+            };
+            let solid = |vs, buffers| layers((vs, "solid_fs"), buffers);
+            PipelineSet {
+                opaque: if caps.deferred {
+                    solid("solid_vs", mesh)
+                } else {
+                    make("voxel opaque", world, ("vs", "opaque"), mesh, false)
                 },
-                primitive: PrimitiveState {
-                    cull_mode: (!blend && !sky).then_some(Face::Back),
-                    ..Default::default()
+                light: caps
+                    .deferred
+                    .then(|| deferred::light_pipeline(device, &module, &self.lit, output)),
+                parts: if caps.deferred {
+                    Some(solid("part_solid_vs", posed))
+                } else {
+                    has("part_vs")
+                        .then(|| make("voxel parts", world, ("part_vs", "opaque"), posed, false))
                 },
-                depth_stencil: Some(DepthStencilState {
-                    format: DEPTH,
-                    depth_write_enabled: Some(!blend && !sky),
-                    // The sky sits at depth 1, so this keeps it behind
-                    // everything already drawn.
-                    depth_compare: Some(CompareFunction::LessEqual),
-                    stencil: Default::default(),
-                    bias: Default::default(),
+                translucent: make("voxel translucent", world, (clear[0], clear[1]), mesh, true),
+                water: caps.deferred.then(|| {
+                    water_pipelines::pipelines(device, &module, [&self.solid, &self.wet], output)
                 }),
-                multisample: MultisampleState {
-                    count: output.samples,
-                    ..Default::default()
+                clear: caps
+                    .deferred
+                    .then(|| clear_pipelines::pipelines(device, &module, &self.thick, output)),
+                sky: make("voxel sky", sky, ("sky_vs", heavens), &[], false),
+                clouds: caps
+                    .cloud_sheet
+                    .then(|| cloud_pipeline(device, &module, clouds.1, clouds.0, sheets)),
+                shade: caps
+                    .deferred
+                    .then(|| cloud_pipeline(device, &module, world, "shade_fs", &[SHADE])),
+                mirror: caps
+                    .deferred
+                    .then(|| cloud_pipeline(device, &module, world, "mirror_fs", &[MIRROR])),
+                air: caps
+                    .deferred
+                    .then(|| self.air.pipelines(device, &module, &self.lighting, output)),
+                shadow: shadowed.then(|| depth_only("shadow_vs", None, mesh)),
+                part_shadow: (shadowed && has("part_shadow_vs"))
+                    .then(|| depth_only("part_shadow_vs", None, posed)),
+                far_shadow: caps
+                    .far_shadow
+                    .then(|| depth_only("far_shadow_vs", None, mesh)),
+                frames: if caps.deferred {
+                    Some(layers(("solid_vs", "frame_fs"), mesh))
+                } else {
+                    has("rims").then(|| make("voxel rims", world, ("vs", "rims"), mesh, false))
                 },
-                fragment: Some(FragmentState {
-                    module: &module,
-                    entry_point: Some(fs),
-                    targets: &[Some(ColorTargetState {
-                        format: output.format,
-                        blend: blend.then_some(BlendState::ALPHA_BLENDING),
-                        write_mask: ColorWrites::ALL,
-                    })],
-                    compilation_options: Default::default(),
+                frame_shadow: caps
+                    .deferred
+                    .then(|| depth_only("frame_shadow_vs", Some("frame_shadow_fs"), mesh)),
+                stained: caps
+                    .deferred
+                    .then(|| super::stained::pipeline(device, &module, &self.stained.pipeline)),
+                lamp_shadow: caps.deferred.then(|| {
+                    let layout = &self.lamps.cast;
+                    let entry = ("lamp_shadow_vs", Some("lamp_shadow_fs"));
+                    super::shadow::pipeline(device, &module, layout, entry, mesh)
                 }),
-                cache: None,
-                multiview_mask: None,
-            })
-        };
-        let layers =
-            |entry, buffers| deferred::solid_pipeline(device, &module, &self.solid, entry, buffers);
-        let solid = |vs, buffers| layers((vs, "solid_fs"), buffers);
-        let set = PipelineSet {
-            opaque: if caps.deferred {
-                solid("solid_vs", mesh)
-            } else {
-                make("voxel opaque", world, ("vs", "opaque"), mesh, false)
-            },
-            light: caps
-                .deferred
-                .then(|| deferred::light_pipeline(device, &module, &self.lit, output)),
-            parts: if caps.deferred {
-                Some(solid("part_solid_vs", posed))
-            } else {
-                has("part_vs")
-                    .then(|| make("voxel parts", world, ("part_vs", "opaque"), posed, false))
-            },
-            translucent: make("voxel translucent", world, (clear[0], clear[1]), mesh, true),
-            water: caps.deferred.then(|| {
-                water_pipelines::pipelines(device, &module, [&self.solid, &self.wet], output)
-            }),
-            clear: caps
-                .deferred
-                .then(|| clear_pipelines::pipelines(device, &module, &self.thick, output)),
-            sky: make("voxel sky", sky, ("sky_vs", heavens), &[], false),
-            clouds: caps
-                .cloud_sheet
-                .then(|| cloud_pipeline(device, &module, clouds.1, clouds.0, sheets)),
-            shade: caps
-                .deferred
-                .then(|| cloud_pipeline(device, &module, world, "shade_fs", &[SHADE])),
-            mirror: caps
-                .deferred
-                .then(|| cloud_pipeline(device, &module, world, "mirror_fs", &[MIRROR])),
-            air: caps
-                .deferred
-                .then(|| self.air.pipelines(device, &module, &self.lighting, output)),
-            shadow: shadowed.then(|| depth_only("shadow_vs", None, mesh)),
-            part_shadow: (shadowed && has("part_shadow_vs"))
-                .then(|| depth_only("part_shadow_vs", None, posed)),
-            far_shadow: caps
-                .far_shadow
-                .then(|| depth_only("far_shadow_vs", None, mesh)),
-            frames: if caps.deferred {
-                Some(layers(("solid_vs", "frame_fs"), mesh))
-            } else {
-                has("rims").then(|| make("voxel rims", world, ("vs", "rims"), mesh, false))
-            },
-            frame_shadow: caps
-                .deferred
-                .then(|| depth_only("frame_shadow_vs", Some("frame_shadow_fs"), mesh)),
-            stained: caps
-                .deferred
-                .then(|| super::stained::pipeline(device, &module, &self.stained.pipeline)),
-            lamp_shadow: caps.deferred.then(|| {
-                let layout = &self.lamps.cast;
-                let entry = ("lamp_shadow_vs", Some("lamp_shadow_fs"));
-                super::shadow::pipeline(device, &module, layout, entry, mesh)
-            }),
-            plant_shadow: caps
-                .deferred
-                .then(|| depth_only("plant_shadow_vs", Some("plant_shadow_fs"), mesh)),
-        };
-        match pollster::block_on(validation.pop()) {
-            Some(e) => Err(e.to_string()),
-            None => Ok(set),
-        }
+                plant_shadow: caps
+                    .deferred
+                    .then(|| depth_only("plant_shadow_vs", Some("plant_shadow_fs"), mesh)),
+            }
+        })
     }
 }

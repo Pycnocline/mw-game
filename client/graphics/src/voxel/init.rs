@@ -71,6 +71,7 @@ impl VoxelRenderer {
             geometry: None,
             water: water::Wet::default(),
             clear: None,
+            clear_failed: false,
             origins: GrowBuffer::from_existing(
                 b.origins,
                 ORIGIN_BYTES * INITIAL_DRAWN_CAP as u64,

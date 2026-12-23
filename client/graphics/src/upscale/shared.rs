@@ -54,32 +54,29 @@ impl Shared {
         }
     }
 
-    /// 编译管线，并用一组小贴图完整跑两帧。任何校验错误都在这里返回，不会留到正式画面。
+    /// 编译管线，并用一组小贴图完整跑两帧。任何校验、内部编译或显存错误都在这里返回，不会留到正式画面。
     pub fn new(device: &Device, queue: &Queue, linear: bool) -> Result<Self, String> {
-        let scope = device.push_error_scope(ErrorFilter::Validation);
-        let context = FsrContext::new(FsrContextInfo {
-            device: device.clone(),
-            flags: if linear {
-                FsrContextFlags::HIGH_DYNAMIC_RANGE
-            } else {
-                FsrContextFlags::empty()
-            },
-        });
-        let sizes = [[SMALLEST; 2], [SMALLEST * 2; 2]];
-        let view = context.create_view(queue, sizes[0], sizes[1]);
-        let mut made = Self {
-            device: device.clone(),
-            context,
-            view,
-            sizes,
-            dilate: Dilate::new(device),
-            scratch: Scratch::new(device, sizes[0]),
-        };
-        let tried = made.rehearse(queue, linear);
-        match pollster::block_on(scope.pop()) {
-            Some(e) => Err(e.to_string()),
-            None => tried.map(|()| made),
-        }
+        crate::guarded(device, || {
+            let context = FsrContext::new(FsrContextInfo {
+                device: device.clone(),
+                flags: if linear {
+                    FsrContextFlags::HIGH_DYNAMIC_RANGE
+                } else {
+                    FsrContextFlags::empty()
+                },
+            });
+            let sizes = [[SMALLEST; 2], [SMALLEST * 2; 2]];
+            let view = context.create_view(queue, sizes[0], sizes[1]);
+            let mut made = Self {
+                device: device.clone(),
+                context,
+                view,
+                sizes,
+                dilate: Dilate::new(device),
+                scratch: Scratch::new(device, sizes[0]),
+            };
+            made.rehearse(queue, linear).map(|()| made)
+        })?
     }
 
     fn rehearse(&mut self, queue: &Queue, linear: bool) -> Result<(), String> {

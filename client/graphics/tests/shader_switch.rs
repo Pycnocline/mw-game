@@ -158,3 +158,30 @@ fn glow_switches_in_place() {
         .expect("高档");
     assert!(shot(&mut r) == off);
 }
+
+/// 后端编译报 `Internal` 错误时，换包必须返回 `Err` 且保持原档位照常出图，不得 panic。
+#[test]
+fn backend_internal_compile_error_leaves_previous_pack_running() {
+    let Some(mut r) = open(&ShaderPack::builtin_high()) else {
+        return;
+    };
+    if r.gpu_report().backend != "metal" {
+        return;
+    }
+    let want = shot(&mut r);
+    let mut broken = ShaderPack::builtin_top();
+    // 还原 c116e8380 修复前在 Metal 后端触发 float3x3 * packed_float3 内部编译错误的写法。
+    let patched = broken.source.replacen(
+        "let texel_own = vec3<f32>(texel.own);\n    let n = turn * ice_waves(texel_own, own_normal, far, c);\n    let texel_dir = refract(normalize(i.near + turn * (texel_own - i.own)), i.normal, INTO_ICE) * turn;",
+        "let n = turn * ice_waves(texel.own, own_normal, far, c);\n    let texel_dir = refract(normalize(i.near + turn * (texel.own - i.own)), i.normal, INTO_ICE) * turn;",
+        1,
+    );
+    assert_ne!(patched, broken.source, "应当命中 clear_body.wgsl 对应片段");
+    broken.source = patched;
+    assert!(
+        r.set_shader_pack(&broken).is_err(),
+        "Metal 后端管线内部错误必须返回 Err 以便上层降档"
+    );
+    assert_eq!(r.voxels().map(|(v, _)| v.tier()), Some(Tier::High));
+    assert!(shot(&mut r) == want);
+}

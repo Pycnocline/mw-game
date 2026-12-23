@@ -1,7 +1,7 @@
 //! 光影档位、渲染比例与超分。
 //!
-//! 光影档位：开局按设置或启动参数选，游戏里改设置当场换。启用不了时临时用低一档
-//! （最高、高、低、标准）并提示；保存的档位不改，下次启动照原样再试。
+//! 光影档位：开局按设置或启动参数选，游戏里改设置当场换。启用不了时退回低一档
+//! （最高、高、低、标准）并提示；若非启动参数临时指定，则同步写回设置以免下次启动重复失败。
 
 mod status;
 
@@ -15,6 +15,8 @@ use mw_ui::settings::{self, Settings, ShaderTier};
 /// 所以要记住设置本身的值，改别的选项时才不会把它换掉。
 pub(super) struct Shaders {
     setting: ShaderTier,
+    /// 本次开局是否由命令行参数（`--low`/`--high`/`--top`）临时指定光影档位。
+    forced: bool,
     /// 开局时想用的档位没能启用，实际用的是这一档，还没告诉玩家。
     settled: Option<ShaderTier>,
     /// 最高档在多少像素的窗口下确认过显存够用。
@@ -137,6 +139,7 @@ impl Shaders {
         let settled = (got != asked).then(|| named(got));
         Ok(Self {
             setting,
+            forced: forced != Tier::Baseline,
             settled,
             roomy: 0,
             auto: Default::default(),
@@ -145,24 +148,54 @@ impl Shaders {
             unavailable: false,
         })
     }
+
+    /// 同步设置里的光影档位。返回 `(回退后的档位, 是否应写回 settings.json)`。
+    fn sync_tier(
+        &mut self,
+        settings: &mut Settings,
+        switch: impl FnOnce(ShaderTier) -> ShaderTier,
+    ) -> (Option<ShaderTier>, bool) {
+        if let Some(got) = self.settled.take() {
+            if !self.forced {
+                settings.shaders = got;
+                self.setting = got;
+                return (Some(got), true);
+            }
+            return (Some(got), false);
+        }
+        let want = settings.shaders;
+        if want != self.setting {
+            self.forced = false;
+            let got = switch(want);
+            if got != want {
+                settings.shaders = got;
+                self.setting = got;
+                return (Some(got), true);
+            }
+            self.setting = want;
+        }
+        (None, false)
+    }
 }
 
 impl Play {
-    /// 设置里的光影改了就当场换，世界不重新加载。
+    /// 设置里的光影改了就当场换，世界不重新加载。启用失败时同步写回可用档位。
     pub(super) fn apply_shaders(&mut self) {
-        let want = self.vui.ui.ui.settings.shaders;
-        let mut settled = self.shaders.settled.take();
-        if want != self.shaders.setting {
-            settled = Some(settle(&mut self.gpu, want, Renderer::room_for_top))
-                .filter(|got| *got != want);
-            self.shaders.setting = want;
+        let gpu = &mut self.gpu;
+        let (settled, persist) = self
+            .shaders
+            .sync_tier(&mut self.vui.ui.ui.settings, |want| {
+                settle(gpu, want, Renderer::room_for_top)
+            });
+        if persist {
+            self.save_settings_now();
         }
         if let Some(got) = settled {
             self.tell_fallback(got);
         }
     }
 
-    /// 想用的档位没能启用，告诉玩家暂时用的是 `got`。保存的设置不动。
+    /// 想用的档位没能启用，告诉玩家改用的是 `got`。
     fn tell_fallback(&mut self, got: ShaderTier) {
         self.set_notice(mw_ui::i18n::tr(match got {
             ShaderTier::High => "desk.shaders.top_failed",
@@ -187,6 +220,11 @@ impl Play {
             report(&e);
             let got = settle(&mut self.gpu, ShaderTier::High, Renderer::room_for_top);
             if self.shaders.setting == ShaderTier::Top {
+                if !self.shaders.forced {
+                    self.vui.ui.ui.settings.shaders = got;
+                    self.shaders.setting = got;
+                    self.save_settings_now();
+                }
                 self.tell_fallback(got);
             }
             return;

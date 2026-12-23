@@ -75,27 +75,27 @@ fn a_frame_reaches_the_library_with_the_right_parameters() {
     let Some((device, queue, library)) = device() else {
         return;
     };
-    let scope = device.push_error_scope(ErrorFilter::Validation);
-    let image = |format, size, extra| {
-        let output = Output { format, samples: 1 };
-        let usage = TextureUsages::TEXTURE_BINDING | extra;
-        texture(&device, "test", size, output, usage)
-    };
-    let none = TextureUsages::empty();
-    let [color, motion, depth, reactive] =
-        [WIDE, MOTION, DEPTH, REACTIVE].map(|f| image(f, RENDER, none));
-    let result = image(WIDE, DISPLAY, TextureUsages::STORAGE_BINDING);
-    let mut upscaler = Xess::new(&device, library, false);
-    for reset in [true, false] {
-        upscaler.resize(&queue, RENDER, DISPLAY);
-        let mut encoder = device.create_command_encoder(&Default::default());
-        let inputs = inputs([&color, &depth, &motion, &reactive, &result], reset);
-        let own = upscaler.record(&mut encoder, &inputs).expect("录制");
-        queue.submit([encoder.finish(), own.expect("单独的命令缓冲")]);
-    }
-    drop(upscaler);
-    let problem = pollster::block_on(scope.pop());
-    assert!(problem.is_none(), "{problem:?}");
+    let problem = crate::guarded(&device, || {
+        let image = |format, size, extra| {
+            let output = Output { format, samples: 1 };
+            let usage = TextureUsages::TEXTURE_BINDING | extra;
+            texture(&device, "test", size, output, usage)
+        };
+        let none = TextureUsages::empty();
+        let [color, motion, depth, reactive] =
+            [WIDE, MOTION, DEPTH, REACTIVE].map(|f| image(f, RENDER, none));
+        let result = image(WIDE, DISPLAY, TextureUsages::STORAGE_BINDING);
+        let mut upscaler = Xess::new(&device, library, false);
+        for reset in [true, false] {
+            upscaler.resize(&queue, RENDER, DISPLAY);
+            let mut encoder = device.create_command_encoder(&Default::default());
+            let inputs = inputs([&color, &depth, &motion, &reactive, &result], reset);
+            let own = upscaler.record(&mut encoder, &inputs).expect("录制");
+            queue.submit([encoder.finish(), own.expect("单独的命令缓冲")]);
+        }
+        drop(upscaler);
+    });
+    assert!(problem.is_ok(), "{problem:?}");
     log(|l| {
         let want = ["create", "init", "execute", "init", "execute", "destroy"];
         assert_eq!(l.steps, want, "上下文只建一次，最后销毁");

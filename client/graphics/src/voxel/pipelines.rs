@@ -33,110 +33,108 @@ pub(super) fn build(
     (tiles, per_page): (&TileSet, usize),
     pack: &ShaderPack,
 ) -> Result<Built, String> {
-    let validation = device.push_error_scope(ErrorFilter::Validation);
-    let uniform = |binding: u32, dynamic: bool, stage: ShaderStages| BindGroupLayoutEntry {
-        binding,
-        visibility: stage,
-        ty: BindingType::Buffer {
-            ty: BufferBindingType::Uniform,
-            has_dynamic_offset: dynamic,
-            min_binding_size: None,
-        },
-        count: None,
-    };
-    let both = ShaderStages::VERTEX_FRAGMENT;
-    let layout_of = |entries: &[BindGroupLayoutEntry]| {
-        device.create_bind_group_layout(&BindGroupLayoutDescriptor {
-            label: None,
-            entries,
+    crate::guarded(device, || {
+        let uniform = |binding: u32, dynamic: bool, stage: ShaderStages| BindGroupLayoutEntry {
+            binding,
+            visibility: stage,
+            ty: BindingType::Buffer {
+                ty: BufferBindingType::Uniform,
+                has_dynamic_offset: dynamic,
+                min_binding_size: None,
+            },
+            count: None,
+        };
+        let both = ShaderStages::VERTEX_FRAGMENT;
+        let layout_of = |entries: &[BindGroupLayoutEntry]| {
+            device.create_bind_group_layout(&BindGroupLayoutDescriptor {
+                label: None,
+                entries,
+            })
+        };
+        let mut first = vec![uniform(0, false, both), uniform(1, false, both)];
+        first.extend(heavens::layout_entries());
+        let globals_layout = layout_of(&first);
+        let tiles_layout = layout_of(&surface_array::tile_entries());
+        let origin_layout = origin_layout(device);
+        let globals = device.create_buffer(&BufferDescriptor {
+            label: Some("voxel globals"),
+            size: std::mem::size_of::<Globals>() as u64,
+            usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let lens = device.create_buffer(&BufferDescriptor {
+            label: Some("voxel lens"),
+            size: std::mem::size_of::<crate::view::Rays>() as u64,
+            usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let origins = device.create_buffer(&BufferDescriptor {
+            label: Some("chunk origins"),
+            size: ORIGIN_BYTES * INITIAL_DRAWN_CAP as u64,
+            usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let dynamic_origin = device.create_buffer(&BufferDescriptor {
+            label: Some("dynamic zero origin"),
+            size: ORIGIN_BYTES,
+            usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        queue.write_buffer(&dynamic_origin, 0, bytemuck::cast_slice(&[0.0f32; 4]));
+        let rest = super::spaces::place_buffer(device, queue);
+        let origin_group =
+            |origins| super::gpu_buf::origin_bind_group(device, &origin_layout, origins, &rest);
+        let dynamic_origin_group = origin_group(&dynamic_origin);
+        let array = TileArray::new(device, queue, tiles, per_page);
+        let heavens = Heavens::new(device);
+        let mut first = vec![
+            BindGroupEntry {
+                binding: 0,
+                resource: globals.as_entire_binding(),
+            },
+            BindGroupEntry {
+                binding: 1,
+                resource: lens.as_entire_binding(),
+            },
+        ];
+        first.extend(heavens.entries());
+        let groups = [
+            device.create_bind_group(&BindGroupDescriptor {
+                label: None,
+                layout: &globals_layout,
+                entries: &first,
+            }),
+            device.create_bind_group(&BindGroupDescriptor {
+                label: None,
+                layout: &tiles_layout,
+                entries: &array.entries(),
+            }),
+            origin_group(&origins),
+        ];
+        let layouts = Layouts::new(
+            device,
+            &globals_layout,
+            &tiles_layout,
+            &origin_layout,
+            shadow::layout(device),
+        );
+        let pipelines = layouts.build(device, pack, output);
+        let shadow = layouts.shadow_map(device, queue, pack);
+        Ok(Built {
+            layouts,
+            pipelines: pipelines?,
+            globals,
+            lens,
+            heavens,
+            origins,
+            origin_layout,
+            dynamic_origin_group,
+            rest,
+            groups,
+            tiles: array,
+            shadow,
         })
-    };
-    let mut first = vec![uniform(0, false, both), uniform(1, false, both)];
-    first.extend(heavens::layout_entries());
-    let globals_layout = layout_of(&first);
-    let tiles_layout = layout_of(&surface_array::tile_entries());
-    let origin_layout = origin_layout(device);
-    let globals = device.create_buffer(&BufferDescriptor {
-        label: Some("voxel globals"),
-        size: std::mem::size_of::<Globals>() as u64,
-        usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-    });
-    let lens = device.create_buffer(&BufferDescriptor {
-        label: Some("voxel lens"),
-        size: std::mem::size_of::<crate::view::Rays>() as u64,
-        usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-    });
-    let origins = device.create_buffer(&BufferDescriptor {
-        label: Some("chunk origins"),
-        size: ORIGIN_BYTES * INITIAL_DRAWN_CAP as u64,
-        usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-    });
-    let dynamic_origin = device.create_buffer(&BufferDescriptor {
-        label: Some("dynamic zero origin"),
-        size: ORIGIN_BYTES,
-        usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-    });
-    queue.write_buffer(&dynamic_origin, 0, bytemuck::cast_slice(&[0.0f32; 4]));
-    let rest = super::spaces::place_buffer(device, queue);
-    let origin_group =
-        |origins| super::gpu_buf::origin_bind_group(device, &origin_layout, origins, &rest);
-    let dynamic_origin_group = origin_group(&dynamic_origin);
-    let array = TileArray::new(device, queue, tiles, per_page);
-    let heavens = Heavens::new(device);
-    let mut first = vec![
-        BindGroupEntry {
-            binding: 0,
-            resource: globals.as_entire_binding(),
-        },
-        BindGroupEntry {
-            binding: 1,
-            resource: lens.as_entire_binding(),
-        },
-    ];
-    first.extend(heavens.entries());
-    let groups = [
-        device.create_bind_group(&BindGroupDescriptor {
-            label: None,
-            layout: &globals_layout,
-            entries: &first,
-        }),
-        device.create_bind_group(&BindGroupDescriptor {
-            label: None,
-            layout: &tiles_layout,
-            entries: &array.entries(),
-        }),
-        origin_group(&origins),
-    ];
-    let layouts = Layouts::new(
-        device,
-        &globals_layout,
-        &tiles_layout,
-        &origin_layout,
-        shadow::layout(device),
-    );
-    let pipelines = layouts.build(device, pack, output);
-    let shadow = layouts.shadow_map(device, queue, pack);
-    if let Some(e) = pollster::block_on(validation.pop()) {
-        return Err(e.to_string());
-    }
-    Ok(Built {
-        layouts,
-        pipelines: pipelines?,
-        globals,
-        lens,
-        heavens,
-        origins,
-        origin_layout,
-        dynamic_origin_group,
-        rest,
-        groups,
-        tiles: array,
-        shadow,
-    })
+    })?
 }
 
 /// 区块原点缓冲和格子摆放的绑定布局。

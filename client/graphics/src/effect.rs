@@ -7,7 +7,7 @@ use crate::Renderer;
 use glam::{Mat4, Vec3};
 use mw_scene::voxel::daylight::Daylight;
 use std::ops::Deref;
-use wgpu::{CommandEncoder, Device, ErrorFilter, Queue, RenderPass, TextureFormat, TextureView};
+use wgpu::{CommandEncoder, Device, Queue, RenderPass, TextureFormat, TextureView};
 
 /// 水体吸收和散射的着色器函数（`shaders/top/water_body.wgsl`），远景通道拼进自己的源码，水色才和近处一致。
 pub const WATER_BODY: &str = include_str!("voxel/shaders/top/water_body.wgsl");
@@ -166,11 +166,7 @@ impl Renderer {
         make: impl FnOnce(&Device) -> Box<dyn SceneEffect>,
     ) -> Result<(), String> {
         let device = &self.screen.device;
-        let validation = device.push_error_scope(ErrorFilter::Validation);
-        let effect = make(device);
-        if let Some(e) = pollster::block_on(validation.pop()) {
-            return Err(e.to_string());
-        }
+        let effect = crate::guarded(device, || make(device))?;
         self.remove_scene_effect(name);
         self.effects.push((name, effect));
         Ok(())

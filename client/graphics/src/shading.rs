@@ -37,7 +37,7 @@ impl Renderer {
             v.set_output(&s.device, self.stage.base_output(kept))?;
         }
         let passes = &self.pipelines.layouts;
-        self.stage.set_mode(&s.device, &s.queue, kept, passes);
+        self.stage.set_mode(&s.device, &s.queue, kept, passes)?;
         let origin = v.pack_origin.clone();
         v.rebase(self.origin);
         self.voxel = Some(v);
@@ -52,9 +52,14 @@ impl Renderer {
         let s = &self.screen;
         if let Some(v) = &mut self.voxel {
             let wanted = mode(pack.caps(), self.glow);
+            let old_mode = self.stage.mode();
+            let old_pack = v.recipe().1;
             v.set_pack(&s.device, self.stage.base_output(wanted), pack)?;
             let passes = &self.pipelines.layouts;
-            self.stage.set_mode(&s.device, &s.queue, wanted, passes);
+            if let Err(e) = self.stage.set_mode(&s.device, &s.queue, wanted, passes) {
+                let _ = v.set_pack(&s.device, self.stage.base_output(old_mode), &old_pack);
+                return Err(e);
+            }
             self.stage.restart();
         }
         Ok(())
@@ -72,7 +77,10 @@ impl Renderer {
             if was != wanted {
                 v.set_output(&s.device, self.stage.base_output(wanted))?;
                 let passes = &self.pipelines.layouts;
-                self.stage.set_mode(&s.device, &s.queue, wanted, passes);
+                if let Err(e) = self.stage.set_mode(&s.device, &s.queue, wanted, passes) {
+                    let _ = v.set_output(&s.device, self.stage.base_output(was));
+                    return Err(e);
+                }
             }
         }
         self.glow = on;

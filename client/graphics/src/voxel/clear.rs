@@ -51,17 +51,24 @@ impl VoxelRenderer {
 
     /// 备好贴图和绑定组。`color`、`depth` 是场景的颜色和深度。
     pub(crate) fn prepare_clear(&mut self, device: &Device, [color, depth]: [&Texture; 2]) {
-        if !self.sheets().clear {
+        if self.clear_failed || !self.sheets().clear {
             return;
         }
         let origins = self.origins.buffer().clone();
         let kept = self.clear.take();
         let clear = match kept {
             Some(c) if c.behind.fits(color) && c.origins == origins => c,
-            _ => {
-                self.spaces.all.values_mut().for_each(|s| s.clear = None);
-                self.new_clear(device, color, depth, origins)
-            }
+            _ => match crate::guarded(device, || self.new_clear(device, color, depth, origins)) {
+                Ok(c) => {
+                    self.spaces.all.values_mut().for_each(|s| s.clear = None);
+                    c
+                }
+                Err(e) => {
+                    eprintln!("透明介质通道不可用，已跳过：{e}");
+                    self.clear_failed = true;
+                    return;
+                }
+            },
         };
         let table = media::Table {
             liquids: self.water.liquids.0,
@@ -69,12 +76,19 @@ impl VoxelRenderer {
         };
         self.queue.write_buffer(&clear.table, 0, bytes_of(&table));
         let missing = self.spaces.all.iter().filter(|(_, s)| s.clear.is_none());
-        let made: Vec<_> = missing
-            .map(|(id, s)| {
-                let maps = (&clear.behind, &clear.marks, &clear.table, &clear.sampler);
-                (*id, self.clear_groups(device, maps, s.buffers()))
-            })
-            .collect();
+        let made = crate::guarded(device, || {
+            missing
+                .map(|(id, s)| {
+                    let maps = (&clear.behind, &clear.marks, &clear.table, &clear.sampler);
+                    (*id, self.clear_groups(device, maps, s.buffers()))
+                })
+                .collect::<Vec<_>>()
+        });
+        let Ok(made) = made else {
+            eprintln!("透明介质绑定失败，已跳过");
+            self.clear_failed = true;
+            return;
+        };
         for (id, groups) in made {
             if let Some(space) = self.spaces.all.get_mut(&id) {
                 space.clear = Some(groups);

@@ -53,30 +53,40 @@ impl Renderer {
             post.reset();
         }
         let color = if film && self.depth_blur != DepthBlur::Off {
-            let blur = post
-                .blur
-                .get_or_insert_with(|| Blur::new(&s.device, Detail::BEST));
-            // 在水里时按水后面的东西对焦：头顶的水面近在眼前，看的却是它映出和透出的东西。
-            // 水里本来就看不远，再虚就什么都看不清了。
-            let sunk = self.voxel.as_ref().and_then(|v| v.depth_behind_water());
-            let shot = Shot {
-                color: &image.view,
-                depth: sunk.as_ref().unwrap_or(&t.depth.view),
-                far,
-                open: match (&sunk, self.depth_blur) {
-                    (Some(_), DepthBlur::Photo) => [0.3, 0.3],
-                    (Some(_), _) => [0.3, 0.],
-                    (None, DepthBlur::Photo) => [1., 1.],
-                    (None, _) => [1., 0.],
-                },
-                closest: match (&sunk, self.depth_blur) {
-                    (None, DepthBlur::Background) => PLAY_FOCUS,
-                    _ => 0.,
-                },
-                size: s.size,
-                delta_ms,
-            };
-            &blur.draw(&s.device, &s.queue, encoder, &shot)
+            if post.blur.is_none() {
+                match crate::guarded(&s.device, || Blur::new(&s.device, Detail::BEST)) {
+                    Ok(blur) => post.blur = Some(blur),
+                    Err(e) => {
+                        eprintln!("景深不可用，已关闭：{e}");
+                        self.depth_blur = DepthBlur::Off;
+                    }
+                }
+            }
+            if let Some(blur) = post.blur.as_mut() {
+                // 在水里时按水后面的东西对焦：头顶的水面近在眼前，看的却是它映出和透出的东西。
+                // 水里本来就看不远，再虚就什么都看不清了。
+                let sunk = self.voxel.as_ref().and_then(|v| v.depth_behind_water());
+                let shot = Shot {
+                    color: &image.view,
+                    depth: sunk.as_ref().unwrap_or(&t.depth.view),
+                    far,
+                    open: match (&sunk, self.depth_blur) {
+                        (Some(_), DepthBlur::Photo) => [0.3, 0.3],
+                        (Some(_), _) => [0.3, 0.],
+                        (None, DepthBlur::Photo) => [1., 1.],
+                        (None, _) => [1., 0.],
+                    },
+                    closest: match (&sunk, self.depth_blur) {
+                        (None, DepthBlur::Background) => PLAY_FOCUS,
+                        _ => 0.,
+                    },
+                    size: s.size,
+                    delta_ms,
+                };
+                &blur.draw(&s.device, &s.queue, encoder, &shot)
+            } else {
+                &image.view
+            }
         } else {
             post.blur = None;
             &image.view

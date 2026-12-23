@@ -138,6 +138,7 @@ pub struct VoxelRenderer {
     water: water::Wet,
     /// 冰和玻璃的贴图，画面里有时才建。
     clear: Option<clear::Clear>,
+    clear_failed: bool,
     origins: GrowBuffer,
     origin_layout: BindGroupLayout,
     /// 近处、远处两张阴影图各自的投射体。
