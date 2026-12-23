@@ -9,10 +9,12 @@ pub const SMELT_TEMP: u32 = 7_000;
 /// 一批熔融金属、等离子或它的原料气的量，毫升（暂定，与熔化炉一锭 100 一致）。
 pub const BATCH_ML: u32 = 100;
 
-/// 熔炼舱收的矿与做出的热锭（暂定，与冶炼炉的现有热锭表一致）。
-const SMELT: [(&str, &str); 2] = [
+/// 熔炼舱收的料与做出的锭（暂定）。矿石做出的热锭与冶炼炉的现有热锭表一致；
+/// 催化合金锭重熔成星熔合金锭。
+pub const STAR_FORGE_SMELT: [(&str, &str); 3] = [
     ("iron_ore", "hot_iron_ingot"),
     ("copper_ore", "hot_copper_ingot"),
+    ("catalyst_alloy_ingot", "stellar_alloy_ingot"),
 ];
 /// 熔融舱收的矿与做出的熔融金属（暂定）。
 const MELT: [(&str, &str); 2] = [("iron_ore", "molten_iron"), ("copper_ore", "molten_copper")];
@@ -39,7 +41,7 @@ impl StarForgeIds {
     ) -> Self {
         Self {
             fuel: item("star_core_fuel"),
-            smelt: SMELT
+            smelt: STAR_FORGE_SMELT
                 .iter()
                 .filter_map(|&(ore, hot)| Some((item(ore)?, item(hot)?)))
                 .collect(),

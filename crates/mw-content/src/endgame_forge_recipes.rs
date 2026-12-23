@@ -169,6 +169,20 @@ pub const FORGE_RECIPES: &[(&str, u64, Inputs)] = &[
         &[("casing_t6", 2), ("drive_t6", 1), ("brick", 4)],
     ),
     (
+        "dense_compressor",
+        1,
+        &[
+            ("casing_t5", 4),
+            ("control_board_t5", 2),
+            ("actuator_t5", 4),
+        ],
+    ),
+    (
+        "particle_collector",
+        1,
+        &[("casing_t5", 4), ("control_board_t5", 4), ("drive_t5", 2)],
+    ),
+    (
         "star_forge_plasma_out",
         1,
         &[("casing_t6", 2), ("drive_t6", 2)],

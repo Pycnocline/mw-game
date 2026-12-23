@@ -3,29 +3,13 @@
 use mw_factory_host::FactoryState;
 use mw_mod_logistics::site::Containers;
 use mw_mod_structure::{star_forge_blueprint, Slot, STAR_FORGE_ID, STAR_FORGE_ROTORS};
-use mw_world::{BlockPos, BlockRegistry, Chunk, Registry, World, AIR};
+use mw_world::{BlockPos, BlockRegistry, Chunk, World, AIR};
 use std::collections::BTreeSet;
 
-const O: BlockPos = BlockPos::new(8, 4, 8);
+mod support;
+use support::registry;
 
-fn registry() -> Registry {
-    let mut reg = Registry::new();
-    mw_machine::register_machine_blocks(&mut reg).unwrap();
-    mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
-    mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
-    for name in mw_mod_structure::KILN_BLOCKS {
-        reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
-    }
-    // 楼梯塔的台阶由沙盒登记，这里只要名字。
-    reg.register(mw_world::BlockDef::solid("base:stone_slab", 0))
-        .unwrap();
-    mw_content::shard_extra::register_extra_blocks(
-        &mut reg,
-        mw_content::shard_items::ENDGAME_GROUPS,
-    )
-    .unwrap();
-    reg
-}
+const O: BlockPos = BlockPos::new(8, 4, 8);
 
 #[test]
 fn the_whole_forge_forms_and_breaks() {
@@ -262,4 +246,16 @@ fn bays_take_turns_when_ore_is_scarce() {
     }
     assert_eq!(hot_ingots(&state), 4);
     assert_eq!(poured(&state, "@molten_out", "molten_iron"), 400);
+}
+
+/// 熔炼舱把催化合金锭重熔成星熔合金锭：一锭换一锭，从热锭口出。
+#[test]
+fn catalyst_alloy_remelts_into_stellar_alloy() {
+    let mut state = built(&["smelt"]);
+    give(&state, "@fuel_port", "star_core_fuel", 500);
+    give(&state, "@item_in", "catalyst_alloy_ingot", 4);
+    run(&mut state, 30);
+    let ingot = item(&state, "stellar_alloy_ingot");
+    let out = machine(&state, at("@hot_out"));
+    assert_eq!(out.read().unwrap().output.count(ingot), 4);
 }

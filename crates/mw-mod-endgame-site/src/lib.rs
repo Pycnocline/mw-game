@@ -82,6 +82,7 @@ pub use resolver::{ResolverReading, ResolverSite};
 pub use resolver_parts::{ResolverIds, MEDIUM_GAS, MEDIUM_HOT, SAMPLE_YIELDS};
 pub use site::{EndgameSite, COLLECTOR_BLOCK, UNIT_POWER};
 pub use star_forge::{StarForgeReading, StarForgeSite};
+pub use star_forge_ids::STAR_FORGE_SMELT;
 pub use star_forge_ids::{StarForgeIds, BATCH_MS};
 pub use vault::{TowerReading, TowerStatus, VaultSite};
 pub use vault_parts::VaultParts;

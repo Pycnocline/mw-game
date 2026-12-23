@@ -29,6 +29,8 @@ const RECIPES: &[(&str, &str, u32, &str, u64)] = &[
     ("crusher", "specialty_resin_vine", 1, "powder_resin", 2000),
     ("furnace", "quartz", 1, "boule_quartz", 4000),
     ("former_t1", "powder_resin", 2, "tube_resin", 3000),
+    ("furnace", "clay", 1, "brick", 4000),
+    ("crusher", "specialty_red_crystal", 1, "red_crystal", 2000),
 ];
 
 /// 可接入的原料来源配方。`exists` 判断物品键是否已登记，缺料或缺工位的配方跳过。
