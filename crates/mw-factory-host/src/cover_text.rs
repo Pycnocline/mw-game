@@ -16,6 +16,19 @@ impl Industry {
         self.covers.signal_around(pos)
     }
 
+    /// 这一格某面上当前贴着的面件物品键（不含 `base:` 前缀）。
+    pub fn cover_item_at(&self, pos: BlockPos, face: u8) -> Option<String> {
+        let cfg = self.covers.get(pos, face)?;
+        Some(match cfg {
+            CoverCfg::Push { tier, .. } => format!("cover_push_t{tier}"),
+            CoverCfg::Pump { tier, .. } => format!("cover_pump_t{tier}"),
+            CoverCfg::Meter { .. } => "cover_meter".to_owned(),
+            CoverCfg::Signal(_) => "cover_signal".to_owned(),
+            CoverCfg::Switch(_) => "cover_switch".to_owned(),
+            CoverCfg::Readout => "cover_readout".to_owned(),
+        })
+    }
+
     /// 这一格机器的现量与容量，和库存信号件读的是同一个数；不是机器为 `None`。
     pub fn machine_stock(&self, pos: BlockPos) -> Option<(u32, u32)> {
         let factory = &self.shop.factory;

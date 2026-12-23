@@ -23,7 +23,7 @@ mod route_remote;
 mod stage;
 mod view;
 
-pub use cover_spec::{cover_item, parse_cover, CoverSpec, CoverWant, COVER_PREFIX};
+pub use cover_spec::{cover_item, cover_item_key, parse_cover, CoverSpec, CoverWant, COVER_PREFIX};
 pub use domain::{apply_in, check_in, FactoryDomain, Plan};
 pub use inline_spec::{inline_item, parse_inline, InlineWant, INLINE_PREFIX};
 pub use notice::{

@@ -11,6 +11,7 @@
 //!
 //! 回执：首字节 17，其后实际件数（`u32`）与提交后的工厂修订（`u64`），均为小端。
 
+mod cover;
 mod frequency;
 mod held;
 mod request;
@@ -21,6 +22,7 @@ mod upgrade;
 mod views;
 mod web;
 
+pub use cover::is_cover_spec;
 pub use frequency::check_frequency_chest;
 pub use mw_mod_factory::{
     decode_bind, machine_tier, tier_name, FactoryOp, Kind, BIND_KEY, PROGRAM_KEY, SPECIMEN_REQUEST,

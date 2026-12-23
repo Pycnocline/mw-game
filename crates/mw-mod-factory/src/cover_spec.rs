@@ -92,6 +92,20 @@ pub fn cover_item(face: u8, want: Option<&CoverWant<'_>>) -> String {
     format!("{COVER_PREFIX}{face}:{body}")
 }
 
+/// 面件设置对应的背包物品键（不含 `base:` 前缀）。
+pub fn cover_item_key(want: &CoverWant<'_>) -> String {
+    match want {
+        CoverWant::Push { tier, .. } | CoverWant::PushRule { tier, .. } => {
+            format!("cover_push_t{tier}")
+        }
+        CoverWant::Pump { tier, .. } => format!("cover_pump_t{tier}"),
+        CoverWant::Meter { .. } => "cover_meter".to_owned(),
+        CoverWant::Signal(_) => "cover_signal".to_owned(),
+        CoverWant::Switch(_) => "cover_switch".to_owned(),
+        CoverWant::Readout => "cover_readout".to_owned(),
+    }
+}
+
 fn pull_of(s: &str) -> Option<bool> {
     match s {
         "pull" => Some(true),

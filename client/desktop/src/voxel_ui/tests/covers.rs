@@ -28,8 +28,17 @@ fn the_push_cover_window_writes_its_face_and_can_take_it_off() {
         face: 2,
         item: "cover_push_t1".into(),
     };
+    let count = |vui: &VoxelUi, key: &str| -> u32 {
+        let id = vui.ui.items().id(key).unwrap();
+        let inv = &vui.ui.player().inv;
+        (0..inv.len())
+            .filter_map(|i| inv.get(i))
+            .filter(|s| s.item == id)
+            .map(|s| s.count)
+            .sum()
+    };
+    // 没有面件时应用被拒。
     vui.open_cover(&mut g, target.clone());
-    assert!(matches!(vui.ui.ui.screen, mw_ui::Screen::Form(_)));
     let coal = vui.ui.items().id("coal").unwrap();
     let choice = apply(
         false,
@@ -39,8 +48,15 @@ fn the_push_cover_window_writes_its_face_and_can_take_it_off() {
             FormValue::Items(vec![coal]),
         ],
     );
+    let note = vui.apply_form(&mut g, choice.clone());
+    assert_ne!(note, mw_ui::i18n::tr("desk.vui.sorter_applied"));
+    assert!(!g.pipe_config(at).iter().any(|l| l.starts_with("cover:")));
+    vui.ui.give("cover_push_t1", 1).unwrap();
+    vui.open_cover(&mut g, target.clone());
+    assert!(matches!(vui.ui.ui.screen, mw_ui::Screen::Form(_)));
     let note = vui.apply_form(&mut g, choice);
     assert_eq!(note, mw_ui::i18n::tr("desk.vui.sorter_applied"));
+    assert_eq!(count(&vui, "cover_push_t1"), 0);
     let lines = g.pipe_config(at);
     assert!(
         lines.contains(&"cover:2:push:pull:1:coal".to_owned()),
@@ -49,6 +65,7 @@ fn the_push_cover_window_writes_its_face_and_can_take_it_off() {
     vui.open_cover(&mut g, target);
     vui.apply_form(&mut g, apply(true, Vec::new()));
     assert!(!g.pipe_config(at).iter().any(|l| l.starts_with("cover:")));
+    assert_eq!(count(&vui, "cover_push_t1"), 1);
 }
 
 #[test]
@@ -181,6 +198,7 @@ fn a_push_cover_can_filter_by_rule_cards() {
     let mut g = game();
     let at = place(&mut g, "base:crusher");
     let mut vui = VoxelUi::new(&g).unwrap();
+    vui.ui.give("cover_push_t1", 1).unwrap();
     let target = CoverTarget {
         pos: at,
         face: 2,
@@ -235,6 +253,7 @@ fn a_readout_cover_shows_the_count_where_the_player_looks() {
         info.lines.iter().any(|l| l.starts_with("读数：40 / "))
     };
     assert!(!shows(&mut g));
+    vui.ui.give("cover_readout", 1).unwrap();
     vui.open_cover(
         &mut g,
         CoverTarget {

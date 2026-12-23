@@ -58,4 +58,9 @@ pub trait FactoryRead {
     fn configurable(&self, _pos: [i32; 3], _spec: &str) -> bool {
         false
     }
+
+    /// 该坐标某面上当前贴着的面件物品键（不含 `base:` 前缀）；没有或不支持时为 `None`。
+    fn cover_at(&self, _pos: [i32; 3], _face: u8) -> Option<String> {
+        None
+    }
 }

@@ -250,7 +250,7 @@ impl VoxelUi {
         self.write_specs(game, pos, specs)
     }
 
-    /// 把设置文本写进那一格：单机直接写，联机交给宿主发命令。
+    /// 把设置文本写进那一格：单机面件走背包核对，其余直接写；联机交给宿主发命令。
     fn write_specs(&mut self, game: &mut VoxelGame, pos: BlockPos, specs: Vec<String>) -> String {
         for spec in specs {
             if self.local.online {
@@ -260,8 +260,16 @@ impl VoxelUi {
                     item: spec,
                     count: 1,
                 });
-            } else if let Err(e) = game.configure_pipe(pos, &spec) {
-                return tr_args("desk.vui.sorter_failed", &[("err", &e)]);
+            } else {
+                let result = if spec.starts_with(mw_play::sorter_api::cover::COVER_PREFIX) {
+                    self.ui
+                        .with_survival(|s| game.configure_held(s, pos, &spec))
+                } else {
+                    game.configure_pipe(pos, &spec)
+                };
+                if let Err(e) = result {
+                    return tr_args("desk.vui.sorter_failed", &[("err", &e)]);
+                }
             }
         }
         tr("desk.vui.sorter_applied")

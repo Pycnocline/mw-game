@@ -83,10 +83,13 @@ impl VoxelGame {
         self.industry().map_or_else(Vec::new, |i| i.config_of(p))
     }
 
-    /// 给一格管件设置 `spec`。整盘程序须经 `configure_held` 从手持盘载入。
+    /// 给一格管件设置 `spec`。整盘程序须经 `configure_held` 从手持盘载入，面件须经 `configure_held` 核对背包。
     pub fn configure_pipe(&mut self, p: BlockPos, spec: &str) -> Result<(), String> {
         if mw_actions::factory::is_disk_program(spec) {
             return Err("程序内容必须取自手持盘".into());
+        }
+        if mw_actions::factory::is_cover_spec(spec) {
+            return Err("面件设置须经背包核对".into());
         }
         self.industry()
             .ok_or_else(|| "工厂包未启用".to_owned())?

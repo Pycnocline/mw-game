@@ -100,6 +100,10 @@ impl FactoryRead for FactoryView<'_> {
         self.state.industry.configurable(at(pos), spec)
     }
 
+    fn cover_at(&self, pos: [i32; 3], face: u8) -> Option<String> {
+        self.state.industry.cover_item_at(at(pos), face)
+    }
+
     fn room(&self, kind: Kind, pos: [i32; 3], item: &str) -> Option<u32> {
         if matches!(
             kind,

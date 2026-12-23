@@ -7,7 +7,7 @@ use mw_world::{BlockPos, BlockRegistry};
 
 /// 设置文本的编解码，窗口和这里共用同一套。
 pub use mw_factory_host::{
-    cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant,
+    cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant, COVER_PREFIX,
 };
 
 /// 手持面件右键了机器、箱子或储罐的一个面。

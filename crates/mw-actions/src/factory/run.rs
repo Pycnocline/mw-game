@@ -69,6 +69,9 @@ pub fn run_factory(
     if req.action.kind == Kind::Configure && super::is_disk_program(&req.action.item) {
         return Err(Reject::Invalid("程序内容必须取自手持盘"));
     }
+    if req.action.kind == Kind::Configure && super::cover::is_cover_spec(&req.action.item) {
+        return super::cover::run(views, req);
+    }
     run_checked(views, req)
 }
 

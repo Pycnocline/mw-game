@@ -288,6 +288,7 @@ fn using_a_block_runs_its_handler_through_the_journal_and_unclaimed_blocks_are_r
     assert_eq!(in_bag(&st), 1);
 }
 
+mod covers;
 mod dispatch;
 mod frequency;
 mod web_ops;
