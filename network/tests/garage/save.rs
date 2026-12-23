@@ -68,6 +68,7 @@ pub fn blocks_with_machines() -> Result<Registry> {
             .register_blocks_at(&plan, stage, &mut blocks)
             .map_err(|e| anyhow!("{e}"))?;
     }
+    mw_packs::register_machine_bodies(&mut blocks).map_err(|e| anyhow!(e))?;
     add_plain(&mut blocks)?;
     Ok(blocks)
 }

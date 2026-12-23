@@ -65,7 +65,7 @@ pub(super) fn build_ordered(
         .map_err(|e| anyhow::anyhow!("pack catalog {e:?}"))
 }
 
-/// 计划里各包需要的方块补进存档方块表末尾，已有的保留原编号。
+/// 计划里各包需要的方块补进存档方块表末尾，已有的保留原编号；再补回整机占的格子和朝向。
 pub(super) fn prepare_blocks(plan: &PackPlan, blocks: &mut Registry) -> Result<()> {
     mw_packs::builtin()
         .ensure_blocks(plan, blocks)
@@ -74,7 +74,7 @@ pub(super) fn prepare_blocks(plan: &PackPlan, blocks: &mut Registry) -> Result<(
     if plan.contains("machine") && blocks.lookup(mw_voyage::capsule::CONSOLE).is_none() {
         mw_voyage::blocks::register_blocks(blocks).map_err(|e| anyhow::anyhow!("{e}"))?;
     }
-    Ok(())
+    super::block_table::learn_bodies(blocks)
 }
 
 /// 选装玩法包需要在生物域登记的种类。

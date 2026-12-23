@@ -3,6 +3,7 @@
 
 use super::{FuelSpec, GeneratorKind, PowerBlocks, Terminal};
 use crate::recipe::ItemId;
+use crate::solar::FreeModel;
 use mw_power::Grid;
 use mw_world::{BlockId, BlockPos};
 
@@ -40,15 +41,14 @@ impl PowerBlocks {
         }
     }
 
-    /// 电池，或者烧物品的发电机。手摇和烧流体的不算。
+    /// 电池、烧物品的发电机和创造电源，这些不看周围。手摇、烧流体和看天气的不算。
     pub(crate) fn is_portable(&self, block: BlockId) -> bool {
-        self.storages.contains_key(&block)
-            || !self.fluid_fuel.contains_key(&block)
-                && !self.manual.contains_key(&block)
-                && self
-                    .generators
-                    .get(&block)
-                    .is_some_and(|g| g.fuel.as_ref().is_some_and(|f| !f.values.is_empty()))
+        let source = self.generators.get(&block).is_some_and(|g| {
+            let burns = g.fuel.as_ref().is_some_and(|f| !f.values.is_empty());
+            burns || g.free == Some(FreeModel::Constant)
+        });
+        let bound = self.fluid_fuel.contains_key(&block) || self.manual.contains_key(&block);
+        self.storages.contains_key(&block) || source && !bound
     }
 
     pub(crate) fn fluid_fuel(&self, block: BlockId) -> Option<&crate::fuel_feed::FluidFuel> {

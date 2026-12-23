@@ -4,7 +4,6 @@
 //! 和读档走同一条路，所以总数不会变。新位置的方块一直不交给工厂，内容就一直停放着：
 //! 不推进、照常存档，之后还能再搬走。
 
-use crate::entities::BlockEntities;
 use crate::face_mode::FACE_STEPS;
 use crate::factory::Factory;
 use crate::inventory::Inventory;
@@ -54,13 +53,6 @@ impl Machine {
     }
 }
 
-impl BlockEntities {
-    /// 只占一格的机器。
-    fn is_single(&self, block: BlockId) -> bool {
-        self.is_machine(block) && !self.bodies.is_wide(block)
-    }
-}
-
 impl MachineState {
     /// 拆掉这台停放着的机器会掉出什么，没做完的批次退回原料，与拆开着的机器相同。
     fn dismantle(self, pos: BlockPos) -> Dropped {
@@ -81,14 +73,16 @@ impl MachineState {
 }
 
 impl Factory {
-    /// 这种方块能不能整个搬走再接着用：普通电缆、电池、烧物品的发电机，以及只占一格、不发电的机器。
+    /// 这种方块能不能整个搬走再接着用：普通电缆、电池、烧物品的发电机，以及不发电的机器。
+    ///
+    /// 占好几格的只搬主格：其余各格由主格的方块推出来，跟着转向。
     ///
     /// 要看周围环境的（光伏、风机、水轮）和要接管道的（烧流体的发电机）不算。
     pub fn can_haul(&self, block: BlockId) -> bool {
         if self.power.is_terminal(block) {
             return self.power.is_portable(block) && !self.machines.is_machine(block);
         }
-        self.cables.is_cable(block) || self.machines.is_single(block)
+        self.cables.is_cable(block) || self.machines.is_machine(block)
     }
 
     /// 搬走以后，这种方块的内容和设置会不会全部保住。能不能接着运转另见 [`Self::can_haul`]。

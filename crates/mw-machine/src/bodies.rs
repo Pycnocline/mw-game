@@ -79,11 +79,6 @@ impl Bodies {
         true
     }
 
-    /// 是不是占好几格的机器。
-    pub(crate) fn is_wide(&self, block: BlockId) -> bool {
-        self.kinds.get(&block).is_some_and(|c| !c.is_empty())
-    }
-
     /// 两种方块占的格子是否一样。
     pub(crate) fn same(&self, a: BlockId, b: BlockId) -> bool {
         self.kinds.get(&a) == self.kinds.get(&b)

@@ -10,7 +10,7 @@ use mw_player::FrameInput;
 use mw_world::{BlockPos, BlockRegistry};
 use std::path::PathBuf;
 
-/// 占好几格、在车上转不起来的机器。
+/// 占好几格的整机。
 const BIG: &str = "base:assembler_t4";
 const SPOT: [i32; 3] = [0, 1, -2];
 const DIAL: [i32; 3] = [1, 1, -2];
@@ -39,7 +39,7 @@ fn mine(y: &Yard, item: mw_items::ItemId) -> u32 {
 }
 
 #[test]
-fn an_idle_machine_parks_with_everything_it_held() {
+fn a_big_machine_parks_with_everything_it_held() {
     for made in [Mode::Creative, Mode::Survival] {
         let (dir, mut y) = yard("keep");
         bare(&mut y);
