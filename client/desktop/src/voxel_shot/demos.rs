@@ -144,6 +144,34 @@ pub fn demo_bend(game: &mut VoxelGame, gpu: &mut Renderer) {
     run(game, gpu);
 }
 
+/// `MW_DEMO=tank`：面前一个架高的水池，朝玩家和背后两面是玻璃，看水从侧面看进去有多透。
+pub fn demo_tank(game: &mut VoxelGame, gpu: &mut Renderer) {
+    use mw_world::{BlockPos, BlockRegistry, AIR};
+    let at = game.player().body.pos.floor().as_ivec3();
+    let names = ["base:stone", "base:water", "base:glass"];
+    let [Some(stone), Some(water), Some(glass)] = names.map(|n| game.registry().lookup(n)) else {
+        eprintln!("没有石头、水或玻璃");
+        return;
+    };
+    for z in -30..=-7 {
+        for x in -9..=9i32 {
+            for y in 0..=5 {
+                let inside = x.abs() <= 3 && (-13..=-11).contains(&z);
+                let rim = x.abs() <= 4 && (-14..=-10).contains(&z);
+                let block = match (y, inside, rim) {
+                    (0, _, true) => stone,
+                    (1..=3, true, _) => water,
+                    (1..=3, _, true) if x.abs() == 4 => stone,
+                    (1..=3, _, true) => glass,
+                    _ => AIR,
+                };
+                game.set_block(BlockPos::new(at.x + x, at.y + y, at.z + z), block);
+            }
+        }
+    }
+    run(game, gpu);
+}
+
 /// 让水流一会儿，到铺稳为止。
 fn run(game: &mut VoxelGame, gpu: &mut Renderer) {
     for _ in 0..900 {

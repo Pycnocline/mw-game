@@ -22,6 +22,8 @@ const FINEST = 0.0004;
 // 沿像素拉长的方向取几次波形。
 const TAPS_WAVE = 8;
 const STEPS = 40;
+// 侧面的水有几成像清澈的海水。
+const CLEAR_SIDE = 0.85;
 // 夜里眼睛适应了暗处，月光的碎光全按真亮度画会连成一片白，收到这么多，才看得出一粒一粒。
 const MOON_GLINT = 0.04;
 
@@ -50,8 +52,15 @@ fn slope_at(p: vec2<f32>, width: f32, calm: vec4<f32>) -> Slope {
     return s;
 }
 
-fn extinct_of(i: Water) -> vec3<f32> {
+// 水面这一点的水，见 water_at。河湖调得浑，是为了从上面看水面不发绿；从侧面看进去没有天色的反光，
+// 照样浑的话三格宽的水池就黑成一片，所以侧面按清水算。
+fn water_of(i: Water) -> vec4<f32> {
     let w = water_at(i.world);
+    return vec4(select(w.x, max(w.x, CLEAR_SIDE), abs(i.facing.y) < 0.5), w.yzw);
+}
+
+fn extinct_of(i: Water) -> vec3<f32> {
+    let w = water_of(i);
     return extinct_in(w.x, tone_of(w.yzw));
 }
 
@@ -128,7 +137,7 @@ fn grain(at: vec2<f32>) -> f32 {
 // 深不见底时有多亮。要查阴影，一个像素算一次就够。
 fn water_glow(i: Water) -> vec3<f32> {
     let lit = received(i.world, vec3(0., 1., 0.), vec4(i.light, 0., 0.), 1.);
-    let w = water_at(i.world);
+    let w = water_of(i);
     return deep_glow(w.x, tone_of(w.yzw), lit);
 }
 fn filled(i: Water, path: f32) -> vec3<f32> { return filled_in(extinct_of(i), path); }

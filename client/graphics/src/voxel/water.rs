@@ -11,6 +11,7 @@ use crate::effect::FarSea;
 use crate::gpu_timer::GpuTimer;
 use crate::view::View;
 use glam::Vec3;
+use groups::here;
 pub(super) use liquids::Liquids;
 use mw_scene::voxel::submerged::Submerged;
 use pipelines::WaterPipelines;
@@ -20,6 +21,7 @@ use waves::Waves;
 use wgpu::*;
 
 mod caustics;
+mod cells;
 mod far;
 mod groups;
 mod images;
@@ -83,6 +85,7 @@ pub(super) struct Wet {
     /// 视野里有水时才建，换着色器包时放掉。
     pub live: Option<Water>,
     pub liquids: Liquids,
+    cells: cells::Cells,
     pub levels: levels::Levels,
     /// 远景通道留给水面来画的海。
     pub far: Option<FarSea>,
@@ -103,13 +106,9 @@ pub(super) struct Water {
     /// 绑定组依赖的原点缓冲和场景深度，换新时重建。
     origins: Buffer,
     depth: Texture,
+    cells: cells::Cells,
     /// 画水时、水下的全屏通道各用一组；画水时不能读正在写的深度。
     groups: [BindGroup; 2],
-}
-
-/// 静止世界的原点缓冲和摆放。
-fn here(v: &VoxelRenderer) -> [&Buffer; 2] {
-    [v.origins.buffer(), &v.spaces.rest]
 }
 
 impl VoxelRenderer {
@@ -130,10 +129,9 @@ impl VoxelRenderer {
             return;
         }
         let seconds = self.globals_now.eye_time[3];
-        let origins = self.origins.buffer();
         let kept = self.water.live.take();
         let mut water = match kept {
-            Some(w) if w.behind.fits(color) && w.origins == *origins && w.depth == *depth => w,
+            Some(w) if w.fits(self, color, depth) => w,
             old => {
                 let (waves, sized) = match old {
                     Some(w) => (w.waves, Some((w.behind, w.planar, w.probe))),
@@ -153,8 +151,9 @@ impl VoxelRenderer {
                     behind,
                     planar,
                     probe,
-                    origins: origins.clone(),
+                    origins: self.origins.buffer().clone(),
                     depth: depth.clone(),
+                    cells: self.water.cells.clone(),
                     groups,
                 }
             }

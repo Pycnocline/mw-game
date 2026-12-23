@@ -61,7 +61,8 @@ impl Material {
 }
 
 /// 一格的编码：0–15 位材质编号（0 是空气），16–19 位天光，20–23 位方块光，
-/// 24 位 [`LEAFY`]，25 位 [`LAMP_ONLY`]，两位都有是 [`SHAPED`]，26–31 位是它连着哪几个方向。
+/// 24 位 [`LEAFY`]，25 位 [`LAMP_ONLY`]，两位都有是 [`SHAPED`]，26–31 位是它连着哪几个方向；
+/// 材质编号为 0 时 26、27 位是 [`WATER`] 和 [`SPRIG`]。
 pub fn cell(material: u16, sky: u8, block: u8) -> u32 {
     u32::from(material) | u32::from(sky.min(15)) << 16 | u32::from(block.min(15)) << 20
 }
@@ -73,6 +74,12 @@ pub const LAMP_ONLY: u32 = 1 << 25;
 
 /// 盒子拼成的方块（台阶、栅栏、管道）：只有 [`Material::shape`] 那几个盒子挡射线，标了就要填。
 pub const SHAPED: u32 = LEAFY | LAMP_ONLY;
+
+/// 这一格是水。材质编号仍是 0，射线照样穿过去，只有水面要知道光在水里走了多远。
+/// 和 [`links`] 共用高位，那边的格子材质编号不为 0。
+pub const WATER: u32 = 1 << 26;
+/// 这一格是花草。长在水里的占着一整格，不能当成水到这里为止。
+pub const SPRIG: u32 = 1 << 27;
 
 /// [`SHAPED`] 的格子连着哪几个方向，第 `i` 位是第 `i` 个面。
 pub fn links(mask: u8) -> u32 {

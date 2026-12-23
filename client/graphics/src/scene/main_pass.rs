@@ -61,6 +61,7 @@ impl Renderer {
                 if let Some(scene) = &images.scene {
                     let read = [&scene.texture, &images.depth.texture];
                     v.prepare_clear(&s.device, read);
+                    v.water_grid(self.grid.as_ref());
                     v.prepare_water(&s.device, encoder, read, view, frame.eye);
                     if let Some(t) = &s.timer {
                         t.mark(encoder, "waves");
