@@ -107,6 +107,9 @@ mod hand_light;
 mod hopper;
 /// 合成器窗口的格数：3×3 合成格加一个成品格。
 pub use mw_mod_containers::crafter::CRAFTER_SLOTS;
+mod dwell;
+#[cfg(test)]
+mod dwell_tests;
 mod horn;
 mod host;
 #[cfg(feature = "factory")]

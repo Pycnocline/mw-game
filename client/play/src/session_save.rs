@@ -83,6 +83,7 @@ impl VoxelGame {
             plan: &self.pack_plan,
             profile: &self.profile,
         };
+        let dwell_ms = self.dwell.threshold_ms();
         let result = s.save_with_packs(
             modified,
             feet,
@@ -92,6 +93,9 @@ impl VoxelGame {
             Some(snapshot),
             |store| {
                 let mut problems = self.dim.write_domains(store, &enc);
+                if let Err(e) = crate::dwell::stage_threshold(store, dwell_ms) {
+                    problems.push(e);
+                }
                 let items = &self.dim.simulation.state().base.items;
                 if let Err(e) = crate::saving::item_order::write(store, items) {
                     problems.push(e);

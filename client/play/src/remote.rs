@@ -127,6 +127,7 @@ impl VoxelGame {
             saving: None,
             player_slot: Default::default(),
             manual_autosave: false,
+            dwell: mw_world::DwellTracker::new(0),
             profile,
             #[cfg(feature = "factory")]
             industry_pool: None,

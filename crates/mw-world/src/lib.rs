@@ -25,6 +25,7 @@ pub mod coords;
 mod cover;
 mod cross_mesh;
 mod cull;
+pub mod dwell;
 pub mod environment;
 pub mod face;
 mod face_buf;
@@ -95,6 +96,7 @@ pub use coords::{
     pos_in_horizontal_f32, BlockPos, ChunkPos, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME,
     HORIZONTAL_LIMIT, HORIZONTAL_LIMIT_F32, WORLD_LIMIT,
 };
+pub use dwell::{DwellTracker, DEFAULT_DWELL_MS, DWELL_MAX_ENTRIES, DWELL_RADIUS};
 pub use finish::{BlockFinish, Cover, MeshDetail, Petals, Tall};
 pub use fluid::{
     drift, flow_vector, fluid_at, level_height, submerged_in, surface_y, FASTEST_DRIFT,

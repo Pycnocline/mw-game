@@ -33,6 +33,8 @@ pub struct AuthorityConfig {
     pub missing_pack_policy: MissingPackPolicy,
     /// 分区生物的历史与固定版本暂存预算。
     pub wildlife: crate::authority::WildlifeLimits,
+    /// 玩家停留满此时长（毫秒）后将 3×3×3 区块标记留存写盘；`0` 表示禁用。
+    pub dwell_retain_ms: u64,
     /// 玩家背包使用的物品表。为 `None` 时用基础沙盒的内置物品。
     pub items: Option<Arc<mw_items::ItemRegistry>>,
     /// 已废弃：饮食规则已统一为双层饱食度与活动消耗，保留字段仅用于兼容旧配置。
@@ -67,6 +69,7 @@ impl AuthorityConfig {
             restore_packs: false,
             missing_pack_policy: MissingPackPolicy::KeepDormant,
             wildlife: Default::default(),
+            dwell_retain_ms: mw_world::DEFAULT_DWELL_MS,
             items: None,
             diet_level: mw_mod_diet::Intensity::Standard,
             web: None,

@@ -44,6 +44,8 @@ pub struct VoxelGame {
     pub(crate) player_slot: crate::player_record::PlayerSlot,
     /// 为真时自动存档只发出信号，由宿主在同一时刻保存世界与玩家状态。
     pub(crate) manual_autosave: bool,
+    /// 单机停留留存会话计时器（仅存内存，切世界重置）。
+    pub(crate) dwell: mw_world::DwellTracker,
     /// 世界类型：读档取存档里的，新开取传入的。
     pub profile: mw_runtime::profile::WorldProfile,
     /// 出生点搜索和模拟任务共享的本局调度资源。
