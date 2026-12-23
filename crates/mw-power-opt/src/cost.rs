@@ -44,7 +44,7 @@ pub(crate) fn route(i: &AllocInput, net: &Network, a: &Allocation) -> Result<Vec
             for &arc in &net.adj[u] {
                 let v = arc.to;
                 let used = flow[arc.edge] * arc.sign;
-                if used == net.capacities[arc.edge] {
+                if used == net.limit(arc.edge, arc.sign) {
                     continue;
                 }
                 let cost = if used < 0 { -1 } else { 1 };
@@ -82,7 +82,7 @@ pub(crate) fn route(i: &AllocInput, net: &Network, a: &Allocation) -> Result<Vec
                 amount = amount.min(if old < 0 {
                     -old
                 } else {
-                    net.capacities[edge.edge] - old
+                    net.limit(edge.edge, edge.sign) - old
                 });
                 u = edge.to;
             }

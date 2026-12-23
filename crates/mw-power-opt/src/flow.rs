@@ -1,6 +1,6 @@
 //! A single signed variable per usable cable. An augmentation may cancel
 //! another path, but cannot revoke a terminal's accepted batch.
-use mw_power::{AllocInput, GridSpec, LoadResult, Power, TermStatus, Wait};
+use mw_power::{AllocInput, GridSpec, LinkKind, LoadResult, Power, TermStatus, Wait};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Copy, Default)]
@@ -22,6 +22,7 @@ pub(crate) struct Supply {
 pub(crate) struct Network {
     pub adj: Vec<Vec<Arc>>,
     pub capacities: Vec<i128>,
+    one_way: Vec<bool>,
     pub supplies: Vec<Supply>,
 }
 
@@ -75,6 +76,7 @@ impl Network {
         Self {
             adj,
             capacities,
+            one_way: s.links.iter().map(|l| l.kind == LinkKind::Diode).collect(),
             supplies,
         }
     }
@@ -88,6 +90,15 @@ pub(crate) fn slot(spec: &GridSpec, j: usize) -> Option<usize> {
 }
 
 impl Network {
+    /// 沿 `sign` 方向（`a` 到 `b` 为正）最多能走多少；二极管反向只能撤回已有流量。
+    pub fn limit(&self, edge: usize, sign: i128) -> i128 {
+        if sign < 0 && self.one_way[edge] {
+            0
+        } else {
+            self.capacities[edge]
+        }
+    }
+
     /// 第 `k` 个供给还能给出的量，多端口储能另受整台限额约束。
     pub fn spare(&self, out: &[Power], k: usize) -> Power {
         let s = &self.supplies[k];
@@ -186,7 +197,7 @@ impl State {
             let u = queue[head];
             head += 1;
             for a in &net.adj[u] {
-                if !seen[a.to] && self.flow[a.edge] * a.sign < net.capacities[a.edge] {
+                if !seen[a.to] && self.flow[a.edge] * a.sign < net.limit(a.edge, a.sign) {
                     seen[a.to] = true;
                     queue.push(a.to);
                 }
@@ -240,7 +251,7 @@ pub(crate) fn push(
         queue.push(to);
         let mut head = 0;
         let room = |a: &Arc| {
-            net.capacities[a.edge]
+            net.limit(a.edge, a.sign)
                 - if charge {
                     flow[a.edge]
                 } else {

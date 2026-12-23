@@ -1,6 +1,7 @@
+use crate::feasible::feasible;
 use crate::flow::slot;
 use crate::{validate, Detailed, Options};
-use mw_power::{AllocInput, Allocator, FlowAllocator, TermStatus, Wait};
+use mw_power::{AllocInput, LinkKind, TermStatus, Wait};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -16,7 +17,7 @@ pub enum Violation {
 
 /// Check the public meter and terminal data without trusting the solver.
 /// Class assignments aren't part of AllocInput. Maximality is checked
-/// against all approved batches, using the original solver as an oracle.
+/// against all approved batches with the checker's own max flow.
 pub fn check_allocation(i: &AllocInput, d: &Detailed) -> Result<(), Violation> {
     use Violation::*;
     let (s, t, a) = (i.spec, i.topo, &d.allocation);
@@ -43,6 +44,7 @@ pub fn check_allocation(i: &AllocInput, d: &Detailed) -> Result<(), Violation> {
         if f.unsigned_abs() != a.link_used[j]
             || a.link_used[j] > l.capacity
             || f != 0 && !t.link_usable(l)
+            || f < 0 && l.kind == LinkKind::Diode
         {
             return Err(LinkOverCapacity(j));
         }
@@ -153,15 +155,7 @@ pub fn check_allocation(i: &AllocInput, d: &Detailed) -> Result<(), Violation> {
             continue;
         }
         granted.push(l);
-        let trial = FlowAllocator.allocate(&AllocInput {
-            spec: s,
-            topo: t,
-            loads: &granted,
-            source_avail: i.source_avail.clone(),
-            store_avail: i.store_avail.clone(),
-            store_room: vec![0; s.stores.len()],
-        });
-        if trial.loads.last().is_some_and(|r| r.granted > 0) {
+        if feasible(i, &granted) {
             return Err(PartialBatch(l.id));
         }
         granted.pop();

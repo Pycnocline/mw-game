@@ -7,6 +7,7 @@ mod accept;
 mod charge;
 mod check;
 mod cost;
+mod feasible;
 mod flow;
 mod options;
 mod split;
