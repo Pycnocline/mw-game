@@ -52,7 +52,8 @@ impl FactoryRead for FactoryView<'_> {
     }
 
     fn usable(&self, pos: [i32; 3]) -> bool {
-        self.state.camera_at(at(pos)).is_some() || self.state.industry.usable(at(pos))
+        let s = &self.state;
+        s.camera_at(at(pos)).is_some() || s.monitor_at(at(pos)) || s.industry.usable(at(pos))
     }
 
     fn route_desk(&self, pos: [i32; 3]) -> bool {
@@ -162,7 +163,9 @@ impl FactoryState {
                 continue;
             }
             if op.kind == Kind::Use {
-                if !self.rotate_camera(at(op.pos))? && !self.industry.use_block(at(op.pos)) {
+                let pos = at(op.pos);
+                let watched = self.rotate_camera(pos)? || self.cycle_monitor(pos)?;
+                if !watched && !self.industry.use_block(pos) {
                     return Err(format!("{:?} 处的方块不响应使用", op.pos));
                 }
                 done.push(1);

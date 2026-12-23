@@ -1372,6 +1372,10 @@ link	base:mold_press_t5	3ff
 link	base:mold_press_t5:east	3ff
 link	base:mold_press_t5:south	3ff
 link	base:mold_press_t5:west	3ff
+link	base:monitor_screen	400003ff
+link	base:monitor_screen:east	400003ff
+link	base:monitor_screen:south	400003ff
+link	base:monitor_screen:west	400003ff
 link	base:moon_sensor	3ff
 link	base:moss_stone	40000000
 link	base:mutagen_chamber_t4	400003ff

@@ -52,12 +52,12 @@ impl VoxelGame {
         )
     }
 
-    /// 右键工厂方块：探头转向，其余交给工业线的使用处理者。返回是否用上了。
+    /// 右键工厂方块：探头转向，监控屏换台，其余交给工业线的使用处理者。返回是否用上了。
     #[cfg(feature = "factory")]
     pub(crate) fn use_factory_block(&mut self, pos: mw_world::BlockPos) -> bool {
-        self.factory_state()
-            .is_some_and(|f| f.rotate_camera(pos).unwrap_or(false))
-            || self.industry().is_some_and(|i| i.use_block(pos))
+        self.factory_state().is_some_and(|f| {
+            f.rotate_camera(pos).unwrap_or(false) || f.cycle_monitor(pos).unwrap_or(false)
+        }) || self.industry().is_some_and(|i| i.use_block(pos))
     }
 
     /// 整个工厂状态（站点型设备的入口）。工厂包未启用或已停用时返回 `None`。

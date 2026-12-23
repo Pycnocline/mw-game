@@ -7,6 +7,7 @@
 
 mod creatures;
 mod list;
+mod monitor;
 mod scenes;
 mod stage;
 mod storage;

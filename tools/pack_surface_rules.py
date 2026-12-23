@@ -112,7 +112,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"steam_boiler_front", hearth(BRICK)),
     (r"furnace_front|smelting_furnace_t1_front", hearth(BRICK)),
     (r"smelting_furnace_t1_(side|top)", shell(80, screens=False)),
-    (r"(assembler|battery|camera|command_post|work_depot|cooler_t2|cooling_rack|crusher|electrolyzer_t1|former_t1|fractionator_t\d|generator|lathe_t1|press|rack|still_t1|warehouse"
+    (r"(assembler|battery|camera|monitor|command_post|work_depot|cooler_t2|cooling_rack|crusher|electrolyzer_t1|former_t1|fractionator_t\d|generator|lathe_t1|press|rack|still_t1|warehouse"
      r"|water_pump_t1|wire_drawer_t1|steam_[a-z]+|tank|plant_[a-z_]+|vault_[a-z0-9_]+|solar_panel_t1)_(front|side|top)|vault_[a-z_]+|door_airlock|realm_gate_frame"
      r"|vault_(side|top)_[a-z]+", shell(170)),
 )]

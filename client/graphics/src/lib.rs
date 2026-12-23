@@ -15,6 +15,7 @@ mod hud_pass;
 mod hud_sync;
 pub mod lights;
 mod memory;
+mod monitor;
 mod motion;
 pub mod origin;
 pub mod peek;
@@ -91,6 +92,7 @@ pub struct Renderer {
     origin: origin::Origin,
     /// 第一人称的手。
     hand: viewmodel::ViewModel,
+    monitors: monitor::Monitors,
     /// 离屏且不存图时画进这里，只有基准会用到。
     scratch: Option<Texture>,
     #[cfg(feature = "training-capture")]
@@ -153,6 +155,7 @@ impl Renderer {
             peek: Default::default(),
             origin: Default::default(),
             hand: Default::default(),
+            monitors: Default::default(),
             scratch: None,
             #[cfg(feature = "training-capture")]
             probe: None,

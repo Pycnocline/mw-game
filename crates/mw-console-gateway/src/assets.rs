@@ -35,6 +35,10 @@ pub(crate) fn asset(path: &str) -> Option<(&'static str, &'static str)> {
             "text/javascript",
             include_str!("../../../web/camera-frame.js"),
         ),
+        "/camera-alerts.js" => (
+            "text/javascript",
+            include_str!("../../../web/camera-alerts.js"),
+        ),
         "/camera-gl.js" => ("text/javascript", include_str!("../../../web/camera-gl.js")),
         "/camera-atlas.json" => (
             "application/json",

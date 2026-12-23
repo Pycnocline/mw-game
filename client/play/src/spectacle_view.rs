@@ -2,6 +2,7 @@
 
 use crate::VoxelGame;
 use mw_scene::voxel::energy::{self, EnergyBeam};
+use mw_scene::voxel::monitor::Monitor;
 use mw_scene::voxel::plume::Plume;
 use mw_world::spectacle::{Spectacle, SpectacleKind};
 use mw_world::ChunkPos;
@@ -35,9 +36,34 @@ impl VoxelGame {
                 }),
                 // 这两种是立体造型，见 `rig_stands/spectacles.rs`。
                 SpectacleKind::Rotor { .. } | SpectacleKind::RefuelBridge { .. } => {}
+                // 监控屏见 [`VoxelGame::monitors`]。
+                SpectacleKind::Monitor { .. } => {}
             }
         }
         (beams, plumes)
+    }
+
+    /// 这一帧正在放探头画面的监控屏。
+    pub fn monitors(&self) -> Vec<Monitor> {
+        let seen = self.seen_spectacles().into_iter();
+        seen.filter_map(|s| match s.kind {
+            SpectacleKind::Monitor {
+                face,
+                cell,
+                camera,
+                look,
+            } => Some(Monitor {
+                cell: [s.at.x, s.at.y, s.at.z],
+                face,
+                tile: cell,
+                camera: [camera.x, camera.y, camera.z],
+                look,
+                range: s.radius,
+                live: s.permille > 0,
+            }),
+            _ => None,
+        })
+        .collect()
     }
 
     pub(crate) fn seen_spectacles(&self) -> Vec<Spectacle> {

@@ -23,6 +23,7 @@ item mill_coiler
 item mill_cooling
 item mill_furnace
 item mill_stand
+item monitor_screen
 item pen_fence
 item produce_wheat
 item rack_cabinet
@@ -227,6 +228,7 @@ recipe workbench herb_distillery 1
 recipe workbench infusion_table_t1 1
 recipe workbench infusion_table_t2 1
 recipe workbench iron_sword 1
+recipe workbench monitor_screen 1
 recipe workbench pen_fence 1
 recipe workbench rack_cabinet 1
 recipe workbench rack_cpu_t1 1

@@ -10,6 +10,8 @@ impl FactoryState {
         let forges = self.star_forges.lit().into_iter();
         let forges = forges.map(|(at, core)| (at, Spectacle::star_forge(core)));
         let plants = self.powerplants.spectacles(world).into_iter();
-        forges.chain(plants.map(|s| (s.at, s))).collect()
+        let screens = self.monitor_spectacles().into_iter();
+        let all = forges.chain(plants.map(|s| (s.at, s)));
+        all.chain(screens.map(|s| (s.at, s))).collect()
     }
 }

@@ -104,6 +104,12 @@ pub fn pack_sites() -> PackSites {
             target: mw_mod_camera::CAMERA_ID,
             place_args: "",
         });
+        modules.add(mw_mod_camera::ScreenModule);
+        sites.push(PackSite {
+            block: mw_mod_camera::SCREEN_BLOCK,
+            target: mw_mod_camera::SCREEN_ID,
+            place_args: "",
+        });
     }
     #[cfg(feature = "blocks")]
     for (module, block) in crate::expedition::modules(&mut modules) {

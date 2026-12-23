@@ -19612,6 +19612,16 @@
       "model": "faces",
       "rig": "mold_press"
     },
+    "base:monitor_screen": {
+      "faces": {
+        "down": "camera_side",
+        "front": "monitor_front",
+        "side": "camera_side",
+        "up": "camera_side"
+      },
+      "feature": "factory",
+      "model": "faces"
+    },
     "base:moon_sensor": {
       "emission": 0.35,
       "faces": {

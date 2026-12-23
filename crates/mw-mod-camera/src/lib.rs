@@ -1,4 +1,4 @@
-//! 监控探头：一格一个站点的接线模块，规则与设置文本都在这里，单机与服务端共用。
+//! 监控探头与监控屏：各是一格一个站点的接线模块，规则与设置文本都在这里，单机与服务端共用。
 //!
 //! 探头定义一个视体：朝向（六个方向）加视距三档（8、16、32 格）。通电时画面可看，断电后画面变黑，
 //! 站点记住断电前最后一次有电的游戏时刻，供网页显示“最后画面于某时刻”。被破坏时拆除回执带出名称与
@@ -14,12 +14,16 @@
 #![forbid(unsafe_code)]
 
 mod manifest;
+mod screen;
 mod site;
 mod spec;
+mod wall;
 
 pub use manifest::MANIFEST;
+pub use screen::{Binding, Screen, ScreenView, SCREEN_BLOCK, SCREEN_ID};
 pub use site::{draw_of, Camera, CameraView, Lost, CAMERA_ID, NAME_MAX, RANGES};
 pub use spec::{encode_spec, parse_spec, Spec, SPEC_PREFIX};
+pub use wall::{layout, next_binding, right_of, Panel, Placed};
 
 /// 探头方块。
 pub const CAMERA_BLOCK: &str = "base:camera_probe";
@@ -45,5 +49,22 @@ impl Module for CameraModule {
         reg.kind("block");
         reg.ids("block", [CAMERA_BLOCK.to_owned()])?;
         b.system(Sites::<Camera>::new(b.seed()))
+    }
+}
+
+/// 按坐标读各监控屏的视图。
+pub type ScreenSnapshot = SiteViews<ScreenView>;
+
+/// 监控屏站点模块，和 [`CameraModule`] 一起装入。
+pub struct ScreenModule;
+
+impl Module for ScreenModule {
+    fn id(&self) -> &'static str {
+        SCREEN_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let reg = b.registry();
+        reg.ids("block", [SCREEN_BLOCK.to_owned()])?;
+        b.system(Sites::<Screen>::new(b.seed()))
     }
 }

@@ -40,6 +40,7 @@ mod industry;
 mod inline_host;
 mod machine_window;
 mod meter_log;
+mod monitor;
 mod motion;
 mod outage;
 mod pipe_cycle;

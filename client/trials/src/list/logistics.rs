@@ -1,6 +1,6 @@
 //! “仓储与指挥”类的试玩场景。
 
-use crate::{scenes, storage, Scene, Trial};
+use crate::{monitor, scenes, storage, Scene, Trial};
 
 pub(super) const TRIALS: &[Trial] = &[
     Trial {
@@ -28,5 +28,14 @@ pub(super) const TRIALS: &[Trial] = &[
         items: &[("dirt", 64), ("cobble", 64)],
         look: (0., -0.35),
         scene: Scene::Flat(scenes::console),
+    },
+    Trial {
+        id: "monitor",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[("camera_probe", 4), ("monitor_screen", 16)],
+        look: (0., 0.),
+        scene: Scene::Flat(monitor::build),
     },
 ];

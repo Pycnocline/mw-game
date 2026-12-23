@@ -2,6 +2,7 @@
 import { overview, base } from "./views.js";
 import { mountMap } from "./map.js";
 import { mountCamera } from "./camera.js";
+import { watchAlerts } from "./camera-alerts.js";
 import { createQueue } from "./intents.js";
 import { mountCommands } from "./commands.js";
 import { mountRehearsal } from "./rehearsal.js";
@@ -22,6 +23,11 @@ let data = null;
 let socket = null;
 
 let unmount = null;
+let unwatch = null;
+
+function stopAlerts() {
+  if (unwatch) { unwatch(); unwatch = null; }
+}
 
 function render(pushed = false) {
   const parts = location.hash.replace(/^#\/?/, "").split("/");
@@ -60,6 +66,7 @@ function render(pushed = false) {
 
 function showPair(message) {
   closeSocket();
+  stopAlerts();
   data = null;
   logout.hidden = true;
   where.textContent = "配对";
@@ -133,6 +140,8 @@ async function start() {
   logout.hidden = false;
   render();
   connect(token);
+  stopAlerts();
+  unwatch = watchAlerts(token);
 }
 
 logout.addEventListener("click", async () => {
@@ -140,6 +149,7 @@ logout.addEventListener("click", async () => {
   localStorage.removeItem(KEY);
   localStorage.removeItem(WHO);
   closeSocket();
+  stopAlerts();
   if (token) await fetch("/api/logout", { method: "POST", headers: { Authorization: "Bearer " + token } });
   showPair();
 });
