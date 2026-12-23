@@ -115,6 +115,8 @@ impl Site<'_> {
             self.put(u, ground + 1, 5, "fence_wood")?;
             self.put(u, ground + 2, 6, name)?;
         }
+        // 镜头下沿外面放一支火把，照暖花坛朝着镜头的一面。
+        self.put(-1, ground + 1, 1, "torch_floor")?;
         Ok(())
     }
 
@@ -136,11 +138,12 @@ impl Site<'_> {
     }
 
     fn dawn_meadow(&mut self) -> Result<(), String> {
-        for (u, v) in [(0, 5), (6, 5)] {
-            let y = self.vista.ground(u, v) + 1;
-            self.put(u, y, v, "bed")?;
-            let (x, z) = self.vista.to_world(u, v);
-            self.put_world(BlockPos::new(x as i32, y as i32, z as i32 + 1), "bed_head")?;
+        // 床尾朝着镜头，枕头那头迎着太阳，被面上有一道掠过的亮光。
+        for (u, v) in [(1, 3), (3, 2)] {
+            for (v, name) in [(v, "bed:east"), (v + 1, "bed_head:east")] {
+                let y = self.vista.ground(u, v) + 1;
+                self.put(u, y, v, name)?;
+            }
         }
         Ok(())
     }

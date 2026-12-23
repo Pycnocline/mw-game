@@ -69,7 +69,12 @@ impl Film {
             weather.update(gpu, game, frame.eye, 1. / self.rate);
             if let Some(sky) = gpu.voxels().and_then(|(v, _)| v.sky_override.as_mut()) {
                 let [dust, heaps, veils] = at.mood;
-                sky.mood = Mood { dust, heaps, veils };
+                sky.mood = Mood {
+                    dust,
+                    heaps,
+                    veils,
+                    moon: at.moon,
+                };
             }
             let kept = i >= warm;
             let file = tagged(path, &format!("-{:03}", i.saturating_sub(warm)));

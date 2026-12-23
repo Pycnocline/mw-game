@@ -227,7 +227,12 @@ pub fn shoot(
         voxels.set_cloud_clock(clouds.unwrap_or(at.clouds), true);
         if let Some(sky) = voxels.sky_override.as_mut() {
             let [dust, heaps, veils] = at.mood;
-            sky.mood = Mood { dust, heaps, veils };
+            sky.mood = Mood {
+                dust,
+                heaps,
+                veils,
+                moon: at.moon,
+            };
         }
     }
     view::set_submerged(&mut gpu, &game, eye);

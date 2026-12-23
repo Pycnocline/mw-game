@@ -1,7 +1,6 @@
-//! 八处景观的地形和植被分布，全程整数。
+//! 八处景观的地形，全程整数。
 
 use super::{Column, Ground, Vista, VISTA_SEA as SEA};
-use crate::decor::Flora;
 use crate::lattice::Layer;
 
 /// 起伏：大中小三层格点插值，`amp` 是总幅度的大致一半。
@@ -70,7 +69,7 @@ fn cliff(at: impl Fn(i64, i64) -> i64, u: i64, v: i64) -> Column {
 
 /// 雨谷近处的草坡：镜头站在小丘上，前面先低下去，再缓缓抬到左前方的坡顶，坡面朝着镜头；
 /// 过了坡顶和右边都落进谷里。每级只差一格。
-fn rain_slope(u: i64, v: i64) -> i64 {
+pub(super) fn rain_slope(u: i64, v: i64) -> i64 {
     // 按十六分之一格相加，最后一起取整：几段坡度叠在一处也不会一下跳两格。
     const FINE: i64 = 16;
     let near = ramp(v, 5, 22, 102 * FINE, 98 * FINE);
@@ -78,7 +77,16 @@ fn rain_slope(u: i64, v: i64) -> i64 {
     let fall = ramp(v + u * 3 / 4, 48, 150, 0, 38 * FINE) + (u - 6).max(0) * FINE / 5;
     let soft = Layer::new(0x97E, 24, FINE).sample(0x7A11, u, v) * v.clamp(0, 20) / 20;
     let valley = (66 + bumps(24, 60, 6, u, v)) * FINE;
-    ((near + rise - fall).max(valley) + soft).div_euclid(FINE)
+    // 坡面上坑坑洼洼，等高线弯来弯去、时断时续，不是一级级修齐的梯田。
+    let rough = Layer::new(0x981, 9, FINE * 3 / 4).sample(0x7A11, u, v)
+        + Layer::new(0x982, 4, FINE / 3).sample(0x7A11, u, v);
+    let rough = rough * (v - 4).clamp(0, 10) / 10;
+    ((near + rise - fall).max(valley) + soft + rough).div_euclid(FINE)
+}
+
+/// 逆光草地上离草道中线多少格。草道从脚下直通海边，正对着傍晚的太阳。
+pub(super) fn glade(u: i64, v: i64) -> i64 {
+    (u - v / 2 - bumps(35, 14, 1, v, 0)).abs()
 }
 
 /// 月湾的岸线在第几列。
@@ -187,12 +195,12 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
         }
         Vista::DawnMeadow => {
             let edge = 46 + bumps(33, 18, 5, u, 0);
-            // 一条湿土带从脚下直通海边，正对着傍晚的太阳，映出一整条光。
-            let path = |u: i64, v: i64| (u - v / 2 - bumps(35, 14, 1, v, 0)).abs();
             let at = |u: i64, v: i64| {
-                // 床边和土带两侧留平，往外才慢慢起伏。
-                let away = (u.abs().max(v) - 6).min(path(u, v) - 6).clamp(0, 12);
-                let flat = 74 + bumps(34, 30, 3, u, v) * away / 12;
+                // 床边和正对太阳的草道两侧留平，往外才慢慢起伏。
+                let away = (u.abs().max(v) - 6).min(glade(u, v) - 6).clamp(0, 12);
+                // 往海边慢慢低下去：从草梢上方看得到尽头的水光和海面。
+                let sink = (v - 7).clamp(0, 36) / 9;
+                let flat = 74 - sink + bumps(34, 30, 3, u, v) * away / 12;
                 if v > edge {
                     flat - (v - edge) * 3
                 } else {
@@ -201,7 +209,8 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
                 .max(SEA - 14)
             };
             let mut c = cliff(at, u, v);
-            if c.top > SEA && v >= 0 && path(u, v) <= 1 + v / 20 {
+            // 草道尽头积着一小片水，映出天边的亮光；近处全是湿草坪。
+            if c.top > SEA && v >= 22 && glade(u, v) <= 1 + (v - 22) / 5 {
                 c.ground = Ground::Soil;
             }
             c
@@ -261,37 +270,5 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
             }
             c
         }
-    }
-}
-
-/// 要露出远景的景观，镜头前这么多格不长高草。
-const OPEN: i64 = 18;
-
-/// 草地上各种植物的千分比。
-pub(super) fn cover(vista: Vista, u: i64, v: i64) -> &'static [(Flora, i64)] {
-    use Flora::*;
-    match vista {
-        Vista::LampRoom => &[(GrassTuft, 160), (TallGrass, 120)],
-        Vista::LanternPond if v < 18 => &[],
-        Vista::LanternPond => &[(TallGrass, 480), (Reed, 220), (Cattail, 200), (Shrub, 60)],
-        // 花坛前后不长高草，花和花坛都露得出来。
-        Vista::GoldenVillage if v < 10 => &[(GrassTuft, 220)],
-        Vista::GoldenVillage => &[(TallGrass, 420), (GrassTuft, 220), (BloomWhite, 8)],
-        // 礁石顶上只有几丛草。
-        Vista::RedHeadland if u < -12 => &[(GrassTuft, 90)],
-        Vista::RedHeadland => &[(BloomPink, 640), (BloomRed, 30), (TallGrass, 200)],
-        // 镜头前只留矮草和花，看得到远处的林子和水面。
-        Vista::RainValley if v < 60 => &[(GrassTuft, 140), (BloomViolet, 14)],
-        Vista::RainValley => &[(TallGrass, 360), (GrassTuft, 260), (BloomViolet, 10)],
-        // 矮草一丛一丛的，不挡低太阳。
-        Vista::DawnMeadow if bumps(50, 5, 6, u, v) > 3 => &[(TallGrass, 420), (GrassTuft, 300)],
-        Vista::DawnMeadow => &[(GrassTuft, 25)],
-        Vista::MistyRiver if v > 95 && u < -8 && bumps(51, 16, 6, u, v) > 0 => {
-            &[(BloomPink, 380), (Lavender, 240), (TallGrass, 180)]
-        }
-        Vista::MistyRiver if v > 40 => &[(TallGrass, 600), (GrassTuft, 160), (BloomRed, 12)],
-        Vista::MistyRiver => &[(TallGrass, 260), (GrassTuft, 120), (BloomPink, 10)],
-        Vista::MoonCove if v < OPEN => &[(GrassTuft, 260)],
-        Vista::MoonCove => &[(TallGrass, 380), (GrassTuft, 200), (Shrub, 30)],
     }
 }

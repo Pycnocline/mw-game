@@ -50,7 +50,8 @@ fn wood(vista: Vista, u: i64, v: i64) -> Option<Wood> {
         Vista::GoldenVillage if (33..45).contains(&v) && (2..15).contains(&u) => {
             make(6, 1000, Species::Oak, (7, 3), (3, 3))
         }
-        Vista::GoldenVillage if v > 90 => make(11, 420, Species::Oak, (4, 3), (3, 3)),
+        // 远山上是矮而密的树冠，山的轮廓毛茸茸的，不是方块台阶上插着一根根树。
+        Vista::GoldenVillage if v > 90 => mixed(make(7, 900, Species::Oak, (2, 3), (4, 3))),
         // 湖和朝着镜头的岸留空；林子一片一片的，阔叶与松树相间，高低不一。
         Vista::RainValley if ((u - 40) / 2).pow(2) + (v - 190).pow(2) < 62 * 62 => None,
         // 山脊上是矮而密的连成一片的树冠：单棵高树在天际线上会像一排方柱。
@@ -63,8 +64,10 @@ fn wood(vista: Vista, u: i64, v: i64) -> Option<Wood> {
             mixed(pine.map(|w| Wood { spire: true, ..w }))
         }
         Vista::RainValley if u < -16 && v > 20 => make(26, 350, Species::Oak, (5, 2), (4, 2)),
-        // 树墙从左近处斜着收到画面中间。
-        Vista::DawnMeadow if u < -9 + v / 3 && v > 4 => make(8, 940, Species::Oak, (9, 9), (5, 7)),
+        // 树墙从左近处斜着收到画面中间，树冠垂到地面，看不到后面的天。
+        Vista::DawnMeadow if u < -10 + v / 2 && v > 12 => {
+            mixed(make(7, 1000, Species::Oak, (6, 6), (5, 7)))
+        }
         Vista::MistyRiver if (24..45).contains(&v) && u < -4 => {
             make(15, 520, Species::Oak, (6, 6), (3, 4))
         }

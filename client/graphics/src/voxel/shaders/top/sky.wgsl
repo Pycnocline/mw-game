@@ -65,8 +65,15 @@ fn moon_face(dir: vec3<f32>) -> f32 {
     // 几块月海，边界用两层正弦揉碎。
     let q = p * 2.1 + 0.35 * sin(p.yx * 5.3 + vec2(1.1, 0.4));
     let seas = smoothstep(0.15, 0.75, sin(q.x * 1.7 + 0.8) * cos(q.y * 1.9 - 0.5) + 0.25 * sin(q.x * 5. + q.y * 3.));
-    return (1. - 0.42 * seas) * (0.45 + 0.55 * sqrt(max(1. - dot(p, p), 0.)));
+    let out = sqrt(max(1. - dot(p, p), 0.));
+    // 把月亮当成球，看太阳照到哪一面；照不到的地方只剩一点灰光。
+    let turn = 6.2831853 * day.blush.w;
+    let lit = smoothstep(-0.02, 0.22, dot(vec3(p, out), vec3(sin(turn) * vec2(0.85, -0.53), -cos(turn))));
+    return (1. - 0.42 * seas) * (0.45 + 0.55 * out) * mix(0.03, 1., lit);
 }
+
+// 月亮亮着几成，满月为 1。
+fn moon_full() -> f32 { return 0.5 - 0.5 * cos(6.2831853 * day.blush.w); }
 
 // 星星按方向落在立方体的格子里，每格至多一颗，亮度相差很大。
 fn stars(dir: vec3<f32>) -> vec3<f32> {
@@ -136,7 +143,7 @@ fn into_sky(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
     // 月光被高处的薄云和水汽散开，月亮周围有一圈柔光；离得越远越淡。
     let apart = length(dir - day.moon.xyz);
     let halo = 0.026 * exp(-apart / 0.035) + 0.009 * exp(-apart / 0.16);
-    c += vec3(0.62, 0.78, 1.) * halo * day.moon_light.w * shown;
+    c += vec3(0.62, 0.78, 1.) * halo * day.moon_light.w * shown * mix(0.5, 1., moon_full());
     let cloud = cloud_seen_at(s.ndc * vec2(0.5, -0.5) + 0.5);
     // 圆盘越低越红，颜色与照到地面的光一致；真实亮度太高，压到够发出光晕为止。
     // 圆盘比云亮几十倍，云薄薄一层就要把它遮暗，不然像贴在云前面。

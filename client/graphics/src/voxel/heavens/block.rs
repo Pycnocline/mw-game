@@ -52,7 +52,7 @@ impl Block {
                 sky.mood.dust,
                 f32::from(day.by_sun),
             ],
-            blush: with(day.blush, 0.),
+            blush: with(day.blush, sky.mood.moon),
             sky: day.sky.map(|c| with(c, 0.)),
         }
     }

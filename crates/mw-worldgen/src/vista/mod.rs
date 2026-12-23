@@ -13,6 +13,7 @@ use crate::ores::ScatteredDeposits;
 use crate::palette::{BlockId, Palette};
 use crate::terrain::HeightSource;
 
+mod cover;
 mod land;
 mod tree;
 mod view;
@@ -172,7 +173,7 @@ impl Vista {
     /// 地面上长的植物。
     fn plant(self, u: i64, v: i64) -> Option<Flora> {
         let mut left = below(roll(1, u, v), 1000) as i64;
-        land::cover(self, u, v).iter().find_map(|&(flora, share)| {
+        cover::cover(self, u, v).iter().find_map(|&(flora, share)| {
             left -= share;
             (left < 0).then_some(flora)
         })

@@ -32,6 +32,7 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier) -> Result<(), Str
             dry: false,
             mood: [0., 0.5, 0.5],
             clouds: 0.,
+            moon: 0.5,
             chunks: CHUNKS,
         };
         let file = super::vista::tagged(path, &format!("-{height}"));

@@ -1,0 +1,48 @@
+//! 八处景观的草地上各长什么、长多密。
+
+use super::land::{bumps, glade, rain_slope};
+use super::Vista;
+use crate::decor::Flora;
+
+/// 要露出远景的景观，镜头前这么多格不长高草。
+const OPEN: i64 = 18;
+
+/// 草地上各种植物的千分比。
+pub(super) fn cover(vista: Vista, u: i64, v: i64) -> &'static [(Flora, i64)] {
+    use Flora::*;
+    match vista {
+        Vista::LampRoom => &[(GrassTuft, 160), (TallGrass, 120)],
+        Vista::LanternPond if v < 18 => &[],
+        Vista::LanternPond => &[(TallGrass, 480), (Reed, 220), (Cattail, 200), (Shrub, 60)],
+        // 花坛前后不长高草，花和花坛都露得出来。
+        Vista::GoldenVillage if v < 10 => &[(GrassTuft, 220)],
+        Vista::GoldenVillage => &[(TallGrass, 420), (GrassTuft, 220), (BloomWhite, 8)],
+        // 礁石顶上只有几丛草。
+        Vista::RedHeadland if u < -12 => &[(GrassTuft, 90)],
+        Vista::RedHeadland => &[(BloomPink, 640), (BloomRed, 30), (TallGrass, 200)],
+        // 坎下长满矮草，遮住背光的立面，远看是一整片坡。
+        Vista::RainValley if v < 90 && rain_slope(u, v + 1) > rain_slope(u, v) => {
+            &[(GrassTuft, 760), (BloomViolet, 14)]
+        }
+        // 镜头前只留矮草和花，看得到远处的林子和水面。
+        Vista::RainValley if v < 60 => &[(GrassTuft, 140), (BloomViolet, 14)],
+        Vista::RainValley => &[(TallGrass, 360), (GrassTuft, 260), (BloomViolet, 10)],
+        // 床边和镜头前不长草，床和草道都露得出来。
+        Vista::DawnMeadow if v < 5 && (-1..6).contains(&u) => &[],
+        // 草道正中一线和远处都空着，看得到尽头的水光和海；再往外也只留矮草。
+        Vista::DawnMeadow if glade(u, v) <= 1 + v / 12 => &[],
+        Vista::DawnMeadow if v > 9 && glade(u, v) <= 3 + v / 6 => &[],
+        Vista::DawnMeadow if v > 24 => &[(GrassTuft, 420)],
+        // 草道上只有零星几丛，草影一道道横在亮处；两边一丛一丛地密起来，丛间露出草坪。
+        Vista::DawnMeadow if glade(u, v) <= 2 + v / 5 => &[(TallGrass, 40), (GrassTuft, 60)],
+        Vista::DawnMeadow if bumps(50, 5, 6, u, v) > 1 => &[(TallGrass, 160), (GrassTuft, 660)],
+        Vista::DawnMeadow => &[(GrassTuft, 25)],
+        Vista::MistyRiver if v > 95 && u < -8 && bumps(51, 16, 6, u, v) > 0 => {
+            &[(BloomPink, 380), (Lavender, 240), (TallGrass, 180)]
+        }
+        Vista::MistyRiver if v > 40 => &[(TallGrass, 600), (GrassTuft, 160), (BloomRed, 12)],
+        Vista::MistyRiver => &[(TallGrass, 260), (GrassTuft, 120), (BloomPink, 10)],
+        Vista::MoonCove if v < OPEN => &[(GrassTuft, 260)],
+        Vista::MoonCove => &[(TallGrass, 380), (GrassTuft, 200), (Shrub, 30)],
+    }
+}

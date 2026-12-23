@@ -1,5 +1,8 @@
-//! 每天的天色：空气里的尘、积云和高云的多少天天不同，晚霞有的金有的红。
+//! 每天的天色：空气里的尘、积云和高云的多少天天不同，晚霞有的金有的红；月亮八天圆缺一轮。
 //! 只由第几天决定，读档、联机看到的都一样；夜里从当天慢慢换到第二天的。
+
+/// 月亮圆缺一轮的天数。
+const MONTH: u64 = 8;
 
 /// 各项都在 0..=1。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -10,6 +13,8 @@ pub struct Mood {
     pub heaps: f32,
     /// 高处的鳞片云和丝状云。
     pub veils: f32,
+    /// 月相：0 新月，0.5 满月，中间先盈后亏。
+    pub moon: f32,
 }
 
 impl Mood {
@@ -18,6 +23,7 @@ impl Mood {
         dust: 0.,
         heaps: 0.5,
         veils: 0.5,
+        moon: 0.5,
     };
 
     /// 第 `day` 天、一天里的 `time`（0 半夜，0.5 正午）。
@@ -30,6 +36,7 @@ impl Mood {
             dust: mix(a.dust, b.dust),
             heaps: mix(a.heaps, b.heaps),
             veils: mix(a.veils, b.veils),
+            moon: moon_on(day, time),
         }
     }
 
@@ -39,6 +46,7 @@ impl Mood {
         close(self.dust, other.dust)
             && close(self.heaps, other.heaps)
             && close(self.veils, other.veils)
+            && self.moon == other.moon
     }
 
     fn of_day(day: u64) -> Self {
@@ -51,8 +59,15 @@ impl Mood {
             dust,
             heaps: roll(day, 2),
             veils: roll(day, 3),
+            ..Self::PLAIN
         }
     }
+}
+
+/// 月相在正午换，那时月亮在地平线下；一整夜看到的都一样。第一夜是满月。
+fn moon_on(day: u64, time: f32) -> f32 {
+    let night = day % MONTH + u64::from(time >= 0.5) + MONTH / 2 - 1;
+    (night % MONTH) as f32 / MONTH as f32
 }
 
 /// 第 `day` 天的第 `k` 个随机数，0..1。
@@ -68,6 +83,17 @@ fn roll(day: u64, k: u64) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_moon_wanes_and_comes_back() {
+        assert_eq!(Mood::at(0, 0.9).moon, 0.5);
+        for day in 0..20 {
+            let moon = |d, t| Mood::at(d, t).moon;
+            assert_eq!(moon(day, 0.9), moon(day + 1, 0.2), "{day}：半夜变了样");
+            assert_eq!(moon(day, 0.9), moon(day + MONTH, 0.9));
+            assert_ne!(moon(day, 0.9), moon(day + 1, 0.9));
+        }
+    }
 
     #[test]
     fn days_differ_and_midnight_does_not_jump() {
