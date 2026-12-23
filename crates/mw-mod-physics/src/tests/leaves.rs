@@ -65,6 +65,11 @@ impl TreeHost {
         state.notify_changed(self, pos);
     }
 
+    /// 地形生成或长成的树叶：直接写进世界，不经玩家摆放。
+    fn grow(&mut self, pos: Pos, id: BlockId) {
+        self.world.set_block(bp(pos), id);
+    }
+
     fn get(&self, pos: Pos) -> Option<BlockId> {
         self.world.block(bp(pos))
     }
@@ -109,7 +114,7 @@ fn canopy_at_dist_6_and_2x2_trunk_stay_stable_while_supported() {
                 if covers(1, r, dx, dz) {
                     let p = [dx, top + dy, dz];
                     if h.get(p) == Some(AIR) {
-                        h.set(&mut st, p, h.leaves);
+                        h.grow(p, h.leaves);
                         leaves.push(p);
                     }
                 }
@@ -128,7 +133,7 @@ fn canopy_at_dist_6_and_2x2_trunk_stay_stable_while_supported() {
             if covers(2, 3, dx, dz) {
                 let p = [10 + dx, 8, dz];
                 if h.get(p) == Some(AIR) {
-                    h.set(&mut st, p, h.leaves);
+                    h.grow(p, h.leaves);
                     giant_leaves.push(p);
                 }
             }
@@ -154,7 +159,7 @@ fn chopping_last_log_decays_gradually_in_multiple_batches() {
                     continue;
                 }
                 let p = [5 + dx, 5 + dy, 5 + dz];
-                h.set(&mut st, p, h.leaves);
+                h.grow(p, h.leaves);
                 crown.push(p);
             }
         }
@@ -196,7 +201,7 @@ fn overlapping_canopies_planks_restore_replace_and_same_tick_break() {
     h.set(&mut st, [2, 5, 5], h.log);
     h.set(&mut st, [8, 5, 5], h.log);
     for x in 3..=7 {
-        h.set(&mut st, [x, 5, 5], h.leaves);
+        h.grow([x, 5, 5], h.leaves);
     }
     // 普通木板/石头不提供支撑。
     h.set(&mut st, [4, 4, 5], h.planks);
@@ -229,8 +234,8 @@ fn cross_chunk_defer_save_roundtrip_and_step_size_parity() {
     let mut h = TreeHost::new(0..=1);
     let mut st = PhysicsState::new();
     h.set(&mut st, [14, 5, 5], h.log);
-    h.set(&mut st, [15, 5, 5], h.leaves);
-    h.set(&mut st, [16, 5, 5], h.leaves);
+    h.grow([15, 5, 5], h.leaves);
+    h.grow([16, 5, 5], h.leaves);
     // 卸载相邻区块：砍掉原木后不能把未加载区域当作空气而提前枯萎。
     h.world.remove_chunk(ChunkPos::new(1, 0, 0));
     h.set(&mut st, [14, 5, 5], AIR);
@@ -261,4 +266,22 @@ fn cross_chunk_defer_save_roundtrip_and_step_size_parity() {
     let d2 = h2.step_to(&mut restored, 13_000);
     assert_eq!(d1, d2, "存读档后与连续运行一致");
     assert_eq!(d1.len(), 2);
+}
+
+#[test]
+fn placed_leaves_stay_and_survive_a_save_until_broken() {
+    let mut h = TreeHost::new(0..=0);
+    let mut st = PhysicsState::new();
+    h.set(&mut st, [5, 5, 5], h.leaves);
+    h.set(&mut st, [6, 5, 5], h.leaves);
+    assert!(h.step_to(&mut st, 6000).is_empty());
+    let mut st = crate::decode_v1(&crate::encode_v1(&st)).unwrap();
+    h.set(&mut st, [5, 6, 5], h.leaves);
+    h.set(&mut st, [5, 5, 5], AIR);
+    assert!(h.step_to(&mut st, 12000).is_empty());
+    // 拿掉之后同一格再长出来的树叶照常枯萎。
+    h.grow([5, 5, 5], h.leaves);
+    // 邻格一变，这片叶子复查支撑。
+    h.set(&mut st, [4, 5, 5], AIR);
+    assert_eq!(h.step_to(&mut st, 18000).len(), 1);
 }

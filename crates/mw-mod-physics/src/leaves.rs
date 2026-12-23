@@ -7,11 +7,12 @@
 //!   （包括最大冠幅 6 步的伞冠树 `Canopy` 与 2×2 树干巨树）及树苗长成的树。
 //! - 失去支撑后按游戏下落步（每步 60 ms）分批错开到期：首批延迟 [`LEAF_FIRST_DELAY_STEPS`] 步
 //!   （600 ms），并在 [`LEAF_STAGGER_STEPS`] 步（2400 ms）窗口内按坐标哈希分散到期。
+//! - 玩家摆放的树叶不枯萎：一批变化里新出现的树叶，附近没有同批放下的原木，就记为摆放的
+//!   （树苗长成、整棵粘贴的树原木与树叶同批出现，照常枯萎）。那格不再是树叶时解除。
 //! - 依赖的相邻区块未加载时延后 [`LEAF_DEFER_STEPS`] 步复查，不把未加载区域当作空气；
 //!   区块卸载时不丢弃待枯萎记录，重新加载后继续按游戏时间推进。
 
 use crate::cells::{arr, bp, Cells, Pos};
-use mw_runtime::{Reader, Writer};
 use mw_world::{BlockId, BlockPos, BlockRegistry, Face, AIR};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -25,8 +26,6 @@ pub const LEAF_STAGGER_STEPS: u64 = 40;
 pub const LEAF_DEFER_STEPS: u64 = 10;
 /// 每个下落步最多处理的待枯萎树叶格数。
 pub const LEAF_BUDGET: usize = 64;
-/// v1 物理存档里树叶枯萎段的标记字节（与流体类别编号不冲突）。
-pub(crate) const LEAVES_TAG: u8 = 0xFE;
 
 /// 方块是否为提供树木支撑的原木。
 pub(crate) fn is_log(reg: &dyn BlockRegistry, id: BlockId) -> bool {
@@ -58,6 +57,8 @@ pub(crate) struct LeafEntry {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct LeafQueue {
     pub(crate) entries: BTreeMap<Pos, LeafEntry>,
+    /// 摆放的树叶，永不枯萎。
+    pub(crate) placed: BTreeSet<Pos>,
 }
 
 fn stagger(pos: Pos) -> u64 {
@@ -107,6 +108,31 @@ impl LeafQueue {
 
     pub(crate) fn due(&self) -> Option<u64> {
         self.entries.values().map(|e| e.due_step).min()
+    }
+
+    /// 记下这批变化里摆放和拿掉的树叶。要在 [`Self::observe`] 之前，对整批变化调用。
+    pub(crate) fn note_placed(&mut self, cells: &Cells, changed: &[BlockPos]) {
+        let reg = cells.reg();
+        let logs: Vec<BlockPos> = changed
+            .iter()
+            .copied()
+            .filter(|&p| cells.block(p).is_some_and(|b| is_log(reg, b)))
+            .collect();
+        for &p in changed {
+            let Some(block) = cells.block(p) else {
+                continue;
+            };
+            let grown = |log: &BlockPos| {
+                let d = [p.x - log.x, p.y - log.y, p.z - log.z];
+                d.iter().all(|v| v.unsigned_abs() <= MAX_LEAF_DIST)
+            };
+            if is_leaf(reg, block) && !logs.iter().any(grown) {
+                self.placed.insert(arr(p));
+                self.entries.remove(&arr(p));
+            } else {
+                self.placed.remove(&arr(p));
+            }
+        }
     }
 
     /// 吸收一批已写入 `cells` 的变动格，局部复查受影响的树叶连通区。
@@ -164,6 +190,9 @@ impl LeafQueue {
     }
 
     fn recheck(&mut self, cells: &Cells, pos: Pos, fall_steps: u64) {
+        if self.placed.contains(&pos) {
+            return;
+        }
         match check_support(cells, bp(pos)) {
             Support::Supported => {
                 self.entries.remove(&pos);
@@ -249,47 +278,5 @@ impl LeafQueue {
             }
         }
         (changed, decayed)
-    }
-
-    /// 队列为空时不写任何字节，保持既有存档兼容。
-    pub(crate) fn encode(&self, w: &mut Writer) {
-        if self.entries.is_empty() {
-            return;
-        }
-        w.u8(LEAVES_TAG).u32(self.entries.len() as u32);
-        for (p, e) in &self.entries {
-            w.i32(p[0])
-                .i32(p[1])
-                .i32(p[2])
-                .u64(e.due_step)
-                .u8(u8::from(e.scheduled));
-        }
-    }
-
-    pub(crate) fn decode(r: &mut Reader) -> Result<Self, String> {
-        let n = r.u32()?;
-        let mut entries = BTreeMap::new();
-        let mut prev: Option<Pos> = None;
-        for _ in 0..n {
-            let p = [r.i32()?, r.i32()?, r.i32()?];
-            if prev.is_some_and(|q| q >= p) {
-                return Err("待枯萎树叶未严格升序".into());
-            }
-            prev = Some(p);
-            let due_step = r.u64()?;
-            let scheduled = match r.u8()? {
-                0 => false,
-                1 => true,
-                _ => return Err("待枯萎树叶标记无效".into()),
-            };
-            entries.insert(
-                p,
-                LeafEntry {
-                    due_step,
-                    scheduled,
-                },
-            );
-        }
-        Ok(Self { entries })
     }
 }

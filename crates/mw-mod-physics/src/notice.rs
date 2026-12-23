@@ -140,6 +140,7 @@ impl PhysicsState {
                 Marks::new(crate::leaves::is_leaf),
             )
         });
+        self.leaves.note_placed(cells, changed);
         let mut leaf_changed = Vec::new();
         for &p in changed {
             if !self.fall.handed.is_empty() || !self.fall.grid_only.is_empty() {

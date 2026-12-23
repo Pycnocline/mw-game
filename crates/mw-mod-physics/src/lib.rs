@@ -20,6 +20,7 @@ mod fall;
 mod flood;
 mod fluid;
 mod leaves;
+mod leaves_codec;
 mod module;
 mod notice;
 mod stage;
