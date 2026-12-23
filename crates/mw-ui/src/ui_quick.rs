@@ -41,6 +41,8 @@ impl Ui {
         match &mut self.screen {
             Screen::Quick(q) if q.is_wheel() => {
                 let out = q.release_wheel();
+                let sounds = q.take_sounds();
+                self.record_event_sounds(sounds, &out);
                 self.screen = Screen::Hud;
                 out
             }

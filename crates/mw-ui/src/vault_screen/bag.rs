@@ -119,14 +119,19 @@ impl VaultScreen {
         player: &mut PlayerInv,
     ) -> Vec<UiAction> {
         let events = self.bag.panel.event(ev, reg, &mut Main(player));
+        let panel_sounds = self.bag.panel.take_sounds();
         let mut actions = Vec::new();
         for e in events {
             match e {
                 SlotEvent::Dropped(s) => actions.push(UiAction::Drop(s)),
-                SlotEvent::ToggleLock(i) => player.toggle_lock(i),
+                SlotEvent::ToggleLock(i) => {
+                    player.toggle_lock(i);
+                    self.push_sound(UiSound::Toggle(player.locked.contains(&i)));
+                }
                 _ => {}
             }
         }
+        self.sounds.extend(panel_sounds);
         actions
     }
 

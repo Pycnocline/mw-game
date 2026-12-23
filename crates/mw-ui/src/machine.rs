@@ -249,13 +249,13 @@ impl MachineScreen {
         }
         let mut ctx = Ctx { player, machine };
         let events = self.panel.event(ev, data.items, &mut ctx);
+        self.sounds.extend(self.panel.take_sounds());
         let mut actions = Vec::new();
         for e in events {
             match e {
                 SlotEvent::Dropped(s) => actions.push(UiAction::Drop(s)),
                 SlotEvent::Sort => {
                     ctx.player.sort_main(data.items);
-                    self.sounds.push(UiSound::Click);
                 }
                 SlotEvent::ToggleLock(i) => {
                     ctx.player.toggle_lock(i);

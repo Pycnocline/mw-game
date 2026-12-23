@@ -82,8 +82,7 @@ impl FlowView {
         })
     }
 
-    /// 取出并清空流程图产生的界面音效事件（待 `ui_lookup.rs` 统一汇总排空）。
-    #[allow(dead_code)]
+    /// 取出并清空流程图产生的界面音效事件。
     pub fn take_sounds(&mut self) -> Vec<UiSound> {
         std::mem::take(&mut self.sounds)
     }

@@ -11,6 +11,7 @@ use crate::machine::MachineModel;
 use crate::recipe_window::{Hit, Page};
 use crate::theme::SCRIM;
 use crate::ui::{Data, Screen, Ui};
+use crate::ui_audio::UiSound;
 
 /// 配方窗口能用的空当：查询栏左边。
 fn area(place: Placement, size: (f32, f32)) -> Rect {
@@ -53,6 +54,7 @@ impl Ui {
         }
         let page = self.dock.window.page(data, &player.inv, &self.dock.book)?;
         if *ev == UiEvent::Key(Key::Tab) && !self.dock.focus {
+            self.dock.push_sound(UiSound::Click);
             self.open_flow_from_window(data);
             return Some(vec![]);
         }
@@ -63,8 +65,12 @@ impl Ui {
         match *ev {
             UiEvent::Key(Key::Escape | Key::Inventory) if !self.dock.focus => {
                 self.dock.window.close();
+                self.dock.push_sound(UiSound::Back);
             }
-            UiEvent::Key(Key::Backspace) if !self.dock.focus => self.dock.window.go_back(),
+            UiEvent::Key(Key::Backspace) if !self.dock.focus => {
+                self.dock.window.go_back();
+                self.dock.push_sound(UiSound::Back);
+            }
             UiEvent::Key(Key::PrevPage | Key::Left) => {
                 self.dock.window.act(&Hit::Page(-1), false, &page);
             }
@@ -91,9 +97,15 @@ impl Ui {
                 let uses = button == Button::Right;
                 match hit {
                     Some(Hit::Plus(i)) => return Some(self.fill_card(&page, i, data, player)),
-                    Some(Hit::Flow) => self.open_flow_from_window(data),
+                    Some(Hit::Flow) => {
+                        self.dock.push_sound(UiSound::Click);
+                        self.open_flow_from_window(data);
+                    }
                     Some(hit) => self.dock.window.act(&hit, uses, &page),
-                    None => self.dock.window.close(),
+                    None => {
+                        self.dock.window.close();
+                        self.dock.push_sound(UiSound::Back);
+                    }
                 }
             }
             UiEvent::Move { .. } | UiEvent::Char(_) => return None,
@@ -135,7 +147,10 @@ impl Ui {
         machine: Option<&mut dyn MachineModel>,
     ) -> Vec<UiAction> {
         if let Some(flow) = self.flow.as_mut() {
-            if flow.event(ev, &player.inv) {
+            let close = flow.event(ev, &player.inv);
+            let sounds = flow.take_sounds();
+            self.sounds.extend(sounds);
+            if close {
                 self.flow = None;
             }
             return vec![];
@@ -154,12 +169,19 @@ impl Ui {
             recipes: &scoped,
         };
         if let Some(actions) = self.window_event(place, ev, &scoped_data, player) {
+            self.drain_dock_sounds(&actions);
             return actions;
         }
         let open = self.dock.window.is_open();
         if *ev == UiEvent::Key(Key::Recipes) && !self.dock.focus && !open {
             if let Some(item) = self.hovered(data, player, machine.as_deref()) {
                 self.dock.look_up(item);
+                let sounds = self.dock.take_sounds();
+                if sounds.is_empty() {
+                    self.push_sound(UiSound::Click);
+                } else {
+                    self.sounds.extend(sounds);
+                }
                 return vec![];
             }
         }
@@ -170,6 +192,7 @@ impl Ui {
                 if self.settings.bookmarks.len() != before {
                     actions.push(UiAction::SettingsChanged(Box::new(self.settings.clone())));
                 }
+                self.drain_dock_sounds(&actions);
                 actions
             }
             None => {

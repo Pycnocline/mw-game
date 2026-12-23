@@ -72,6 +72,7 @@ mod ui_lookup;
 mod ui_open;
 mod ui_quick;
 mod ui_scope;
+mod ui_sounds;
 pub mod vault_screen;
 pub mod widgets;
 
