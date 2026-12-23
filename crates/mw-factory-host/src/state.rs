@@ -54,6 +54,8 @@ pub struct FactoryState {
     pub star_forges: mw_mod_endgame_site::StarForgeSite,
     /// 天体解析炉。
     pub resolvers: ResolverSite,
+    /// 小型催化熔炉。
+    pub catalyst_forges: mw_mod_endgame_site::CatalystSite,
     /// 批量钻机。
     pub drills: DrillSite,
     /// 并行熔炉：成形的控制器整批熔炼。
@@ -164,6 +166,8 @@ impl FactoryState {
         let catalog = crate::plants::catalog(registry, &industry);
         let plant = PlantFactory::install(&mut industry.shop.factory, catalog);
         let resolvers = crate::endgame_state::install_resolvers(&mut industry, registry);
+        let catalyst_forges =
+            crate::endgame_state::install_catalyst_forges(&mut industry, registry);
         let drills = crate::endgame_state::install_drills(&mut industry, registry);
         let star_forges = crate::endgame_state::install_star_forges(&mut industry, registry);
         Ok((
@@ -184,6 +188,7 @@ impl FactoryState {
                 compute: crate::compute::ComputeRooms::new(registry),
                 vault_towers: VaultSite::new(registry),
                 resolvers,
+                catalyst_forges,
                 drills,
                 bulk_furnaces: mw_mod_endgame_site::BulkFurnaceSite::new(registry),
                 press_lines: mw_mod_machine::PressLineSite::new(registry),
@@ -288,11 +293,7 @@ impl FactoryState {
                 failed.push(e);
             }
         }
-        failed.extend(self.conduits.save_state(store));
-        failed.extend(self.tanks.save_state(store));
-        if let Err(e) = self.frequencies.save(store, self.industry.items()) {
-            failed.push(format!("同频库存：{e}"));
-        }
+        self.save_logistics(store, &mut failed);
         failed
     }
 }

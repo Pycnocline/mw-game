@@ -248,3 +248,18 @@ impl crate::FactoryState {
 
 #[cfg(test)]
 mod tests;
+
+impl crate::FactoryState {
+    /// 写出管线、储罐与同频库存，失败的记进 `failed`。
+    pub(crate) fn save_logistics(
+        &mut self,
+        store: &mut dyn mw_save::StateStore,
+        failed: &mut Vec<String>,
+    ) {
+        failed.extend(self.conduits.save_state(store));
+        failed.extend(self.tanks.save_state(store));
+        if let Err(e) = self.frequencies.save(store, self.industry.items()) {
+            failed.push(format!("同频库存：{e}"));
+        }
+    }
+}

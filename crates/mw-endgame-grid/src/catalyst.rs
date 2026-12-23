@@ -38,6 +38,16 @@ impl CatalystUnit {
         self.settle();
     }
 
+    /// 从外面的催化液口灌进炉内，毫升。
+    pub fn add_catalyst(&mut self, ml: u64) {
+        self.forge.catalyst_ml += ml;
+    }
+
+    /// 搬走炉内残液，毫升。
+    pub fn take_residue(&mut self, ml: u64) {
+        self.forge.residue_ml = self.forge.residue_ml.saturating_sub(ml);
+    }
+
     pub fn set_mode(&mut self, mode: Mode) -> bool {
         self.forge.set_mode(mode)
     }

@@ -73,6 +73,8 @@ impl FactoryState {
         self.vault_towers.apply(factory, seen, events, formed);
         self.resolvers.apply(factory, seen, events, formed);
         self.resolvers.relink(factory);
+        self.catalyst_forges.apply(factory, seen, events, formed);
+        self.catalyst_forges.relink(factory);
         self.star_forges
             .apply(factory, seen, events, structures.controllers(), |pos| {
                 structures.formed_facing(pos)
@@ -140,6 +142,7 @@ impl FactoryState {
         self.thermal.relink(&self.industry.shop.factory);
         self.powerplants.relink(&self.industry.shop.factory);
         self.resolvers.relink(&self.industry.shop.factory);
+        self.catalyst_forges.relink(&self.industry.shop.factory);
         let target = self.industry.now_ms().saturating_add(dt_ms);
         if let Some(wells) = &self.industry.wells {
             wells.settle_to(target);

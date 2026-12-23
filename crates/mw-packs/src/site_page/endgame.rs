@@ -1,13 +1,16 @@
 //! 储能塔与解析炉的页面：状态放第一行，缺什么直接写出来。
 
 use super::{SitePage, SiteValue};
-use mw_mod_endgame_site::{Blocked, EndgameView, ResolverReading, TowerReading, TowerStatus};
+use mw_mod_endgame_site::{
+    Blocked, CatalystReading, CatalystWait, EndgameView, ResolverReading, TowerReading, TowerStatus,
+};
 
 const TOWER_CORE: &str = "base:vault_core";
+const CATALYST_CONTROLLER: &str = "base:catalyst_forge_controller";
 const RESOLVER_CONTROLLER: &str = "base:resolver_controller_t";
 
 pub(super) fn is_block(block: &str) -> bool {
-    block == TOWER_CORE || block.starts_with(RESOLVER_CONTROLLER)
+    block == TOWER_CORE || block == CATALYST_CONTROLLER || block.starts_with(RESOLVER_CONTROLLER)
 }
 
 fn page(kind: &'static str, state: &'static str) -> SitePage {
@@ -73,11 +76,26 @@ fn resolver(r: &ResolverReading) -> SitePage {
     p
 }
 
+fn catalyst(r: &CatalystReading) -> SitePage {
+    let state = match r.wait {
+        _ if r.running => "running",
+        Some(CatalystWait::Items) => "catalyst_items",
+        Some(CatalystWait::Catalyst) => "catalyst_fluid",
+        Some(CatalystWait::ResidueFull) => "catalyst_residue_full",
+        Some(CatalystWait::OutputFull) => "catalyst_output_full",
+        None => "idle",
+    };
+    let mut p = page("catalyst_forge", state);
+    text(&mut p, "endgame_batches", r.batches.to_string());
+    p
+}
+
 /// 终局设备页面。
 pub fn endgame_page(view: &EndgameView) -> SitePage {
     match view {
         EndgameView::Tower(t) => tower(t),
         EndgameView::Resolver(r) => resolver(r),
+        EndgameView::Catalyst(r) => catalyst(r),
     }
 }
 

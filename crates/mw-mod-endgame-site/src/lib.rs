@@ -29,16 +29,23 @@
 //! 80,000 毫升空位；产物出口放不下的留在炉里，出清前不开下一批。样本产出表暂定（[`SAMPLE_YIELDS`]，
 //! 各级样本共用）。控制器被拆掉时炉内状态一并丢弃，其余方块缺失时按控制器位置保留（域 `workshop_resolver`）。
 //!
+//! 催化熔炉（[`CatalystSite`]，域 `workshop_catalyst_forge`）：小型结构成形后，从物品口取锭、从催化液口取催化液，
+//! 合金送到物品出口、残液送到残液出口；每个口是单独的机器，各开各的窗口。数值暂定，汇聚与再生还没接。
+//!
 //! 批量钻机（[`DrillSite`]，域 `workshop_bulk_drill`）放在矿根正上方按成分整批出矿，规则在 `mw-oredist::bulk_drill`。
 //!
 //! 并行熔炉（[`BulkFurnaceSite`]，域 `workshop_bulk_furnace`）成形时让控制器机器整批熔炼。
 //!
 //! 只依赖底座与规则库：`mw-oredist`、`mw-machine`、`mw-power`、`mw-world`、`mw-structure`、`mw-endgame`、`mw-endgame-grid`，
-//! 不引用宿主与别的接线模块。催化熔炉尚未接线；恒星熔炉只接了熔炼舱，见 ARCHITECTURE.md。
+//! 不引用宿主与别的接线模块。恒星熔炉只接了熔炼舱，见 ARCHITECTURE.md。
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
 mod bulk_furnace;
+mod catalyst;
+mod catalyst_client;
+mod catalyst_row;
+mod catalyst_save;
 mod client;
 mod drill;
 mod drill_save;
@@ -63,6 +70,10 @@ mod vault_save;
 mod view;
 
 pub use bulk_furnace::{BulkFurnaceSite, BULK_FURNACE_RUNS};
+pub use catalyst::{CatalystReading, CatalystSite};
+pub use catalyst_row::{
+    CatalystIds, CatalystWait, CATALYST_FLUIDS, CATALYST_INPUTS, CATALYST_OUTPUT, CATALYST_POWER,
+};
 pub use client::HOLD_MAX;
 pub use drill::{DrillSite, Vein, DRILL_BLOCKS, DRILL_POWER};
 pub use drill_unit::DRILL_HOLD_MAX;
@@ -91,5 +102,6 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
         "workshop_bulk_drill",
         "workshop_star_forge",
         "workshop_bulk_furnace",
+        "workshop_catalyst_forge",
     ],
 };

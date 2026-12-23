@@ -17,6 +17,7 @@ pub mod array_blueprint;
 mod away;
 mod blueprint;
 pub mod bulk_furnace_blueprint;
+pub mod catalyst_forge_blueprint;
 mod check;
 mod data;
 mod event;

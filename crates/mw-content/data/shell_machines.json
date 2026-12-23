@@ -1372,6 +1372,48 @@
    ]
   },
   {
+   "block": "base:catalyst_forge_item_in",
+   "station": "smelter_port",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 256,
+   "output_cap": 0
+  },
+  {
+   "block": "base:catalyst_forge_item_out",
+   "station": "smelter_port",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 256
+  },
+  {
+   "block": "base:catalyst_forge_catalyst_in",
+   "station": "smelter_port",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    4000
+   ]
+  },
+  {
+   "block": "base:catalyst_forge_residue_out",
+   "station": "smelter_port",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_out": [
+    4000
+   ]
+  },
+  {
    "block": "base:hot_medium_cooler",
    "station": "hot_medium_cooler",
    "tier": 4,

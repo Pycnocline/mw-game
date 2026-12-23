@@ -1,13 +1,14 @@
 //! 终局设备站点（收集器、储能塔、解析炉）的装配与读写档。
 
 use crate::domains::{
-    load_domain, BULK_DRILL, BULK_FURNACE, ENDGAME_SITE, PRESS_LINE, RESOLVER, STAR_FORGE,
-    VAULT_TOWER,
+    load_domain, BULK_DRILL, BULK_FURNACE, CATALYST_FORGE, ENDGAME_SITE, PRESS_LINE, RESOLVER,
+    STAR_FORGE, VAULT_TOWER,
 };
 use crate::industry::Industry;
 use crate::FactoryState;
 use mw_mod_endgame_site::{
-    DrillSite, EndgameView, ResolverIds, ResolverSite, StarForgeIds, StarForgeSite, Vein,
+    CatalystIds, CatalystSite, DrillSite, EndgameView, ResolverIds, ResolverSite, StarForgeIds,
+    StarForgeSite, Vein,
 };
 use mw_save::StateStore;
 use mw_world::{BlockId, BlockPos, BlockRegistry, Registry};
@@ -22,6 +23,18 @@ pub(crate) fn install_resolvers(industry: &mut Industry, registry: &Registry) ->
         |k| industry.shop.fluid_id(k),
     );
     ResolverSite::install(&mut industry.shop.factory, registry, ids)
+}
+
+/// 解析出宿主编号，把催化熔炉客户端装进工厂。
+pub(crate) fn install_catalyst_forges(
+    industry: &mut Industry,
+    registry: &Registry,
+) -> CatalystSite {
+    let ids = CatalystIds::resolve(
+        |k| industry.items().id(k).map(|i| i.0),
+        |k| industry.shop.fluid_id(k),
+    );
+    CatalystSite::install(&mut industry.shop.factory, registry, ids)
 }
 
 /// 与 `ORE_NAMES` 同序的矿石掉落物品名。
@@ -89,6 +102,7 @@ impl FactoryState {
                 .reading(factory, p)
                 .map(EndgameView::Resolver)
         })
+        .or_else(|| self.catalyst_forges.reading(p).map(EndgameView::Catalyst))
     }
 
     /// 读回终局设备的各个域；读不出的跳过并打日志。
@@ -101,6 +115,9 @@ impl FactoryState {
         });
         load_domain(store, RESOLVER, "解析炉状态", |b| {
             self.resolvers.load(b)
+        });
+        load_domain(store, CATALYST_FORGE, "催化熔炉状态", |b| {
+            self.catalyst_forges.load(b)
         });
         load_domain(store, BULK_DRILL, "批量钻机状态", |b| {
             self.drills.load(b)
@@ -125,6 +142,7 @@ impl FactoryState {
             (ENDGAME_SITE, self.endgame.save(factory)),
             (VAULT_TOWER, self.vault_towers.save(factory)),
             (RESOLVER, self.resolvers.save()),
+            (CATALYST_FORGE, self.catalyst_forges.save()),
             (BULK_DRILL, self.drills.save(factory)),
             (STAR_FORGE, self.star_forges.save()),
             (BULK_FURNACE, self.bulk_furnaces.save()),
