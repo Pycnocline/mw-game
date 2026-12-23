@@ -128,3 +128,11 @@ pub enum EditCmd {
     Wand(Option<bool>),
     Brush(EditBrushCmd),
 }
+
+/// 清单文件名：不带目录和扩展名。
+pub(crate) fn file_name(name: &str) -> bool {
+    name.len() <= 64
+        && name
+            .chars()
+            .all(|c| c.is_alphanumeric() || c == '-' || c == '_')
+}

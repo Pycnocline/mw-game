@@ -105,6 +105,9 @@ impl Play {
                     session.send_server_command(line);
                 }
                 Command::Edit(edit) => self.submit_remote_edit(edit),
+                Command::Boxlist { import, name } => {
+                    self.overlay.boxlist_command(import, &name, &mut self.game);
+                }
                 Command::Help(_) => {
                     self.overlay.say(Kind::System, tr("desk.net.cmd_help"));
                 }

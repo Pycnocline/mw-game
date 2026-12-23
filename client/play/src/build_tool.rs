@@ -3,6 +3,7 @@
 //! 界面层只发 [`BuildCommand`]，下一帧在拿得到准星和背包的地方执行。
 
 mod blueprint_api;
+mod boxes;
 mod paste;
 mod turn;
 

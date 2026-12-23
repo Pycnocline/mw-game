@@ -1,7 +1,7 @@
 //! 区域体素编辑命令（`//<子命令>` 与 `/edit <子命令>`）的参数解析。
 
 use crate::command::{Command, Coord};
-use crate::edit::{EditBrushCmd as Br, EditCmd as E};
+use crate::edit::{file_name, EditBrushCmd as Br, EditCmd as E};
 use crate::parse::{coord, switch};
 
 fn bad() -> String {
@@ -277,6 +277,15 @@ pub fn parse_edit_args(args: &[&str]) -> Result<Command, String> {
         "redo" => E::Redo {
             steps: opt_u32(rest, 1)?,
         },
+        "export" | "import" => {
+            return match rest {
+                [name] if file_name(name) => Ok(Command::Boxlist {
+                    import: lower == "import",
+                    name: (*name).into(),
+                }),
+                _ => Err(bad()),
+            }
+        }
         "wand" => match rest {
             [] => E::Wand(None),
             [s] => E::Wand(Some(switch(s).ok_or_else(bad)?)),

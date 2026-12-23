@@ -125,6 +125,11 @@ pub enum Command {
     Vehicle(Option<String>),
     /// 区域体素编辑命令（`//...` 或 `/edit ...`）。
     Edit(crate::edit::EditCmd),
+    /// `//export 名` 把选区存成长方体清单，`//import 名` 读回蓝图。
+    Boxlist {
+        import: bool,
+        name: String,
+    },
     /// 强制加载票据管理命令（`/forceload add|remove|list|query`）。
     Forceload(crate::forceload::ForceloadOp),
 }
@@ -175,7 +180,7 @@ impl Command {
             Self::Dim(_) => "dim",
             Self::Ring(_) => "ring",
             Self::Vehicle(_) => "vehicle",
-            Self::Edit(_) => "edit",
+            Self::Edit(_) | Self::Boxlist { .. } => "edit",
             Self::Forceload(_) => "forceload",
         }
     }

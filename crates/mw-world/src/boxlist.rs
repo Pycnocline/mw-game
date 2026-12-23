@@ -1,10 +1,12 @@
-//! 长方体清单：大型造型数据的文本格式。写出端是 `tools/box_list.py`。
+//! 长方体清单：大型造型数据的文本格式。脚本写出端是 `tools/box_list.py`，游戏内是 [`write`]。
 //!
 //! 一行一项，空行和 `#` 开头的行忽略：
 //! - `> 组名`：之后的长方体归这一组；之前的归空组名。
 //! - `= 键`：之后的长方体都用这个键（方块名或造型键，由读取方解释）。
 //! - `x0 y0 z0 x1 y1 z1`：两角都含在内的长方体。
 //! - 末尾加 `m`：同时在 x 取反的位置再放一份，长方体自己占住的格子不重复算。
+
+use std::collections::BTreeMap;
 
 /// 清单展开后的一格。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -64,6 +66,48 @@ pub fn parse(text: &str) -> Result<Vec<BoxCell<'_>>, String> {
     Ok(out)
 }
 
+/// 把格子写成清单正文（不分组、不用镜像）。长方体先沿 x、再沿 z、再沿 y 尽量扩大。
+#[must_use]
+pub fn write<'a>(cells: impl IntoIterator<Item = ([i32; 3], &'a str)>) -> String {
+    let mut left: BTreeMap<[i32; 3], &str> = cells
+        .into_iter()
+        .map(|([x, y, z], key)| ([y, z, x], key))
+        .collect();
+    let mut rows = Vec::new();
+    while let Some((&low, &key)) = left.first_key_value() {
+        let mut high = low;
+        // 下标 2、1、0 依次是 x、z、y。
+        for axis in [2, 1, 0] {
+            loop {
+                let (mut from, mut to) = (low, high);
+                (from[axis], to[axis]) = (high[axis] + 1, high[axis] + 1);
+                if !span(from, to).all(|p| left.get(&p) == Some(&key)) {
+                    break;
+                }
+                high[axis] += 1;
+            }
+        }
+        for p in span(low, high) {
+            left.remove(&p);
+        }
+        rows.push((key, low, high));
+    }
+    rows.sort_unstable();
+    let (mut text, mut last) = (String::new(), None);
+    for (key, [y0, z0, x0], [y1, z1, x1]) in rows {
+        if last.replace(key) != Some(key) {
+            text.push_str(&format!("= {key}\n"));
+        }
+        text.push_str(&format!("{x0} {y0} {z0} {x1} {y1} {z1}\n"));
+    }
+    text
+}
+
+fn span(a: [i32; 3], b: [i32; 3]) -> impl Iterator<Item = [i32; 3]> {
+    (a[0]..=b[0])
+        .flat_map(move |y| (a[1]..=b[1]).flat_map(move |z| (a[2]..=b[2]).map(move |x| [y, z, x])))
+}
+
 fn sort(cells: &mut [BoxCell<'_>]) {
     cells.sort_unstable_by_key(|c| (c.at[1], c.at[2], c.at[0]));
 }
@@ -111,6 +155,30 @@ mod tests {
             ("a", "j", [0, 0, 0]),
         ];
         assert_eq!(got, want);
+    }
+
+    #[test]
+    fn written_lists_read_back_cell_for_cell() {
+        let mut cells: Vec<([i32; 3], &str)> = Vec::new();
+        for x in -2..=2 {
+            for y in 0..3 {
+                for z in 0..2 {
+                    let key = if y == 1 && x == 0 { "b" } else { "a" };
+                    cells.push(([x, y, z], key));
+                }
+            }
+        }
+        cells.push(([7, 0, -1], "b"));
+        let text = write(cells.iter().copied());
+        let mut back: Vec<_> = parse(&text)
+            .unwrap()
+            .iter()
+            .map(|c| (c.at, c.key))
+            .collect();
+        back.sort_unstable();
+        cells.sort_unstable();
+        assert_eq!(back, cells);
+        assert!(text.lines().count() < 10, "{text}");
     }
 
     #[test]
