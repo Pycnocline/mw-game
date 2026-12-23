@@ -4,7 +4,7 @@
 use crate::actions::{Action, ActionResult, Req, Tag, ACTIONS_ID};
 use crate::game::VoxelGame;
 use crate::game_interact::StepFrameEnv;
-use crate::survival::{Hand, Mode, Survival};
+use crate::survival::{Hand, Survival};
 use glam::IVec3;
 use mw_actions::BREAK_NO_DROP;
 use mw_player::{Camera, FrameInput, Hit, MiningEvent, UseAction};
@@ -70,11 +70,7 @@ impl VoxelGame {
             block.is_some_and(|b| mw_world::can_harvest(self.registry.harvest(b), input.held_tool));
         // 有玩家与方块：玩法包先认领自己的方块（作物、食槽），认领了就只拆除不产出；
         // 未认领的统一按正常挖掘请求交由 `mw-actions` 按真实主手判定完整采集或普通清理掉落。
-        if let (Some(sv), Some(b)) = (survival.as_deref(), block) {
-            if sv.mode == Mode::Survival {
-                self.life.pending_activity.blocks_broken =
-                    self.life.pending_activity.blocks_broken.saturating_add(1);
-            }
+        if let (Some(_), Some(b)) = (survival.as_deref(), block) {
             let mut io = fx.io(survival.as_deref_mut());
             let claimed = self.dispatch_break_block(at, b, &mut io);
             let face = if claimed { BREAK_NO_DROP } else { 0 };
@@ -219,7 +215,7 @@ impl VoxelGame {
         #[cfg(feature = "factory")]
         if survival
             .as_deref()
-            .is_some_and(|s| s.mode != Mode::Creative)
+            .is_some_and(|s| s.mode != crate::survival::Mode::Creative)
         {
             if let Some(why) = self.place_blocked(block) {
                 self.life.pending_notices.push(why.to_owned());
