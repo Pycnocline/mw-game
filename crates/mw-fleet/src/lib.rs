@@ -17,6 +17,7 @@
 
 mod bodies;
 mod catalog;
+mod catch;
 mod deploy;
 mod edit;
 mod fleet;
@@ -38,6 +39,7 @@ pub use bodies::orphans;
 pub use catalog::{
     Catalog, BURNER, CORE, ENGINE, ENVELOPE, FIN, GYRO, PROPELLER, ROTOR, WHEEL, WING,
 };
+pub use catch::catches;
 pub use deploy::Kit;
 pub use fleet::{Fleet, Lost};
 pub use gather::{Stop, MOST};

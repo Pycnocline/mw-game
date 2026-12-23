@@ -134,11 +134,6 @@ pub fn write_save(
     }
     let meta = WorldMeta {
         spawn: Some(spawn),
-        records: [(
-            "items.names".into(),
-            "base:planks,base:cobble,base:copper_ore".into(),
-        )]
-        .into(),
         ..WorldMeta::default()
     };
     let mut store = DirStore::create_generational(dir, blocks, meta)?;

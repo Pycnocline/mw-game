@@ -139,7 +139,13 @@ fn apply(
         expect: Vec::new(),
     };
     let stages = run_base(&views, &req).map_err(explain)?.stages;
-    let drops_payload = super::exec_deck_drops::build_payload(st, space, &stages.drops)?;
+    // 整机的其余各格也要拆掉，接不住东西。
+    let left = |p: BlockPos| stages.terrain.iter().all(|(at, _)| at != [p.x, p.y, p.z]);
+    let solid = |p, b| st.block_table.is_solid(b) && left(p);
+    let caught = || mw_fleet::catches(cells, BlockPos::new(pos[0], pos[1], pos[2]), solid);
+    let inside = ring || aboard.is_some() && caught();
+    let outside = (!inside).then_some(spot);
+    let drops_payload = super::exec_deck_drops::build_payload(st, space, outside, &stages.drops)?;
     let mut boxes = stages.containers.shifted(pouch);
     let sets: Vec<_> = stages.terrain.iter().collect();
     let spots = sets.iter().map(|(p, _)| BlockPos::new(p[0], p[1], p[2]));
@@ -187,9 +193,9 @@ fn apply(
     if put.is_none() && !ring {
         held = st.works_dug(key, spots.iter().copied(), world)?;
     }
-    held.extend(st.works_after(&out)?);
+    let broken = st.works_after(&out)?;
     let (rest, mut spilt) = st.cargo_after(&out);
-    spilt.extend(held);
+    spilt.extend(broken);
     boxes.absorb(rest);
     let receipt = super::exec_fleet::receipt(st, spot);
     let bag = st.player_part(player, &stages.player);
@@ -209,6 +215,10 @@ fn apply(
     st.players.commit_stage(stages.player, now_ms);
     st.chests.commit(boxes, now_ms);
     st.spill(&out.lost)?;
+    match outside {
+        Some(_) => spilt.extend(held),
+        None => st.spill_aboard(key, at, held)?,
+    }
     st.spill_cargo(spilt)?;
     Ok(receipt)
 }

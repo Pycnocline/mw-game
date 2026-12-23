@@ -4,6 +4,7 @@ mod drops;
 use super::SpaceHost;
 use crate::game::VoxelGame;
 use crate::survival::{Hand, Mode, Survival};
+use mw_mod_drops::{DropLocation, DEFAULT_DIM};
 use mw_player::{FrameInput, FrameOutput, MiningEvent, UseAction};
 use mw_space_store::SpaceKey;
 use mw_world::body::home_of;
@@ -93,7 +94,17 @@ impl VoxelGame {
         // 装不下的留在原处；最后一格挖掉、空间没了，就落在人脚下。
         let mid = [at.x, at.y, at.z].map(|v| v as f32 + 0.5);
         let here = self.dim.spaces.spaces.get(key).is_some();
-        let spot = if here { (Some(key), mid) } else { (None, feet) };
+        // 站在车外拆的，或者底下没东西接住的，落到外面。大环只有站在上面才改得了。
+        let ring = self.dim.spaces.rings.contains_key(&key);
+        let aboard = self.dim.spaces.rider.current() == Some(key);
+        let caught = |s| mw_fleet::catches(s, at, |_, b| self.registry.is_solid(b));
+        let caught = self.dim.spaces.spaces.get(key).is_some_and(caught);
+        let outside = world_at.filter(|_| !(ring || aboard && caught));
+        let spot = match outside {
+            Some(at) => (None, at),
+            None if here => (Some(key), mid),
+            None => (None, feet),
+        };
         self.hand_out(inside, spot, true, survival.as_deref_mut());
         let Some(space) = self.dim.spaces.spaces.get_mut(key) else {
             return;
@@ -110,8 +121,14 @@ impl VoxelGame {
             .as_deref_mut()
             .filter(|s| gives && s.mode == Mode::Survival)
         {
-            // 生存挖掘产物一律先落在当前附着空间/舱内方块位置（局部坐标，400 ms 延迟），不直接入包也不退回主世界。
-            let loc = mw_mod_drops::DropLocation::in_space(mw_mod_drops::DEFAULT_DIM, key.0);
+            // 生存挖掘产物先落在方块位置（400 ms 延迟），不直接入包。人在里面就落在里面。
+            let (loc, at) = match outside {
+                Some(p) => {
+                    let [x, y, z] = p.map(|v| v.floor() as i32);
+                    (DropLocation::overworld(), BlockPos::new(x, y, z))
+                }
+                None => (DropLocation::in_space(DEFAULT_DIM, key.0), at),
+            };
             if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
                 let loose = &mut state.base.loose;
                 loose.drop_broken_in(

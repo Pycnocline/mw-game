@@ -10,7 +10,7 @@ use super::terrain::TERRAIN_ID;
 use anyhow::{Context, Result};
 use mw_journal::Handoff;
 use mw_mod_containers::ContainersStage;
-use mw_mod_drops::DROPS_ID;
+use mw_mod_drops::{DropLocation, DROPS_ID};
 use mw_runtime::RawCmd;
 use mw_session::{Digest, OpId, PlayerId};
 use mw_vault_host::VaultOp;
@@ -56,6 +56,21 @@ impl AuthorityState {
     ) -> Result<bool> {
         let [x, y, z] = pos.map(|v| i64::from(v) * 1000 + 500);
         let payload = format!("scatter {x} {y} {z} {item} {count} 0").into_bytes();
+        self.land_host(DROPS_ID, writer, payload, ContainersStage::default(), None)
+    }
+
+    /// 在空间 `space` 里的 `pos` 这一格散落一堆，跟着空间走。
+    pub(super) fn land_scatter_in(
+        &mut self,
+        writer: u64,
+        (space, pos): (u32, [i32; 3]),
+        (item, count): (u32, u32),
+    ) -> Result<bool> {
+        let [x, y, z] = pos.map(|v| i64::from(v) * 1000 + 500);
+        let loc = DropLocation::in_space(self.cur_dim.as_str(), space);
+        let (dim, frame) = (&loc.dim, &loc.frame);
+        let line = format!("spawn_in {x} {y} {z} 0 0 0 {item} {count} 400 {dim} 1 {space} {frame}");
+        let payload = line.into_bytes();
         self.land_host(DROPS_ID, writer, payload, ContainersStage::default(), None)
     }
 

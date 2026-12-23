@@ -9,7 +9,7 @@ use mw_world::BlockPos;
 mod garage;
 #[allow(dead_code)]
 mod support;
-use garage::{blocks_with_machines, held, write_save, Me, CORE, FLOOR};
+use garage::{blocks_with_machines, gather, held, write_save, Me, CORE, FLOOR};
 use support::death::crash;
 
 /// 那一格的机器里有几块铜矿石；没有机器时是 `None`。
@@ -147,10 +147,13 @@ async fn a_machine_rides_along_idle_and_keeps_what_is_inside() -> Result<()> {
     let cell = [core[0] - 1, core[1], core[2]];
     let under = [cell[0], cell[1] - 1, cell[2]];
     me.edit(car.key, cell, 0, None).await?;
+    let blocks = blocks_with_machines()?;
+    gather(&mut me, &blocks).await?;
     assert_eq!(held(&me, "battery").await?, 1);
     me.edit(car.key, under, 2, Some((0, 0))).await?;
     assert_eq!(held(&me, "battery").await?, 0);
     me.edit(car.key, here, 0, None).await?;
+    gather(&mut me, &blocks).await?;
     assert_eq!(held(&me, "crusher").await?, 1);
     let all = held(&me, "copper_ore").await? + on_ground(&me, 1000).await?;
     assert_eq!(all, 5);

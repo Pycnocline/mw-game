@@ -159,6 +159,30 @@ impl AuthorityState {
         Ok(())
     }
 
+    /// 坐在车上挖掉机器：里面的东西落在空间里的 `at`，不掉到车外。空间没了就照旧落在外面。
+    pub(in crate::authority) fn spill_aboard(
+        &mut self,
+        key: SpaceKey,
+        at: BlockPos,
+        spilt: Vec<Spilt>,
+    ) -> Result<()> {
+        if self.decks.craft(key).is_none() {
+            return self.spill_cargo(spilt);
+        }
+        for s in spilt {
+            let Some(item) = table_index(self, &s.key) else {
+                continue;
+            };
+            let mut left = s.count;
+            while left > 0 {
+                let n = left.min(PILE);
+                left -= n;
+                self.land_scatter_in(writers::FLEET, (key.0, raw(at)), (item, n))?;
+            }
+        }
+        Ok(())
+    }
+
     /// 命令引起的变化，见 [`Self::commit_decks`]。
     pub(in crate::authority) fn commit_landed(
         &mut self,

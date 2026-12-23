@@ -246,6 +246,8 @@ fn launch_drive_walk_edit_save_and_park() {
         }
     }
     assert_eq!(block(&game, edge), AIR, "站在地上挖不动");
+    let world = mw_mod_drops::DropLocation::overworld();
+    assert_eq!(game.loose_items_in(&world).count(), 1, "掉在外面的地上");
     face(&mut game, [1.95, 0.6, 0.5]);
     run(&mut game, &mut s, &idle, 1);
     run(&mut game, &mut s, &click(false), 1);

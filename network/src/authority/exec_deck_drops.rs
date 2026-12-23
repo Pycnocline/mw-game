@@ -13,17 +13,30 @@ use mw_world::{BlockId, BlockPos};
 
 type Cause<'a> = ((PlayerId, OpId, Digest), &'a [u8]);
 
-/// 为目标空间构造挖掘掉落载荷；空差量返回 `None`。
+/// 构造挖掘掉落载荷；空差量返回 `None`。
+///
+/// 人在里面时东西掉在 `space` 里。站在车外拆的（隔着空间捡不起来），
+/// 或者底下没东西接住的，落到外面的 `outside` 那一格。
 pub(super) fn build_payload(
     st: &AuthorityState,
     space: u32,
+    outside: Option<[i32; 3]>,
     stage: &DropsStage,
 ) -> Result<Option<Vec<u8>>> {
     if Stage::is_empty(stage) {
         return Ok(None);
     }
-    let loc = DropLocation::in_space(st.cur_dim.as_str(), space);
-    Ok(Some(super::exec_throw::payload_in(st, Some(&loc), stage)?))
+    let payload = match outside {
+        Some(cell) => {
+            let mid = cell.map(|v| v as f32 + 0.5);
+            super::exec_throw::payload_in(st, None, Some(mid), stage)?
+        }
+        None => {
+            let loc = DropLocation::in_space(st.cur_dim.as_str(), space);
+            super::exec_throw::payload_in(st, Some(&loc), None, stage)?
+        }
+    };
+    Ok(Some(payload))
 }
 
 /// 原子写入日志并提交掉落；掉落提交失败时作废日志、回退修订与原方块，不留下半成品。

@@ -9,7 +9,7 @@ use mw_world::BlockPos;
 mod garage;
 #[allow(dead_code)]
 mod support;
-use garage::{held, make_save, make_save_with, Me, CORE, FLOOR};
+use garage::{blocks, gather, held, make_save, make_save_with, Me, CORE, FLOOR};
 use support::death::crash;
 
 /// 箱子里共有几件东西；没有箱子时是 `None`。
@@ -105,6 +105,7 @@ async fn a_chest_rides_along_and_loses_nothing() -> Result<()> {
     assert_eq!(inside(&me, bag).await?, Some(10));
     me.edit(car.key, here, 0, None).await?;
     assert!(inside(&me, bag).await.map_or(true, |n| n.is_none()));
+    gather(&mut me, &blocks()?).await?;
     let bag = (held(&me, "chest").await?, held(&me, "cobble").await?);
     assert_eq!(bag, (1, 20));
     me.up.handle.abort();

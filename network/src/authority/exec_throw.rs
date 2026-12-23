@@ -65,13 +65,14 @@ pub(super) fn payload(
     let aboard_loc = st
         .aboard(player)
         .map(|a| mw_mod_drops::DropLocation::in_space(st.cur_dim.as_str(), a.space));
-    payload_in(st, aboard_loc.as_ref(), stage)
+    payload_in(st, aboard_loc.as_ref(), None, stage)
 }
 
-/// 同 [`payload`]，但可显式指定目标空间位置（如站在载具旁挖载具方块时仍落在载具局部空间）。
+/// 同 [`payload`]，但可显式指定目标空间；给了 `at` 就全部落在那一点。
 pub(super) fn payload_in(
     st: &AuthorityState,
     loc: Option<&mw_mod_drops::DropLocation>,
+    at: Option<[f32; 3]>,
     stage: &DropsStage,
 ) -> Result<Vec<u8>> {
     use mw_runtime::action::Stage;
@@ -89,7 +90,7 @@ pub(super) fn payload_in(
             bail!("unsupported drops stage");
         }
         let item = table_index(st, &spawn.key).ok_or_else(|| anyhow!("item not in world table"))?;
-        let (pos, vel) = (mm(spawn.pos), mm(spawn.vel));
+        let (pos, vel) = (mm(at.unwrap_or(spawn.pos)), mm(spawn.vel));
         let line = match loc.and_then(|l| l.space.map(|space| (l, space))) {
             Some((l, space)) => format!(
                 "spawn_in {} {} {} {} {} {} {item} {} {} {} 1 {} {}",

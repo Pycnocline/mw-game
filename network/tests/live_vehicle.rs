@@ -1,12 +1,18 @@
 //! 联机载具：出发、驾驶、跟着车走、停回地上，放下整车，在车上挖放，以及崩溃重开后方块和物品不多也不少。
 
 use anyhow::{anyhow, Context, Result};
-use mw_network::{authority::VehicleAsk, identity::Identity, Mode};
+use mw_network::{
+    authority::{PlayerPose, VehicleAsk},
+    identity::Identity,
+    Mode,
+};
 
 mod garage;
 #[allow(dead_code)]
 mod support;
-use garage::{car, held, make_save, make_save_with, planks_on_disk, Me, CORE, FLOOR};
+use garage::{
+    blocks, car, gather, held, loose, make_save, make_save_with, planks_on_disk, Me, CORE, FLOOR,
+};
 use support::death::crash;
 
 #[tokio::test]
@@ -119,7 +125,7 @@ async fn blocks_are_dug_and_placed_aboard_and_survive_a_crash() -> Result<()> {
     let dir = home.path().join("save");
     make_save(&dir)?;
     let id = Identity::load_or_create(&home.path().join("id"))?;
-    let mut me = Me::join(&dir, &id, 1).await?;
+    let (mut me, blocks) = (Me::join(&dir, &id, 1).await?, blocks()?);
     let total = car().len();
     me.send(0, 0, CORE).await?;
     let car = me.look(None).await?.vehicles[0].clone();
@@ -137,19 +143,34 @@ async fn blocks_are_dug_and_placed_aboard_and_survive_a_crash() -> Result<()> {
     assert!(me.look(None).await?.told.is_some());
     me.edit(car.key, floor, 0, None).await?;
     assert_eq!(cells(&me.look(None).await?), Some(total - 1));
+    assert_eq!(held(&me, "plank").await?, 0, "先掉在地上");
+    // 站在车外拆的掉在车外的地上，走近一步就捡得到。
+    me.ticks(12)?;
+    let feet = [11.5, FLOOR as f32 + 1.0, 9.0];
+    let near = PlayerPose {
+        feet,
+        ..PlayerPose::default()
+    };
+    me.stand(near).await?;
+    gather(&mut me, &blocks).await?;
     assert_eq!(held(&me, "plank").await?, 1);
     let inner = beside([0, -1, -1]);
     me.edit(car.key, inner, 0, Some((0, 0))).await?;
     assert_eq!(cells(&me.look(None).await?), Some(total));
     assert_eq!(held(&me, "plank").await?, 0);
 
-    // 坐在驾驶位上挖掉旁边的地板：少一格，木板进背包。
+    // 坐在驾驶位上挖掉旁边的地板：少一格，木板掉下去。
     me.drive(&car, 0.0, 2).await?;
     me.edit(car.key, floor, 2, None).await?;
     let frame = me.look(None).await?;
     assert_eq!(cells(&frame), Some(total - 1));
     assert!(frame.vehicles[0].revision > car.revision + 2);
-    assert_eq!(held(&me, "plank").await?, 1);
+    // 底板下面没东西接，落到车外的地上，不会跟着车穿进地里。
+    me.ticks(12)?;
+    let fell = loose(&mut me, &blocks).await?;
+    assert!(matches!(fell[..], [ref d] if d.space_id.is_none() && d.pos_mm[1] >= 5000));
+    assert_eq!(held(&me, "plank").await?, 0);
+    me.give("plank", 1).await?;
     // 同一格挖不了第二次，物品也不会再多一份。
     assert!(me.edit(car.key, floor, 2, None).await.is_err());
     assert_eq!(held(&me, "plank").await?, 1);
@@ -163,13 +184,16 @@ async fn blocks_are_dug_and_placed_aboard_and_survive_a_crash() -> Result<()> {
     assert_eq!(held(&me, "plank").await?, 0);
     assert!(me.edit(car.key, next, 0, Some((0, 0))).await.is_err());
 
-    // 再挖一格后没存档就崩溃：车上少一格，背包里多一件。
+    // 再挖一格后没存档就崩溃：车上少一格，地上多一件，不多不少。
     me.edit(car.key, floor, 2, None).await?;
     crash(me.up).await;
-    let me = Me::join(&dir, &id, 100).await?;
+    let mut me = Me::join(&dir, &id, 100).await?;
     me.ticks(2)?;
     assert_eq!(cells(&me.look(None).await?), Some(total - 1));
-    assert_eq!(held(&me, "plank").await?, 1);
+    let fell = loose(&mut me, &blocks).await?;
+    assert_eq!(fell.iter().map(|d| d.count).sum::<u32>(), 2);
+    assert!(fell.iter().all(|d| d.space_id.is_none()));
+    assert_eq!(held(&me, "plank").await?, 0);
     me.up.handle.abort();
     Ok(())
 }
