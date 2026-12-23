@@ -37,7 +37,11 @@ pub fn make_save(dir: &Path) -> Result<Registry> {
     mw_sandbox::campfire::register_campfire_blocks(&mut blocks).map_err(|e| anyhow!(e))?;
     let meta = WorldMeta {
         spawn: Some([0, 0, 0]),
-        records: [("items.names".into(), "base:copper_ore,base:iron_ore".into())].into(),
+        records: [(
+            "items.names".into(),
+            "base:copper_ore,base:iron_ore,base:bed".into(),
+        )]
+        .into(),
         ..WorldMeta::default()
     };
     let mut store = DirStore::create_generational(dir, &blocks, meta)?;

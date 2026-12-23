@@ -90,10 +90,13 @@ pub fn make_save_placed(
         .collect();
     let meta = WorldMeta {
         spawn: Some([0, 0, 0]),
-        records: [("items.names".into(), "base:copper_ore,base:iron_ore".into())]
-            .into_iter()
-            .chain(records.iter().map(|(k, v)| ((*k).into(), (*v).into())))
-            .collect(),
+        records: [(
+            "items.names".into(),
+            "base:copper_ore,base:iron_ore,base:chest".into(),
+        )]
+        .into_iter()
+        .chain(records.iter().map(|(k, v)| ((*k).into(), (*v).into())))
+        .collect(),
         ..WorldMeta::default()
     };
     let mut store = DirStore::create_generational(dir, &blocks, meta)?;

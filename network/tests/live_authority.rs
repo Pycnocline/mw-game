@@ -48,6 +48,7 @@ async fn live_authority_roundtrip_idempotent_op_and_boundary_restart() -> Result
         "base:stone".to_owned(),
         "base:iron".to_owned(),
         "base:copper".to_owned(),
+        "base:sand".to_owned(),
     ];
     let client = LiveClient::new(addr, trust.clone(), TICKET);
     // 放置会消耗背包里的物品，先备料。

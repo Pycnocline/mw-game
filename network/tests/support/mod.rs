@@ -29,7 +29,7 @@ pub fn create_save(dir: &Path) -> Result<Registry> {
     let meta = WorldMeta {
         records: [(
             "items.names".into(),
-            "base:copper,base:iron,base:wood".into(),
+            "base:copper,base:iron,base:wood,base:sand".into(),
         )]
         .into(),
         ..WorldMeta::default()
@@ -72,7 +72,7 @@ pub fn create_dimension_save(dir: &Path, extra: &[(&str, &str)]) -> Result<Regis
     blocks.register(BlockDef::solid("base:sand", 1)).unwrap();
     let mut records = std::collections::BTreeMap::from([(
         "items.names".to_string(),
-        "base:copper,base:iron,base:wood".to_string(),
+        "base:copper,base:iron,base:wood,base:sand".to_string(),
     )]);
     for (k, v) in extra {
         records.insert((*k).into(), (*v).into());
