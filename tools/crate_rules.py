@@ -117,6 +117,7 @@ CRATES = {
     "mw-ui": ("crates/mw-ui", {"mw-core", "mw-filter", "mw-items", "mw-keymap", "serde", "serde_json"}),
     "mw-vault": ("crates/mw-vault", {"mw-items", "mw-world", "mw-worldgen", "mw-zone", "serde_json"}),
     "mw-vault-host": ("crates/mw-vault-host", {
+        "serde_json",
         "mw-factory-host", "mw-items", "mw-machine", "mw-mod-containers", "mw-mod-vault", "mw-power",
         "mw-rack", "mw-rack-site", "mw-save", "mw-vault", "mw-vault-site", "mw-world",
     }),

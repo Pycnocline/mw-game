@@ -27,6 +27,8 @@ mod remote_plan;
 mod signal_port;
 mod stock;
 mod suspects;
+mod web_view;
+pub use web_view::WebTerminal;
 
 pub use bulk::BulkView;
 pub use cabinets::{slot_items, CABINET_BLOCK};

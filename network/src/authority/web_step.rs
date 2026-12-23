@@ -74,6 +74,7 @@ impl AuthorityState {
             }
         }
         self.run_web_jobs();
+        self.publish_web_orders();
         self.run_web_snapshots();
         Ok(())
     }

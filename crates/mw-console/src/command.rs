@@ -32,6 +32,9 @@ pub enum ConsoleCommand {
         /// 请求桌的方块坐标。宿主核对该桌属于指令范围内的队伍；缺省表示不指定。
         #[serde(default)]
         desk: Option<[i32; 3]>,
+        /// 库网终端的方块坐标；给了就向库网下单，`recipe` 是产物的物品键。
+        #[serde(default)]
+        terminal: Option<[i32; 3]>,
     },
     /// 给 `at` 处的机器锁定配方编号；`None` 回到按料自动。
     SetRecipe {
@@ -40,6 +43,9 @@ pub enum ConsoleCommand {
     },
     CancelOrder {
         order: u64,
+        /// 库网订单所在的终端坐标。
+        #[serde(default)]
+        terminal: Option<[i32; 3]>,
     },
     SetTarget {
         item: String,
@@ -48,6 +54,9 @@ pub enum ConsoleCommand {
         /// 维持库存的调度节点坐标；缺省表示不指定。
         #[serde(default)]
         node: Option<[i32; 3]>,
+        /// 库网终端坐标；给了就让库网保持库存，与 `node` 二选一。
+        #[serde(default)]
+        terminal: Option<[i32; 3]>,
     },
     SetAlertSubscription {
         rule: u32,

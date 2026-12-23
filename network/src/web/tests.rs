@@ -69,6 +69,7 @@ fn a_paired_browser_command_reaches_the_authority_queue_and_gets_its_reply() {
                 let item = match &job.action {
                     Action::Op(o) => o.item.clone(),
                     Action::Target { item, .. } => item.clone(),
+                    Action::Vault { op, .. } => format!("{op:?}"),
                 };
                 log.lock().unwrap().push((job.player, item));
                 let _ = job.reply.send(Ok(serde_json::json!({"done": true})));

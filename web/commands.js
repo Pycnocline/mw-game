@@ -1,9 +1,18 @@
 // 指令页：下单、选配方、维持库存。在线离线都先进意图队列，连得上就立刻发。
 import { esc } from "./format.js";
+import { mountVault } from "./vault.js";
 
 const STATUS = { queued: "等待上线", sending: "发送中", confirm: "待确认", done: "已执行", failed: "被拒绝", unknown: "结果未知" };
 
+function describeVault(cmd) {
+  const at = `终端 ${cmd.terminal}`;
+  if (cmd.type === "PlaceOrder") return `${at} 下单 ${cmd.recipe} × ${cmd.qty}`;
+  if (cmd.type === "CancelOrder") return `${at} 撤单 #${cmd.order}`;
+  return `${at} 保持 ${cmd.item} 不少于 ${cmd.keep_at_least}`;
+}
+
 export function describe(cmd) {
+  if (cmd.terminal) return describeVault(cmd);
   if (cmd.type === "PlaceOrder") return `请求桌 ${cmd.desk} 下单 ${cmd.recipe} × ${cmd.qty}`;
   if (cmd.type === "SetRecipe") return `机器 ${cmd.at} ${cmd.recipe === null ? "恢复自动选配方" : "锁定配方 " + cmd.recipe}`;
   return `节点 ${cmd.node} 保持 ${cmd.item} 不少于 ${cmd.keep_at_least}`;
@@ -29,7 +38,8 @@ function build(form) {
 }
 
 export function mountCommands(el, queue, who) {
-  el.innerHTML = `<form class="card" id="order">
+  el.innerHTML = `<div id="vault"></div><form class="card" id="order">
+      <b>请求桌与机器</b>
       <label>指令 <select name="type"><option value="PlaceOrder">下单</option><option value="SetRecipe">选配方</option><option value="SetTarget">维持库存</option></select></label>
       <label>坐标（请求桌 / 机器 / 节点） <input name="pos" required placeholder="x y z"></label>
       <label>物品标识 <input name="item" placeholder="选配方时不用填"></label>
@@ -37,8 +47,8 @@ export function mountCommands(el, queue, who) {
       <button>记下并发送</button><p class="bad" role="status"></p></form>
     <section class="card"><b>意图队列</b><p class="dim">连不上时指令留在这里，连上后按顺序发送，由游戏按同样的规则核对。</p>
       <table></table></section>`;
-  const form = el.querySelector("form");
-  const table = el.querySelector("table");
+  const form = el.querySelector("#order");
+  const table = el.querySelector("#order + section table");
   const draw = () => {
     table.innerHTML = queue.items().map(i => {
       const buttons = [
@@ -68,5 +78,7 @@ export function mountCommands(el, queue, who) {
     if (what === "remove") queue.remove(Number(op));
   });
   draw();
-  return queue.onChange(draw);
+  const unsubscribe = queue.onChange(draw);
+  const unmountVault = mountVault(el.querySelector("#vault"), queue, who);
+  return () => { unsubscribe(); unmountVault(); };
 }

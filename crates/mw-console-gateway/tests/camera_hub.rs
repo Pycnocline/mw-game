@@ -47,6 +47,7 @@ fn start() -> Server {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = listener.local_addr().unwrap();
     let services = Arc::new(Services {
+        orders: None,
         view: Arc::new(FileSource::new("missing.json")),
         map: None,
         commands: None,

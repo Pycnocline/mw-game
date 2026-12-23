@@ -20,6 +20,7 @@ pub(crate) fn asset(path: &str) -> Option<(&'static str, &'static str)> {
         "/" | "/index.html" => ("text/html", include_str!("../../../web/gateway.html")),
         "/gateway.js" => ("text/javascript", include_str!("../../../web/gateway.js")),
         "/commands.js" => ("text/javascript", include_str!("../../../web/commands.js")),
+        "/vault.js" => ("text/javascript", include_str!("../../../web/vault.js")),
         "/intents.js" => ("text/javascript", include_str!("../../../web/intents.js")),
         "/rehearsal.js" => ("text/javascript", include_str!("../../../web/rehearsal.js")),
         "/rehearsal-worker.js" => (

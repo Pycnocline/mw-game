@@ -44,6 +44,7 @@ fn start() -> (SocketAddr, String, Arc<World>, Arc<MapService>) {
     let world = Arc::new(World(Mutex::new(60)));
     let map = Arc::new(MapService::new(world.clone(), 100));
     let svc = Arc::new(Services {
+        orders: None,
         view: Arc::new(FileSource::new(views)),
         map: Some(map.clone()),
         commands: None,

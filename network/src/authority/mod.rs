@@ -176,6 +176,7 @@ mod voyage_freight;
 mod voyage_ledger;
 mod waypoints;
 mod web_exec;
+mod web_orders;
 mod web_snapshot;
 mod web_step;
 mod wildlife;
@@ -229,7 +230,7 @@ pub use mw_runtime::{
 pub use mw_vault_host::{
     Carried, DraftNames, GearOp, Named as RemoteNamed, PlanAsk, RemoteCabinet, RemoteCard,
     RemoteDisk, RemoteLine, RemoteOrder, RemotePage, RemotePlan, RemoteProvider, TerminalView,
-    VaultOp, MAX_MOVE_QTY,
+    VaultOp, MAX_MOVE_QTY, MAX_ORDER_QTY,
 };
 pub use pack_wire::physics_registry as pack_physics_registry;
 pub use policy::{validate_display_name, BlastAccess, MAX_DISPLAY_NAME_BYTES};

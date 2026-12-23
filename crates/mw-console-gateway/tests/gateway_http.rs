@@ -144,6 +144,7 @@ fn serve_until_returns_after_stop_and_frees_the_port() {
     let port = l.local_addr().unwrap().port();
     let stop = Arc::new(AtomicBool::new(false));
     let svc = Arc::new(Services {
+        orders: None,
         view: Arc::new(FileSource::new(&path)),
         map: None,
         commands: None,

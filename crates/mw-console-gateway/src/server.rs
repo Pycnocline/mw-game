@@ -1,10 +1,12 @@
 use crate::assets::{self, asset, CAMERA_ATLAS};
 use crate::camera::CameraHub;
 use crate::command::CommandSink;
+use crate::command_http::command;
 use crate::gateway::{Gateway, GatewayError};
 use crate::http::{read_request, reply, reply_bytes, reply_png, reply_wasm, Request};
 use crate::map::MapService;
 use crate::map_http;
+use crate::orders::OrderBoard;
 use crate::source::ViewSource;
 use crate::subscribe::subscribe;
 use mw_console_auth::AuthError;
@@ -49,6 +51,9 @@ pub struct Services {
     pub commands: Option<Arc<dyn CommandSink>>,
     /// Optional cameras. Without them `GET /api/cameras` answers 404.
     pub cameras: Option<Arc<CameraHub>>,
+    /// Optional storage-network order page. Without it `GET /api/orders`
+    /// answers 404.
+    pub orders: Option<Arc<OrderBoard>>,
 }
 
 /// Accepts connections until the listener fails. Each connection gets a
@@ -68,6 +73,7 @@ pub fn serve(
             map: None,
             commands: None,
             cameras: None,
+            orders: None,
         }),
         cfg,
     )
@@ -139,7 +145,7 @@ pub fn serve_until(
     Ok(())
 }
 
-fn fail(socket: &mut TcpStream, e: GatewayError) -> io::Result<()> {
+pub(crate) fn fail(socket: &mut TcpStream, e: GatewayError) -> io::Result<()> {
     let (status, text) = match e {
         GatewayError::Auth(AuthError::Unknown | AuthError::CodeUsed | AuthError::CodeExpired) => {
             ("401 Unauthorized", "配对码或令牌无效")
@@ -223,6 +229,16 @@ fn handle(
             ),
             (_, Err(e)) => fail(socket, e),
         },
+        ("GET", "/api/orders") => match (&svc.orders, auth(g, &req)) {
+            (None, _) => reply(socket, "404 Not Found", "text/plain", "没有库网"),
+            (Some(board), Ok((account, _))) => reply(
+                socket,
+                "200 OK",
+                "application/json",
+                &board.read(account).to_string(),
+            ),
+            (_, Err(e)) => fail(socket, e),
+        },
         ("GET", "/api/snapshot") => match auth(g, &req) {
             Ok((account, _)) if !g.commands.snapshot_allowed(account, now_ms()) => reply(
                 socket,
@@ -267,33 +283,7 @@ fn handle(
     }
 }
 
-/// `POST /api/command` and `/api/command/confirm`. For the confirm form the
-/// envelope and its ticket come out of the wrapper body.
-fn command(
-    socket: &mut TcpStream,
-    g: &Gateway,
-    svc: &Services,
-    req: &Request,
-    confirm: Option<(u64, String)>,
-) -> io::Result<()> {
-    let Some(sink) = &svc.commands else {
-        return reply(socket, "404 Not Found", "text/plain", "指令未启用");
-    };
-    let who = match auth(g, req) {
-        Ok(who) => who,
-        Err(e) => return fail(socket, e),
-    };
-    let (body, ticket) = match &confirm {
-        Some((t, envelope)) => (envelope.as_bytes(), Some(*t)),
-        None => (req.body.as_slice(), None),
-    };
-    let (status, out) =
-        g.commands
-            .submit(&**sink, who, svc.view.version(), (body, ticket), now_ms());
-    reply(socket, status, "application/json", &out)
-}
-
-fn auth(g: &Gateway, req: &Request) -> Result<(u64, u32), GatewayError> {
+pub(crate) fn auth(g: &Gateway, req: &Request) -> Result<(u64, u32), GatewayError> {
     let t = req.bearer.as_deref().unwrap_or("");
     g.authenticate(t, now_ms())
 }

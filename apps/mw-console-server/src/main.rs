@@ -68,6 +68,7 @@ fn run() -> Result<(), String> {
         hub
     });
     let services = Arc::new(Services {
+        orders: None,
         view: Arc::new(FileSource::new(views)),
         map,
         commands: None,

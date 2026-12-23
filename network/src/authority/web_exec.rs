@@ -18,7 +18,7 @@ use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{BlockPos, ChunkPos, CHUNK_SIZE};
 use serde_json::{json, Value};
 
-fn chunk_of(pos: [i32; 3]) -> ChunkPos {
+pub(super) fn chunk_of(pos: [i32; 3]) -> ChunkPos {
     ChunkPos::new(
         pos[0].div_euclid(CHUNK_SIZE),
         pos[1].div_euclid(CHUNK_SIZE),
@@ -56,6 +56,12 @@ impl AuthorityState {
                 let result = json!({"node": node, "item": item, "keep_at_least": keep});
                 let receipt = job.receipt(result.clone());
                 self.web_target(player, *node, (item, *keep), &receipt)?;
+                Ok(result)
+            }
+            Action::Vault { pos, op } => {
+                let result = json!({"pos": pos});
+                let receipt = job.receipt(result.clone());
+                self.web_vault(player, *pos, op, &receipt)?;
                 Ok(result)
             }
         }
@@ -102,7 +108,7 @@ impl AuthorityState {
         Ok(())
     }
 
-    fn next_web_op(&mut self) -> u64 {
+    pub(super) fn next_web_op(&mut self) -> u64 {
         self.srv_world.web_ops += 1;
         self.srv_world.web_ops
     }

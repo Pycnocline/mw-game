@@ -48,6 +48,7 @@ fn role_changes_and_denials() {
         qty: 10,
         deadline_ms: None,
         desk: None,
+        terminal: None,
     };
     assert_eq!(authorize(View, &cmd), Err(Denied { need: Operate }));
     let old = t.clone();

@@ -45,6 +45,7 @@ fn a_paired_browser_places_an_order_through_the_sink_exactly_once() {
     let code = gw.issue_code(9, now).unwrap();
     let desk = Arc::new(Desk(Mutex::new(Vec::new())));
     let svc = Arc::new(Services {
+        orders: None,
         view: Arc::new(FileSource::new(&views)),
         map: None,
         commands: Some(desk.clone()),

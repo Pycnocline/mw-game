@@ -19,6 +19,7 @@ use mw_world::{BlockPos, ChunkPos, Registry, WorldEvent};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod blocks;
+mod web;
 
 pub(super) struct ServerVault {
     net: VaultNet,

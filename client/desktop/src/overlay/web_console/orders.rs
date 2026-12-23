@@ -5,6 +5,7 @@
 //! 回执就是游戏规则的真实结果。
 
 use mw_console_gateway::{CommandSink, ConsoleCommand, Envelope, Refusal, RiskCtx, Role, Scope};
+use mw_net::VaultOp;
 use mw_play::VoxelGame;
 use mw_world::BlockPos;
 #[cfg(feature = "factory")]
@@ -15,6 +16,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
+
+mod vault;
 
 /// 网关线程等游戏线程执行结果的上限。
 const WAIT: Duration = Duration::from_millis(2000);
@@ -44,6 +47,10 @@ enum Action {
         node: BlockPos,
         item: String,
         keep: u32,
+    },
+    Vault {
+        term: BlockPos,
+        op: VaultOp,
     },
 }
 
@@ -127,6 +134,7 @@ fn execute(game: &mut VoxelGame, job: &Job) -> Result<Value, String> {
             .map(|()| json!({"at": [at.x, at.y, at.z], "recipe": recipe}))
             .map_err(|_| "recipe_refused".to_owned()),
         Action::Target { node, item, keep } => set_target(game, *node, item, *keep),
+        Action::Vault { term, op } => vault::execute(game, *term, op),
     }
 }
 
@@ -193,6 +201,7 @@ impl CommandSink for OrderSink {
     fn apply(&self, e: &Envelope) -> Result<Value, Refusal> {
         let refuse = |r: &str| Refusal { reason: r.into() };
         let action = match &e.cmd {
+            cmd if vault::wants(cmd) => vault::action(cmd).map_err(refuse)?,
             ConsoleCommand::PlaceOrder {
                 recipe, qty, desk, ..
             } => {
@@ -220,6 +229,7 @@ impl CommandSink for OrderSink {
                 keep_at_least,
                 keep_at_most,
                 node,
+                ..
             } => {
                 let Some([x, y, z]) = *node else {
                     return Err(refuse("node_required"));

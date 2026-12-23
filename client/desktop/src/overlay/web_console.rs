@@ -12,7 +12,9 @@ mod provider;
 use provider::{Layers, Provider};
 
 use super::map_source::Blocks;
-use mw_console_gateway::{serve_until, Gateway, MapService, ServeConfig, Services, ViewSource};
+use mw_console_gateway::{
+    serve_until, Gateway, MapService, OrderBoard, ServeConfig, Services, ViewSource,
+};
 use mw_map_world::ColumnStore;
 use mw_mod_waypoints::PlayerView;
 use mw_play::VoxelGame;
@@ -61,6 +63,8 @@ pub struct WebConsole {
     last_scan: Option<Instant>,
     stop: Arc<AtomicBool>,
     orders: Arc<orders::Orders>,
+    /// 库网下单页的内容。
+    board: Arc<OrderBoard>,
     #[cfg(feature = "factory")]
     cameras: cameras::Cameras,
     #[cfg(feature = "factory")]
@@ -122,7 +126,9 @@ impl WebConsole {
         eprintln!("网页控制台 http://{addr}/  配对码 {code}（5 分钟内有效，只能用一次）");
         let gw = gateway.clone();
         let orders = Arc::new(orders::Orders::default());
+        let board = Arc::new(OrderBoard::default());
         let services = Arc::new(Services {
+            orders: Some(board.clone()),
             view: Arc::new(EmptyOverview(orders.clone())),
             map: Some(map.clone()),
             commands: Some(Arc::new(orders::OrderSink {
@@ -151,6 +157,7 @@ impl WebConsole {
             last_scan: None,
             stop,
             orders,
+            board,
             #[cfg(feature = "factory")]
             cameras,
             #[cfg(feature = "factory")]
@@ -175,6 +182,13 @@ impl WebConsole {
     /// 游戏线程每帧调用：执行网页排进来的请求桌订单。
     pub fn run_orders(&self, game: &mut VoxelGame) {
         self.orders.run(game);
+        for account in self.board.wanted() {
+            #[cfg(feature = "vault")]
+            let terminals = game.order_web_views();
+            #[cfg(not(feature = "vault"))]
+            let terminals = Vec::new();
+            self.board.publish(account, terminals);
+        }
     }
 
     /// 刷新网页地图可见领地图层。
@@ -265,6 +279,9 @@ mod tests_orders;
 
 #[cfg(all(test, feature = "factory"))]
 mod tests_snapshot;
+
+#[cfg(all(test, feature = "vault"))]
+mod tests_vault;
 
 #[cfg(all(test, feature = "factory"))]
 mod tests_cameras;

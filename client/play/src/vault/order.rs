@@ -64,3 +64,39 @@ impl VoxelGame {
         }
     }
 }
+
+/// 网页下单用的入口：与游戏内窗口同一份内容，写操作走服务端用的同一个 `apply_op`。
+impl VoxelGame {
+    /// 每个在线终端的可下单物品和订单。
+    pub fn order_web_views(&mut self) -> Vec<mw_vault_host::WebTerminal> {
+        let terms = self
+            .orders(|p| Some(p.vault.as_ref()?.online_terminals()))
+            .unwrap_or_default();
+        terms
+            .into_iter()
+            .filter_map(|term| {
+                let world = self.dim.streamer.world();
+                let p = self.dim.simulation.edit(mw_mod_vault::VAULT_ID)?;
+                let items = p.base.items.clone();
+                let net = p.vault.as_mut()?;
+                let view = net.terminal_view(
+                    term,
+                    &items,
+                    world,
+                    p.factory.as_mut(),
+                    &Default::default(),
+                )?;
+                Some(view.web_json(term, &items))
+            })
+            .collect()
+    }
+
+    /// 执行一条下单、撤单或保持库存；终端不在线或库网不接受时返回 `false`。
+    pub fn order_apply(&mut self, term: BlockPos, op: &mw_vault_host::VaultOp) -> bool {
+        self.orders(|p| {
+            let net = p.vault.as_mut()?;
+            Some(net.apply_op(term, op, &p.base.items, p.factory.as_ref()))
+        })
+        .unwrap_or(false)
+    }
+}

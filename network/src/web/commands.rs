@@ -4,11 +4,13 @@
 //! 与游戏内的同类设置共用 `mw_actions::factory::run_factory_web` 与同一份交接日志。
 //! 账户编号等于玩家编号，每个玩家自成一队（直到服务端有真正的队伍表）。
 
+use super::commands_map::action_of;
 use super::receipt::WebReceipt;
 use mw_console_gateway::{
     fingerprint, CommandSink, ConsoleCommand, Envelope, Refusal, RiskCtx, Role, Scope,
 };
-use mw_mod_factory::{FactoryOp, Kind};
+use mw_mod_factory::FactoryOp;
+use mw_vault_host::VaultOp;
 use serde_json::Value;
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
@@ -33,6 +35,13 @@ pub enum Action {
         item: String,
         /// 目标件数。
         keep: u32,
+    },
+    /// 库网终端上的下单、撤单或保持库存。
+    Vault {
+        /// 终端坐标。
+        pos: [i32; 3],
+        /// 与游戏内终端同一种操作。
+        op: VaultOp,
     },
 }
 
@@ -129,68 +138,6 @@ pub struct WebSink {
     pub(super) ops: Arc<WebOps>,
 }
 
-/// 物品键只含字母、数字、下划线，防止拼进设置行时夹带分隔符。
-fn valid_key(k: &str) -> bool {
-    !k.is_empty() && k.len() <= 48 && k.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
-}
-
-fn op(kind: Kind, pos: [i32; 3], item: String) -> Action {
-    Action::Op(FactoryOp {
-        kind,
-        pos,
-        item,
-        n: 1,
-    })
-}
-
-/// 把网页指令转成权威线程的动作；不支持或参数不对时给出原因。
-fn action_of(cmd: &ConsoleCommand) -> Result<Action, &'static str> {
-    match cmd {
-        ConsoleCommand::PlaceOrder {
-            recipe,
-            qty,
-            desk: Some(desk),
-            ..
-        } => {
-            if !valid_key(recipe) {
-                return Err("bad_item");
-            }
-            Ok(op(
-                Kind::Configure,
-                *desk,
-                format!("route:order:{recipe}:{qty}"),
-            ))
-        }
-        ConsoleCommand::PlaceOrder { desk: None, .. } => Err("desk_required"),
-        ConsoleCommand::SetRecipe { at, recipe } => {
-            Ok(op(Kind::Choose, *at, mw_mod_factory::recipe_item(*recipe)))
-        }
-        ConsoleCommand::SetTarget {
-            item,
-            keep_at_least,
-            keep_at_most,
-            node,
-        } => {
-            let Some(node) = *node else {
-                return Err("node_required");
-            };
-            if keep_at_most.is_some() {
-                return Err("keep_at_most_unsupported");
-            }
-            if !valid_key(item) {
-                return Err("bad_item");
-            }
-            let keep = u32::try_from(*keep_at_least).map_err(|_| "bad_target")?;
-            Ok(Action::Target {
-                node,
-                item: item.clone(),
-                keep,
-            })
-        }
-        _ => Err("not_supported"),
-    }
-}
-
 impl CommandSink for WebSink {
     /// 授权在权威线程按 `web` 权限和区块写权限核对；这里只确认指令范围是发令者自己的队伍。
     fn role(&self, account: u64, scope: Scope) -> Option<Role> {
@@ -230,68 +177,5 @@ impl CommandSink for WebSink {
             Some(Err(reason)) => Err(Refusal { reason }),
             None => Err(refuse("timeout")),
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn parse(cmd: &str) -> ConsoleCommand {
-        let text = format!(
-            r#"{{"account":7,"device":1,"op":1,"scope":{{"team":7,"base":1}},"cmd":{cmd}}}"#
-        );
-        Envelope::from_json(&text).unwrap().cmd
-    }
-
-    #[test]
-    fn commands_become_the_same_setting_lines_as_in_game() {
-        let order = parse(
-            r#"{"type":"PlaceOrder","recipe":"copper_dust","qty":4,"deadline_ms":null,"desk":[2,1,3]}"#,
-        );
-        let Ok(Action::Op(o)) = action_of(&order) else {
-            panic!("order")
-        };
-        assert_eq!(
-            (o.kind, o.pos, o.item.as_str()),
-            (Kind::Configure, [2, 1, 3], "route:order:copper_dust:4")
-        );
-        let pick = parse(r#"{"type":"SetRecipe","at":[1,2,3],"recipe":5}"#);
-        let Ok(Action::Op(o)) = action_of(&pick) else {
-            panic!("recipe")
-        };
-        assert_eq!((o.kind, o.item.as_str()), (Kind::Choose, "recipe:5"));
-        let auto = parse(r#"{"type":"SetRecipe","at":[1,2,3],"recipe":null}"#);
-        let Ok(Action::Op(o)) = action_of(&auto) else {
-            panic!("auto")
-        };
-        assert_eq!(o.item, "recipe:auto");
-    }
-
-    #[test]
-    fn bad_keys_and_missing_coordinates_are_refused_before_queueing() {
-        let inject = parse(
-            r#"{"type":"PlaceOrder","recipe":"a:b","qty":4,"deadline_ms":null,"desk":[2,1,3]}"#,
-        );
-        assert_eq!(action_of(&inject).err(), Some("bad_item"));
-        let nowhere = parse(r#"{"type":"PlaceOrder","recipe":"a","qty":4,"deadline_ms":null}"#);
-        assert_eq!(action_of(&nowhere).err(), Some("desk_required"));
-        let max = parse(
-            r#"{"type":"SetTarget","item":"a","keep_at_least":1,"keep_at_most":3,"node":[1,1,1]}"#,
-        );
-        assert_eq!(action_of(&max).err(), Some("keep_at_most_unsupported"));
-        assert_eq!(
-            action_of(&parse(r#"{"type":"PostMessage","text":"x"}"#)).err(),
-            Some("not_supported")
-        );
-    }
-
-    #[test]
-    fn only_the_players_own_team_is_in_scope() {
-        let sink = WebSink {
-            ops: Arc::new(WebOps::default()),
-        };
-        assert_eq!(sink.role(7, Scope { team: 7, base: 1 }), Some(Role::Manage));
-        assert_eq!(sink.role(7, Scope { team: 8, base: 1 }), None);
     }
 }

@@ -8,6 +8,7 @@ mod blocks;
 mod cameras;
 mod claims;
 mod commands;
+mod commands_map;
 mod fog;
 mod marks;
 mod provider;

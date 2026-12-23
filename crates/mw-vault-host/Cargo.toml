@@ -18,9 +18,9 @@ mw-save.workspace = true
 mw-vault.workspace = true
 mw-vault-site.workspace = true
 mw-world.workspace = true
+serde_json.workspace = true
 
 [dev-dependencies]
-serde_json.workspace = true
 mw-content.workspace = true
 mw-factory-host.workspace = true
 mw-mod-logistics.workspace = true

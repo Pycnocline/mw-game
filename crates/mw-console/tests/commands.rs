@@ -43,16 +43,24 @@ fn exhaustive_command_roles_and_roundtrips() {
                 qty: 10,
                 deadline_ms: None,
                 desk: None,
+                terminal: None,
             },
             Operate,
         ),
-        (CancelOrder { order: 9 }, Operate),
+        (
+            CancelOrder {
+                order: 9,
+                terminal: None,
+            },
+            Operate,
+        ),
         (
             SetTarget {
                 item: "gear".into(),
                 keep_at_least: 15,
                 keep_at_most: Some(20),
                 node: None,
+                terminal: None,
             },
             Manage,
         ),
@@ -148,7 +156,10 @@ fn json_contract_and_stale_views() {
 #[test]
 fn confirmation_thresholds() {
     let mut ctx = RiskCtx::default();
-    let cancel = CancelOrder { order: 1 };
+    let cancel = CancelOrder {
+        order: 1,
+        terminal: None,
+    };
     assert_eq!(risk(&cancel, &ctx), Risk::Normal);
     ctx.order_in_progress = true;
     assert_eq!(risk(&cancel, &ctx), Risk::Confirm);
@@ -175,6 +186,7 @@ fn confirmation_thresholds() {
         keep_at_least: 5,
         keep_at_most: None,
         node: None,
+        terminal: None,
     };
     assert_eq!(risk(&target, &ctx), Risk::Normal);
     ctx.target_triggers_orders = true;
