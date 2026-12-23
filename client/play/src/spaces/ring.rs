@@ -32,18 +32,6 @@ pub(super) fn rated_lap_seconds(shape: RingShape) -> f64 {
     shape.rated_period(UniformGravity::overworld().magnitude())
 }
 
-/// 远程环解包使用的尺寸：熔星炉外环保持旧版 480×80，其余沿用已有或标准轨道大环尺寸。
-pub(super) fn remote_ring_wrap(host: &SpaceHost, key: SpaceKey) -> Option<Wrap> {
-    let shape = if host.owners.contains_key(&key) {
-        RingShape::legacy()
-    } else {
-        host.spaces
-            .get(key)
-            .map_or_else(RingShape::standard, ring_shape_of)
-    };
-    Wrap::new(shape.along(), shape.around())
-}
-
 /// 校验能否在大环指定格放置新方块，超限时返回本环限高提示。
 pub(super) fn check_ring_place(space: &Space, at: BlockPos) -> Result<(), Option<String>> {
     let shape = ring_shape_of(space);

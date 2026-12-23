@@ -132,10 +132,7 @@ fn decode_root(bytes: &[u8]) -> Result<Spaces, SaveError> {
     for _ in 0..count {
         let key = SpaceKey(r.u32().map_err(corrupt)?);
         let (x, z) = (r.u32().map_err(corrupt)?, r.u32().map_err(corrupt)?);
-        let wrap = match (x, z) {
-            (0, 0) => None,
-            _ => Some(Wrap::new(x, z).ok_or_else(|| corrupt("首尾相接的尺寸不对"))?),
-        };
+        let wrap = Wrap::read(x, z).ok_or_else(|| corrupt("首尾相接的尺寸不对"))?;
         let mut space = Space::new(wrap);
         space.note = r.bytes().map_err(corrupt)?.to_vec();
         if key.0 >= spaces.next || spaces.all.insert(key, space).is_some() {

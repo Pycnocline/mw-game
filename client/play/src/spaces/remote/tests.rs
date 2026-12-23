@@ -76,7 +76,11 @@ fn rings_follow_the_list() {
     assert_eq!(told.forges, [(forge.controller, forge.facing)]);
     host.now_ms = 60_000;
     let turned = host.placed(key).unwrap();
-    assert_eq!(turned, forge.ring().placed(Time::from_ms(60_000)).unwrap());
+    // 尺寸照服务端给的来：炉环比独立的大环小得多，弄错就踩不到。
+    let shape = mw_ring::RingShape::legacy();
+    assert_eq!(ring_shape_of(host.spaces.get(key).unwrap()), shape);
+    let right = forge.ring().placed_for(shape, Time::from_ms(60_000));
+    assert_eq!(turned, right.unwrap());
 
     // 重连后再来一份：只有不同的格子算改动。
     let on = BlockPos::new(3, 0, 3);
@@ -86,6 +90,20 @@ fn rings_follow_the_list() {
     assert_eq!(space.take_changes().len(), 1);
     host.fill(key, &pack([a; 3], None)).unwrap();
     assert_eq!(host.spaces.get(key).unwrap().get(on), AIR);
+
+    // 同一个编号换成了大环：照新的尺寸重新摆。
+    let big = mw_ring::RingShape::standard();
+    let wide = {
+        let mut spaces = Spaces::new();
+        let key = spaces.create(mw_space_store::Wrap::new(big.along(), big.around()));
+        let space = spaces.get_mut(key).unwrap();
+        space.set(on, b);
+        space.pack(&*registry)
+    };
+    host.fill(key, &wide).unwrap();
+    host.list(&decks).unwrap();
+    assert_eq!(ring_shape_of(host.spaces.get(key).unwrap()), big);
+    assert!(host.placed(key).is_some());
 
     // 清单里没有的环收走，同一张表里的载具不动。
     let car = SpaceKey(9);

@@ -49,7 +49,7 @@ fn edits_reach_clients_and_survive_a_crash() {
         let Patch::Whole(bytes) = patch else {
             panic!("该给整份")
         };
-        let space = Space::unpack(&bytes, mw_forge_ring::wrap(), &blocks).unwrap();
+        let space = Space::unpack(&bytes, &blocks).unwrap();
         assert_eq!(space.0.get(HOLE), AIR);
     }
 

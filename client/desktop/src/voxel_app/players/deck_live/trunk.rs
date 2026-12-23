@@ -1,6 +1,6 @@
 //! 环上的箱子：放下、打开、存进去、连箱子一起挖走。
 use super::rig::Client;
-use super::{run, still, wait};
+use super::{fetch, run, still, wait};
 use mw_items::ItemStack;
 use mw_net::SessionCmd;
 use mw_player::FrameInput;
@@ -66,7 +66,7 @@ pub(super) fn store_and_dig(pair: &mut [Client; 2], space: u32, floor: BlockPos)
         |_| dig,
         |pair| pair.iter().all(|c| c.cell(space, at) == Some(AIR)),
     );
-    run(pair, "里面的也到手", 10, still, |p| {
-        p[0].bag.inv.count(cobble) == 8
+    fetch(pair, "里面的也到手", at, |c| {
+        c.bag.inv.count(cobble) == 8
     });
 }

@@ -1,5 +1,6 @@
 //! 场地：单机搭好的熔星炉存档，和一个照桌面端做事的客户端。
 use crate::voxel_app::players::*;
+use crate::voxel_app::remote_life::scene_drop;
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_net::{Mode, RemoteChunkSource, RemoteConfig, SessionCmd, SessionEvent, Trust};
 use mw_network::authority::AuthorityService;
@@ -142,9 +143,17 @@ impl Client {
             match event {
                 SessionEvent::StateChanged(state) => self.peers.connection(&state),
                 SessionEvent::Spawn { feet } => self.game.apply_remote_spawn(feet),
-                SessionEvent::ChunkUpdated { pos, chunk, .. } => {
-                    self.game.apply_remote_chunk(pos, chunk)
+                SessionEvent::ChunkUpdated {
+                    pos,
+                    revision,
+                    chunk,
+                    drops,
+                    ..
+                } => {
+                    let drops = drops.into_iter().map(scene_drop);
+                    self.game.apply_remote_scene(pos, revision, chunk, drops)
                 }
+                SessionEvent::ChunkRevoked { pos } => self.game.revoke_remote_scene(pos),
                 SessionEvent::DeckBlocks { space, change } => {
                     let done = match &change {
                         mw_net::DeckChange::Whole(all) => {
@@ -205,10 +214,15 @@ impl Client {
             self.opened = Some(at);
             self.look_inside(at);
         }
-        for cmd in self.game.remote_use_cmds() {
-            if let RemoteCmd::Deck(edit) = cmd {
-                self.session.send(SessionCmd::Deck(edit));
-            }
+        let mut cmds = self.game.remote_use_cmds();
+        cmds.extend(self.game.remote_pickups((DT * 1000.0) as u32));
+        for cmd in cmds {
+            let cmd = match cmd {
+                RemoteCmd::Deck(edit) => SessionCmd::Deck(edit),
+                RemoteCmd::Pickup { drop_id } => SessionCmd::Pickup { drop_id },
+                _ => continue,
+            };
+            self.session.send(cmd);
         }
         self.session.ask_vehicles(self.game.vehicle_ask());
         self.peers.send(&self.game, Some(&self.session));

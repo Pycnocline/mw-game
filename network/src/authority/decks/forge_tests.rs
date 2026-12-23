@@ -40,7 +40,8 @@ fn a_ring_comes_and_goes_with_its_controller() {
     let names = NAMES.map(String::from);
     let bytes = decks.packed(sent, &names).unwrap();
     assert!(bytes.len() < 1 << 20, "{}", bytes.len());
-    let (back, missing) = Space::unpack(&bytes, wrap(), &blocks).unwrap();
+    let (back, missing) = Space::unpack(&bytes, &blocks).unwrap();
+    assert_eq!(back.wrap(), wrap());
     assert!(missing.is_empty());
     let mut want = decks.spaces.get(key).unwrap().cells();
     let mut got = back.cells();

@@ -40,6 +40,14 @@ impl Wrap {
     pub(crate) fn sizes(self) -> [i32; 2] {
         [self.x, self.z]
     }
+
+    /// 从写下的两个尺寸读回，全是 0 表示不相接。尺寸不对时返回 `None`。
+    pub(crate) fn read(x: u32, z: u32) -> Option<Option<Self>> {
+        match (x, z) {
+            (0, 0) => Some(None),
+            _ => Self::new(x, z).map(Some),
+        }
+    }
 }
 
 /// 一格方块的变化。

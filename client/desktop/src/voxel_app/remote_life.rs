@@ -84,18 +84,7 @@ impl Play {
             pos,
             revision,
             chunk,
-            drops.into_iter().map(|d| RemoteDrop {
-                id: d.id,
-                item: d.item,
-                pos_mm: d.pos_mm,
-                local_pos_mm: d.local_pos_mm,
-                dim: d.dim,
-                space_id: d.space_id,
-                frame: d.frame,
-                time_ms: d.time_ms,
-                version: d.version,
-                count: d.count,
-            }),
+            drops.into_iter().map(scene_drop),
             self.vui.open_box_pos(),
         ) {
             self.remote_inv.chest_dirty = true;
@@ -134,5 +123,21 @@ impl Play {
         self.sync_cursor();
         let cause = death.source.cause();
         self.set_notice(tr_args("desk.net.died", &[("cause", cause)]));
+    }
+}
+
+/// 服务端场景里的一堆掉落物，换成游戏本体认的样子。
+pub(super) fn scene_drop(d: SceneDrop) -> RemoteDrop {
+    RemoteDrop {
+        id: d.id,
+        item: d.item,
+        pos_mm: d.pos_mm,
+        local_pos_mm: d.local_pos_mm,
+        dim: d.dim,
+        space_id: d.space_id,
+        frame: d.frame,
+        time_ms: d.time_ms,
+        version: d.version,
+        count: d.count,
     }
 }

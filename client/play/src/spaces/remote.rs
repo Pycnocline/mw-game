@@ -109,11 +109,13 @@ impl SpaceHost {
     /// 放进一座环的方块。已经有的只改不同的格子，画面照常只补改过的地方。
     fn fill(&mut self, key: SpaceKey, bytes: &[u8]) -> Result<(), String> {
         let registry = self.registry.clone().ok_or("没有方块表")?;
-        let wrap = super::ring::remote_ring_wrap(self, key).ok_or("大环尺寸无效")?;
-        let (mut next, missing) =
-            Space::unpack(bytes, Some(wrap), &*registry).map_err(|e| e.to_string())?;
+        let (mut next, missing) = Space::unpack(bytes, &*registry).map_err(|e| e.to_string())?;
         if !missing.is_empty() {
             eprintln!("环上有不认识的方块，按空气显示：{}", missing.join("、"));
+        }
+        if (self.spaces.get(key)).is_some_and(|old| old.wrap() != next.wrap()) {
+            // 换了尺寸就是另一座环，清单会照新的重新摆。
+            self.remove_ring(key);
         }
         let Some(old) = self.spaces.get_mut(key) else {
             next.take_changes();

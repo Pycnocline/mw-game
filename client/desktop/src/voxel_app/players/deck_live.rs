@@ -203,11 +203,8 @@ fn dig_and_fill(pair: &mut [Client; 2]) -> (u32, BlockPos) {
     let changed = before.iter().zip(&after).find(|(a, b)| a != b);
     let (&(at, old), &(_, hole)) = changed.unwrap();
     assert!(old != AIR && hole == AIR);
-    // 挖下来的一进背包就拿它补回去。这时挖的那一下往往还没等到服务端给的新样子，
-    // 补的这一下不能因此丢掉，所以只点一次。
-    run(pair, "挖下的到手", 10, still, |pair| {
-        pair[0].bag.held().is_some()
-    });
+    // 挖下来的掉在缺口里，走过去捡起来再退回原处。补的时候只点一次，不能丢。
+    fetch(pair, "挖下的到手", at, |c| c.bag.held().is_some());
     let click = std::cell::Cell::new(true);
     let put = |_: &mut Client| {
         let now = click.replace(false);
@@ -236,6 +233,37 @@ fn dig_and_fill(pair: &mut [Client; 2]) -> (u32, BlockPos) {
     wait(pair, 3);
     assert!(pair.iter().all(|c| c.cell(space, at) == Some(AIR)));
     (space, at)
+}
+
+/// 走到 `at` 那一格的正中，捡到 `got` 为止，再退回原处。那一格是坑就掉进去捡，再跳出来。
+fn fetch(pair: &mut [Client; 2], what: &str, at: BlockPos, got: impl Fn(&mut Client) -> bool) {
+    let home = pair[0].game.deck_pose().unwrap().feet;
+    let go = |to: [f32; 2], jump: bool| {
+        move |c: &mut Client| {
+            // 面朝截面坐标变小的一边，右手是沿环坐标变大的一边。
+            let feet = c.game.deck_pose().unwrap().feet;
+            FrameInput {
+                movement: MoveInput {
+                    forward: ((feet[2] - to[1]) * 4.0).clamp(-1.0, 1.0),
+                    right: ((to[0] - feet[0]) * 4.0).clamp(-1.0, 1.0),
+                    // 只在坑里跳：环是斜的，在空中会往低处滑。
+                    jump: jump && feet[1] < -0.1,
+                    ..Default::default()
+                },
+                ..Default::default()
+            }
+        }
+    };
+    let spot = [at.x, at.z].map(|v| v as f32 + 0.5);
+    run(pair, what, 10, go(spot, false), |p| got(&mut p[0]));
+    let home = [home[0], home[2]];
+    run(pair, "退回原处", 10, go(home, true), |p| {
+        let [x, _, z] = p[0].game.deck_pose().unwrap().feet;
+        (x - home[0]).hypot(z - home[1]) < 0.1
+    });
+    run(pair, "站稳", 10, still, |p| {
+        p[0].game.player().body.on_ground
+    });
 }
 
 fn wait(pair: &mut [Client; 2], seconds: u64) {
