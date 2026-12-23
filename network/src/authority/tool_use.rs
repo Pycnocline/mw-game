@@ -40,9 +40,14 @@ pub(super) fn resolve(views: &BaseViews<'_>, player: PlayerId, action: Action) -
         .terrain
         .block(pos)
         .and_then(|b| views.terrain.break_spec(b));
-    let effect = held
-        .zip(name)
-        .and_then(|(held, spec)| tool_use(&views.player.registry().get(held.item).key, &spec.name));
+    let effect = held.zip(name).and_then(|(held, spec)| {
+        let key = &views.player.registry().get(held.item).key;
+        // 库网扳手右键整个拆下（断面开关联机还没有）。
+        if key == mw_vault_host::tools::WRENCH && mw_vault_host::tools::wrench_removes(&spec.name) {
+            return Some(ToolEffect::Dismantle);
+        }
+        tool_use(key, &spec.name)
+    });
     match effect {
         Some(ToolEffect::Dismantle) => Action::Break { pos, face: 0 },
         None => action,

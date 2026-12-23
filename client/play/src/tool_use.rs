@@ -60,6 +60,33 @@ impl VoxelGame {
         }
     }
 
+    /// 联机要交给服务端处理的库网工具：扳手（潜行时照常挖）、探针、切割刀、染色器。
+    #[cfg_attr(not(feature = "vault"), allow(unused_variables))]
+    fn vault_tool_applies(&self, hit: Hit, survival: Option<&Survival<'_>>) -> bool {
+        #[cfg(feature = "vault")]
+        {
+            use mw_vault_host::tools;
+            let c = hit.cell;
+            let held = survival.and_then(|s| Some(s.items.get(s.inv.held()?.item)));
+            let block = self.block(mw_world::BlockPos::new(c.x, c.y, c.z));
+            let def = block.and_then(|id| self.registry.def(id));
+            held.zip(def)
+                .is_some_and(|(item, def)| match item.key.as_str() {
+                    // 线缆不潜行时是开关断面，联机还没有，别误拆。
+                    tools::WRENCH => {
+                        tools::wrench_removes(&def.name)
+                            && (self.player.body.crouching || tools::repaint(&def.name).is_none())
+                    }
+                    tools::PROBE => def.name.starts_with("base:vault_"),
+                    tools::CUTTER => tools::recut(&def.name).is_some(),
+                    tools::PAINTER => tools::repaint(&def.name).is_some(),
+                    _ => false,
+                })
+        }
+        #[cfg(not(feature = "vault"))]
+        false
+    }
+
     /// 联机：只发使用命令，服务端用同一钩子判断并拆除；本机不预测。返回右键是否已有去处。
     pub(crate) fn pick_remote_tool(
         &mut self,
@@ -67,7 +94,11 @@ impl VoxelGame {
         target: Option<Hit>,
         survival: Option<&Survival<'_>>,
     ) -> bool {
-        let applies = |h: Hit| self.tool_applies(h, survival) || self.cores(h, survival);
+        let applies = |h: Hit| {
+            self.tool_applies(h, survival)
+                || self.cores(h, survival)
+                || self.vault_tool_applies(h, survival)
+        };
         let Some(hit) = target.filter(|&h| use_pressed && applies(h)) else {
             return false;
         };

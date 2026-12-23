@@ -194,6 +194,7 @@ mod srv_cmd_parse;
 mod state;
 mod terrain;
 mod tool_use;
+mod vault_tools;
 mod vitals;
 mod vitals_io;
 mod voyage;

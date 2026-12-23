@@ -89,6 +89,9 @@ pub(super) fn hook(
     if let Some(used) = super::ruin_sense::plan_use(st, views, player, pos)? {
         return Ok(Some(used));
     }
+    if let Some(used) = super::vault_tools::plan_use(st, views, player, pos)? {
+        return Ok(Some(used));
+    }
     if let Some(p) = super::treasure::plan_use(st, views, player, pos, expect_rev)? {
         return Ok(Some(Used::Commit(Box::new(p))));
     }

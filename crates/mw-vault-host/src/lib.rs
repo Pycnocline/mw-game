@@ -27,6 +27,7 @@ mod remote_plan;
 mod signal_port;
 mod stock;
 mod suspects;
+pub mod tools;
 mod web_view;
 pub use web_view::WebTerminal;
 
@@ -44,6 +45,7 @@ pub use keep::MAX_KEEPS;
 pub use mw_mod_vault::disk_for;
 pub use mw_rack::{Slot, Tier, Totals};
 pub use mw_rack_site::CabinetView;
+pub use mw_vault::channels::Verdict;
 pub use net::VaultNet;
 pub use op::{VaultOp, MAX_MOVE_QTY, MAX_ORDER_QTY, VAULT_CURSOR};
 pub use order::{OrderState, OrderView, PlanRow, PlanView};

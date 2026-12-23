@@ -112,6 +112,28 @@ impl VoxelGame {
         true
     }
 
+    /// 手持共鸣矿罗盘右键：读数在本机算，看的是已经收到的区块。
+    #[cfg(feature = "vault")]
+    pub(crate) fn pick_remote_ore_compass(
+        &mut self,
+        use_pressed: bool,
+        action: Option<UseAction>,
+        survival: Option<&Survival<'_>>,
+        notes: &mut Vec<String>,
+    ) -> bool {
+        let held = survival.and_then(|s| Some(s.items.get(s.inv.held()?.item)));
+        if !use_pressed
+            || matches!(action, Some(UseAction::Use(_)))
+            || held.is_none_or(|d| d.key != mw_vault_host::tools::ORE_COMPASS)
+        {
+            return false;
+        }
+        let world = self.dim.streamer.world();
+        let line = crate::vault_tools::ore_compass(&self.registry, world, self.player.body.pos);
+        notes.push(line);
+        true
+    }
+
     #[cfg(feature = "factory")]
     pub(crate) fn pick_remote_card(
         &mut self,

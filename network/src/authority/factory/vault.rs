@@ -4,6 +4,7 @@
 
 mod external;
 mod ports;
+mod probe;
 use super::FactoryHost;
 use crate::authority::handoff_hook::Part;
 use crate::authority::state::{qualify, split_qualified, AuthorityState};

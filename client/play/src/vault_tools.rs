@@ -6,18 +6,10 @@
 use crate::production::Frame;
 use crate::survival::{Mode, Survival};
 use mw_vault::channels::Verdict;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, Face, AIR};
+use mw_vault_host::tools;
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, Face, Registry, World, AIR};
 
 /// 矿脉罗盘的搜索半径。
-const COMPASS_RADIUS: i32 = 24;
-
-/// 晶体切割刀的循环顺序。
-const CRYSTALS: [&str; 3] = [
-    "base:vault_crystal_block",
-    "base:vault_crystal_ribbed",
-    "base:vault_crystal_chiseled",
-];
-
 /// 点中处相对方块中心偏得最多的方向。点在连接臂的侧面时也能认出是哪一臂。
 fn side_of(d: glam::Vec3) -> Face {
     let a = d.abs();
@@ -62,11 +54,11 @@ impl Frame<'_> {
     ) -> Option<String> {
         let key = s.items.get(s.inv.held()?.item).key.clone();
         match key.as_str() {
-            "vault_tool_probe" => Some(Self::probe(vault, at)),
-            "vault_tool_wrench" => self.toggle_face(vault, at).or_else(|| self.wrench(s, at)),
-            "vault_tool_cutter" => self.cut(at),
-            "vault_tool_painter" => self.paint(at),
-            "vault_tool_compass" => Some(self.compass()),
+            tools::PROBE => Some(Self::probe(vault, at)),
+            tools::WRENCH => self.toggle_face(vault, at).or_else(|| self.wrench(s, at)),
+            tools::CUTTER => self.cut(at),
+            tools::PAINTER => self.paint(at),
+            tools::ORE_COMPASS => Some(self.compass()),
             _ => None,
         }
     }
@@ -133,7 +125,7 @@ impl Frame<'_> {
     /// 拆下库网方块收进背包。背包放不下就不拆。
     fn wrench(&mut self, s: &mut Survival<'_>, at: BlockPos) -> Option<String> {
         let name = self.name_at(at)?;
-        if !name.starts_with("base:vault_") || name.starts_with("base:vault_ore") {
+        if !tools::wrench_removes(&name) {
             return None;
         }
         let id = self.streamer.world().block(at)?;
@@ -154,8 +146,7 @@ impl Frame<'_> {
 
     fn cut(&mut self, at: BlockPos) -> Option<String> {
         let name = self.name_at(at)?;
-        let i = CRYSTALS.iter().position(|&n| n == name)?;
-        let next = self.registry.lookup(CRYSTALS[(i + 1) % CRYSTALS.len()])?;
+        let next = self.registry.lookup(tools::recut(&name)?)?;
         self.streamer
             .world_mut()
             .set_block_with(at, next, self.registry);
@@ -165,14 +156,8 @@ impl Frame<'_> {
 
     /// 染色器右键线缆：换成下一种颜色，最后一种之后回到没染色。
     fn paint(&mut self, at: BlockPos) -> Option<String> {
-        use mw_vault::channels::{line_color, LINE_COLORS};
         let name = self.name_at(at)?;
-        let (base, color) = line_color(&name)?;
-        let next = usize::from(color + 1) % (LINE_COLORS.len() + 1);
-        let (block, shade) = match next.checked_sub(1) {
-            Some(i) => (format!("{base}_{}", LINE_COLORS[i]), LINE_COLORS[i]),
-            None => (base.to_owned(), "none"),
-        };
+        let (block, shade) = tools::repaint(&name)?;
         let block = self.registry.lookup(&block)?;
         self.streamer
             .world_mut()
@@ -183,48 +168,41 @@ impl Frame<'_> {
 
     /// 在玩家周围找最近的共鸣矿，只看已加载的区块。
     fn compass(&self) -> String {
-        let f = self.player.body.pos;
-        let c = BlockPos::new(f.x.floor() as i32, f.y.floor() as i32, f.z.floor() as i32);
-        let ores: Vec<_> = ["base:vault_ore_resonite", "base:vault_ore_resonite_charged"]
-            .iter()
-            .filter_map(|n| self.registry.lookup(n))
-            .collect();
-        let world = self.streamer.world();
-        let mut best: Option<(i32, [i32; 3])> = None;
-        let r = COMPASS_RADIUS;
-        for dx in -r..=r {
-            for dy in -r..=r {
-                for dz in -r..=r {
-                    let d = dx * dx + dy * dy + dz * dz;
-                    if best.is_some_and(|(b, _)| b <= d) {
-                        continue;
-                    }
-                    if world
-                        .block(c.offset([dx, dy, dz]))
-                        .is_some_and(|b| ores.contains(&b))
-                    {
-                        best = Some((d, [dx, dy, dz]));
-                    }
-                }
-            }
+        ore_compass(self.registry, self.streamer.world(), self.player.body.pos)
+    }
+}
+
+/// 罗盘的读数。联机也在本机读，看的是已经收到的区块。
+pub(crate) fn ore_compass(registry: &Registry, world: &World, feet: glam::DVec3) -> String {
+    let f = feet.floor().as_ivec3();
+    let ores: Vec<_> = tools::ORES
+        .iter()
+        .filter_map(|n| registry.lookup(n))
+        .collect();
+    let found = tools::nearest_ore(BlockPos::new(f.x, f.y, f.z), |p| {
+        world.block(p).is_some_and(|b| ores.contains(&b))
+    });
+    match found {
+        Some(o) => {
+            let (dx, dy, dz) = (
+                format!("{:+}", o[0]),
+                format!("{:+}", o[1]),
+                format!("{:+}", o[2]),
+            );
+            let dist = f64::from(o.iter().map(|v| v * v).sum::<i32>()).sqrt();
+            crate::i18n::tr_args(
+                "play.vault.compass.found",
+                &[
+                    ("dx", &dx),
+                    ("dy", &dy),
+                    ("dz", &dz),
+                    ("dist", &dist.round().to_string()),
+                ],
+            )
         }
-        match best {
-            Some((d, o)) => {
-                let (dx, dy, dz) = (
-                    format!("{:+}", o[0]),
-                    format!("{:+}", o[1]),
-                    format!("{:+}", o[2]),
-                );
-                let dist = f64::from(d).sqrt().round().to_string();
-                crate::i18n::tr_args(
-                    "play.vault.compass.found",
-                    &[("dx", &dx), ("dy", &dy), ("dz", &dz), ("dist", &dist)],
-                )
-            }
-            None => {
-                let radius = COMPASS_RADIUS.to_string();
-                crate::i18n::tr_args("play.vault.compass.none", &[("radius", &radius)])
-            }
+        None => {
+            let radius = tools::ORE_COMPASS_RADIUS.to_string();
+            crate::i18n::tr_args("play.vault.compass.none", &[("radius", &radius)])
         }
     }
 }
