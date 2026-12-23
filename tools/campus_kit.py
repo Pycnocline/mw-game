@@ -10,6 +10,7 @@ class Site:
 
     def __init__(self):
         self.cells = {}
+        self.stands = []
         self.views = []
 
     def put(self, x, y, z, key):
@@ -22,6 +23,10 @@ class Site:
             for j in span(y):
                 for k in span(z):
                     self.cells[(i, j, k)] = key
+
+    def stand(self, what, x, y, z):
+        """一台机器的主格（可带朝向，如 `car_final_t4:south`），或一辆整车（载具图纸名）。最后才放。"""
+        self.stands.append((what, x, y, z))
 
     def view(self, name, eye, look, hours):
         """`eye`、`look` 是机位和看向的点。"""
@@ -226,4 +231,5 @@ class Site:
         out += ["view " + " ".join(map(str, v)) for v in self.views]
         for key in sorted(by_key):
             out += [f"= {key}", *by_key[key]]
+        out += ["+ " + " ".join(map(str, v)) for v in self.stands]
         return "\n".join(out) + "\n"

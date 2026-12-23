@@ -2,6 +2,7 @@
 //!
 //! 数据由 `tools/gen_campus_*.py` 生成。`view` 行是机位（名称、眼睛坐标、偏航、俯仰、时刻），
 //! `= 方块名` 之后每行是一个长方体的两角 `x y z x y z`；y=0 是地面那一层。
+//! `+ 名称 x y z` 最后才放：名称是载具图纸就摆一辆整车，否则是一台机器的主格，它自己占好其余格子。
 //! [`running_hall`] 里的样板厂房例外：它们通了电、正在运转，不是纯造型。
 //! 存档目录里另放一份 `campus-views.txt`，截图工具按它取景。
 
@@ -19,22 +20,26 @@ const SIZE: i32 = 16;
 /// 存档里放机位的文件名。
 pub const VIEWS_FILE: &str = "campus-views.txt";
 /// 全部样板厂区：标识与造型数据。
-const ALL: [(&str, &str); 4] = [
+const ALL: [(&str, &str); 5] = [
     ("silicon", include_str!("../data/campus/silicon.txt")),
     ("steel", include_str!("../data/campus/steel.txt")),
     ("refinery", include_str!("../data/campus/refinery.txt")),
     ("battery", include_str!("../data/campus/battery.txt")),
+    ("car", include_str!("../data/campus/car.txt")),
 ];
 
 /// 一座厂区的造型：按区块归好的方块，和机位原文。
 pub(crate) struct Plan<'a> {
     chunks: BTreeMap<[i32; 3], Vec<(BlockPos, &'a str)>>,
+    /// 最后才放的机器和整车。
+    late: Vec<(BlockPos, &'a str)>,
     pub(crate) views: Vec<&'a str>,
 }
 
 pub(crate) fn parse(text: &str) -> Result<Plan<'_>, String> {
     let mut plan = Plan {
         chunks: BTreeMap::new(),
+        late: Vec::new(),
         views: Vec::new(),
     };
     let ground = FLAT_SURFACE as i32;
@@ -42,6 +47,15 @@ pub(crate) fn parse(text: &str) -> Result<Plan<'_>, String> {
     for line in text.lines().filter(|l| !l.starts_with('#')) {
         if let Some(view) = line.strip_prefix("view ") {
             plan.views.push(view);
+            continue;
+        }
+        if let Some(stand) = line.strip_prefix("+ ") {
+            let (what, at) = stand.split_once(' ').unwrap_or((stand, ""));
+            let n: Vec<i32> = at.split(' ').filter_map(|v| v.parse().ok()).collect();
+            let [x, y, z] = n[..] else {
+                return Err(format!("看不懂的一行：{line}"));
+            };
+            plan.late.push((BlockPos::new(x, y + ground, z), what));
             continue;
         }
         if let Some(block) = line.strip_prefix("= ") {
@@ -95,7 +109,28 @@ pub(crate) fn place(game: &mut VoxelGame, plan: &Plan<'_>) -> Result<usize, Stri
             count += 1;
         }
     }
+    for &(at, what) in &plan.late {
+        count += stand(game, at, what)?;
+    }
     Ok(count)
+}
+
+/// 摆一台机器或一辆整车，返回放下的方块数。
+fn stand(game: &mut VoxelGame, at: BlockPos, what: &str) -> Result<usize, String> {
+    ctx::goto(game, at)?;
+    let cells = match mw_vehicle_plan::plan(what) {
+        Some(car) => car.cells().collect(),
+        None => vec![([0; 3], what)],
+    };
+    for &(cell, name) in &cells {
+        let id = game
+            .registry()
+            .lookup(&format!("base:{}", name.trim_start_matches("base:")));
+        let id = id.ok_or_else(|| format!("没有方块 {name}"))?;
+        ctx::put(game, at.offset(cell), id)?;
+    }
+    ctx::settle(game, 2);
+    Ok(cells.len())
 }
 
 /// 在 `dir` 开一局超平坦的新世界，玩家悬空。
