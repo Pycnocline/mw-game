@@ -221,6 +221,8 @@ impl PackRegistry {
             for e in self.planned(plan) {
                 e.content.finish_blocks(registry)?;
             }
+            #[cfg(feature = "machine")]
+            crate::usable::mark_windows(registry)?;
         }
         Ok(())
     }

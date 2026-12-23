@@ -84,6 +84,15 @@ pub(super) const TRIALS: &[Trial] = &[
         look: (std::f32::consts::FRAC_PI_2, 0.),
         scene: Scene::Flat(copper),
     },
+    Trial {
+        id: "catalyst",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[],
+        look: (0., 0.15),
+        scene: Scene::Flat(scenes::catalyst),
+    },
 ];
 
 /// 玻璃厂房样板，备好料正在出玻璃。进场站在过道西头朝东看。

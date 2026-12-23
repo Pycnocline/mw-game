@@ -56,6 +56,13 @@ impl Registry {
         self.defs.push(def);
         Ok(id)
     }
+
+    /// 把名称满足 `wants` 的方块标为可右键使用。给“登记时还不知道有没有窗口”的装配层收尾用。
+    pub fn mark_usable(&mut self, wants: impl Fn(&str) -> bool) {
+        for def in self.defs.iter_mut().filter(|d| wants(&d.name)) {
+            def.usable = true;
+        }
+    }
 }
 
 impl BlockRegistry for Registry {

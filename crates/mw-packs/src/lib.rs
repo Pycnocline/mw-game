@@ -46,6 +46,8 @@ mod site_page;
 mod sites;
 #[cfg(feature = "structure")]
 mod structure;
+#[cfg(feature = "machine")]
+mod usable;
 #[cfg(feature = "vault")]
 mod vault;
 #[cfg(feature = "blocks")]

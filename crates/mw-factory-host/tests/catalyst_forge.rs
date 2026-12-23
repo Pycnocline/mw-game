@@ -105,14 +105,7 @@ impl Site {
         self.single = single;
         self.source();
         self.put([0, 0, 0], "catalyst_forge_controller");
-        for d in [
-            [1, 0, 1],
-            [1, 0, -1],
-            [-1, 0, 1],
-            [-1, 0, -1],
-            [0, 0, 1],
-            [0, 0, -1],
-        ] {
+        for d in [[1, 0, 1], [1, 0, -1], [-1, 0, 1], [-1, 0, -1], [0, 0, -1]] {
             self.put(d, "catalyst_forge_shell");
         }
         self.put([0, 1, 0], "catalyst_forge_coil_t6");

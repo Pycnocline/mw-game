@@ -39,7 +39,7 @@ mod whole_machine_items;
 
 pub use content::{Content, ContentError, CHEM1_JSON, TIER1_JSON};
 pub use content_cooler::chem_fluid_id;
-pub use content_shell::SHELL_JSON;
+pub use content_shell::{shell_window_blocks, SHELL_JSON};
 pub use defaults::{DefaultRecipes, DEFAULT_RECIPES_JSON};
 pub use power_shard::POWER_SHARD_JSON;
 pub use shard::*;

@@ -2,7 +2,7 @@
 //!
 //! 控制器 `base:catalyst_forge_controller` 在原点；每个口各占一格，各开各的窗口：
 //!
-//! - 外壳 `base:catalyst_forge_shell`：四个角 `[±1,0,±1]` 与前后 `[0,0,±1]`；
+//! - 外壳 `base:catalyst_forge_shell`：四个角 `[±1,0,±1]` 与后面 `[0,0,-1]`；前面 `[0,0,1]` 敞开，控制器露出来给人右键；
 //! - 线圈 `base:catalyst_forge_coil_t6`：正上方 `[0,1,0]`；
 //! - 物品入口 `[-1,0,0]`、物品出口 `[1,0,0]`、催化液入口 `[0,-1,1]`、残液出口 `[0,-1,-1]`；
 //! - 汇聚阵列 `base:catalyst_converge_array`（可不装）：`[0,2,0]`；
@@ -65,17 +65,10 @@ fn cell(at: [i32; 3], blocks: &[String], port: Option<&str>, optional: bool) -> 
 /// 蓝图 JSON。
 pub fn catalyst_forge_blueprint_json() -> String {
     let shell = [CATALYST_SHELL.to_owned()];
-    let mut cells: Vec<String> = [
-        [1, 0, 1],
-        [1, 0, -1],
-        [-1, 0, 1],
-        [-1, 0, -1],
-        [0, 0, 1],
-        [0, 0, -1],
-    ]
-    .into_iter()
-    .map(|at| cell(at, &shell, None, false))
-    .collect();
+    let mut cells: Vec<String> = [[1, 0, 1], [1, 0, -1], [-1, 0, 1], [-1, 0, -1], [0, 0, -1]]
+        .into_iter()
+        .map(|at| cell(at, &shell, None, false))
+        .collect();
     cells.push(cell([0, 1, 0], &[CATALYST_COIL.to_owned()], None, false));
     cells.push(cell([0, 2, 0], &[CATALYST_ARRAY.to_owned()], None, true));
     for (at, name, kind) in [
