@@ -1,4 +1,5 @@
-//! 芯片车间：芯片厂房的起步版，每道工序一台，北排拉晶、切片、清洗、注入，南排镀膜、光刻、刻蚀。
+//! 芯片车间：芯片厂房的起步版，产量是一台光刻机的节拍。北排拉晶、切片、清洗、注入，南排刻蚀、光刻、镀膜。
+//! 控制柜和配电柜夹在工位之间，一排连成一组。
 
 use super::{HallPrint, PrintCell};
 
@@ -10,13 +11,25 @@ pub(super) const CHIP_SHOP: HallPrint = HallPrint {
     last: [40, 11, 20],
     shell,
     fixtures: &[
-        ([5, 1, 6], "crystal_puller_t5:south"),
-        ([11, 1, 6], "wafer_saw_t5:south"),
-        ([20, 1, 6], "wafer_cleaner_t5:south"),
-        ([32, 1, 6], "wafer_implanter_t5:south"),
-        ([34, 1, 12], "film_coater_t5"),
-        ([26, 1, 12], "wafer_stepper_t5"),
-        ([17, 1, 12], "wafer_etcher_t5"),
+        ([3, 1, 6], "crystal_puller_t5:south"),
+        ([7, 1, 6], "wafer_saw_t5:south"),
+        ([10, 1, 6], "plant_control:south"),
+        ([13, 1, 6], "wafer_cleaner_t5:south"),
+        ([17, 1, 6], "wafer_cleaner_t5:south"),
+        ([21, 1, 6], "plant_power:south"),
+        ([25, 1, 6], "wafer_implanter_t5:south"),
+        ([31, 1, 6], "wafer_implanter_t5:south"),
+        ([35, 1, 6], "plant_control:south"),
+        ([38, 1, 6], "plant_power:south"),
+        ([4, 1, 12], "wafer_etcher_t5"),
+        ([8, 1, 12], "wafer_etcher_t5"),
+        ([11, 1, 12], "plant_control"),
+        ([14, 1, 12], "wafer_stepper_t5"),
+        ([18, 1, 12], "plant_power"),
+        ([21, 1, 12], "film_coater_t5"),
+        ([24, 1, 12], "film_coater_t5"),
+        ([27, 1, 12], "plant_control"),
+        ([29, 1, 12], "plant_power"),
         ([0, 1, 2], "port_item_in"),
         ([0, 1, 4], "port_fluid_in_t1"),
         ([0, 1, 6], "port_fluid_in_t1"),

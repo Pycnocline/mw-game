@@ -73,13 +73,18 @@ fn the_floor_plan_shows_walls_and_whole_machines() {
         .partition(|&(x, z)| x == 0 || z == 0 || x == w || z == d);
     // 35×10 的外墙一圈。
     assert_eq!(walls.len(), 86);
-    // 冲框机 6×4、贴片机和键合机各 4×3、塑封机 5×4、测试机 6×4，靠北排开；机身边角有缺口，占不满。
+    // 冲框机 5×4、贴片机和键合机各 3×3、塑封机和测试机各 4×4，中间夹着两台控制柜 2×1 和两台配电柜 3×1，
+    // 都靠北排开；机身边角有缺口，占不满。
     let rects = [
-        (4, 9, 1),
-        (11, 14, 2),
-        (16, 19, 2),
-        (21, 25, 1),
-        (27, 32, 1),
+        (3, 7, 1),
+        (8, 9, 4),
+        (10, 12, 2),
+        (13, 15, 2),
+        (16, 18, 4),
+        (19, 22, 1),
+        (23, 24, 4),
+        (25, 28, 1),
+        (29, 31, 4),
     ];
     for (x0, x1, z0) in rects {
         let near = |&&(x, z): &&(i32, i32)| (x0..=x1).contains(&x) && (z0..=4).contains(&z);
@@ -141,7 +146,7 @@ fn every_station_on_a_print_has_its_cabinets() {
     for print in HALL_PRINTS {
         let mut hall = site(print);
         raise(&mut hall, print, 0);
-        for (at, name) in print.fixtures {
+        for (at, name) in print.layout() {
             let from = [0, 1, 2].map(|i| at[i] - print.terminal[i]);
             let Some(piece) = hall.state.plant_piece(TERMINAL.offset(from)) else {
                 continue;

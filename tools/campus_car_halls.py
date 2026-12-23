@@ -134,7 +134,7 @@ def paint_shop(s):
         # 东南角的楼梯井，三层的空气也从这里连通。
         s.box((xs[1] - 5, xs[1] - 1), y, (zs[1] - 5, zs[1] - 1), "air")
     s.box(xs[1] - 1, (1, 22), zs[1] - 2, "catwalk_ladder_steel")
-    for z in (-158, -140, -122, -102):
+    for z in (-158, -145, -122, -102):  # 烟囱从 -140 到 -136 一直落到地面，要让开
         for x in (122, 140, 158):
             line(s, hall, "car_sprayer_t4", x, 1, z, south=True)
     for y in (12, 22):

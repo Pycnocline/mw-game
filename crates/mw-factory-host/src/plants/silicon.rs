@@ -2,7 +2,9 @@
 //!
 //! 光刻从信息时代（5 档）起。镀膜以前的几道不分代，光刻机和刻蚀机的档位决定做第几代裸片。
 //! 切割机升档换更细的锯线，同一根晶锭多出一两片。
+//! 每行是一个工位的数，都要挨着控制柜和配电柜。清洗、注入、镀膜、刻蚀的工位小，两个才顶得上一台光刻机的节拍。
 
+use mw_mod_plant::Module;
 use mw_plant_hall::{Capability, Need, Per};
 
 use super::{Goods, Plant, Step};
@@ -14,10 +16,14 @@ const CELLS_PER_FAN: u64 = 2000;
 /// 每档设备每秒用电，乘以档位。
 const POWER_PER_TIER: u64 = 20;
 
+/// 每个工位都要的配套。
+const WIRED: &[Module] = &[Module::Control, Module::Power];
+
 const STEP: Step = Step {
     recipe: 1,
     tier: 5,
     power: POWER_PER_TIER * 5,
+    modules: WIRED,
     ..Step::EMPTY
 };
 
@@ -47,15 +53,16 @@ pub(super) const PLANT: Plant = Plant {
             inputs: &[("wafer_blank", 4)],
             fluids_in: &[("distilled_water", 200)],
             outputs: &[("wafer_clean", 4)],
-            ms: 4_000,
+            ms: 8_000,
+            power: 50,
             ..STEP
         },
         Step {
             block: "wafer_implanter_t5",
             inputs: &[("wafer_clean", 2)],
             outputs: &[("wafer_doped", 2)],
-            ms: 4_000,
-            power: 200,
+            ms: 8_000,
+            power: 100,
             ..STEP
         },
         Step {
@@ -63,7 +70,8 @@ pub(super) const PLANT: Plant = Plant {
             inputs: &[("wafer_doped", 4)],
             fluids_in: &[("oxygen", 100)],
             outputs: &[("wafer_filmed", 4)],
-            ms: 8_000,
+            ms: 16_000,
+            power: 50,
             ..STEP
         },
         stepper("wafer_stepper_t5", 5, &[("wafer_g2", 1)]),
@@ -82,6 +90,7 @@ const fn at(block: &'static str, tier: u8) -> Step {
         recipe: tier as u32 - 3,
         tier,
         power: POWER_PER_TIER * tier as u64,
+        modules: WIRED,
         ..Step::EMPTY
     }
 }
@@ -113,7 +122,8 @@ const fn etcher(block: &'static str, tier: u8, inputs: Goods, outputs: Goods) ->
         inputs,
         fluids_in: &[("hydrogen", 50)],
         outputs,
-        ms: 6_000,
+        ms: 12_000,
+        power: POWER_PER_TIER * tier as u64 / 2,
         graded: true,
         ..at(block, tier)
     }

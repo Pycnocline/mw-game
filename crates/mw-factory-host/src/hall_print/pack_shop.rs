@@ -1,4 +1,4 @@
-//! 封装车间：封装厂房的起步版，每道工序一台排成一条线，南面是过道和玻璃。
+//! 封装车间：封装厂房的起步版，每道工序一个工位排成一条线，南面是过道和玻璃。
 
 use super::{HallPrint, PrintCell};
 
@@ -10,11 +10,15 @@ pub(super) const PACK_SHOP: HallPrint = HallPrint {
     last: [34, 7, 9],
     shell,
     fixtures: &[
-        ([6, 1, 4], "frame_stamper_t5:south"),
-        ([12, 1, 4], "die_bonder_t5:south"),
-        ([17, 1, 4], "wire_bonder_t5:south"),
-        ([23, 1, 4], "mold_press_t5:south"),
-        ([29, 1, 4], "trim_tester_t5:south"),
+        ([5, 1, 4], "frame_stamper_t5:south"),
+        ([8, 1, 4], "plant_control:south"),
+        ([11, 1, 4], "die_bonder_t5:south"),
+        ([14, 1, 4], "wire_bonder_t5:south"),
+        ([17, 1, 4], "plant_power:south"),
+        ([20, 1, 4], "mold_press_t5:south"),
+        ([23, 1, 4], "plant_control:south"),
+        ([26, 1, 4], "trim_tester_t5:south"),
+        ([30, 1, 4], "plant_power:south"),
         ([0, 1, 1], "port_item_in"),
         ([0, 1, 3], "port_item_in"),
         ([0, 1, 5], "port_item_in"),

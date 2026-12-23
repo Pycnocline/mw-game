@@ -14,7 +14,7 @@ fn out(far: BlockPos) -> BlockPos {
     BlockPos::new(far.x, 2, 3)
 }
 
-/// 设备都是足尺寸整机，一行排不下就两行；四面各留一格过道，顶上每 24 格一只过滤单元，
+/// 设备都是工位加柜子，一行排不下就换行；四面各留一格过道，顶上每 24 格一只过滤单元，
 /// 隔开放 6 台排风扇。流体口从 z=4 起沿西墙排开，东墙接三路电。返回外壳最远一格。
 fn build(hall: &mut Hall, terminal: &str, fluids: &[&str], devices: &[&str]) -> BlockPos {
     let far = hall.line_up(devices).offset([2, 1, 2]);
@@ -63,13 +63,9 @@ fn load(hall: &mut Hall, goods: &[(&str, u32)], fluids: &[(&str, u32)]) {
 fn sand_becomes_chips() {
     let mut hall = Hall::open(None);
     let devices = [
-        "crystal_puller_t5",
-        "wafer_saw_t5",
-        "wafer_cleaner_t5",
-        "wafer_implanter_t5",
-        "film_coater_t5",
-        "wafer_stepper_t5",
-        "wafer_etcher_t5",
+        "crystal_puller_t5+wafer_saw_t5+wafer_cleaner_t5+wafer_cleaner_t5+plant_control+plant_power",
+        "wafer_implanter_t5+wafer_implanter_t5+film_coater_t5+film_coater_t5+plant_control+plant_power",
+        "wafer_stepper_t5+wafer_etcher_t5+wafer_etcher_t5+plant_control+plant_power",
     ];
     let fluids = [
         ("hydrogen", 600),
@@ -81,7 +77,7 @@ fn sand_becomes_chips() {
     // 先等净化到顶再投料，良率才是满的。
     hall.run(120_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
-    assert_eq!((view.devices, view.cleanliness), (7, 100), "{view:?}");
+    assert_eq!((view.devices, view.cleanliness), (11, 100), "{view:?}");
     load(&mut hall, &[("sand", 6)], &fluids);
     hall.run(240_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
@@ -104,13 +100,8 @@ fn sand_becomes_chips() {
 fn chips_become_packaged_parts() {
     let mut hall = Hall::open(None);
     let devices = [
-        "frame_stamper_t5",
-        "die_bonder_t5",
-        "wire_bonder_t5",
-        "mold_press_t5",
-        "trim_tester_t5",
-        "flip_bonder_t6",
-        "stack_bonder_t7",
+        "frame_stamper_t5+die_bonder_t5+wire_bonder_t5+mold_press_t5+plant_control+plant_power",
+        "trim_tester_t5+flip_bonder_t6+stack_bonder_t7+plant_control+plant_power",
     ];
     let fluids = [("molten_tin", 160), ("naphtha", 100)];
     let names = fluids.map(|f| f.0);

@@ -26,7 +26,7 @@ const WALLS: [&str; 6] = [
     "plant_truss",
 ];
 
-/// 内部 x 2..=24、y 2..=7、z 2..=11，共 1380 格；三台设备都是足尺寸整机，正面朝北。
+/// 内部 x 2..=24、y 2..=7、z 2..=11，共 1380 格；三个工位中间夹着控制柜和配电柜，连成一组，正面朝北。
 fn build(hall: &mut Hall) {
     hall.shell(BlockPos::new(25, 8, 12), &WALLS);
     for x in [4, 8, 12, 16, 18, 20, 22, 24] {
@@ -41,9 +41,12 @@ fn build(hall: &mut Hall) {
     hall.put(CABLE, "cable_t5");
     hall.put(SOURCE, "creative_source");
     hall.put(TERMINAL, "plant_terminal_wafer");
-    hall.put(BlockPos::new(20, 2, 3), "wafer_stepper_t5");
-    hall.put(BlockPos::new(13, 2, 3), "wafer_saw_t5");
+    // 占 x 4–7、8–9、10–13、14–16、17–21。
     hall.put(BlockPos::new(6, 2, 3), "wafer_etcher_t5");
+    hall.put(BlockPos::new(9, 2, 3), "plant_control");
+    hall.put(BlockPos::new(12, 2, 3), "wafer_saw_t5");
+    hall.put(BlockPos::new(15, 2, 3), "plant_power");
+    hall.put(BlockPos::new(19, 2, 3), "wafer_stepper_t5");
     hall.flush();
 }
 
@@ -67,26 +70,26 @@ fn hall_purifies_then_makes_chips_and_survives_reload() {
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert!(view.formed && view.missing.is_empty(), "{view:?}");
     assert_eq!((view.devices, view.required), (3, 90));
-    assert_eq!(hall.state.plant_at(BlockPos::new(20, 2, 3)), Some(TERMINAL));
+    assert_eq!(hall.state.plant_at(BlockPos::new(19, 2, 3)), Some(TERMINAL));
     assert_eq!(hall.state.plant_at(CABLE), None);
 
     // 进料口在厂房的第 8 刻发车，前面已走过 2 刻，所以是 0.3 秒时，到现在走了 14 刻、0.7 秒。
     // 口贴着地面，由地面机器人沿过道送。从口前 (2,3) 出发绕开排头的刻蚀机，停在设备旁边：
-    // 晶锭去切片机走 12 步，加装卸两格共 14 格、3.5 秒，走到 700/3500；
-    // 镀膜片去光刻机走 19 步，共 21 格、5.25 秒，走到 700/5250。
+    // 晶锭去切片机走 11 步，加装卸两格共 13 格、3.25 秒，走到 700/3250；
+    // 镀膜片去光刻机走 18 步，共 20 格、5 秒，走到 700/5000。
     let carts = hall.state.cart_marks([13, 3, 4], 32);
     let seen: Vec<_> = carts
         .iter()
         .map(|c| (c.from, c.to, c.count, c.permille))
         .collect();
     let from = [1, 2, 3];
-    let want = [(from, [13, 2, 3], 2, 200), (from, [20, 2, 3], 2, 133)];
+    let want = [(from, [12, 2, 3], 2, 215), (from, [19, 2, 3], 2, 140)];
     assert_eq!(seen, want, "{carts:?}");
     let steps = |c: &mw_factory_host::CartMark| -> i32 {
         let far = |a: [i32; 3], b: [i32; 3]| (0..3).map(|i| (a[i] - b[i]).abs()).sum::<i32>();
         c.route.windows(2).map(|w| far(w[0], w[1])).sum()
     };
-    assert_eq!(carts.iter().map(steps).collect::<Vec<_>>(), [12, 19]);
+    assert_eq!(carts.iter().map(steps).collect::<Vec<_>>(), [11, 18]);
     assert!(hall.state.cart_marks([200, 3, 4], 16).is_empty());
 
     // 风量 4000、1380 格：每秒 2.9 点，约 35 秒到 100。

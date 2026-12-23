@@ -1,5 +1,5 @@
-"""Full-size machines of the wafer plant, one block to the metre: crystal puller, wire saw, wash bench,
-implanter, tube furnace, exposure machine, etch cluster."""
+"""Work stations of the wafer plant, one block to the metre: crystal puller, wire saw, wash bench, implanter,
+tube furnace, exposure machine, etch cluster. Switchgear and operator desks are the shared cabinets, not part of these."""
 import math
 
 from pack_rig_kit import box, curve, drum, group, lamp, puffs, rig, slide, spin, swell, swing
@@ -36,183 +36,161 @@ def pods(xs, y, z):
 
 
 def crystal_puller():
-    """A single crystal climbs out of a glowing melt inside an open mast. 5 x 9 x 5."""
-    c = (40, 0, 46)
+    """A single crystal climbs out of a glowing melt inside an open mast. 4 x 9 x 4."""
+    c = (32, 0, 33)
     ring = lambda r, a, b, tex, **k: drum("y", c, r, (a, b), tex, sides=20, **k)
     solids = [
-        box(0, 0, 0, 80, 4, 80, "graphite"), box(2, 4, 2, 78, 4.6, 78, "gray"),
+        box(0, 0, 0, 64, 4, 64, "graphite"), box(1, 4, 1, 63, 4.6, 63, "gray"), box(0, 4, 0, 64, 4.8, 2, "hazard"),
         ring(27, 4.6, 40, "bright", hollow=21), ring(28.4, 8, 10.5, "steel", hollow=26), ring(28.4, 34, 37, "steel_rivet", hollow=26),
         ring(21.2, 4.6, 26, "ceramic", hollow=17), ring(17, 4.6, 20, "graphite"),
         ring(28.6, 40, 43, "steel_rivet", hollow=12), ring(22, 43, 48, "bright", hollow=11.5), ring(16, 48, 52, "steel", hollow=11),
         # head of the mast
-        box(24, 122, 32, 56, 126, 62, "graphite"), box(27, 126, 35, 53, 138, 59, "white"), box(26.6, 129, 34.6, 53.4, 130.4, 59.4, "cyan", glow=True),
+        box(16, 122, 19, 48, 126, 49, "graphite"), box(19, 126, 22, 45, 138, 46, "white"), box(18.6, 129, 21.6, 45.4, 130.4, 46.4, "cyan", glow=True),
         # cables and cooling water down the back
-        drum("y", (66, 0, 70), 2, (4, 120), "copper", sides=10), drum("y", (72, 0, 70), 2, (4, 112), "steel", sides=10),
-        box(50, 116, 68, 74, 120, 72, "graphite"),
-        *cabinet(60, 4.6, 3.5, 78, 46, 22), *console(63.5, 30, 3.5),
-        *cabinet(2, 4.6, 2, 16, 34, 20, "gray"), box(4, 12, 1.6, 14, 28, 2.1, "vent_white"),
+        drum("y", (55, 0, 60), 2, (4, 120), "copper", sides=10), drum("y", (60, 0, 60), 2, (4, 112), "steel", sides=10), box(42, 116, 57, 62, 120, 62, "graphite"),
     ]
-    for x in (26, 54):
-        for z in (32, 60):
+    for x in (18, 46):
+        for z in (19, 47):
             solids += [box(x - 1.6, 46, z - 1.6, x + 1.6, 122, z + 1.6, "steel")]
     for y in (68, 95):
-        solids += [box(24, y, 31, 56, y + 2, 33.2, "gray"), box(24, y, 58.8, 56, y + 2, 61, "gray"),
-                   box(24, y, 31, 26.2, y + 2, 61, "gray"), box(53.8, y, 31, 56, y + 2, 61, "gray")]
+        solids += [box(16, y, 18, 48, y + 2, 20.2, "gray"), box(16, y, 45.8, 48, y + 2, 48, "gray"), box(16, y, 18, 18.2, y + 2, 48, "gray"), box(45.8, y, 18, 48, y + 2, 48, "gray")]
     # porthole into the hot zone
-    port = group([drum("z", (40, 24, 0), 6, (17.5, 21), "steel", hollow=4.2, sides=12)])
-    glow = group([drum("z", (40, 24, 0), 4.2, (18.6, 19.4), "hot", sides=12, glow=True), ring(16.8, 20, 21, "hot", glow=True),
-                  ring(11, 47, 47.4, "fire", glow=True)], when=RUN)
+    port = group([drum("z", (32, 24, 0), 6, (4.5, 8), "steel", hollow=4.2, sides=12)])
+    glow = group([drum("z", (32, 24, 0), 4.2, (5.6, 6.4), "hot", sides=12, glow=True), ring(16.8, 20, 21, "hot", glow=True), ring(11, 47, 47.4, "fire", glow=True)], when=RUN)
     # the crystal: neck, shoulder, body; it turns while it climbs, then the next one starts
     climb = curve(24, [(0, -58), (21, 0), (22.5, 0), (24, 0)])
-    grow = swell((40, 60, 46), curve(24, [(0, 1), (22.4, 1), (23, 0), (24, 0)]))
+    grow = swell((32, 60, 33), curve(24, [(0, 1), (22.4, 1), (23, 0), (24, 0)]))
     boule = group([drum("y", c, 1, (112, 122), "bright", sides=8), drum("y", c, 4, (109, 112), "steel", sides=12), drum("y", c, 6.4, (106, 109), "steel", sides=16),
                    drum("y", c, 8, (62, 106), "steel", sides=20), drum("y", c, 6, (59, 62), "hot", sides=16, glow=True)],
                   spin("y", c, 6), slide((0, 1, 0), climb), grow, when=RUN)
     drive = group([drum("y", c, 6, (138, 142), "graphite", "cyan", sides=8)], spin("y", c, 3), when=RUN)
-    return rig((5, 9, 5), group(solids), port, glow, boule, drive, lamp(74, 46, 12))
+    return rig((4, 9, 4), group(solids), port, glow, boule, drive, lamp(44, 122, 24))
 
 
 def wire_saw():
-    """A crystal sinks through a web of running wire and comes out as a loaf of slices. 6 x 4 x 4."""
+    """A crystal sinks through a web of running wire and comes out as a loaf of slices. 4 x 4 x 4."""
     solids = [
-        *cabinet(0, 0, 14, 26, 64, 64), *console(6, 34, 14), box(4, 8, 13.6, 22, 24, 14.1, "vent_white"),
-        box(26, 0, 14, 96, 4, 64, "graphite"), box(26, 4, 14, 96, 16, 64, "white"), box(30, 16, 18, 92, 17, 60, "steel"),
-        box(26, 16, 60, 96, 60, 64, "white"), box(90, 16, 14, 96, 60, 60, "white"), box(26, 58, 14, 96, 62, 64, "white"), box(27, 62, 15, 95, 64, 63, "graphite"),
-        box(26, 56.6, 13.6, 96, 57.6, 14.2, "cyan", glow=True), box(34, 57, 24, 86, 58, 26, "light", glow=True),
-        box(56, 44, 36, 64, 58, 44, "gray"), box(26, 8, 13.6, 96, 10, 14, "gray"),
-        *[box(27.2, 17, z, 30, 34, z + 5, "gray") for z in (16, 57)], *[box(87, 17, z, 90, 34, z + 5, "gray") for z in (16, 57)],
+        box(0, 0, 4, 64, 4, 64, "graphite"), box(0, 4, 5, 64, 16, 64, "white"), box(3, 16, 10, 61, 17, 58, "steel"), box(4, 6, 4.4, 60, 13, 5.1, "vent_white"),
+        box(0, 16, 58, 64, 58, 64, "white"), box(0, 57, 5, 64, 62, 64, "white"), box(1, 62, 6, 63, 64, 63, "graphite"),
+        *[box(x, 16, z, x + 4, 57, z + 4, "white") for x in (0, 60) for z in (5, 54)],
+        box(0, 58.6, 4.6, 64, 59.6, 5.2, "cyan", glow=True), box(6, 56, 14, 58, 57, 16, "light", glow=True), box(28, 43, 27, 36, 57, 35, "gray"),
+        *[box(x, 17, z, x + 3, 32, z + 4, "gray") for x in (5, 56) for z in (8, 52)],
     ]
-    rolls = [group([drum("z", (x, 30, 0), 7, (20, 58), "coil_across", "steel", sides=16)], spin("z", (x, 30, 40), 1), when=RUN) for x in (38, 80)]
-    idle = [group([drum("z", (x, 30, 0), 6.9, (20, 58), "coil_across", "steel", sides=16)]) for x in (38, 80)]
-    web = group([box(38, 36.6, z, 80, 36.9, z + .5, "bright") for z in [22 + 2 * k for k in range(18)]])
+    rolls = [group([drum("z", (x, 29, 0), 7, (11, 53), "coil_across", "steel", sides=16)], spin("z", (x, 29, 32), 1), when=RUN) for x in (13, 51)]
+    idle = [group([drum("z", (x, 29, 0), 6.9, (11, 53), "coil_across", "steel", sides=16)]) for x in (13, 51)]
+    web = group([box(13, 35.6, z, 51, 35.9, z + .5, "bright") for z in [14 + 2 * k for k in range(18)]])
     sink = slide((0, 1, 0), curve(16, [(0, 0), (12, -17), (13.4, -17), (15, 0), (16, 0)]))
-    loaf = group([drum("z", (59.5, 47, 0), 7.6, (22, 56), "steel", "bright", sides=20), box(52, 54, 22, 67, 57, 56, "graphite")], sink)
-    spray = puffs((59, 37, 26), 5, 4, 1.6, 1, "puff", (0, 2)) + puffs((59, 37, 48), 5, 4, 1.6, 1, "puff", (0, 2))
-    return rig((6, 4, 4), group(solids), web, idle, rolls, loaf, spray, lamp(20, 64, 40))
+    loaf = group([drum("z", (32, 46, 0), 7.6, (14, 48), "steel", "bright", sides=20), box(24.5, 53, 14, 39.5, 56, 48, "graphite")], sink)
+    spray = puffs((32, 36, 18), 5, 4, 1.6, 1, "puff", (0, 2)) + puffs((32, 36, 40), 5, 4, 1.6, 1, "puff", (0, 2))
+    return rig((4, 4, 4), group(solids), web, idle, rolls, loaf, spray, lamp(56, 59, 30))
 
 
 def wash_bench():
-    """A crane dips a rack of wafers through five baths in turn. 10 x 4 x 4."""
-    mids = [24 + 28 * k for k in range(5)]
+    """Two baths of the wash line; its crane dips a rack of wafers in each. Stations stand end to end. 4 x 4 x 4."""
+    mids, t = (16, 48), 8.0
     solids = [
-        *cabinet(0, 0, 14, 160, 20, 60), box(0, 20, 52, 160, 60, 60, "white"), box(0, 60, 40, 160, 64, 60, "white"), box(4, 59, 42, 156, 60, 46, "light", glow=True),
-        box(0, 20, 14, 5, 60, 56, "white"), box(155, 20, 14, 160, 60, 56, "white"), box(5, 48, 49, 155, 51, 52, "steel"), box(5, 20, 14, 155, 21, 18, "gray"),
-        drum("x", (0, 8, 62), 1.8, (4, 156), "copper", sides=10), drum("x", (0, 14, 62), 1.8, (4, 156), "steel", sides=10),
-        *console(142, 34, 14), box(141, 20, 12, 155, 44, 18, "gray"),
+        *cabinet(0, 0, 8, 64, 20, 64), box(0, 20, 56, 64, 60, 64, "white"), box(0, 59, 34, 64, 63, 64, "white"), box(2, 58, 36, 62, 59, 40, "light", glow=True),
+        box(0, 48, 53, 64, 51, 56, "steel"), box(0, 20, 8, 64, 21, 12, "gray"), box(0, 60.4, 33.6, 64, 61.6, 34.2, "cyan", glow=True),
+        drum("x", (0, 30, 54), 1.4, (0, 64), "copper", sides=10), drum("x", (0, 35, 54), 1.4, (0, 64), "steel", sides=10),
     ]
     baths = []
     for k, x in enumerate(mids):
-        solids += [box(x - 11, 20, 20, x + 11, 23, 21.5, "bright"), box(x - 11, 20, 44.5, x + 11, 23, 46, "bright"), box(x - 11, 20, 20, x - 9.5, 23, 46, "bright"),
-                   box(x + 9.5, 20, 20, x + 11, 23, 46, "bright"), box(x - 8, 8, 13.5, x + 8, 16, 14.1, "vent_white")]
-        baths.append(box(x - 9.5, 20.2, 21.5, x + 9.5, 21.6, 44.5, "violet" if k == 1 else "cyan", glow=True))
-    beat, keys, dip = 3, [], []
-    for k in range(5):
-        keys += [(beat * k + (1 if k else 0), 28 * k), (beat * (k + 1), 28 * k)]
-        dip += [(beat * k + (1 if k else 0), 0), (beat * k + 1.6, -13), (beat * k + 2.4, -13), (beat * (k + 1), 0)]
-    travel = slide((1, 0, 0), curve(18, keys + [(18, 0)], ease=True))
-    plunge = slide((0, 1, 0), curve(18, dip + [(18, 0)], ease=True))
-    trolley = group([box(17, 46, 45, 31, 53, 50, "graphite"), box(19, 53, 30, 29, 55, 49, "gray"), box(18, 47.5, 44.6, 30, 48.5, 45, "lamp_amber", glow=True)], travel)
-    rack = group([box(23, 40, 31, 25, 54, 33.5, "bright"), box(16.5, 38.5, 24, 31.5, 40, 41, "bright"), box(17, 28, 24, 18, 39, 41, "bright"), box(30, 28, 24, 31, 39, 41, "bright"),
-                  *[drum("x", (0, 32, 32.5), 6.4, (19 + 1.7 * n, 19.7 + 1.7 * n), "steel", sides=16) for n in range(6)]], plunge, travel)
-    mist = [p for x in mids[::2] for p in puffs((x, 23, 33), 14, 3, 4, 1.8, "puff", (2, 0))]
-    return rig((10, 4, 4), group(solids), group(baths), trolley, rack, mist, lamp(152, 64, 50))
+        solids += [box(x - 12, 20, 14, x + 12, 23, 15.5, "bright"), box(x - 12, 20, 42.5, x + 12, 23, 44, "bright"), box(x - 12, 20, 14, x - 10.5, 23, 44, "bright"),
+                   box(x + 10.5, 20, 14, x + 12, 23, 44, "bright"), box(x - 9, 8, 7.5, x + 9, 16, 8.1, "vent_white")]
+        baths.append(box(x - 10.5, 20.2, 15.5, x + 10.5, 21.6, 42.5, "cyan" if k else "violet", glow=True))
+    travel = slide((1, 0, 0), curve(t, [(0, 0), (3, 0), (4, 32), (7, 32), (t, 0)], ease=True))
+    plunge = slide((0, 1, 0), curve(t, [(0, 0), (.8, -13), (2.2, -13), (3, 0), (4, 0), (4.8, -13), (6.2, -13), (7, 0), (t, 0)], ease=True))
+    trolley = group([box(9, 46, 49, 23, 53, 54, "graphite"), box(11, 53, 27, 21, 55, 53, "gray"), box(10, 47.5, 48.6, 22, 48.5, 49, "lamp_amber", glow=True)], travel)
+    rack = group([box(15, 40, 28, 17, 54, 30.5, "bright"), box(8.5, 38.5, 20, 23.5, 40, 37, "bright"), box(9, 28, 20, 10, 39, 37, "bright"), box(22, 28, 20, 23, 39, 37, "bright"),
+                  *[drum("x", (0, 32, 28.5), 6.4, (11 + 1.7 * n, 11.7 + 1.7 * n), "steel", sides=16) for n in range(6)]], plunge, travel)
+    mist = [p for x in mids for p in puffs((x, 23, 29), 14, 3, 4, 1.8, "puff", (2, 0))]
+    return rig((4, 4, 4), group(solids), group(baths), trolley, rack, mist, lamp(58, 59, 50))
 
 
 def implanter():
-    """A violet beam runs through ringed magnets and rakes a turning wheel of wafers. 11 x 5 x 6."""
+    """A violet beam runs through ringed magnets and rakes a turning wheel of wafers. 6 x 5 x 6."""
     beam = (0, 36, 50)
     solids = [
-        box(0, 0, 14, 176, 4, 92, "graphite"), box(2, 4, 16, 174, 4.6, 90, "gray"),
-        # ion source behind its cage
-        *cabinet(4, 4.6, 26, 40, 60, 78), box(10, 60, 36, 34, 66, 68, "gray"), *[drum("y", (22, 0, z), 3, (66, 74), "ceramic", "copper", sides=12) for z in (42, 52, 62)],
-        box(3.6, 30, 34, 4.2, 50, 70, "vent_white"), box(4, 52, 25.6, 40, 53.4, 26.2, "violet", glow=True),
+        box(0, 0, 8, 96, 4, 96, "graphite"), box(0, 4, 8, 96, 4.8, 10, "hazard"),
+        # ion source: a caged tank on insulators
+        box(2, 4, 28, 26, 14, 74, "gray"), *[drum("y", (x, 0, z), 3, (14, 24), "ceramic", "copper", sides=12) for x in (7, 21) for z in (34, 66)],
+        box(3, 24, 31, 25, 54, 71, "white"), box(5, 28, 30.5, 23, 44, 31.1, "vent_white"), box(3, 48, 30.6, 25, 49.4, 31.2, "violet", glow=True),
+        *[drum("y", (14, 0, z), 3, (54, 66), "ceramic", "copper", sides=12) for z in (42, 58)], box(4, 4, 80, 92, 40, 92, "gray"), box(10, 12, 79.4, 60, 30, 80.2, "vent"),
         # end station
-        *cabinet(120, 4.6, 40, 172, 74, 88), *console(150, 36, 40), *pods([130, 144], 26, 40),
-        box(120, 66, 39.6, 172, 67.4, 40.2, "cyan", glow=True),
-        # beam line on saddles
-        drum("x", beam, 5, (40, 120), "bright", sides=16),
+        *cabinet(74, 4, 40, 96, 72, 80), *pods([85], 26, 40), box(74, 64, 39.6, 96, 65.4, 40.2, "cyan", glow=True), box(78, 44, 39.4, 92, 56, 40.2, "screen", glow=True),
+        drum("x", beam, 5, (25, 75), "bright", sides=16),
     ]
-    for x in (52, 74, 96):
+    for x in (36, 58):
         solids += [drum("x", beam, 15, (x - 5, x + 5), "coil", "copper", hollow=6, sides=20), drum("x", beam, 16.6, (x - 7, x - 5), "graphite", hollow=5.4, sides=20),
-                   drum("x", beam, 16.6, (x + 5, x + 7), "graphite", hollow=5.4, sides=20), box(x - 7, 4.6, 40, x + 7, 21, 60, "green_rivet")]
-    for x in (63, 85, 107):
-        solids += [box(x - 2, 4.6, 47, x + 2, 32, 53, "steel"), drum("x", beam, 7.4, (x - 1.4, x + 1.4), "steel_rivet", sides=16)]
-    glow = [group([drum("x", beam, r, (x - 1.2, x + 1.2), "violet", hollow=r - 1.6, sides=16, glow=True)],
-                  swell((x, 36, 50), curve(1.2, [(0, .86), (.6, 1.02), (1.2, .86)], phase=.24 * k)), when=RUN) for k, (x, r) in enumerate([(63, 9), (85, 9), (107, 9)])]
-    # wheel in an open bay in front of the station
+                   drum("x", beam, 16.6, (x + 5, x + 7), "graphite", hollow=5.4, sides=20), box(x - 7, 4, 40, x + 7, 21, 60, "green_rivet")]
+    glow = [group([drum("x", beam, 9, (x - 1.2, x + 1.2), "violet", hollow=7.4, sides=16, glow=True)],
+                  swell((x, 36, 50), curve(1.2, [(0, .86), (.6, 1.02), (1.2, .86)], phase=.4 * k)), when=RUN) for k, x in enumerate((47, 68))]
+    # wheel in an open bay in front of the beam line
     hub = (0, 36, 30)
-    bay = group([box(84, 4.6, 18, 118, 8, 40, "gray"), box(98, 8, 26, 104, 34, 34, "steel")])
-    wheel = group([drum("x", hub, 4, (94, 108), "graphite", "cyan", sides=12), drum("x", hub, 20, (100, 102), "steel", sides=24),
-                   *[drum("x", (0, 36 + 14 * math.cos(a), 30 + 14 * math.sin(a)), 4.4, (99, 100), "bright", sides=14) for a in [math.tau * k / 8 for k in range(8)]]],
-                  spin("x", (101, 36, 30), 2.4), when=RUN)
-    rest = group([drum("x", hub, 19.8, (100.1, 101.9), "steel", sides=24)])
-    return rig((11, 5, 6), group(solids), bay, rest, wheel, glow, lamp(166, 74, 60))
+    bay = group([box(56, 4, 14, 74, 8, 40, "gray"), box(66, 8, 26, 72, 34, 34, "steel")])
+    wheel = group([drum("x", hub, 4, (62, 74), "graphite", "cyan", sides=12), drum("x", hub, 20, (67, 69), "steel", sides=24),
+                   *[drum("x", (0, 36 + 14 * math.cos(a), 30 + 14 * math.sin(a)), 4.4, (66, 67), "bright", sides=14) for a in [math.tau * k / 8 for k in range(8)]]],
+                  spin("x", (68, 36, 30), 2.4), when=RUN)
+    rest = group([drum("x", hub, 19.8, (67.1, 68.9), "steel", sides=24)])
+    return rig((6, 5, 6), group(solids), bay, rest, wheel, glow, lamp(90, 72, 60))
 
 
 def tube_furnace():
-    """Racks of wafers rise into two glowing tubes. 6 x 7 x 5."""
+    """A rack of wafers rises into a glowing tube; tubes stand side by side. 3 x 7 x 5."""
+    c = (24, 0, 38)
     solids = [
-        box(0, 0, 10, 96, 4, 80, "graphite"), *cabinet(0, 4, 56, 96, 112, 80), box(8, 90, 55.6, 88, 104, 56.1, "vent_white"),
-        box(0, 4, 16, 4, 112, 56, "white"), box(92, 4, 16, 96, 112, 56, "white"), box(46, 4, 30, 50, 112, 56, "white"), box(0, 108, 16, 96, 112, 56, "white"),
-        box(0, 105.6, 15.6, 96, 107, 16.2, "lamp_amber", glow=True), *pods([14, 34], 20, 18), *console(66, 26, 16), box(62, 4, 14, 80, 36, 20, "gray"),
-        drum("x", (0, 100, 50), 2, (4, 92), "steel", sides=10), drum("x", (0, 96, 52), 1.6, (4, 92), "copper", sides=10),
+        box(0, 0, 8, 48, 4, 80, "graphite"), *cabinet(0, 4, 58, 48, 112, 80), *[box(x, 4, z, x + 3, 108, z + 4, "white") for x in (0, 45) for z in (16, 54)], box(0, 106, 16, 48, 112, 58, "white"),
+        box(0, 108, 15.6, 48, 109.4, 16.2, "lamp_amber", glow=True), *pods([24], 20, 17), box(5, 40, 57.4, 13, 54, 58.2, "screen", glow=True), box(3, 60, 57.4, 9, 90, 58.2, "vent_white"),
+        drum("x", (0, 103, 52), 1.8, (0, 48), "steel", sides=10), drum("x", (0, 103, 47), 1.4, (0, 48), "copper", sides=10),
+        drum("y", c, 15, (60, 98), "ceramic", hollow=10.5, sides=20), drum("y", c, 16, (58, 61), "steel_rivet", hollow=10, sides=20), drum("y", c, 16, (97, 101), "steel_rivet", sides=20),
+        *[drum("y", c, 15.5, (y, y + 1.6), "copper", hollow=14, sides=20) for y in (68, 76, 84, 92)], box(22.6, 4, 52, 25.4, 60, 55, "bright"), box(0, 56, 53, 48, 59, 58, "gray"),
     ]
-    moving = []
-    for k, x in enumerate((25, 71)):
-        c = (x, 0, 38)
-        solids += [drum("y", c, 15, (60, 98), "ceramic", hollow=10.5, sides=20), drum("y", c, 16, (58, 61), "steel_rivet", hollow=10, sides=20), drum("y", c, 16, (97, 100), "steel_rivet", sides=20),
-                   *[drum("y", c, 15.5, (y, y + 1.6), "copper", hollow=14, sides=20) for y in (68, 76, 84, 92)], box(x - 1.4, 4, 51, x + 1.4, 60, 54, "bright")]
-        moving.append(group([drum("y", c, 15.4, (y, y + 1.4), "hot", hollow=14.2, sides=20, glow=True) for y in (64.5, 72.5, 80.5, 88.5)] + [drum("y", c, 10.4, (60.4, 61), "fire", sides=16, glow=True)], when=RUN))
-        rise = slide((0, 1, 0), curve(20, [(0, 0), (4, 36), (14, 36), (18, 0), (20, 0)], ease=True, phase=10 * k))
-        moving.append(group([box(x - 10, 14, 34, x + 10, 16, 54, "graphite"), drum("y", c, 9.4, (16, 18), "ceramic", sides=16),
-                             *[drum("y", c, 7.6, (20 + 3 * n, 20.8 + 3 * n), "steel", sides=16) for n in range(10)],
-                             *[box(x + dx - .5, 18, 38 + dz - .5, x + dx + .5, 51, 38 + dz + .5, "ceramic") for dx, dz in ((8, 0), (-8, 0), (0, 8))]], rise))
-    return rig((6, 7, 5), group(solids), moving, lamp(88, 112, 40))
+    heat = group([drum("y", c, 15.4, (y, y + 1.4), "hot", hollow=14.2, sides=20, glow=True) for y in (64.5, 72.5, 80.5, 88.5)] + [drum("y", c, 10.4, (60.4, 61), "fire", sides=16, glow=True)], when=RUN)
+    rise = slide((0, 1, 0), curve(20, [(0, 0), (4, 36), (14, 36), (18, 0), (20, 0)], ease=True))
+    boat = group([box(14, 14, 34, 34, 16, 55, "graphite"), drum("y", c, 9.4, (16, 18), "ceramic", sides=16), *[drum("y", c, 7.6, (20 + 3 * n, 20.8 + 3 * n), "steel", sides=16) for n in range(10)],
+                  *[box(24 + dx - .5, 18, 38 + dz - .5, 24 + dx + .5, 51, 38 + dz + .5, "ceramic") for dx, dz in ((8, 0), (-8, 0), (0, 8))]], rise)
+    return rig((3, 7, 5), group(solids), heat, boat, lamp(40, 106, 24))
 
 
 def exposure_machine():
-    """Light flashes down a lens column onto a wafer that hops from field to field. 8 x 5 x 5."""
+    """Light flashes down a lens column onto a wafer that hops from field to field. 5 x 5 x 5."""
+    c = (36, 0, 44)
     solids = [
-        box(0, 0, 12, 128, 4, 80, "graphite"),
-        # the light source and its beam duct
-        *cabinet(0, 4, 40, 34, 60, 80), box(6, 60, 48, 20, 72, 62, "gray"), box(18, 62, 50, 78, 70, 60, "white"), box(17.6, 65, 49.6, 78, 66.4, 50.2, "violet", glow=True),
-        box(4, 12, 39.6, 30, 34, 40.1, "vent_white"),
-        # open bay between two heavy walls
-        box(34, 4, 16, 44, 76, 80, "white"), box(96, 4, 16, 128, 76, 80, "white"), box(44, 4, 68, 96, 76, 80, "white"), box(34, 70, 16, 128, 78, 80, "white"), box(35, 78, 17, 127, 80, 79, "graphite"),
-        box(34, 68, 15.6, 128, 69.4, 16.2, "cyan", glow=True), box(44, 4, 16, 96, 16, 68, "gray", up="graphite"), box(44, 66, 22, 96, 67, 25, "lamp_amber", glow=True),
-        *pods([106, 120], 24, 16), *console(107, 46, 16), box(34, 40, 15.6, 44, 41, 16.1, "gray"),
+        box(0, 0, 8, 80, 4, 80, "graphite"), box(0, 4, 14, 10, 74, 80, "white"), box(62, 4, 14, 80, 74, 80, "white"), box(10, 4, 68, 62, 74, 80, "white"), box(0, 70, 14, 80, 77, 80, "white"),
+        box(1, 77, 15, 79, 79, 79, "graphite"), box(0, 68, 13.6, 80, 69.4, 14.2, "cyan", glow=True), box(10, 4, 16, 62, 16, 68, "gray", up="graphite"), box(12, 66, 20, 60, 67, 23, "lamp_amber", glow=True),
+        *pods([71], 24, 14), box(65, 44, 13.4, 77, 56, 14.2, "screen", glow=True),
+        # the beam duct from the light source in the back wall
+        box(28, 58, 54, 44, 66, 69, "white"), box(27.6, 61, 54.4, 44.4, 62.4, 68, "violet", glow=True),
         # lens column
-        *[drum("y", (70, 0, 44), r, (a, b), t, sides=20) for r, a, b, t in ((15, 58, 70, "graphite"), (12, 50, 58, "bright"), (13, 48.6, 50, "brass"), (10, 38, 48.6, "bright"), (11, 36.6, 38, "brass"), (7, 30, 36.6, "graphite"))],
-        *[box(x - 2, 16, 62, x + 2, 66, 66, "steel") for x in (50, 90)],
+        *[drum("y", c, r, (a, b), t, sides=20) for r, a, b, t in ((15, 58, 70, "graphite"), (12, 50, 58, "bright"), (13, 48.6, 50, "brass"), (10, 38, 48.6, "bright"), (11, 36.6, 38, "brass"), (7, 30, 36.6, "graphite"))],
+        *[box(x - 2, 16, 62, x + 2, 66, 66, "steel") for x in (16, 56)],
     ]
     step = curve(8, [(t, x) for k, x in enumerate((-8, 0, 8, 8, 0, -8, -8, -8)) for t in (k + .3 if k else 0, k + 1)][:-1] + [(8, -8)])
     down = curve(8, [(0, -6), (3, -6), (3.3, 6), (7, 6), (7.3, -6), (8, -6)])
-    stage = [group([box(52, 16, 26, 88, 18.5, 62, "bright")], slide((0, 0, 1), down)),
-             group([box(56, 18.5, 30, 84, 21, 58, "gray"), drum("y", (70, 0, 44), 11, (21, 21.8), "violet", "steel", sides=24)], slide((1, 0, 0), step), slide((0, 0, 1), down))]
-    flash = group([drum("y", (70, 0, 44), 3, (22, 30), "light", sides=10, glow=True)], swell((70, 30, 44), curve(1, [(0, 0), (.4, 0), (.45, 1), (.85, 1), (.9, 0), (1, 0)])), when=RUN)
-    return rig((8, 5, 5), group(solids), stage, flash, lamp(122, 80, 60))
+    stage = [group([box(18, 16, 26, 54, 18.5, 62, "bright")], slide((0, 0, 1), down)),
+             group([box(22, 18.5, 30, 50, 21, 58, "gray"), drum("y", c, 11, (21, 21.8), "violet", "steel", sides=24)], slide((1, 0, 0), step), slide((0, 0, 1), down))]
+    flash = group([drum("y", c, 3, (22, 30), "light", sides=10, glow=True)], swell((36, 30, 44), curve(1, [(0, 0), (.4, 0), (.45, 1), (.85, 1), (.9, 0), (1, 0)])), when=RUN)
+    return rig((5, 5, 5), group(solids), stage, flash, lamp(8, 74, 24))
 
 
 def etch_cluster():
-    """Five plasma chambers around one robot. 8 x 4 x 8."""
-    c = (64, 0, 70)
+    """A robot feeds two plasma chambers from the load ports in front. Stations stand side by side. 4 x 4 x 6."""
+    c, z = (32, 0, 47), 78
     solids = [
-        box(0, 0, 10, 128, 3, 128, "graphite"), drum("y", c, 27, (3, 26), "white", sides=6), drum("y", c, 28, (26, 29), "steel_rivet", hollow=21, sides=6), drum("y", c, 21, (26, 27), "graphite", sides=6),
-        *cabinet(22, 3, 14, 106, 25, 36), *pods([36, 52, 68], 14, 14), box(84, 25, 24, 100, 34, 30, "gray"), *console(86.5, 25.5, 24), box(22, 21, 13.6, 106, 22, 14.2, "cyan", glow=True), box(54, 14, 34, 74, 24, 46, "gray"),
-        # gas main over the chambers
-        box(20, 49, 68, 108, 55, 78, "steel"), box(60, 49, 78, 68, 55, 114, "steel"), box(42, 55, 70, 86, 57, 76, "lamp_amber"),
+        box(0, 0, 6, 64, 3, 96, "graphite"), *cabinet(0, 3, 14, 64, 25, 32), *pods([16, 48], 14, 14), box(0, 21, 13.6, 64, 22, 14.2, "cyan", glow=True),
+        box(26, 25, 22, 38, 34, 24, "graphite"), box(27, 26, 21.6, 37, 33, 22.2, "screen", glow=True), drum("y", c, 16, (3, 26), "white", sides=8), drum("y", c, 16.6, (26, 28), "steel_rivet", hollow=13, sides=8),
+        # gas main over the chambers, running on into the next station
+        box(0, 53, z - 5, 64, 59, z + 5, "steel"), box(0, 59, z - 3, 64, 61, z + 3, "lamp_amber"), *[box(x, 3, 90, x + 3, 53, 94, "gray") for x in (1, 60)], box(0, 50, 90, 64, 53, 94, "gray"),
     ]
     glows = []
-    for k, deg in enumerate((-20, 35, 90, 145, 200)):
-        x, z = 64 + 44 * math.cos(math.radians(deg)), 72 + 40 * math.sin(math.radians(deg))
-        solids += [drum("y", (x, 0, z), 14, (3, 24), "gray", sides=16), drum("y", (x, 0, z), 15, (24, 27), "steel_rivet", sides=16), drum("y", (x, 0, z), 11, (31, 40), "white", sides=16),
-                   drum("y", (x, 0, z), 12, (40, 43), "graphite", sides=16), drum("y", (x, 0, z), 2.4, (43, 54), "copper", sides=10), box(x - 5, 43, z - 5, x + 5, 47, z + 5, "graphite"),
-                   drum("y", (x, 0, z), 10, (27, 31), "graphite", hollow=8, sides=16)]
-        glows.append(group([drum("y", (x, 0, z), 12, (27.4, 30.6), "violet" if k % 2 else "cyan", hollow=10.2, sides=16, glow=True)],
-                           swell((x, 29, z), curve(2, [(0, .9), (1, 1.04), (2, .9)], phase=.4 * k)), when=RUN))
-    turn = swing("y", c, curve(15, [(0, 0), (1, 60), (3, 60), (4, 120), (6, 120), (7, 180), (9, 180), (10, 240), (12, 240), (13, 300), (14, 300), (15, 360)], ease=True))
-    arm = group([drum("y", c, 6, (27, 33), "graphite", "cyan", sides=14), box(62, 31, 70, 66, 33, 88, "bright"), box(60.5, 33, 82, 67.5, 33.8, 92, "gray"), drum("y", (64, 0, 88), 6, (33.8, 34.6), "steel", sides=16)], turn)
-    return rig((8, 4, 8), group(solids), glows, arm, lamp(28, 25, 26))
+    for k, x in enumerate((16, 48)):
+        at = (x, 0, z)
+        solids += [drum("y", at, 14, (3, 24), "gray", sides=16), drum("y", at, 15, (24, 27), "steel_rivet", sides=16), drum("y", at, 11, (31, 40), "white", sides=16), drum("y", at, 12, (40, 43), "graphite", sides=16),
+                   drum("y", at, 2.4, (43, 54), "copper", sides=10), box(x - 5, 43, z - 5, x + 5, 47, z + 5, "graphite"), drum("y", at, 10, (27, 31), "graphite", hollow=8, sides=16)]
+        glows.append(group([drum("y", at, 12, (27.4, 30.6), "cyan" if k else "violet", hollow=10.2, sides=16, glow=True)], swell((x, 29, z), curve(2, [(0, .9), (1, 1.04), (2, .9)], phase=.8 * k)), when=RUN))
+    turn = swing("y", c, curve(12, [(0, 0), (1, 152), (3, 152), (4, 0), (6, 0), (7, -152), (9, -152), (10, 0), (12, 0)], ease=True))
+    arm = group([drum("y", c, 5, (26, 32), "graphite", "cyan", sides=14), box(30.4, 30, 30, 33.6, 32, 47, "bright"), box(29, 32, 26, 35, 32.8, 34, "gray"), drum("y", (32, 0, 29), 5, (32.8, 33.6), "steel", sides=16)], turn)
+    return rig((4, 4, 6), group(solids), glows, arm, lamp(58, 25, 26))
 
 
 RIGS = {"crystal_puller": crystal_puller, "wire_saw": wire_saw, "wash_bench": wash_bench, "implanter": implanter,

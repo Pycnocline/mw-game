@@ -1,6 +1,9 @@
 //! 封装厂：裸片焊上引线框，连线、塑封、切筋测试，成为成品芯片。数值都是暂定。
 //!
 //! 每代换一种工艺：二代打铜线再塑封，三代翻面直接焊上，四代两枚裸片叠成一枚。
+//! 每行是一个工位的数，都要挨着控制柜和配电柜。
+
+use mw_mod_plant::Module;
 
 use super::{Plant, Step};
 
@@ -11,6 +14,7 @@ const STEP: Step = Step {
     recipe: 1,
     tier: 5,
     power: 60,
+    modules: &[Module::Control, Module::Power],
     ..Step::EMPTY
 };
 
