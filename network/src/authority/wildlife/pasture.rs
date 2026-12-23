@@ -36,7 +36,7 @@ impl Wildlife {
                 let (pos_mm, yaw_mdeg) = walk(r.id, kind, r.pose.pos_mm, r.pose.yaw_mdeg)?;
                 let next = ActorPose {
                     pos_mm,
-                    vel_mm_s: [0; 3],
+                    vel_mm_s: [0, r.pose.vel_mm_s[1], 0],
                     yaw_mdeg,
                 };
                 Some((r.id, r.next_turn_ms, r.pose, next))

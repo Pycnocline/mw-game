@@ -72,7 +72,12 @@ fn try_step(cells: &Cells<'_>, feet_mm: [i32; 3], heading: Heading, s: Stride) -
     ground(at(s.length_mm + i64::from(s.half_width_mm) + LOOK_AHEAD_MM))?;
     let next = at(s.length_mm);
     let feet = ground(next)?;
-    Some([next[0], feet[1] * 1_000, next[1]])
+    let ground_mm = feet[1] * 1_000;
+    // 悬空时不能往上攀；脚下变低时不瞬移下去，保持高度交给重力。
+    if ground_mm > feet_mm[1] && feet_mm[1].rem_euclid(1_000) != 0 {
+        return None;
+    }
+    Some([next[0], ground_mm.max(feet_mm[1]), next[1]])
 }
 
 /// 想朝 `want` 走：依次试正前方、两侧 45、90、135 度，返回新脚位和实际朝向。

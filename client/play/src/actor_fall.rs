@@ -1,8 +1,9 @@
-//! 单机：脚下空了的生物往下掉。船和矿车由载具自己管，正被骑着的也一样。
+//! 单机：脚下空了的生物按统一重力往下掉。船和矿车由载具自己管，正被骑着的也一样；
+//! 敌怪的下落与击退在战斗宿主里一起结算。
 
 use crate::actor_glide::STEP_MS;
 use crate::game::VoxelGame;
-use mw_behavior::{fall, Cell, FALL_MM_PER_S};
+use mw_behavior::{fall, Cell};
 use mw_runtime::local::Interval;
 use mw_runtime::ActorPose;
 use mw_transport::{BOAT_KIND, CART_KIND};
@@ -32,15 +33,19 @@ impl VoxelGame {
             .active_iter()
             .filter(|r| {
                 let kind = actors.kind_name(r.kind);
-                let knocked = r.pose.vel_mm_s[1] != 0
-                    || (r.pose.vel_mm_s != [0; 3]
-                        && kind.is_some_and(|k| k.starts_with("base:mob_")));
-                Some(r.id) != riding && !knocked && !matches!(kind, Some(BOAT_KIND | CART_KIND))
+                let other = kind.is_some_and(|k| {
+                    k == BOAT_KIND || k == CART_KIND || k.starts_with("base:mob_")
+                });
+                Some(r.id) != riding && !other
             })
             .filter_map(|r| {
-                let drop = FALL_MM_PER_S * (steps * STEP_MS) as i64 / 1_000;
-                let pos_mm = fall(&cells, r.pose.pos_mm, drop);
-                (pos_mm != r.pose.pos_mm).then_some((r.id, ActorPose { pos_mm, ..r.pose }))
+                let mut next = r.pose;
+                for _ in 0..steps {
+                    let (pos_mm, vy) = fall(&cells, next.pos_mm, next.vel_mm_s[1], STEP_MS);
+                    next.pos_mm = pos_mm;
+                    next.vel_mm_s[1] = vy;
+                }
+                (next != r.pose).then_some((r.id, next))
             })
             .collect();
         for (id, pose) in fallen {

@@ -5,8 +5,9 @@ use super::data::{weapon_damage, weapon_knockback, MOB_SPEC};
 use super::driver::{CombatHost, Strike};
 use super::ground::Ground;
 use mw_combat::{
-    blast_impulse, combine_knockback_vel, knockback_steps, melee_impulse, step_knockback_body,
-    KNOCKBACK_STEP_MS, KNOCKBACK_STUN_MS, MELEE_INVULN_MS, PLAYER_ATTACK_COOLDOWN_MS,
+    blast_impulse, combine_knockback_vel, knockback_steps, melee_impulse, on_ground,
+    step_knockback_body, KNOCKBACK_STEP_MS, KNOCKBACK_STUN_MS, MELEE_INVULN_MS,
+    PLAYER_ATTACK_COOLDOWN_MS,
 };
 use mw_runtime::ActorPose;
 use std::collections::{BTreeMap, BTreeSet};
@@ -180,7 +181,8 @@ impl CombatHost {
         out
     }
 
-    /// 推进单只击退中的敌怪；不在击退状态时返回 `None`，否则返回 `(最新位姿, 是否仍需暂停 AI 移动)`。
+    /// 推进单只击退中或悬空的敌怪；站稳且没在击退时返回 `None`，
+    /// 否则返回 `(最新位姿, 是否仍需暂停 AI 移动)`。敌怪的下落只在这里结算。
     pub(super) fn step_knockback_one(
         &mut self,
         now_ms: u64,
@@ -188,11 +190,23 @@ impl CombatHost {
         pose: ActorPose,
         g: &dyn Ground,
     ) -> Option<(ActorPose, bool)> {
-        let mut track = *self.kb.knocked.get(&id)?;
+        let solid = |c: [i32; 3]| g.cell(c).map(|cell| cell.solid || cell.liquid);
+        let mut track = match self.kb.knocked.get(&id) {
+            Some(t) => *t,
+            // 脚下空了（挖掉了地面、走下台阶、读档时正在半空）就接手，本步起下落。
+            None if pose.vel_mm_s != [0; 3]
+                || !on_ground(pose.pos_mm, MOB_SPEC.half_width_mm, &solid) =>
+            {
+                KnockbackTrack {
+                    at_ms: now_ms.saturating_sub(KNOCKBACK_STEP_MS),
+                    stun_until_ms: 0,
+                }
+            }
+            None => return None,
+        };
         let mut cur = pose;
         let mut grounded = false;
         let mut stepped_to = None;
-        let solid = |c: [i32; 3]| g.cell(c).map(|cell| cell.solid || cell.liquid);
         for at in knockback_steps(track.at_ms, now_ms) {
             let (pos_mm, vel_mm_s, on_floor) = step_knockback_body(
                 cur.pos_mm,

@@ -714,6 +714,9 @@ dependencies = [
 [[package]]
 name = "mw-behavior"
 version = "0.2.0"
+dependencies = [
+ "mw-physics",
+]
 
 [[package]]
 name = "mw-bench"
@@ -780,6 +783,7 @@ dependencies = [
 name = "mw-combat"
 version = "0.2.0"
 dependencies = [
+ "mw-physics",
  "serde",
  "serde_json",
 ]

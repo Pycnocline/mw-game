@@ -1,6 +1,7 @@
 //! 牲畜：受惊时背着惊吓源快跑，看见手里的饲料就跟过去，平时闲逛。
 
 use crate::steer::{steer, Cells, Stride};
+use crate::wander::{paced, PACE_MM_S2};
 use crate::{heading_of, wander, Wanderer};
 
 /// 逃跑比平时走路快几倍。
@@ -46,12 +47,13 @@ fn flat_sq(a: [i32; 3], b: [i32; 3]) -> Option<i64> {
 /// 脚在 `feet_mm` 的牲畜此刻察觉到什么。`lures` 是拿着饲料的人的脚位，取最近的。
 pub fn sense(feet_mm: [i32; 3], now_ms: u64, scares: &[Scare], lures: &[[i32; 3]]) -> Senses {
     let near = |p: [i32; 3], reach: i64| flat_sq(p, feet_mm).filter(|&d| d <= reach * reach);
+    let scare = scares
+        .iter()
+        .rev()
+        .find(|s| !s.over(now_ms) && near(s.at, SCARE_MM).is_some());
     Senses {
-        scare: scares
-            .iter()
-            .rev()
-            .find(|s| !s.over(now_ms) && near(s.at, SCARE_MM).is_some())
-            .map(|s| s.at),
+        scare: scare.map(|s| s.at),
+        scare_until_ms: scare.map_or(0, |s| s.until_ms),
         lure: lures
             .iter()
             .filter_map(|&p| near(p, LURE_MM).map(|d| (d, p)))
@@ -65,6 +67,8 @@ pub fn sense(feet_mm: [i32; 3], now_ms: u64, scares: &[Scare], lures: &[[i32; 3]
 pub struct Senses {
     /// 刚出事的位置；有值时一直背着它跑。
     pub scare: Option<[i32; 3]>,
+    /// 这次惊吓平息的时刻，用来算逃跑的起步和收步。
+    pub scare_until_ms: u64,
     /// 手里拿着饲料的人。
     pub lure: Option<[i32; 3]>,
 }
@@ -84,7 +88,12 @@ pub fn graze(
         let [dx, dz] = toward(from);
         // 正好叠在惊吓源上时按编号挑一个方向。
         let away = heading_of(-dx, -dz).unwrap_or(crate::Heading::new(w.id as i64));
-        (away, w.speed_mm_s * FLEE_FACTOR)
+        let left = senses.scare_until_ms.saturating_sub(now_ms);
+        let since = SCARE_MS.saturating_sub(left).saturating_add(dt_ms);
+        (
+            away,
+            paced(w.speed_mm_s * FLEE_FACTOR, since, left.max(dt_ms)),
+        )
     } else if let Some(to) = senses.lure {
         let [dx, dz] = toward(to);
         let Some(face) = heading_of(dx, dz) else {
@@ -93,7 +102,10 @@ pub fn graze(
         if dx * dx + dz * dz <= FOLLOW_GAP_MM * FOLLOW_GAP_MM {
             return (feet_mm, face.yaw_mdeg());
         }
-        (face, w.speed_mm_s)
+        // 快到跟前时按 v² = 2as 收步。
+        let gap = (dx * dx + dz * dz).unsigned_abs().isqrt() as i64 - FOLLOW_GAP_MM;
+        let brake = (2 * PACE_MM_S2 * gap.max(0)).unsigned_abs().isqrt() as i64;
+        (face, w.speed_mm_s.min(brake.max(w.speed_mm_s / 4)))
     } else {
         return wander(w, now_ms, dt_ms, feet_mm, yaw_mdeg, cells);
     };
@@ -142,6 +154,7 @@ mod tests {
     fn it_runs_away_but_not_over_the_fence() {
         let at = run(Senses {
             scare: Some([2_500, 5_000, 5_500]),
+            scare_until_ms: 60_000,
             lure: None,
         });
         assert!(at[0] > 6_500 && at[0] < 8_000, "跑开了又没翻出去：{at:?}");
@@ -164,6 +177,7 @@ mod tests {
     fn it_follows_the_fodder_and_keeps_a_gap() {
         let at = run(Senses {
             scare: None,
+            scare_until_ms: 0,
             lure: Some([0, 5_000, 5_500]),
         });
         assert!((1_500..=2_000).contains(&at[0]), "停在两格左右：{at:?}");

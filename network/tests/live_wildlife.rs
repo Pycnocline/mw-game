@@ -118,8 +118,8 @@ async fn two_encrypted_views_share_one_clock_and_cross_chunk_lifecycle() -> Resu
     b.fetch_wildlife(Mode::Quic, &mut vb, &both).await?;
     let moved = va.view().unwrap();
     assert_eq!(moved.actors.len(), 1);
-    // 脚下是空气，走这一步的同时往下掉了一段。
-    assert_eq!(moved.actors[0].pos_mm, [16040, 600, 3000]);
+    // 脚下是空气，走这一步的同时开始下落：g·t²/2 = 25 毫米。
+    assert_eq!(moved.actors[0].pos_mm, [16040, 1175, 3000]);
     sync_partition_with(&session, Mode::Quic, TICKET, &mut parts, &[NEXT, POS]).await?;
     assert_eq!(parts.mirror().len(), 1);
     let actor = parts.mirror().get(id).unwrap();

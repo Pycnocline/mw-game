@@ -34,7 +34,7 @@ fn melee_impulse_direction_sprint_bonus_and_full_resistance() {
         false,
         0,
     );
-    assert_eq!(base, [3_600, 3_500, 4_800]);
+    assert_eq!(base, [3_600, 2_770, 4_800]);
     let sprint = melee_impulse(
         [0, 5_000, 0],
         [3_000, 5_000, 4_000],
@@ -42,7 +42,7 @@ fn melee_impulse_direction_sprint_bonus_and_full_resistance() {
         true,
         0,
     );
-    assert_eq!(sprint, [4_800, 3_500, 6_400]);
+    assert_eq!(sprint, [4_800, 2_770, 6_400]);
     let half = melee_impulse(
         [0, 5_000, 0],
         [2_000, 5_000, 0],
@@ -50,7 +50,7 @@ fn melee_impulse_direction_sprint_bonus_and_full_resistance() {
         false,
         500,
     );
-    assert_eq!(half, [3_000, 1_750, 0]);
+    assert_eq!(half, [3_000, 1_385, 0]);
     let full = melee_impulse(
         [0, 5_000, 0],
         [2_000, 5_000, 0],
@@ -66,7 +66,7 @@ fn melee_impulse_direction_sprint_bonus_and_full_resistance() {
         false,
         0,
     );
-    assert_eq!(same_xz, [0, 3_500, 0]);
+    assert_eq!(same_xz, [0, 2_770, 0]);
 }
 
 #[test]

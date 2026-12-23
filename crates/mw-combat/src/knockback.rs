@@ -13,10 +13,10 @@ pub const KNOCKBACK_STUN_MS: u64 = 300;
 pub const KNOCKBACK_STEP_MS: u64 = 50;
 /// 单次追赶允许的最大击退步数。
 pub const KNOCKBACK_MAX_STEPS: u64 = 40;
-/// 击退抛物线重力加速度（毫米每二次方秒），与玩家重力常量一致。
-pub const KNOCKBACK_GRAVITY_MM_S2: i64 = 32_000;
-/// 落地后的水平地面摩擦减速度（毫米每二次方秒）。
-pub const KNOCKBACK_GROUND_FRICTION_MM_S2: i64 = 14_000;
+/// 击退抛物线重力加速度（毫米每二次方秒），取底座统一物理的主世界基准。
+pub const KNOCKBACK_GRAVITY_MM_S2: i64 = (mw_physics::DEFAULT_BASE_GRAVITY * 1_000.0) as i64;
+/// 落地后的水平地面摩擦减速度：普通地面动摩擦系数 0.75 乘重力（毫米每二次方秒）。
+pub const KNOCKBACK_GROUND_FRICTION_MM_S2: i64 = KNOCKBACK_GRAVITY_MM_S2 * 3 / 4;
 /// 击退水平或爆炸合成速度上限（毫米每秒），确保每步位移小于一格不穿墙。
 pub const MAX_KNOCKBACK_SPEED_MM_S: i64 = 18_000;
 /// 下落终端速度上限（毫米每秒）。
@@ -33,10 +33,11 @@ pub struct KnockbackProfile {
     pub sprint_horiz_mm_s: i32,
 }
 
-/// 默认武器击退参数：水平 6 米/秒、竖直 3.5 米/秒，疾跑另加 2 米/秒。
+/// 默认武器击退参数：水平 6 米/秒、竖直 2.77 米/秒（统一重力下仍抬起约 0.19 格），
+/// 疾跑另加 2 米/秒。
 pub const DEFAULT_WEAPON_KNOCKBACK: KnockbackProfile = KnockbackProfile {
     horiz_mm_s: 6_000,
-    vert_mm_s: 3_500,
+    vert_mm_s: 2_770,
     sprint_horiz_mm_s: 2_000,
 };
 
@@ -128,7 +129,8 @@ fn cell_blocked(is_solid: &dyn Fn([i32; 3]) -> Option<bool>, cell: [i32; 3]) -> 
     is_solid(cell) != Some(false)
 }
 
-fn on_ground(pos: [i32; 3], hw: i32, is_solid: &dyn Fn([i32; 3]) -> Option<bool>) -> bool {
+/// 半宽 `hw` 的身体在 `pos` 是否踩在方块顶上；区块没载入按踩着算。
+pub fn on_ground(pos: [i32; 3], hw: i32, is_solid: &dyn Fn([i32; 3]) -> Option<bool>) -> bool {
     if pos[1].rem_euclid(1_000) != 0 {
         return false;
     }

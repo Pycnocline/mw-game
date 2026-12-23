@@ -230,7 +230,8 @@ impl CombatHost {
                         3,
                     ) {
                         Some(ground) => ActorPose {
-                            pos_mm: [nx, ground[1] * 1_000, nz],
+                            // 脚下变低时不瞬移下去，保持高度交给重力。
+                            pos_mm: [nx, (ground[1] * 1_000).max(pose.pos_mm[1]), nz],
                             vel_mm_s: [0; 3],
                             yaw_mdeg: yaw,
                         },

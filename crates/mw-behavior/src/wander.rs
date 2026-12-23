@@ -11,6 +11,15 @@ const WALK_PERCENT: u64 = 55;
 const WALK_MIN_MS: u64 = 1_200;
 const WALK_SPREAD_MS: u64 = 2_400;
 
+/// 起步与停步的加速度，毫米每二次方秒。
+pub(crate) const PACE_MM_S2: i64 = 5_000;
+
+/// 起步 `since_ms` 后、离停下还有 `left_ms` 时的实际速度：两头各按固定加速度过渡。
+pub(crate) fn paced(speed_mm_s: i64, since_ms: u64, left_ms: u64) -> i64 {
+    let ramp = |ms: u64| PACE_MM_S2.saturating_mul(ms.min(60_000) as i64) / 1_000;
+    speed_mm_s.min(ramp(since_ms)).min(ramp(left_ms))
+}
+
 /// 一只闲逛中的生物。
 #[derive(Clone, Copy, Debug)]
 pub struct Wanderer {
@@ -31,14 +40,15 @@ fn mix(mut x: u64) -> u64 {
 }
 
 impl Wanderer {
-    /// 此刻想往哪走；`None` 是站着。
-    fn intent(&self, now_ms: u64) -> Option<Heading> {
+    /// 此刻想往哪走、这段走了多久、还剩多久；`None` 是站着。
+    fn intent(&self, now_ms: u64) -> Option<(Heading, u64, u64)> {
         let key = mix(self.seed ^ self.id.wrapping_mul(0x9e37_79b9_7f4a_7c15));
         let shifted = now_ms.wrapping_add(key % SPAN_MS);
         let h = mix(key ^ (shifted / SPAN_MS));
         let walk_ms = WALK_MIN_MS + (h >> 8) % WALK_SPREAD_MS;
-        (h % 100 < WALK_PERCENT && shifted % SPAN_MS < walk_ms)
-            .then(|| Heading::new((h >> 32) as i64))
+        let since = shifted % SPAN_MS;
+        (h % 100 < WALK_PERCENT && since < walk_ms)
+            .then(|| (Heading::new((h >> 32) as i64), since, walk_ms - since))
     }
 }
 
@@ -53,14 +63,14 @@ pub fn wander(
     cells: &Cells<'_>,
 ) -> ([i32; 3], i32) {
     let feet = feet_mm;
-    let Some(want) = w.intent(now_ms) else {
+    let Some((want, since, left)) = w.intent(now_ms) else {
         return (feet, yaw_mdeg);
     };
     let facing = Heading::from_yaw(yaw_mdeg);
     let turned = facing.turned(facing.delta(want).clamp(-2, 2));
     let stride = Stride {
         half_width_mm: w.half_width_mm,
-        length_mm: w.speed_mm_s * dt_ms as i64 / 1_000,
+        length_mm: paced(w.speed_mm_s, since, left) * dt_ms as i64 / 1_000,
         drop: 1,
     };
     match steer(cells, feet, facing, turned, stride) {

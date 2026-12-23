@@ -7,7 +7,7 @@ use crate::authority::husbandry::{Round, FENCE, FODDER};
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
-use mw_behavior::{fall, Cell, FALL_MM_PER_S};
+use mw_behavior::{fall, Cell};
 use mw_crew::{DRONE_KIND, TRUCK_KIND};
 use mw_mod_actors::{ActorsRead, Op as ActorOp};
 use mw_runtime::ActorPose;
@@ -19,7 +19,6 @@ impl AuthorityState {
     pub(in crate::authority) fn step_falls(&mut self) -> Result<()> {
         let lures = self.fodder_holders();
         let now_ms = self.world.now_ms();
-        let drop = FALL_MM_PER_S * i64::from(self.world.tick_ms()) / 1_000;
         let (_, terrain) = self
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
@@ -57,7 +56,8 @@ impl AuthorityState {
             };
             husbandry.graze(&mut self.wildlife, &fenced, round);
         }
-        self.wildlife.fall(&cells, drop);
+        let tick_ms = u64::from(self.world.tick_ms());
+        self.wildlife.fall(&cells, tick_ms);
         Ok(())
     }
 
@@ -80,7 +80,7 @@ impl AuthorityState {
 }
 
 impl Wildlife {
-    fn fall(&mut self, cells: &dyn Fn([i32; 3]) -> Option<Cell>, drop: i64) {
+    fn fall(&mut self, cells: &dyn Fn([i32; 3]) -> Option<Cell>, dt_ms: u64) {
         let still = [BOAT_KIND, CART_KIND, DRONE_KIND, TRUCK_KIND];
         let fallen: Vec<(u64, ActorPose)> = self
             .actors
@@ -88,16 +88,16 @@ impl Wildlife {
             .active()
             .filter(|r| {
                 let name = self.actors.names().name(r.kind);
-                let knocked = r.pose.vel_mm_s[1] != 0
-                    || (r.pose.vel_mm_s != [0; 3]
-                        && name.is_some_and(|n| n.starts_with("base:mob_")));
-                !knocked
-                    && !self.riders.values().any(|&id| id == r.id)
-                    && !name.is_some_and(|n| still.contains(&n))
+                // 敌怪的下落与击退在战斗宿主里一起结算。
+                let other = name.is_some_and(|n| still.contains(&n) || n.starts_with("base:mob_"));
+                !other && !self.riders.values().any(|&id| id == r.id)
             })
             .filter_map(|r| {
-                let pos_mm = fall(cells, r.pose.pos_mm, drop);
-                (pos_mm != r.pose.pos_mm).then_some((r.id, ActorPose { pos_mm, ..r.pose }))
+                let mut next = r.pose;
+                let (pos_mm, vy) = fall(cells, next.pos_mm, next.vel_mm_s[1], dt_ms);
+                next.pos_mm = pos_mm;
+                next.vel_mm_s[1] = vy;
+                (next != r.pose).then_some((r.id, next))
             })
             .collect();
         for (id, pose) in fallen {

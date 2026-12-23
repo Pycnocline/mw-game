@@ -160,7 +160,7 @@ pub fn weapon_damage(key: Option<&str>) -> u32 {
 /// 铁剑击退参数：比木剑略强。
 pub const IRON_SWORD_KNOCKBACK: mw_combat::KnockbackProfile = mw_combat::KnockbackProfile {
     horiz_mm_s: 6_800,
-    vert_mm_s: 3_800,
+    vert_mm_s: 3_000,
     sprint_horiz_mm_s: 2_000,
 };
 

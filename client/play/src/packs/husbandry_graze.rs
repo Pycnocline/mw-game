@@ -72,7 +72,7 @@ impl Grazing {
                 );
                 let next = ActorPose {
                     pos_mm,
-                    vel_mm_s: [0; 3],
+                    vel_mm_s: [0, r.pose.vel_mm_s[1], 0],
                     yaw_mdeg,
                 };
                 Some((r.id, next))
