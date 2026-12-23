@@ -253,3 +253,5 @@ mod tests_minimap;
 mod tests_rect;
 #[cfg(test)]
 mod tests_view;
+#[cfg(test)]
+mod vitals_draw_tests;

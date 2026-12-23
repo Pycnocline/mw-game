@@ -105,7 +105,7 @@ impl VoxelGame {
         true
     }
 
-    /// 手持食物按住右键，累计满 [`crate::EAT_MS`] 发一次 `Eat`。饱腹不同步到本机，
+    /// 手持食物按住右键，按该食物的进食时长累计满后发一次 `Eat`。饱腹不同步到本机，
     /// 吃不吃得下由服务端判定，被拒的原因由宿主提示。创造模式不吃。
     pub(crate) fn tick_remote_eating(
         &mut self,
@@ -117,15 +117,15 @@ impl VoxelGame {
             .filter(|s| s.mode == Mode::Survival)
             .and_then(|s| {
                 let held = s.inv.held()?;
-                s.items.get(held.item).food.as_ref()?;
-                Some((held.item, s.inv.selected))
+                let f = s.items.get(held.item).food.as_ref()?;
+                Some((held.item, s.inv.selected, f.eat_duration_ms()))
             })
             .filter(|_| input.use_held);
-        let Some((item, slot)) = food else {
+        let Some((item, slot, eat_ms)) = food else {
             self.life.hunger.reset_eating();
             return;
         };
-        if self.life.hunger.hold(item, ms) {
+        if self.life.hunger.hold_for(item, ms, eat_ms) {
             let slot = u16::try_from(slot).unwrap_or(u16::MAX);
             self.push_remote_use(RemoteCmd::Eat { slot });
         }

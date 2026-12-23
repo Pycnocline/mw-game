@@ -108,3 +108,72 @@ fn state_round_trips_through_text() {
     g.restore_hunger("relaxed 0");
     assert_eq!(g.hunger_text(), "standard 20");
 }
+
+#[test]
+fn eating_slows_movement_and_restores_when_released() {
+    let mut g = VoxelGame::new(7, cfg()).unwrap();
+    settle(&mut g);
+    let (items, _) = default_items().unwrap();
+    let mut inv = PlayerInv::new();
+    inv.sync(&items);
+    let berry = items.id("berry").expect("有浆果");
+    *inv.inv.slot_mut(0) = Some(ItemStack::new(berry, 3));
+    g.restore_hunger("standard 10");
+    let mut s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Survival,
+    };
+    let hold = FrameInput {
+        use_held: true,
+        ..FrameInput::default()
+    };
+    g.frame_with(&hold, 0.05, &mut s);
+    // 进食第一帧置位 eating_ms > 0；下一帧移动前 gear_scale 乘以 EATING_SPEED_SCALE。
+    g.frame_with(&hold, 0.05, &mut s);
+    assert!(g.hunger_view().eating > 0.0);
+    assert!(
+        (g.player().cfg.gear_scale - 0.35).abs() < 1e-4,
+        "进食中速度倍率应降为 0.35，实际 {}",
+        g.player().cfg.gear_scale
+    );
+    // 松手后恢复正常速度倍率。
+    g.frame_with(&FrameInput::default(), 0.05, &mut s);
+    g.frame_with(&FrameInput::default(), 0.05, &mut s);
+    assert_eq!(g.hunger_view().eating, 0.0);
+    assert!((g.player().cfg.gear_scale - 1.0).abs() < 1e-4);
+}
+
+#[test]
+fn low_food_and_starvation_emit_notices_and_block_sprint() {
+    let mut g = VoxelGame::new(7, cfg()).unwrap();
+    settle(&mut g);
+    let (items, _) = default_items().unwrap();
+    let mut inv = PlayerInv::new();
+    inv.sync(&items);
+    let mut s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Survival,
+    };
+    g.restore_hunger("standard 6");
+    let sprint = FrameInput {
+        sprint_pressed: true,
+        ..FrameInput::default()
+    };
+    let out = g.frame_with(&sprint, 0.05, &mut s);
+    assert!(!g.player().body.sprinting, "低饱食禁止疾跑");
+    assert!(
+        out.notices.iter().any(|n| n.contains("无法疾跑")),
+        "应提示低饱食无法疾跑: {:?}",
+        out.notices
+    );
+
+    g.restore_hunger("standard 0");
+    let out = g.frame_with(&FrameInput::default(), 0.05, &mut s);
+    assert!(
+        out.notices.iter().any(|n| n.contains("极度饥饿")),
+        "应提示极度饥饿: {:?}",
+        out.notices
+    );
+}

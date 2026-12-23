@@ -13,8 +13,10 @@ pub use mw_mod_diet::{level_key, level_of};
 use mw_mod_diet::{Nutrition, Op as DietOp};
 use mw_player::FrameInput;
 
-/// 吃一件食物要按住右键的毫秒数。
+/// 默认吃一件食物要按住右键的毫秒数。
 pub const EAT_MS: u32 = 1600;
+/// 进食期间的移动速度倍率。
+pub const EATING_SPEED_SCALE: f32 = 0.35;
 
 /// 给界面画饱腹条用的快照。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -32,35 +34,53 @@ pub struct HungerView {
 
 pub(crate) struct HungerHost {
     eating_ms: u32,
+    eating_goal_ms: u32,
     eating_item: Option<ItemId>,
+    last_warn_tier: u8,
 }
 
 impl HungerHost {
     pub fn new() -> Self {
         Self {
             eating_ms: 0,
+            eating_goal_ms: EAT_MS,
             eating_item: None,
+            last_warn_tier: 0,
         }
     }
 
     /// 取消进食进度。
     pub(crate) fn reset_eating(&mut self) {
         self.eating_ms = 0;
+        self.eating_goal_ms = EAT_MS;
         self.eating_item = None;
     }
 
-    /// 联机用：手持食物 `item` 按住右键又过了 `ms` 毫秒。吃满 [`EAT_MS`] 返回真并清零，换食物从头计。
-    pub(crate) fn hold(&mut self, item: ItemId, ms: u32) -> bool {
+    /// 当前是否正在读条进食。
+    pub(crate) fn is_eating(&self) -> bool {
+        self.eating_ms > 0
+    }
+
+    /// 联机用：手持食物 `item` 按住右键又过了 `ms` 毫秒，按 `goal_ms` 结算。
+    /// 吃满返回真并清零，换食物从头计。
+    pub(crate) fn hold_for(&mut self, item: ItemId, ms: u32, goal_ms: u32) -> bool {
         if self.eating_item != Some(item) {
             self.reset_eating();
             self.eating_item = Some(item);
         }
+        self.eating_goal_ms = goal_ms.max(1);
         self.eating_ms = self.eating_ms.saturating_add(ms);
-        let done = self.eating_ms >= EAT_MS;
+        let done = self.eating_ms >= self.eating_goal_ms;
         if done {
             self.reset_eating();
         }
         done
+    }
+
+    /// 按默认 [`EAT_MS`] 累计进食时间。
+    #[allow(dead_code)]
+    pub(crate) fn hold(&mut self, item: ItemId, ms: u32) -> bool {
+        self.hold_for(item, ms, EAT_MS)
     }
 }
 
@@ -75,11 +95,13 @@ impl VoxelGame {
         input: &mut FrameInput,
         survival: Option<&mut Survival<'_>>,
         ms: u32,
+        notices: &mut Vec<String>,
     ) {
         let now = self.dim.simulation.now_ms();
         let preset = self.preset();
         let Some(s) = survival.filter(|s| s.mode == Mode::Survival) else {
             self.life.hunger.reset_eating();
+            self.life.hunger.last_warn_tier = 0;
             self.life
                 .dom
                 .diet
@@ -96,22 +118,45 @@ impl VoxelGame {
             .set_creative(crate::actions::LOCAL_PLAYER, false);
         if self.life.dom.rec().is_dead() {
             self.life.hunger.reset_eating();
+            self.life.hunger.last_warn_tier = 0;
             return;
         }
         #[cfg(feature = "factory")]
         self.tick_nourish(s, ms);
+        let bar = self.life.dom.player_diet().bar();
+        let tier = if bar == 0 {
+            2
+        } else if bar <= 6 {
+            1
+        } else {
+            0
+        };
+        if tier > self.life.hunger.last_warn_tier {
+            let key = if tier == 2 {
+                "play.hunger.starving"
+            } else {
+                "play.hunger.low_no_sprint"
+            };
+            notices.push(crate::i18n::tr(key));
+        }
+        self.life.hunger.last_warn_tier = tier;
         if self.life.dom.limits().sprint_blocked {
+            if input.sprint_pressed {
+                notices.push(crate::i18n::tr("play.hunger.low_no_sprint"));
+            }
             input.movement.sprint = false;
             input.sprint_pressed = false;
         }
-        let food = s
-            .inv
-            .held()
-            .and_then(|h| s.items.get(h.item).food.as_ref().map(|_| h.item));
-        let hungry = preset
-            .bar_max
-            .is_some_and(|m| self.life.dom.player_diet().bar() < m);
-        let (Some(item), true, true) = (food, hungry, input.use_held) else {
+        let food = s.inv.held().and_then(|h| {
+            s.items
+                .get(h.item)
+                .food
+                .as_ref()
+                .map(|f| (h.item, f.eat_duration_ms(), f.always_edible))
+        });
+        let can_eat =
+            food.is_some_and(|(_, _, always)| always || preset.bar_max.is_some_and(|m| bar < m));
+        let (Some((item, eat_ms, _)), true, true) = (food, can_eat, input.use_held) else {
             self.life.hunger.reset_eating();
             return;
         };
@@ -120,11 +165,14 @@ impl VoxelGame {
             host.reset_eating();
             host.eating_item = Some(item);
         }
-        // 吃的时候右键不再触发放置或打开方块。
+        host.eating_goal_ms = eat_ms.max(1);
+        // 吃的时候右键不再触发放置或打开方块，同时禁用疾跑。
         input.use_pressed = false;
         input.use_held = false;
+        input.movement.sprint = false;
+        input.sprint_pressed = false;
         host.eating_ms = host.eating_ms.saturating_add(ms);
-        if host.eating_ms >= EAT_MS {
+        if host.eating_ms >= host.eating_goal_ms {
             self.life_eat(s);
             self.life.hunger.reset_eating();
         }
@@ -164,7 +212,7 @@ impl VoxelGame {
             max: self.preset().bar_max.unwrap_or(0),
             saturation: self.life.dom.player_diet().saturation(),
             shaking: self.life.dom.player_diet().shaking(),
-            eating: (h.eating_ms as f32 / EAT_MS as f32).min(1.0),
+            eating: (h.eating_ms as f32 / h.eating_goal_ms.max(1) as f32).min(1.0),
             intensity: self.life.dom.player_diet().level(),
         }
     }
@@ -200,5 +248,22 @@ impl VoxelGame {
         if self.life.dom.restore_diet(text) {
             self.life.hunger.reset_eating();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hold_for_respects_per_food_duration_and_resets_on_item_change() {
+        let mut h = HungerHost::new();
+        let (a, b) = (ItemId(1), ItemId(2));
+        assert!(!h.hold_for(a, 500, 800));
+        assert!(h.is_eating());
+        // 换食物重计。
+        assert!(!h.hold_for(b, 500, 800));
+        assert!(h.hold_for(b, 300, 800));
+        assert!(!h.is_eating());
     }
 }

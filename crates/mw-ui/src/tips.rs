@@ -29,13 +29,44 @@ fn category_text(c: Category) -> String {
     crate::i18n::tr(key)
 }
 
-/// 一个物品的提示行：名字、标准名；高级提示开着时再有类别、堆叠上限。
+fn food_group_text(group: &str) -> String {
+    let key = match group {
+        "grain" => "ui.tips.food_group.grain",
+        "produce" => "ui.tips.food_group.produce",
+        "meat_egg" => "ui.tips.food_group.meat_egg",
+        "dairy" => "ui.tips.food_group.dairy",
+        "plant_protein" => "ui.tips.food_group.plant_protein",
+        _ => return group.to_owned(),
+    };
+    crate::i18n::tr(key)
+}
+
+/// 一个物品的提示行：名字、标准名；食物再附饱食/饱和与营养类别；高级提示开着时再有类别、堆叠上限。
 pub fn item_lines(reg: &ItemRegistry, item: ItemId) -> Vec<String> {
     let def = reg.get(item);
     let mut lines = vec![
         crate::i18n::item_def_name(def),
         mw_core::names::standard_name(&def.key),
     ];
+    if let Some(food) = &def.food {
+        let sat = format!("{:.1}", food.effective_saturation_milli() as f32 / 1000.0);
+        lines.push(crate::i18n::tr_args(
+            "ui.tips.food_stats",
+            &[("satiety", &food.satiety.to_string()), ("sat", &sat)],
+        ));
+        if !food.groups.is_empty() {
+            let joined = food
+                .groups
+                .iter()
+                .map(|g| food_group_text(g))
+                .collect::<Vec<_>>()
+                .join(" / ");
+            lines.push(crate::i18n::tr_args(
+                "ui.tips.food_groups",
+                &[("groups", &joined)],
+            ));
+        }
+    }
     if advanced() {
         let cat = category_text(def.category);
         lines.push(crate::i18n::tr_args(

@@ -69,15 +69,54 @@ fn hearts(p: &Painter, from: Pos2, art: f32, v: &VitalsView) {
     }
 }
 
+/// 计算饱腹条图标的竖直抖动偏移（像素）。
+/// 饱食度 `<= 6` 时持续轻抖；更高但 `shaking == true`（饱和耗尽且在消耗）时每隔约 3 秒短促抖动一次。
+pub(super) fn shake_offset(time: f64, idx: u32, art: f32, bar: u8) -> f32 {
+    let active = if bar <= 6 {
+        true
+    } else {
+        (time.rem_euclid(3.0)) < 0.6
+    };
+    if !active {
+        return 0.0;
+    }
+    let phase = (time * 18.0).floor() as u32;
+    let hash = phase.wrapping_mul(31).wrapping_add(idx.wrapping_mul(17));
+    match hash % 3 {
+        0 => -art * 0.75,
+        1 => art * 0.75,
+        _ => 0.0,
+    }
+}
+
 /// 饱腹条画在快捷栏右上方，从右往左数，减少时左边的先空。
-fn drumsticks(p: &Painter, right: f32, y: f32, art: f32, h: &HungerView) {
+fn drumsticks(p: &Painter, right: f32, y: f32, art: f32, time: f64, h: &HungerView) {
     // 从左往右画，和生命行一样让右边的描边压住左边。
     for i in (0..u32::from(h.max).div_ceil(PER_ICON)).rev() {
-        let at = Pos2::new(right - (i as f32 * FOOD_PITCH + CELLS as f32) * art, y);
+        let dy = if h.shaking {
+            shake_offset(time, i, art, h.bar)
+        } else {
+            0.0
+        };
+        let at = Pos2::new(right - (i as f32 * FOOD_PITCH + CELLS as f32) * art, y + dy);
         let have = u32::from(h.bar).saturating_sub(i * PER_ICON).min(PER_ICON);
         let fill = fill_of(have, Fill::Right);
         vitals_icons::draw(p, at, art, &DRUMSTICK, fill, FOOD_TONES);
     }
+}
+
+/// 在饱腹条上方绘制细长的进食进度条。
+fn draw_eating_bar(p: &Painter, rect: Rect, fraction: f32) {
+    let f = fraction.clamp(0.0, 1.0);
+    p.rect_filled(rect, 1.0, Color32::from_rgba_unmultiplied(30, 20, 12, 200));
+    let fill = Rect::from_min_size(rect.min, egui::vec2(rect.width() * f, rect.height()));
+    p.rect_filled(fill, 1.0, Color32::from_rgb(235, 168, 72));
+    p.rect_stroke(
+        rect,
+        1.0,
+        egui::Stroke::new(1.0_f32, Color32::from_rgb(110, 66, 28)),
+        egui::StrokeKind::Inside,
+    );
 }
 
 fn bubbles(p: &Painter, right: f32, y: f32, art: f32, v: &VitalsView) {
@@ -96,11 +135,12 @@ fn bubbles(p: &Painter, right: f32, y: f32, art: f32, v: &VitalsView) {
 pub(super) struct VitalsRects {
     pub hearts: Rect,
     pub hunger: Option<Rect>,
+    pub eating: Option<Rect>,
     pub air: Option<Rect>,
 }
 
-/// 生命条贴快捷栏左端，饱腹条贴右端，都在经验槽上方；氧气条在饱腹条上一行
-/// （没有饱腹条时在原位）。`scale` 是界面缩放，`art` 是一个美术像素的边长（点）。
+/// 生命条贴快捷栏左端，饱腹条贴右端，都在经验槽上方；进食条贴饱腹条上方；氧气条再往上。
+/// `scale` 是界面缩放，`art` 是一个美术像素的边长（点）。
 pub(super) fn vitals_rects(
     hotbar: Rect,
     scale: f32,
@@ -121,7 +161,19 @@ pub(super) fn vitals_rects(
     let hunger_rect = hunger
         .filter(|h| h.max > 0)
         .map(|h| right_row(u32::from(h.max).div_ceil(PER_ICON), y, FOOD_PITCH));
-    let air_y = if hunger_rect.is_some() {
+    let eating = hunger
+        .filter(|h| h.max > 0 && h.eating > 0.0)
+        .and(hunger_rect)
+        .map(|hr| {
+            let bar_h = (2.5 * art).max(4.0);
+            Rect::from_min_size(
+                Pos2::new(hr.left(), hr.top() - bar_h - art),
+                egui::vec2(hr.width(), bar_h),
+            )
+        });
+    let air_y = if let Some(er) = eating {
+        er.top() - icon - art
+    } else if hunger_rect.is_some() {
         y - icon - art
     } else {
         y
@@ -130,6 +182,7 @@ pub(super) fn vitals_rects(
     VitalsRects {
         hearts,
         hunger: hunger_rect,
+        eating,
         air,
     }
 }
@@ -146,10 +199,14 @@ impl Overlay {
         hunger: Option<&HungerView>,
     ) {
         let art = art_size(mw_ui::hud::ART * scale, p.ctx().pixels_per_point());
+        let time = p.ctx().input(|i| i.time);
         let r = vitals_rects(hotbar, scale, art, v, hunger);
         hearts(p, r.hearts.min, art, v);
         if let (Some(h), Some(rect)) = (hunger.filter(|h| h.max > 0), r.hunger) {
-            drumsticks(p, rect.right(), rect.top(), art, h);
+            drumsticks(p, rect.right(), rect.top(), art, time, h);
+        }
+        if let (Some(h), Some(rect)) = (hunger, r.eating) {
+            draw_eating_bar(p, rect, h.eating);
         }
         if let Some(rect) = r.air {
             bubbles(p, rect.right(), rect.top(), art, v);
@@ -189,83 +246,5 @@ impl Overlay {
             16.,
             Color32::from_rgb(255, 232, 160),
         );
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use mw_play::Intensity;
-
-    fn vitals() -> VitalsView {
-        VitalsView {
-            health: 20,
-            max_health: 20,
-            air_ms: 3000,
-            max_air_ms: 10000,
-            burning: false,
-            dead: false,
-        }
-    }
-
-    fn hunger() -> HungerView {
-        HungerView {
-            bar: 20,
-            max: 20,
-            saturation: 5_000,
-            shaking: false,
-            eating: 0.,
-            intensity: Intensity::Standard,
-        }
-    }
-
-    /// 与桌面真实用的快捷栏同一套算法：`hud::hotbar_rects` 乘界面缩放。
-    fn hotbar(window: (f32, f32), scale: f32) -> Rect {
-        let rects = mw_ui::hud::hotbar_rects((window.0 / scale, window.1 / scale));
-        let (a, b) = (rects[0], rects[rects.len() - 1]);
-        Rect::from_min_max(
-            Pos2::new(a.x * scale, a.y * scale),
-            Pos2::new((b.x + b.w) * scale, (a.y + a.h) * scale),
-        )
-    }
-
-    #[test]
-    fn bars_sit_above_the_hotbar_at_every_scale_and_window_size() {
-        for window in [(1042., 516.), (1280., 720.), (1920., 1080.), (800., 600.)] {
-            for scale in [1., 1.5, 2., 3.] {
-                let bar = hotbar(window, scale);
-                let r = vitals_rects(bar, scale, 2. * scale, &vitals(), Some(&hunger()));
-                let all = [Some(r.hearts), r.hunger, r.air];
-                for rect in all.into_iter().flatten() {
-                    assert!(
-                        rect.bottom() <= bar.top(),
-                        "{window:?} x{scale}: {rect:?} 压到快捷栏 {bar:?}"
-                    );
-                    assert!(rect.left() >= bar.left() - 0.5 && rect.right() <= bar.right() + 0.5);
-                }
-                // 生命在左、饱腹在右，互不重叠；氧气在饱腹正上方一行。
-                let (h, f, a) = (r.hearts, r.hunger.unwrap(), r.air.unwrap());
-                assert!((h.left() - bar.left()).abs() < 0.5);
-                assert!((f.right() - bar.right()).abs() < 0.5);
-                assert!(h.right() <= f.left(), "{window:?} x{scale}");
-                assert!(a.bottom() <= f.top() && (a.right() - f.right()).abs() < 0.5);
-            }
-        }
-    }
-
-    #[test]
-    fn without_hunger_the_air_bar_takes_the_hunger_row() {
-        let bar = hotbar((1280., 720.), 2.);
-        let r = vitals_rects(bar, 2., 4., &vitals(), None);
-        assert!(r.hunger.is_none());
-        assert_eq!(r.air.unwrap().top(), r.hearts.top());
-    }
-
-    #[test]
-    fn air_bar_is_hidden_while_the_lungs_are_full() {
-        let mut v = vitals();
-        v.air_ms = v.max_air_ms;
-        let bar = hotbar((1280., 720.), 1.);
-        assert!(vitals_rects(bar, 1., 2., &v, Some(&hunger())).air.is_none());
     }
 }

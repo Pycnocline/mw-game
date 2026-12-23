@@ -39,6 +39,14 @@ impl VoxelGame {
         input.holds_block = held.is_some();
         input.block_passable = held.is_some_and(|b| !self.registry.is_solid(b));
         crate::creative::prepare(&mut input, survival.as_deref());
+        if survival
+            .as_deref()
+            .is_some_and(|s| s.mode == crate::survival::Mode::Survival)
+            && (self.life.dom.limits().sprint_blocked || self.life.hunger.is_eating())
+        {
+            input.movement.sprint = false;
+            input.sprint_pressed = false;
+        }
         self.wear_effects(survival.as_deref());
         let now_ms = self.remote_space_ms();
         let own = survival.as_deref_mut();

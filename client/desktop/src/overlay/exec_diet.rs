@@ -1,44 +1,36 @@
-//! `/diet`：查看或设置饮食强度。
+//! `/diet`：查看当前饮食状态（饱食、饱和、营养与多样性）。饮食规则已统一，不再切换强度。
 
 use super::Overlay;
-use crate::{gameui::GameUi, survival::Mode};
+use crate::gameui::GameUi;
 use mw_chat::DietLevel;
-use mw_play::{Intensity, VoxelGame};
+use mw_play::VoxelGame;
 use mw_ui::i18n::{tr, tr_args};
-
-fn diet_name(i: Intensity) -> String {
-    tr(match i {
-        Intensity::Relaxed => "desk.exec.diet_relaxed",
-        Intensity::Standard => "desk.exec.diet_standard",
-        Intensity::Strict => "desk.exec.diet_strict",
-    })
-}
 
 impl Overlay {
     pub(super) fn diet_command(
         &mut self,
         level: Option<DietLevel>,
         game: &mut VoxelGame,
-        ui: &GameUi,
+        _ui: &GameUi,
     ) {
-        let Some(level) = level else {
-            return self.say_ok(tr_args(
-                "desk.exec.diet_show",
-                &[("level", &diet_name(game.diet()))],
-            ));
-        };
-        let to = match level {
-            DietLevel::Relaxed => Intensity::Relaxed,
-            DietLevel::Standard => Intensity::Standard,
-            DietLevel::Strict => Intensity::Strict,
-        };
-        let force = self.may_cheat(ui.mode() == Mode::Creative);
-        if game.set_diet(to, force) {
-            self.say_ok(tr_args("desk.exec.diet_set", &[("level", &diet_name(to))]));
-        } else if game.diet() == to {
-            self.say_ok(tr_args("desk.exec.diet_same", &[("level", &diet_name(to))]));
-        } else {
-            self.say_fail(tr("desk.exec.diet_lower_only"));
+        if level.is_some() {
+            return self.say_fail(tr("desk.exec.diet_unified"));
         }
+        let h = game.hunger_view();
+        let n = game.nutrition();
+        let sat = format!("{:.1}", h.saturation as f32 / 1000.0);
+        self.say_ok(tr_args(
+            "desk.exec.diet_status",
+            &[
+                ("bar", &h.bar.to_string()),
+                ("max", &h.max.to_string()),
+                ("sat", &sat),
+                ("g", &n.nutrients[0].to_string()),
+                ("p", &n.nutrients[1].to_string()),
+                ("m", &n.nutrients[2].to_string()),
+                ("d", &n.nutrients[3].to_string()),
+                ("variety", &n.variety.to_string()),
+            ],
+        ));
     }
 }

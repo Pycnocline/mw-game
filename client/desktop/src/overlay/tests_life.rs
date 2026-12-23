@@ -61,15 +61,28 @@ fn hearts_bubbles_and_death_screen_draw() {
 fn diet_command_shows_unified_standard_and_refuses_changes() {
     use mw_play::Intensity;
     let (mut o, mut g, mut u) = rig();
-    assert!(say(&mut o, &mut g, &mut u, "/diet").contains("标准"));
-    assert!(say(&mut o, &mut g, &mut u, "/diet standard").contains("标准"));
+    let status = say(&mut o, &mut g, &mut u, "/diet");
+    assert!(
+        status.contains("20/20") && status.contains("5.0"),
+        "应显示饱食与饱和: {status}"
+    );
+    assert!(
+        status.contains("营养") && status.contains("多样性"),
+        "应显示营养与多样性: {status}"
+    );
     say(&mut o, &mut g, &mut u, "/cheats on");
     let strict_reply = say(&mut o, &mut g, &mut u, "/diet strict");
     assert_eq!(g.diet(), Intensity::Standard);
-    assert!(strict_reply.contains("只能调低"));
+    assert!(
+        strict_reply.contains("统一为标准双层饱食"),
+        "{strict_reply}"
+    );
     let relaxed_reply = say(&mut o, &mut g, &mut u, "/diet relaxed");
     assert_eq!(g.diet(), Intensity::Standard);
-    assert!(relaxed_reply.contains("只能调低"));
+    assert!(
+        relaxed_reply.contains("统一为标准双层饱食"),
+        "{relaxed_reply}"
+    );
 }
 
 #[test]
@@ -96,4 +109,8 @@ fn hunger_bar_draws_more_than_none() {
     let without = super::tests::frame_with2(&o, &ctx, Some(v), None);
     let with = super::tests::frame_with2(&o, &ctx, Some(v), Some(h));
     assert!(with > without);
+
+    let eating = HungerView { eating: 0.5, ..h };
+    let with_eating = super::tests::frame_with2(&o, &ctx, Some(v), Some(eating));
+    assert!(with_eating > with, "进食中应额外绘制进度条");
 }
