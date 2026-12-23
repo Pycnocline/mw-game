@@ -79,7 +79,6 @@ const MISSING: &[(&str, &str)] = &[
     ("fines_rubber", "备用磨粉路线，不挡别的产物"),
     ("fines_stone", "备用磨粉路线，不挡别的产物"),
     ("fines_sulfur", "备用磨粉路线，不挡别的产物"),
-    ("plate_resin", "半导体厂用，缺压树脂板一步：厂区线"),
     ("tube_plastic", "备用磨粉路线，不挡别的产物"),
     ("tube_rubber", "备用磨粉路线，不挡别的产物"),
 ];

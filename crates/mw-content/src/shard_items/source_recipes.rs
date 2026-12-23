@@ -3,7 +3,7 @@
 //! - 锡、锌、镍矿石直接出锭；
 //! - 世界里没有铅矿和金矿方块，铅取自炉渣、金取自尾砂（伴生与痕量，损耗大）；
 //! - 铬、银、铂也没有矿方块：铬取自炉渣、银取自铅锭（脱银）、铂取自镍锭（阳极泥），都走离心分离；
-//! - 煤、硫、石英、树脂藤经压碎机出粉；石英另可熔成晶锭，树脂粉可压成管料。
+//! - 煤、硫、石英、树脂藤经压碎机出粉；石英另可熔成晶锭，树脂粉可压成管料和板料。
 //!
 //! 编号带 `shardm_source_` 前缀。赤晶由开采赤晶簇直接掉落（见 `mw_sandbox::mapping`）。
 
@@ -34,6 +34,7 @@ const RECIPES: &[(&str, &str, u32, &str, u64)] = &[
     ("crusher", "specialty_resin_vine", 1, "powder_resin", 2000),
     ("furnace", "quartz", 1, "boule_quartz", 4000),
     ("former_t1", "powder_resin", 2, "tube_resin", 3000),
+    ("press", "powder_resin", 2, "plate_resin", 3000),
     ("furnace", "clay", 1, "brick", 4000),
     ("furnace", "glass", 1, "boule_glass", 4000),
     ("crusher", "specialty_red_crystal", 1, "red_crystal", 2000),
