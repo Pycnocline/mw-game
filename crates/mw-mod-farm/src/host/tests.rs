@@ -59,7 +59,7 @@ fn classifies_by_block_and_held_item() {
     assert_eq!(use_kind("base:dirt", Some(SEED_WHEAT)), None);
     assert_eq!(
         use_kind(FARMLAND_BLOCK, Some(SEED_WHEAT)),
-        Some(UseKind::Plant)
+        Some(UseKind::Plant(&FIELD_CROPS[0]))
     );
     assert_eq!(use_kind(FARMLAND_BLOCK, Some(WOODEN_HOE)), None);
     assert_eq!(use_kind("base:crop_wheat_s3", None), Some(UseKind::Harvest));

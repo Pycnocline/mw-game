@@ -1,0 +1,17 @@
+{
+  "crops": [
+    {"id": "wheat", "temp": 2, "temp_tol": 2, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 10000, "rate_milli": 2000, "produce": "produce_wheat"},
+    {"id": "rye", "temp": 1, "temp_tol": 1, "humid": 0, "humid_tol": 1, "stages": 4, "stage_ms": 10000, "rate_milli": 2000, "produce": "produce_rye"},
+    {"id": "rice", "temp": 3, "temp_tol": 1, "humid": 2, "humid_tol": 0, "stages": 4, "stage_ms": 10000, "rate_milli": 2000, "produce": "produce_rice"},
+    {"id": "maize", "temp": 3, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 10000, "rate_milli": 2000, "produce": "produce_maize"},
+    {"id": "carrot", "temp": 1, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 3, "stage_ms": 10000, "rate_milli": 2000, "produce": "produce_carrot"},
+    {"id": "cabbage", "temp": 0, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 10000, "rate_milli": 2000, "produce": "produce_cabbage"},
+    {"id": "potato", "temp": 1, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 10000, "rate_milli": 2000, "produce": "produce_potato"},
+    {"id": "bean", "temp": 2, "temp_tol": 1, "humid": 1, "humid_tol": 0, "stages": 3, "stage_ms": 10000, "rate_milli": 2000, "produce": "produce_bean"},
+    {"id": "pumpkin", "temp": 2, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 5, "stage_ms": 10000, "rate_milli": 2000, "produce": "produce_pumpkin"},
+    {"id": "tomato", "temp": 3, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 4, "stage_ms": 10000, "rate_milli": 2000, "produce": "produce_tomato"},
+    {"id": "chili", "temp": 4, "temp_tol": 1, "humid": 0, "humid_tol": 1, "stages": 4, "stage_ms": 10000, "rate_milli": 2000, "produce": "produce_chili"},
+    {"id": "melon", "temp": 4, "temp_tol": 1, "humid": 1, "humid_tol": 1, "stages": 5, "stage_ms": 10000, "rate_milli": 2000, "produce": "produce_melon"},
+    {"id": "berry", "temp": 2, "temp_tol": 1, "humid": 2, "humid_tol": 1, "stages": 3, "stage_ms": 10000, "rate_milli": 2000, "produce": "berry"}
+  ]
+}

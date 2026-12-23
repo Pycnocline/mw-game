@@ -5,7 +5,7 @@ use anyhow::{bail, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
 use mw_mod_farm::host::{
     crop_stage_of, is_sapling_block, CompostResult, Env, FarmHost, Grid, UseKind, WildPlantKind,
-    COMPOST, FARMLAND_BLOCK, PRODUCE_WHEAT, SEED_WHEAT,
+    COMPOST, FARMLAND_BLOCK,
 };
 use mw_mod_player::{Op, PlayerStage};
 use mw_runtime::action::ResKey;
@@ -75,11 +75,7 @@ pub(super) fn remove_plant(host: &mut FarmHost, pos: BlockPos, name: &str) -> bo
 }
 
 /// 处理树苗、自然植物、堆肥与收获交互。返回 `false` 表示当前条件不适用，不应消耗物品。
-pub(super) fn apply_plant_use(
-    ctx: PlantCtx<'_, '_>,
-    kind: UseKind,
-    stage1_id: u32,
-) -> Result<bool> {
+pub(super) fn apply_plant_use(ctx: PlantCtx<'_, '_>, kind: UseKind) -> Result<bool> {
     match kind {
         UseKind::PlantSapling(sapling) => {
             plant_sapling(ctx, sapling)?;
@@ -92,8 +88,8 @@ pub(super) fn apply_plant_use(
         UseKind::Feed => feed_crop(ctx),
         UseKind::FeedSapling => feed_sapling(ctx),
         UseKind::FeedWild => feed_wild(ctx),
-        UseKind::Harvest => harvest_crop(ctx, stage1_id),
-        UseKind::Till | UseKind::Plant => Ok(false),
+        UseKind::Harvest => harvest_crop(ctx),
+        UseKind::Till | UseKind::Plant(_) => Ok(false),
     }
 }
 
@@ -167,12 +163,15 @@ fn feed_wild(ctx: PlantCtx<'_, '_>) -> Result<bool> {
     Ok(true)
 }
 
-fn harvest_crop(ctx: PlantCtx<'_, '_>, stage1_id: u32) -> Result<bool> {
+fn harvest_crop(ctx: PlantCtx<'_, '_>) -> Result<bool> {
     let below = [ctx.pos[0], ctx.pos[1] - 1, ctx.pos[2]];
     if ctx.draft.cell(bp(below)).is_none_or(|c| c.state.is_none()) {
         return Ok(false);
     }
     ctx.draft.refresh(ctx.grid, ctx.env, bp(below), ctx.now);
+    let Some(crop) = ctx.draft.crop_at(bp(below)) else {
+        return Ok(false);
+    };
     let Some(drops) = ctx
         .draft
         .harvest_with_drops(bp(below), ctx.env.seed, ctx.now)
@@ -182,17 +181,18 @@ fn harvest_crop(ctx: PlantCtx<'_, '_>, stage1_id: u32) -> Result<bool> {
     let mut ops = Vec::new();
     if drops.produce > 0 {
         ops.push(Op::Give {
-            key: ResKey::plain(PRODUCE_WHEAT.to_owned()),
+            key: ResKey::plain(crop.produce.to_owned()),
             count: drops.produce,
         });
     }
     if drops.seeds > 0 {
         ops.push(Op::Give {
-            key: ResKey::plain(SEED_WHEAT.to_owned()),
+            key: ResKey::plain(crop.seed.to_owned()),
             count: drops.seeds,
         });
     }
     ctx.stages.player = player_stage(ctx.views, ctx.player, ops)?;
-    ctx.stages.terrain.set(ctx.pos, BlockId(stage1_id));
+    let first = super::plan::block_id(ctx.block_names, crop.blocks[0])?;
+    ctx.stages.terrain.set(ctx.pos, BlockId(first));
     Ok(true)
 }

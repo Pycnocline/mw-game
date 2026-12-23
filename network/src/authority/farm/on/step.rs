@@ -5,7 +5,8 @@ use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
 use mw_mod_farm::host::{
-    crop_stage_of, grow_edits_varied, has_water_within, is_sapling_block, rain_window, Env,
+    crop_stage_of, grow_edits_varied, has_water_within, is_sapling_block, rain_window,
+    stage_block_name, Env,
 };
 use mw_runtime::local::Interval;
 use mw_runtime::RawCmd;
@@ -87,10 +88,13 @@ impl AuthorityState {
         let mut edits = Vec::new();
         for (root, stage) in stepped.sync {
             let above = [root.x, root.y + 1, root.z];
-            let current = super::plan::block_name_in(snap, &self.block_names, above)
-                .and_then(|n| crop_stage_of(&n));
-            if current.is_some_and(|c| c != stage) {
-                edits.push((above, super::FarmServer::stage_name(stage).to_owned()));
+            let Some(name) = super::plan::block_name_in(snap, &self.block_names, above) else {
+                continue;
+            };
+            if crop_stage_of(&name).is_some_and(|c| c != stage) {
+                if let Some(next) = stage_block_name(&name, stage) {
+                    edits.push((above, next.to_owned()));
+                }
             }
         }
         let now = time.to;

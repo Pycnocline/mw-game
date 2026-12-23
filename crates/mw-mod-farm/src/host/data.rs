@@ -1,5 +1,6 @@
 //! 农耕玩法包的常量、作物表、物品与配方声明、气候映射和方块登记。单机与服务端共用。
 
+use super::crops::{crop_blocks, crop_of_block};
 use super::sapling::sapling_blocks;
 use mw_genome::Climate;
 use mw_world::{BlockDef, BlockPos, BlockRegistry, Registry, TextureLayout};
@@ -26,23 +27,6 @@ pub const PRODUCE_WHEAT: &str = "produce_wheat";
 pub const WOODEN_HOE: &str = "wooden_hoe";
 /// 堆肥物品键名：给种着作物的耕地补养分。
 pub const COMPOST: &str = "compost";
-
-/// 内置小麦作物表。
-pub const WHEAT_CROP_JSON: &str = r#"{
-  "crops": [
-    {
-      "id": "wheat",
-      "temp": 2,
-      "temp_tol": 2,
-      "humid": 1,
-      "humid_tol": 1,
-      "stages": 4,
-      "stage_ms": 10000,
-      "rate_milli": 2000,
-      "produce": "produce_wheat"
-    }
-  ]
-}"#;
 
 /// 农耕物品声明。
 pub const FARM_ITEMS_JSON: &str = r#"{
@@ -114,7 +98,7 @@ fn block_defs(registry: &Registry) -> Result<Vec<BlockDef>, String> {
     farmland.usable = true;
     farmland.break_ms = 600;
     let mut defs = vec![farmland];
-    for name in CROP_STAGE_BLOCKS {
+    for name in crop_blocks() {
         let mut crop = slots.solid(name, TextureLayout::Cube)?;
         crop.solid = false;
         crop.opaque = false;
@@ -134,7 +118,7 @@ fn block_defs(registry: &Registry) -> Result<Vec<BlockDef>, String> {
     Ok(defs)
 }
 
-/// 登记耕地、四个作物阶段与树苗方块。已登记的名称会报错，调用方先查名再登记。
+/// 登记耕地、各作物的四个外观阶段与树苗方块。已登记的名称会报错，调用方先查名再登记。
 pub fn register_blocks(registry: &mut Registry) -> Result<(), String> {
     for def in block_defs(registry)? {
         registry.register(def)?;
@@ -154,17 +138,15 @@ pub fn ensure_blocks(registry: &mut Registry) -> Result<usize, String> {
     Ok(added)
 }
 
-/// 作物阶段方块对应的阶段（1 到 4）。
+/// 任一露天作物的阶段方块对应的外观阶段（1 到 4）。
 pub fn crop_stage_of(name: &str) -> Option<u8> {
-    CROP_STAGE_BLOCKS
-        .iter()
-        .position(|&b| b == name)
-        .map(|i| (i + 1) as u8)
+    crop_of_block(name).map(|(_, stage)| stage)
 }
 
-/// 阶段（夹到 1 到 4）对应的方块名称。
-pub fn stage_block_name(stage: u8) -> &'static str {
-    CROP_STAGE_BLOCKS[usize::from(stage.clamp(1, 4)) - 1]
+/// 与 `name` 同一种作物、外观阶段 `stage`（夹到 1 到 4）的方块名称。
+pub fn stage_block_name(name: &str, stage: u8) -> Option<&'static str> {
+    let (crop, _) = crop_of_block(name)?;
+    Some(crop.blocks[usize::from(stage.clamp(1, 4)) - 1])
 }
 
 /// 耕地坐标在命令里的写法。

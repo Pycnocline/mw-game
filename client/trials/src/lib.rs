@@ -7,6 +7,7 @@
 
 mod creatures;
 mod dock;
+mod farming;
 mod glass;
 mod list;
 mod monitor;

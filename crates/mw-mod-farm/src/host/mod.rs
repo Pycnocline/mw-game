@@ -3,6 +3,7 @@
 //! 两边只负责把结果写回各自的世界：方块、掉落与背包。
 
 mod book;
+mod crops;
 mod data;
 mod kind;
 mod light;
@@ -21,6 +22,9 @@ mod wild_growth;
 mod wild_plant;
 
 pub use book::WaterBook;
+pub use crops::{
+    crop_blocks, crop_of_block, crop_of_id, crop_of_seed, visual_stage, FieldCrop, FIELD_CROPS,
+};
 pub use data::*;
 pub use kind::{use_kind, UseKind};
 pub use light::{

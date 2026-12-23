@@ -103,6 +103,12 @@ impl FarmSystem {
             .map(|(&pos, bed)| (pos, bed.plot.started_stage()))
             .collect()
     }
+    /// 该位置作物的标识，如 `base:crop_wheat`。
+    pub fn crop_id_at(&self, pos: Pos) -> Option<String> {
+        let bed = self.plots.get(&pos)?;
+        let def = &self.crops.defs[usize::from(bed.crop)];
+        Some(format!("base:crop_{}", def.id))
+    }
     /// 收获仓里某物品的数量。
     pub fn output(&self, key: &str) -> u64 {
         self.outputs.get(key).copied().unwrap_or(0)

@@ -82,7 +82,7 @@ ALLOWED = {
     "pack_tag_icons": {"pack_palette", "pack_canvas"},
     "pack_decor": {"pack_palette"}, "pack_strata": {"pack_palette", "pack_terrain"}, "pack_decor_blocks": set(),
     "pack_plant_parts": {"pack_plant_units", "pack_palette", "pack_canvas", "pack_machines"}, "pack_plant_plate": {"pack_palette", "pack_canvas"}, "pack_factory_shell": {"pack_canvas"},
-    "pack_farm_blocks": {"pack_fixture_blocks", "pack_palette", "pack_plants"}, "pack_small_models": {"pack_canvas"}, "pack_signal_blocks": {"pack_canvas"},
+    "pack_farm_blocks": {"pack_crops", "pack_fixture_blocks", "pack_palette", "pack_plants"}, "pack_crops": {"pack_palette", "pack_plants"}, "pack_small_models": {"pack_canvas"}, "pack_signal_blocks": {"pack_canvas"},
     "pack_shell_blocks": {
         "pack_factory_shell",
         "pack_whole_machines",

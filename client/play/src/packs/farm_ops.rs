@@ -2,13 +2,11 @@
 //! 成长、杂交与存档规则都在 `mw-mod-farm`，这里只把世界变化翻译成读数和命令。
 
 use crate::look_extra::LookLine;
-use crate::packs::farm_data::{
-    ClientGrid, CROP_STAGE_BLOCKS, FARMLAND_BLOCK, PRODUCE_WHEAT, SEED_WHEAT,
-};
+use crate::packs::farm_data::{ClientGrid, FARMLAND_BLOCK};
 use crate::packs::farm_plants::step_plants;
 use crate::PackContext;
 use mw_crops::{Block as CropBlock, PlotState};
-use mw_mod_farm::host::{Env, FarmHost};
+use mw_mod_farm::host::{Env, FarmHost, FieldCrop};
 use mw_mod_farm::CellView;
 #[cfg(test)]
 use mw_mod_terrain::TerrainState;
@@ -31,7 +29,8 @@ pub(crate) fn crop_sync_edit(
     if stage == current || !world.may_edit(above) {
         return None;
     }
-    Some((above, registry.lookup(stage_block_name(stage))?))
+    let name = stage_block_name(&registry.def(id)?.name, stage)?;
+    Some((above, registry.lookup(name)?))
 }
 
 /// 经地形域把作物方块同步到已开始的阶段。
@@ -105,19 +104,26 @@ pub(crate) fn harvest_cell(
     farm_pos: BlockPos,
 ) -> bool {
     refresh_cell(host, ctx, farm_pos);
+    let Some(crop) = host.crop_at(farm_pos) else {
+        return false;
+    };
     let Some(drops) = host.harvest_with_drops(farm_pos, ctx.seed, ctx.now_ms) else {
         return false;
     };
     let above = farm_pos.offset([0, 1, 0]);
-    let _ = ctx.drop_by_key(above, PRODUCE_WHEAT, drops.produce);
-    let _ = ctx.drop_by_key(above, SEED_WHEAT, drops.seeds);
-    if let Some(s1) = ctx.registry.lookup(CROP_STAGE_BLOCKS[0]) {
+    let _ = ctx.drop_by_key(above, crop.produce, drops.produce);
+    let _ = ctx.drop_by_key(above, crop.seed, drops.seeds);
+    if let Some(s1) = ctx.registry.lookup(crop.blocks[0]) {
         ctx.commit_block(above, s1);
     }
     true
 }
 
-pub(crate) fn format_look(cell: &CellView, block_id: &str) -> Vec<LookLine> {
+pub(crate) fn format_look(
+    cell: &CellView,
+    crop: Option<&FieldCrop>,
+    block_id: &str,
+) -> Vec<LookLine> {
     let is_crop = crop_stage_of(block_id).is_some();
     let nutrient_s = cell.nutrient.to_string();
     let mut lines = vec![LookLine::brief(crate::i18n::tr_args(
@@ -125,20 +131,30 @@ pub(crate) fn format_look(cell: &CellView, block_id: &str) -> Vec<LookLine> {
         &[("value", &nutrient_s)],
     ))];
     if let Some(state) = &cell.state {
+        let id = crop.map_or("wheat", |c| c.id);
+        let name = crate::i18n::tr(&format!("play.farm.crop.{id}"));
+        let name = [("name", name.as_str())];
         let status = match state {
-            PlotState::Mature => crate::i18n::tr("play.farm.wheat_mature"),
+            PlotState::Mature => crate::i18n::tr_args("play.farm.crop_mature", &name),
             PlotState::Growing { stage, .. } => {
-                let stage_s = stage.to_string();
-                crate::i18n::tr_args("play.farm.wheat_stage", &[("stage", &stage_s)])
+                let max = crop.map_or(4, |c| c.stages).to_string();
+                let stage = stage.to_string();
+                let args = [name[0], ("stage", stage.as_str()), ("max", max.as_str())];
+                crate::i18n::tr_args("play.farm.crop_stage", &args)
             }
-            PlotState::Blocked(CropBlock::Dry) => crate::i18n::tr("play.farm.wheat_dry"),
-            PlotState::Blocked(CropBlock::Dark) => crate::i18n::tr("play.farm.wheat_dark"),
-            PlotState::Blocked(CropBlock::Climate(_)) => crate::i18n::tr("play.farm.wheat_climate"),
+            PlotState::Blocked(CropBlock::Dry) => crate::i18n::tr_args("play.farm.crop_dry", &name),
+            PlotState::Blocked(CropBlock::Dark) => {
+                crate::i18n::tr_args("play.farm.crop_dark", &name)
+            }
+            PlotState::Blocked(CropBlock::Climate(_)) => {
+                crate::i18n::tr_args("play.farm.crop_climate", &name)
+            }
             PlotState::Blocked(CropBlock::Nutrient { .. }) => {
-                crate::i18n::tr("play.farm.wheat_nutrient")
+                crate::i18n::tr_args("play.farm.crop_nutrient", &name)
             }
             PlotState::Blocked(CropBlock::Substrate(s)) => {
-                crate::i18n::tr_args("play.farm.wheat_substrate", &[("name", s)])
+                let args = [name[0], ("substrate", s.as_str())];
+                crate::i18n::tr_args("play.farm.crop_substrate", &args)
             }
         };
         lines.insert(0, LookLine::brief(status));

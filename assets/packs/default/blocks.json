@@ -9674,6 +9674,54 @@
       },
       "model": "faces"
     },
+    "base:crop_bean_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_bean_s1"
+    },
+    "base:crop_bean_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_bean_s2"
+    },
+    "base:crop_bean_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_bean_s3"
+    },
+    "base:crop_bean_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_bean_s4"
+    },
+    "base:crop_berry_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_berry_s1"
+    },
+    "base:crop_berry_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_berry_s2"
+    },
+    "base:crop_berry_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_berry_s3"
+    },
+    "base:crop_berry_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_berry_s4"
+    },
     "base:crop_breeder_t3": {
       "emission": 0.35,
       "faces": {
@@ -9683,6 +9731,222 @@
         "up": "tech_pearl_top_t3"
       },
       "model": "faces"
+    },
+    "base:crop_cabbage_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_cabbage_s1"
+    },
+    "base:crop_cabbage_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_cabbage_s2"
+    },
+    "base:crop_cabbage_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_cabbage_s3"
+    },
+    "base:crop_cabbage_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_cabbage_s4"
+    },
+    "base:crop_carrot_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_carrot_s1"
+    },
+    "base:crop_carrot_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_carrot_s2"
+    },
+    "base:crop_carrot_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_carrot_s3"
+    },
+    "base:crop_carrot_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_carrot_s4"
+    },
+    "base:crop_chili_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_chili_s1"
+    },
+    "base:crop_chili_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_chili_s2"
+    },
+    "base:crop_chili_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_chili_s3"
+    },
+    "base:crop_chili_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_chili_s4"
+    },
+    "base:crop_maize_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_maize_s1"
+    },
+    "base:crop_maize_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_maize_s2"
+    },
+    "base:crop_maize_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_maize_s3"
+    },
+    "base:crop_maize_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_maize_s4"
+    },
+    "base:crop_melon_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_melon_s1"
+    },
+    "base:crop_melon_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_melon_s2"
+    },
+    "base:crop_melon_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_melon_s3"
+    },
+    "base:crop_melon_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_melon_s4"
+    },
+    "base:crop_potato_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_potato_s1"
+    },
+    "base:crop_potato_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_potato_s2"
+    },
+    "base:crop_potato_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_potato_s3"
+    },
+    "base:crop_potato_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_potato_s4"
+    },
+    "base:crop_pumpkin_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_pumpkin_s1"
+    },
+    "base:crop_pumpkin_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_pumpkin_s2"
+    },
+    "base:crop_pumpkin_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_pumpkin_s3"
+    },
+    "base:crop_pumpkin_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_pumpkin_s4"
+    },
+    "base:crop_rice_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_rice_s1"
+    },
+    "base:crop_rice_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_rice_s2"
+    },
+    "base:crop_rice_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_rice_s3"
+    },
+    "base:crop_rice_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_rice_s4"
+    },
+    "base:crop_rye_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_rye_s1"
+    },
+    "base:crop_rye_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_rye_s2"
+    },
+    "base:crop_rye_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_rye_s3"
+    },
+    "base:crop_rye_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_rye_s4"
     },
     "base:crop_stick": {
       "emission": 0.35,
@@ -9713,6 +9977,30 @@
         "up": "tech_pearl_top_t4"
       },
       "model": "faces"
+    },
+    "base:crop_tomato_s1": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_tomato_s1"
+    },
+    "base:crop_tomato_s2": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_tomato_s2"
+    },
+    "base:crop_tomato_s3": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_tomato_s3"
+    },
+    "base:crop_tomato_s4": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "crop_tomato_s4"
     },
     "base:crop_wheat_s1": {
       "model": "cross",
