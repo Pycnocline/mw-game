@@ -10,6 +10,7 @@ const TOP: [f32; 3] = [0.5, 0.0, -1.5];
 const ABOVE: [i32; 3] = [0, 0, -2];
 
 fn done(side: &mut Side) -> Seen {
+    side.see_bag();
     std::mem::take(&mut side.seen)
 }
 
@@ -110,5 +111,64 @@ pub fn a_bed_takes_two_cells(side: &mut Side) -> Seen {
     side.see_block("床脚", ABOVE);
     side.see_block("床头", [0, 0, -3]);
     side.see_count("bed");
+    done(side)
+}
+
+pub fn mining_stone_with_a_pickaxe(side: &mut Side) -> Seen {
+    side.set(ABOVE, "base:stone");
+    side.hold("wooden_pick", 1);
+    side.aim([0.5, 0.5, -1.5]);
+    side.dig(ABOVE);
+    side.walk(8);
+    done(side)
+}
+
+pub fn a_broken_door_comes_back(side: &mut Side) -> Seen {
+    side.hold("wooden_door", 1);
+    side.aim(TOP);
+    side.click();
+    side.aim([0.5, 0.5, -1.2]);
+    side.dig(ABOVE);
+    side.walk(8);
+    side.see_block("拆掉后下半", ABOVE);
+    side.see_block("拆掉后上半", [0, 1, -2]);
+    side.see_count("wooden_door");
+    done(side)
+}
+
+pub fn sand_falls_when_its_support_goes(side: &mut Side) -> Seen {
+    side.set(ABOVE, "base:dirt");
+    side.set([0, 1, -2], "base:sand");
+    side.aim([0.5, 0.5, -1.0]);
+    side.dig(ABOVE);
+    side.frames(60);
+    side.settle();
+    side.see_block("原处", [0, 1, -2]);
+    side.see_block("下面一格", ABOVE);
+    done(side)
+}
+
+pub fn tilling_and_sowing(side: &mut Side) -> Seen {
+    side.set(AHEAD, "base:dirt");
+    side.hold("wooden_hoe", 1);
+    side.aim(TOP);
+    side.click();
+    side.see_block("锄过", AHEAD);
+    side.hold("seed_wheat", 3);
+    side.aim(TOP);
+    side.click();
+    side.see_block("播下", ABOVE);
+    side.see_count("seed_wheat");
+    done(side)
+}
+
+pub fn a_campfire_takes_ore(side: &mut Side) -> Seen {
+    side.set([0, -2, -2], "base:ore_iron");
+    side.set(ABOVE, "base:campfire");
+    side.hold("iron_ore", 2);
+    side.aim([0.5, 0.25, -1.5]);
+    side.click();
+    side.see_block("撒进去后", ABOVE);
+    side.see_count("iron_ore");
     done(side)
 }

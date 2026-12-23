@@ -243,6 +243,17 @@ impl Side {
         self.seen.push((label.into(), name));
     }
 
+    /// 记整个背包里有什么。
+    pub fn see_bag(&mut self) {
+        let slots = self.inv.inv.slots().iter().chain(self.inv.pack.slots());
+        let mut bag = std::collections::BTreeMap::new();
+        for stack in slots.flatten() {
+            *bag.entry(self.items.get(stack.item).key.clone())
+                .or_insert(0) += stack.count;
+        }
+        self.seen.push(("整个背包".into(), format!("{bag:?}")));
+    }
+
     /// 记背包里某样东西的件数。
     pub fn see_count(&mut self, key: &str) {
         let n = self.count(key).to_string();

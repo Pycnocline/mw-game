@@ -105,7 +105,7 @@ impl Hosted {
                         CommandFailure::Unknown => game.await_remote_snapshot(prediction.0),
                         _ => game.reject_remote_edit(prediction.0),
                     }
-                    println!("服务端拒绝：{error}");
+                    println!("服务端拒绝 {}：{error}", prediction.0);
                 }
                 _ => {}
             }

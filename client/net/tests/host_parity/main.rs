@@ -40,4 +40,9 @@ parity!(
     stairs_face_the_player,
     a_drawer_uses_a_depth_kit,
     a_bed_takes_two_cells,
+    mining_stone_with_a_pickaxe,
+    a_broken_door_comes_back,
+    sand_falls_when_its_support_goes,
+    tilling_and_sowing,
+    a_campfire_takes_ore,
 );
