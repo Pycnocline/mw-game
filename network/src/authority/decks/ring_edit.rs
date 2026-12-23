@@ -7,10 +7,10 @@ use super::Decks;
 use anyhow::{anyhow, ensure, Context, Result};
 use mw_forge_ring::{decode_owner, furnish, wrap};
 use mw_motion::Time;
-use mw_ring::{Cell, RingShape};
+use mw_ring::{Cell, PlaceCheck, RingShape};
 use mw_space::Grid;
-use mw_space_store::{Space, SpaceKey};
-use mw_space_walk::{decode_ring, Ring};
+use mw_space_store::{Space, SpaceKey, Wrap};
+use mw_space_walk::{decode_ring, ring_shape_of, Ring};
 use mw_world::{can_stand, BlockId, BlockPos, BlockRegistry, AIR};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -56,7 +56,8 @@ impl Decks {
         now_ms: u64,
     ) -> Option<[i32; 3]> {
         let now = Time::from_ms(i64::try_from(now_ms).ok()?);
-        let placed = self.rings.get(&key)?.placed(now)?;
+        let shape = ring_shape_of(self.spaces.get(key)?);
+        let placed = self.rings.get(&key)?.placed_for(shape, now)?;
         Some(placed.point_out(at).map(|v| v.floor() as i32))
     }
 
@@ -162,8 +163,16 @@ impl Decks {
             .collect();
         old.into_iter().for_each(|k| self.forget_ring(k));
         if !self.rings.contains_key(&key) {
-            let mut space = Space::looped(wrap().context("bad ring size")?);
-            furnish(&mut space, blocks).map_err(|e| anyhow!(e))?;
+            let size = if owner.is_some() {
+                wrap()
+            } else {
+                let s = RingShape::standard();
+                Wrap::new(s.along(), s.around())
+            };
+            let mut space = Space::looped(size.context("bad ring size")?);
+            if owner.is_some() {
+                furnish(&mut space, blocks).map_err(|e| anyhow!(e))?;
+            }
             space.set_note(note);
             space.take_changes();
             self.spaces.put(key, space);
@@ -175,7 +184,17 @@ impl Decks {
     }
 }
 
-/// 这一格能不能挖放：圆弧边缘和表皮底下的骨架不行。
+/// 这一格能不能挖放（按本环实际尺寸判断）：圆弧边缘和表皮底下的骨架不行。
+pub(in crate::authority) fn editable_in(space: &Space, at: BlockPos) -> bool {
+    ring_shape_of(space).buildable(Cell {
+        u: at.x,
+        h: at.y,
+        s: at.z,
+    })
+}
+
+/// 这一格能不能挖放（标准尺寸）：圆弧边缘和表皮底下的骨架不行。
+#[cfg(test)]
 pub(in crate::authority) fn editable(at: BlockPos) -> bool {
     RingShape::standard().buildable(Cell {
         u: at.x,
@@ -184,10 +203,27 @@ pub(in crate::authority) fn editable(at: BlockPos) -> bool {
     })
 }
 
-/// 绕圈的格子有许多种写法，换成离 `feet` 最近的那种。
-pub(in crate::authority) fn near(pos: [i32; 3], feet: [f32; 3]) -> [i32; 3] {
+/// 校验能否在大环指定格放置新方块（按本环实际尺寸判断内甲板限高）。
+pub(in crate::authority) fn check_place(space: &Space, at: BlockPos) -> PlaceCheck {
+    ring_shape_of(space).check_place(Cell {
+        u: at.x,
+        h: at.y,
+        s: at.z,
+    })
+}
+
+/// 拒绝超出内甲板限高的放置，并在报错中给出本环上限。
+pub(in crate::authority) fn ensure_placeable(space: &Space, at: BlockPos) -> Result<()> {
+    if let PlaceCheck::OverHeight { max_height } = check_place(space, at) {
+        anyhow::bail!("超出内甲板建筑限高（上限 {max_height} 层）");
+    }
+    Ok(())
+}
+
+/// 绕圈的格子有许多种写法，换成离 `feet` 最近的那种（按本环实际尺寸）。
+pub(in crate::authority) fn near_in(space: &Space, pos: [i32; 3], feet: [f32; 3]) -> [i32; 3] {
     let mid = pos.map(|v| f64::from(v) + 0.5);
-    let grid = Grid::Ring(RingShape::standard());
+    let grid = Grid::Ring(ring_shape_of(space));
     grid.near(mid, feet.map(f64::from))
         .map(|v| v.floor() as i32)
 }

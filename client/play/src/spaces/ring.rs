@@ -8,24 +8,57 @@ use super::look::ring_sight;
 use super::SpaceHost;
 use crate::game::VoxelGame;
 use glam::{DVec3, Vec3};
-use mw_forge_ring::pave;
+use mw_forge_ring::pave_shape;
 use mw_landmark::detail;
 use mw_motion::{Act, Drive, Quat, Seat};
-use mw_ring::RingShape;
-use mw_space_store::{Space, SpaceKey};
-use mw_space_walk::Ring;
-use mw_world::{BlockId, BlockRegistry};
+use mw_physics::UniformGravity;
+use mw_ring::{PlaceCheck, RingShape};
+use mw_space_store::{Space, SpaceKey, Wrap};
+use mw_space_walk::{ring_shape_of, Ring};
+use mw_world::{BlockId, BlockPos, BlockRegistry};
 
 /// 现成的大环摆在玩家北边多远，格。站在原地抬头看得见整座。
 const AHEAD: f64 = 130.0;
-/// 环心比玩家高多少，格。环底离地约 38 格。
-const RISE: f64 = 120.0;
+/// 环底离玩家脚底的高度，格。
+const CLEARANCE: f64 = 38.0;
 /// 斜着朝向玩家：既看得见里外两面，太阳也照得进内侧。轴朝正北时环顶会一直挡着内侧。
 const SLANT: f64 = std::f64::consts::FRAC_PI_4;
-/// 转一圈多少秒。
-const LAP_SECONDS: f64 = 120.0;
 /// 表皮三层，从最上面一层起。
 const SKIN: [&str; 3] = ["base:grass", "base:dirt", "base:stone"];
+
+/// 按实际环尺寸与普通世界统一地表重力计算默认额定周期（秒）。
+pub(super) fn rated_lap_seconds(shape: RingShape) -> f64 {
+    shape.rated_period(UniformGravity::overworld().magnitude())
+}
+
+/// 远程环解包使用的尺寸：熔星炉外环保持旧版 480×80，其余沿用已有或标准轨道大环尺寸。
+pub(super) fn remote_ring_wrap(host: &SpaceHost, key: SpaceKey) -> Option<Wrap> {
+    let shape = if host.owners.contains_key(&key) {
+        RingShape::legacy()
+    } else {
+        host.spaces
+            .get(key)
+            .map_or_else(RingShape::standard, ring_shape_of)
+    };
+    Wrap::new(shape.along(), shape.around())
+}
+
+/// 校验能否在大环指定格放置新方块，超限时返回本环限高提示。
+pub(super) fn check_ring_place(space: &Space, at: BlockPos) -> Result<(), Option<String>> {
+    let shape = ring_shape_of(space);
+    match shape.check_place(mw_ring::Cell {
+        u: at.x,
+        h: at.y,
+        s: at.z,
+    }) {
+        PlaceCheck::Allowed => Ok(()),
+        PlaceCheck::NotBuildable => Err(None),
+        PlaceCheck::OverHeight { max_height } => Err(Some(crate::i18n::tr_args(
+            "play.ring.over_height",
+            &[("max", &max_height.to_string())],
+        ))),
+    }
+}
 
 /// 要放下的大环。
 #[derive(Clone, Copy, Debug)]
@@ -50,8 +83,18 @@ impl SpaceHost {
         Ok(())
     }
 
-    /// 放下一座新的大环。
+    /// 放下一座新的大环（标准轨道大环尺寸）。
     pub(super) fn build(&mut self, plan: &RingPlan, now_ms: i64) -> Result<SpaceKey, String> {
+        self.build_with(RingShape::standard(), plan, now_ms)
+    }
+
+    /// 按指定尺寸放下一座新的大环。
+    pub(super) fn build_with(
+        &mut self,
+        shape: RingShape,
+        plan: &RingPlan,
+        now_ms: i64,
+    ) -> Result<SpaceKey, String> {
         let rate = if plan.lap_seconds == 0.0 {
             0.0
         } else {
@@ -64,19 +107,29 @@ impl SpaceHost {
             },
             drive: Drive::steady(now_ms, 0.0, rate),
         };
-        self.raise(ring, |space| {
-            pave(space, plan.skin);
+        self.raise_shape(shape, ring, |space| {
+            pave_shape(space, shape, plan.skin);
             Ok(())
         })
     }
 
-    /// 放下一座大环，方块由 `fill` 铺。铺不成就当没放过。
+    /// 放下一座熔星炉大环，方块由 `fill` 铺。铺不成就当没放过。
     pub(super) fn raise(
         &mut self,
         ring: Ring,
         fill: impl FnOnce(&mut Space) -> Result<(), String>,
     ) -> Result<SpaceKey, String> {
-        let wrap = mw_forge_ring::wrap().ok_or("大环的尺寸不能首尾相接")?;
+        self.raise_shape(RingShape::legacy(), ring, fill)
+    }
+
+    /// 按指定环尺寸放下一座大环，方块由 `fill` 铺。铺不成就当没放过。
+    pub(super) fn raise_shape(
+        &mut self,
+        shape: RingShape,
+        ring: Ring,
+        fill: impl FnOnce(&mut Space) -> Result<(), String>,
+    ) -> Result<SpaceKey, String> {
+        let wrap = Wrap::new(shape.along(), shape.around()).ok_or("大环的尺寸不能首尾相接")?;
         let key = self.spaces.create(Some(wrap));
         let space = self.spaces.get_mut(key).ok_or("新建的空间不见了")?;
         let done = fill(space);
@@ -116,11 +169,13 @@ impl VoxelGame {
             let id = self.registry.lookup(name);
             *slot = id.ok_or_else(|| format!("缺少方块 {name}"))?;
         }
+        let shape = RingShape::standard();
         let feet = self.player.body.pos.as_dvec3();
+        let rise = shape.radius() + shape.rim() + CLEARANCE;
         Ok(RingPlan {
-            center: [feet.x, feet.y + RISE, feet.z - AHEAD],
+            center: [feet.x, feet.y + rise, feet.z - AHEAD],
             heading: SLANT,
-            lap_seconds: LAP_SECONDS,
+            lap_seconds: rated_lap_seconds(shape),
             skin,
         })
     }
@@ -157,9 +212,10 @@ impl VoxelGame {
     /// 这里。雾有多远按最近一次 [`VoxelGame::space_draws`] 算，更远的已经融进天色。
     pub fn giant_reach(&self, eye: Vec3) -> f32 {
         let host = &self.dim.spaces;
-        let shape = RingShape::standard();
-        let half = (shape.radius() + shape.rim() + shape.deck_width() / 2.0) as f32;
         let rings = host.rings.iter().filter_map(|(key, ring)| {
+            let space = host.spaces.get(*key)?;
+            let shape = ring_shape_of(space);
+            let half = (shape.radius() + shape.rim() + shape.deck_width() / 2.0) as f32;
             let far = DVec3::from(ring.seat.at).distance(eye.as_dvec3()) as f32;
             let sight = ring_sight(host.outlook.sight, host.owners.contains_key(key));
             detail::seen(far - half, half * 2.0, sight).then(|| (far + half).min(sight))
@@ -173,13 +229,40 @@ impl VoxelGame {
     /// 离玩家最近的大环，内侧最低处的落脚点。
     pub fn ring_landing(&self) -> Option<Vec3> {
         let me = self.player.body.pos.as_dvec3();
-        let far = |r: &&Ring| DVec3::from(r.seat.at).distance_squared(me);
-        let rings = self.dim.spaces.rings.values();
-        let near = rings.min_by(|a, b| far(a).total_cmp(&far(b)))?;
+        let far = |(_, r): &(&SpaceKey, &Ring)| DVec3::from(r.seat.at).distance_squared(me);
+        let (&key, near) = self
+            .dim
+            .spaces
+            .rings
+            .iter()
+            .min_by(|a, b| far(a).total_cmp(&far(b)))?;
+        let shape = self
+            .dim
+            .spaces
+            .spaces
+            .get(key)
+            .map_or_else(RingShape::standard, ring_shape_of);
         // 圆角半径也是半个厚度：内侧地面在中线以内这么远。
-        let shape = RingShape::standard();
         let deck = shape.radius() - shape.rim();
         let at = DVec3::from(near.seat.at) - DVec3::Y * (deck - 1.0);
         Some(at.as_vec3())
+    }
+
+    /// 放下一座旧版 480×80 大环（用于兼容性测试与旧档回归）。
+    pub fn spawn_legacy_ring(&mut self, plan: &RingPlan) -> Result<SpaceKey, String> {
+        if self.remote_life.is_some() {
+            return Err("联机时还不能放大环".into());
+        }
+        let now = i64::try_from(self.dim.simulation.now_ms()).unwrap_or(i64::MAX);
+        self.dim.spaces.build_with(RingShape::legacy(), plan, now)
+    }
+
+    /// 指定大环的几何尺寸。
+    #[must_use]
+    pub fn ring_shape(&self, key: SpaceKey) -> Option<RingShape> {
+        if !self.dim.spaces.rings.contains_key(&key) {
+            return None;
+        }
+        Some(ring_shape_of(self.dim.spaces.spaces.get(key)?))
     }
 }

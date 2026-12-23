@@ -22,9 +22,14 @@
 mod field;
 mod grid;
 mod map;
+mod orbital;
 mod shape;
 
 pub use field::{GravityField, FIELD_ENTER, FIELD_LEAVE};
 pub use grid::Cell;
 pub use map::{Flat, Frame, Stretch};
+pub use orbital::{
+    PlaceCheck, DEFAULT_MIN_GRAVITY_RATIO, DEFAULT_NARROW_EPSILON, LEGACY_ALONG, LEGACY_AROUND,
+    LEGACY_RIM, ORBITAL_ALONG, ORBITAL_AROUND, ORBITAL_RIM,
+};
 pub use shape::{RingShape, ShapeError, Zone, MIN_RADIUS, SKIN_LAYERS};

@@ -54,7 +54,7 @@ impl Scene {
     }
 
     pub fn ring(pose: impl Fn(f64) -> Pose + 'static, feet: Vec3) -> Self {
-        let mut s = Self::new(Grid::Ring(RingShape::standard()), RING, pose, feet);
+        let mut s = Self::new(Grid::Ring(RingShape::legacy()), RING, pose, feet);
         for u in 0..480 {
             for a in 0..80 {
                 for h in -3..0 {

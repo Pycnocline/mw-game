@@ -4,12 +4,12 @@
 use super::{Rider, SpaceHost, Stash};
 use crate::game::VoxelGame;
 use glam::{DQuat, DVec3, Quat, Vec3};
-use mw_forge_ring::{decode_owner, wrap, Facing};
+use mw_forge_ring::{decode_owner, Facing};
 use mw_motion::Time;
 use mw_player::{Carried, Look};
 use mw_space::Placed;
 use mw_space_store::{Space, SpaceKey};
-use mw_space_walk::decode_ring;
+use mw_space_walk::{decode_ring, ring_shape_of};
 use mw_stream::SlotMap;
 use mw_world::{BlockPos, BlockRegistry, Registry, AIR};
 use std::collections::BTreeSet;
@@ -109,7 +109,7 @@ impl SpaceHost {
     /// 放进一座环的方块。已经有的只改不同的格子，画面照常只补改过的地方。
     fn fill(&mut self, key: SpaceKey, bytes: &[u8]) -> Result<(), String> {
         let registry = self.registry.clone().ok_or("没有方块表")?;
-        let wrap = wrap().ok_or("大环的尺寸不能首尾相接")?;
+        let wrap = super::ring::remote_ring_wrap(self, key).ok_or("大环尺寸无效")?;
         let (mut next, missing) =
             Space::unpack(bytes, Some(wrap), &*registry).map_err(|e| e.to_string())?;
         if !missing.is_empty() {
@@ -156,10 +156,12 @@ impl SpaceHost {
         Ok(())
     }
 
-    /// 手里有方块的环。载具也在同一张表里，由车队自己管。
-    fn rings_held(&self) -> Vec<SpaceKey> {
-        let rings = self.spaces.iter().filter(|(_, s)| s.wrap().is_some());
-        rings.map(|(key, _)| key).collect()
+    fn listed_ids(&self) -> Vec<SpaceKey> {
+        self.spaces
+            .iter()
+            .filter(|(_, s)| s.wrap().is_some())
+            .map(|(k, _)| k)
+            .collect()
     }
 
     /// 照清单增减环。没收到方块的先不放。
@@ -178,7 +180,7 @@ impl SpaceHost {
             .collect();
         let listed: BTreeSet<SpaceKey> = decks.rings.iter().map(|r| SpaceKey(r.0)).collect();
         for key in self
-            .rings_held()
+            .listed_ids()
             .into_iter()
             .filter(|key| !listed.contains(key))
         {
@@ -224,7 +226,8 @@ impl SpaceHost {
     /// 一座环此刻的样子；载具不算。
     pub(super) fn placed(&self, key: SpaceKey) -> Option<Placed> {
         let now = Time::from_ms(i64::try_from(self.now_ms).ok()?);
-        self.rings.get(&key)?.placed(now)
+        let shape = ring_shape_of(self.spaces.get(key)?);
+        self.rings.get(&key)?.placed_for(shape, now)
     }
 }
 
@@ -258,7 +261,7 @@ impl VoxelGame {
     /// 换维度：旧维度的环全部收走，画面下一帧撤下。
     pub(crate) fn forget_remote_decks(&mut self) {
         let host = &mut self.dim.spaces;
-        host.rings_held()
+        host.listed_ids()
             .into_iter()
             .for_each(|key| host.remove_ring(key));
         host.told = Some(Told::default());
@@ -282,12 +285,12 @@ impl VoxelGame {
 
     /// 环上两点之间沿格子最近的走法：`to` 换成离 `from` 不超过半圈的写法。载具上原样返回。
     pub fn deck_near(&self, space: u32, from: Vec3, to: Vec3) -> Vec3 {
-        if !self.dim.spaces.rings.contains_key(&SpaceKey(space)) {
+        let (key, s) = (SpaceKey(space), &self.dim.spaces);
+        let Some(sp) = s.spaces.get(key).filter(|_| s.rings.contains_key(&key)) else {
             return to;
-        }
-        let grid = mw_space::Grid::Ring(mw_ring::RingShape::standard());
-        let near = grid.near(to.as_dvec3().to_array(), from.as_dvec3().to_array());
-        DVec3::from(near).as_vec3()
+        };
+        let g = mw_space::Grid::Ring(ring_shape_of(sp));
+        DVec3::from(g.near(to.as_dvec3().to_array(), from.as_dvec3().to_array())).as_vec3()
     }
 }
 

@@ -16,7 +16,7 @@ struct Ring {
 impl Ring {
     fn new() -> Self {
         Self {
-            grid: Grid::Ring(RingShape::standard()),
+            grid: Grid::Ring(RingShape::legacy()),
             blocks: HashSet::new(),
         }
     }

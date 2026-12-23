@@ -4,8 +4,8 @@ use glam::{IVec3, Vec3};
 use mw_player::{collide::sweep, Medium, Player, VoxelView};
 use mw_space::Placed;
 
-/// 身体上取三个球，离脚底的高度占身高的比例。
-const BALLS: [f32; 3] = [0.18, 0.5, 0.82];
+/// 身体上取三个球，离脚底的高度占身高的比例（下球高出半径在 45° 斜面上的投影，避免先擦脚面阻断落地）。
+const BALLS: [f32; 3] = [0.25, 0.53, 0.82];
 
 /// 推完以后还嵌着这么深就算被夹住，格。
 const CRUSHED: f32 = 0.12;

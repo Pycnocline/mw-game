@@ -173,7 +173,7 @@ fn walk_from_the_platform_onto_the_ring_and_all_the_way_round() {
     }
     let p = game.player().body.pos;
     assert!(game.on_space().is_none(), "没跳回桥上：{p}");
-    assert!((41.9..42.6).contains(&(p.y - floor)), "没站在桥面上：{p}");
+    assert!((41.4..42.6).contains(&(p.y - floor)), "没站在桥面上：{p}");
     for _ in 0..240 {
         walk_to(&mut game, spot(0.0, 5.0), 1);
         if game.on_space().is_some() && game.player().body.on_ground {

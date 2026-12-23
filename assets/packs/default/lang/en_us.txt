@@ -1346,6 +1346,7 @@ play.vehicle.asleep = Some devices stay idle aboard and resume once parked; thei
 play.vehicle.idle = This device is idle aboard. Stop, then sneak and right-click the seat to park
 play.vehicle.no_fit = This block cannot be placed aboard. Park first to place multi-block machines
 play.space.not_yet = Only plain blocks, chests, furnaces and workbenches can be placed here for now
+play.ring.over_height = Exceeds inner deck build height limit (max {max} blocks)
 play.look.drop_count = Count {count}
 play.look.drop_despawn = Despawns in {secs}s
 play.look.drop_pickup_wait = Pickable in {secs}s

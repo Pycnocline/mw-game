@@ -40,10 +40,10 @@ pub use habitat_constraint::{
     ring_force_source, ConstraintKind, ForceSource, HabitatContact, SurfaceConstraint,
 };
 pub use rider::{Nearby, Outcome, Rider};
-pub use ring::{decode_ring, encode_ring, Ring};
+pub use ring::{decode_ring, encode_ring, ring_shape_of, Ring};
 pub use ring_decode::decode_ring_state;
 pub use ring_save::{
-    encode_ring_state, legacy_ring_recovery, LegacyRecovery, LegacyRecoveryReason, RingDecodeError,
-    RingSaveState, SavedRingPlayer, RING_NOTE_VERSION,
+    encode_ring_state, legacy_ring_recovery, legacy_ring_recovery_for, LegacyRecovery,
+    LegacyRecoveryReason, RingDecodeError, RingSaveState, SavedRingPlayer, RING_NOTE_VERSION,
 };
 pub use view::SpaceView;

@@ -162,8 +162,18 @@ pub struct LegacyRecovery {
 /// 检测旧档玩家是否位于外甲板或低转速大环，并返回零冲量脱困保护。
 #[must_use]
 pub fn legacy_ring_recovery(ring: &Ring, player: &Carried, time_ms: u64) -> Option<LegacyRecovery> {
+    legacy_ring_recovery_for(RingShape::legacy(), ring, player, time_ms)
+}
+
+/// 按指定环形状检测旧档玩家是否位于外甲板或低转速大环，并返回零冲量脱困保护。
+#[must_use]
+pub fn legacy_ring_recovery_for(
+    shape: RingShape,
+    ring: &Ring,
+    player: &Carried,
+    time_ms: u64,
+) -> Option<LegacyRecovery> {
     let now = Time::from_ms(i64::try_from(time_ms).unwrap_or(i64::MAX));
-    let shape = RingShape::standard();
     if shape.zone(f64::from(player.pos.z)) == Zone::Outer {
         return Some(LegacyRecovery {
             reason: LegacyRecoveryReason::OuterDeck,
@@ -173,9 +183,9 @@ pub fn legacy_ring_recovery(ring: &Ring, player: &Carried, time_ms: u64) -> Opti
         });
     }
     let omega_z = ring
-        .frame_sample(now, [0.0; 3])
+        .frame_sample_for(shape, now, [0.0; 3])
         .map_or(0.0, |(_, s)| s.spin_local[2]);
-    let accel = omega_z * omega_z * Ring::inner_deck_radius();
+    let accel = omega_z * omega_z * shape.inner_deck_radius();
     if accel < LOW_SPIN_ACCEL_THRESHOLD {
         return Some(LegacyRecovery {
             reason: LegacyRecoveryReason::LowSpin,

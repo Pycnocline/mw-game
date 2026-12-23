@@ -67,10 +67,14 @@ pub(crate) struct Section {
 }
 
 impl RingShape {
-    /// 首座巨构用的尺寸：沿环 480 格，绕截面 80 格，圆角 6 格。
+    /// 标准轨道大环尺寸：沿环 4096 格，绕截面 80 格，圆角 6 格。
     #[must_use]
     pub fn standard() -> Self {
-        Self::derive(480, 80, 6.0)
+        Self::derive(
+            crate::orbital::ORBITAL_ALONG,
+            crate::orbital::ORBITAL_AROUND,
+            crate::orbital::ORBITAL_RIM,
+        )
     }
 
     /// 按沿环格数、绕截面格数和圆角半径建立尺寸。
@@ -96,7 +100,7 @@ impl RingShape {
         Ok(shape)
     }
 
-    fn derive(along: u32, around: u32, rim: f64) -> Self {
+    pub(crate) fn derive(along: u32, around: u32, rim: f64) -> Self {
         Self {
             along,
             around,

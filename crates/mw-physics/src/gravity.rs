@@ -94,6 +94,12 @@ impl UniformGravity {
         }
     }
 
+    /// 返回均匀重力加速度的大小（格/秒²）。
+    #[must_use]
+    pub const fn magnitude(&self) -> f64 {
+        self.scale * self.base_gravity
+    }
+
     /// 零重力环境（`s = 0.0`），用于深空或纯旋转空间站。
     #[must_use]
     pub const fn zero() -> Self {

@@ -6,7 +6,7 @@
 use super::act_terrain::LocalTerrain;
 use super::act_views::DropsSnap;
 use super::command::{AuthorityCommand, CommandReceipt};
-use super::decks::near;
+use super::decks::near_in;
 use super::exec_act::Planned;
 use super::state::AuthorityState;
 use anyhow::{bail, ensure, Context, Result};
@@ -58,7 +58,8 @@ fn on_ring(
 ) -> Result<([i32; 3], [f32; 3])> {
     let aboard = st.aboard(player).filter(|a| a.space == key.0);
     let feet = aboard.context("要站在上面才能打开")?.feet;
-    let cell = near([cell.x, cell.y, cell.z], feet);
+    let space = st.decks.ring(key).context("箱子不在了")?.1;
+    let cell = near_in(space, [cell.x, cell.y, cell.z], feet);
     let mid = cell.map(|v| f64::from(v) + 0.5);
     let eye = [feet[0], feet[1] + 1.62, feet[2]].map(f64::from);
     let far = (0..3).map(|i| (eye[i] - mid[i]).powi(2)).sum::<f64>();

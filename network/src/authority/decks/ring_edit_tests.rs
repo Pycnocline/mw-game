@@ -107,3 +107,77 @@ fn the_rim_and_the_frame_stay_as_they_are() {
     assert!(editable(HOLE) && editable(BlockPos::new(3, -3, 5)));
     assert!(!editable(BlockPos::new(3, -4, 5)), "骨架");
 }
+
+#[test]
+fn height_limit_enforced_across_seam_and_legacy_over_height_stays_removable() {
+    let blocks = block_registry(NAMES).unwrap();
+    let names = NAMES.map(String::from);
+    let mut decks = Decks::default();
+    let std_shape = mw_ring::RingShape::standard();
+    let h_max = std_shape.inner_build_height_limit();
+    let std_wrap = mw_space_store::Wrap::new(std_shape.along(), std_shape.around());
+    let key = decks.spaces.create(std_wrap);
+    let ring = Ring {
+        seat: mw_motion::Seat {
+            at: [0.0, 1000.0, 0.0],
+            turn: mw_motion::Quat::IDENTITY,
+        },
+        drive: Ring::rated_drive(
+            std_shape,
+            0,
+            mw_physics::UniformGravity::overworld().magnitude(),
+            false,
+        ),
+    };
+    decks.rings.insert(key, ring);
+    let space = decks.spaces.get(key).unwrap();
+    for u in [
+        -1,
+        0,
+        std_shape.along() as i32 - 1,
+        std_shape.along() as i32,
+    ] {
+        for s in [0, 10, 20] {
+            assert_eq!(
+                check_place(space, BlockPos::new(u, h_max - 1, s)),
+                mw_ring::PlaceCheck::Allowed
+            );
+            assert_eq!(
+                check_place(space, BlockPos::new(u, h_max, s)),
+                mw_ring::PlaceCheck::OverHeight { max_height: h_max }
+            );
+        }
+    }
+    assert_eq!(
+        check_place(space, BlockPos::new(10, h_max + 5, 50)),
+        mw_ring::PlaceCheck::Allowed,
+        "外甲板不受内甲板限高限制"
+    );
+    // 旧版 480x80 环：既有超高方块仍可拆除，但不可继续超高加盖。
+    let legacy = decks.raise(FORGE, &blocks).unwrap();
+    let legacy_shape = mw_ring::RingShape::legacy();
+    let legacy_max = legacy_shape.inner_build_height_limit();
+    let high = BlockPos::new(5, legacy_max + 4, 10);
+    decks
+        .set_on_ring(legacy, high, BlockId(1), &blocks)
+        .unwrap();
+    let legacy_space = decks.spaces.get(legacy).unwrap();
+    assert!(editable_in(legacy_space, high), "旧档超高方块仍可拆除");
+    assert_eq!(
+        check_place(legacy_space, high),
+        mw_ring::PlaceCheck::OverHeight {
+            max_height: legacy_max
+        }
+    );
+    assert_eq!(ring_shape_of(legacy_space).along(), mw_ring::LEGACY_ALONG);
+    // 修订号与补丁按实际尺寸工作。
+    let _ = decks.ring_patch(legacy.0, 0, &names).unwrap();
+    let log = decks.take_deltas();
+    let mut fresh = Decks::default();
+    replay(&mut fresh, &log);
+    assert_eq!(
+        ring_shape_of(fresh.spaces.get(legacy).unwrap()).along(),
+        mw_ring::LEGACY_ALONG
+    );
+    assert_eq!(fresh.spaces.get(legacy).unwrap().get(high), BlockId(1));
+}

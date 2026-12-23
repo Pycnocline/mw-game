@@ -93,10 +93,11 @@ fn substep(
     let effective = resolve_player_surface(cfg, &mat_b);
     let speed_scale = cfg.surface(view.surface(under)).speed;
     let zone = zone_at(&placed.grid, d3(player.body.pos));
+    let probe = constraint.map_or(1.0, |c| c.reach.max(1.0));
     let gap = if touching {
         0.0
     } else {
-        floor_gap(view, player.body.pos, 1.0)
+        floor_gap(view, player.body.pos, probe)
     };
 
     let (s, co) = player.look.yaw.sin_cos();
@@ -220,7 +221,11 @@ fn probe_contact(
         gap: if touching {
             0.0
         } else {
-            floor_gap(view, player.body.pos, 1.0)
+            floor_gap(
+                view,
+                player.body.pos,
+                constraint.map_or(1.0, |c| c.reach.max(1.0)),
+            )
         },
         zone,
         material_a: MaterialId("base:player".to_owned()),

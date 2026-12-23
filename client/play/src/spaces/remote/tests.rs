@@ -1,5 +1,6 @@
 //! 服务端的清单怎么变成能走的环，以及时间怎么对。
 use super::*;
+use mw_forge_ring::wrap;
 use mw_forge_ring::{encode_owner, pave, Forge, Owner};
 use mw_space_store::Spaces;
 use mw_space_walk::encode_ring;

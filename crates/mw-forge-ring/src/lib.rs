@@ -61,16 +61,15 @@ impl Forge {
     }
 }
 
-/// 大环空间首尾相接的尺寸。
+/// 大环空间首尾相接的尺寸（熔星炉外环保持旧版 480×80 几何以对齐登环桥）。
 #[must_use]
 pub fn wrap() -> Option<Wrap> {
-    let shape = RingShape::standard();
+    let shape = RingShape::legacy();
     Wrap::new(shape.along(), shape.around())
 }
 
-/// 给空的大环铺上三层表皮，从最上面一层起。
-pub fn pave(space: &mut Space, skin: [BlockId; 3]) {
-    let shape = RingShape::standard();
+/// 按给定环形状铺上三层表皮，从最上面一层起。
+pub fn pave_shape(space: &mut Space, shape: RingShape, skin: [BlockId; 3]) {
     for (depth, block) in (1..).zip(skin) {
         for u in 0..shape.along() as i32 {
             for s in 0..shape.around() as i32 {
@@ -80,14 +79,20 @@ pub fn pave(space: &mut Space, skin: [BlockId; 3]) {
     }
 }
 
+/// 给熔星炉大环铺上三层表皮，从最上面一层起。
+pub fn pave(space: &mut Space, skin: [BlockId; 3]) {
+    pave_shape(space, RingShape::legacy(), skin);
+}
+
 /// 给空的大环铺上熔星炉的甲板、灯带、舱口和护栏。
 ///
 /// # Errors
 ///
 /// 内容里缺少表皮的方块时返回缺哪个，此时什么也没铺。
 pub fn furnish(space: &mut Space, registry: &dyn BlockRegistry) -> Result<(), String> {
-    pave(space, deck::skin(registry)?);
-    for (at, block) in deck::fittings(RingShape::standard(), registry) {
+    let shape = RingShape::legacy();
+    pave_shape(space, shape, deck::skin(registry)?);
+    for (at, block) in deck::fittings(shape, registry) {
         space.set(at, block);
     }
     Ok(())

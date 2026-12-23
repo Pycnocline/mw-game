@@ -8,7 +8,7 @@ fn cell(u: i32, h: i32, s: i32) -> Cell {
 /// 甲板宽 21.15 格，每块只有前 21 列整格可用；外甲板从第 40 列开始。
 #[test]
 fn only_whole_deck_columns_are_buildable() {
-    let ring = RingShape::standard();
+    let ring = RingShape::legacy();
     let columns: Vec<i32> = (0..80).filter(|&s| ring.buildable(cell(0, 0, s))).collect();
     let expected: Vec<i32> = (0..21).chain(40..61).collect();
     assert_eq!(columns, expected);
@@ -17,14 +17,14 @@ fn only_whole_deck_columns_are_buildable() {
 
 #[test]
 fn skeleton_below_the_skin_cannot_be_dug() {
-    let ring = RingShape::standard();
+    let ring = RingShape::legacy();
     assert!(ring.buildable(cell(3, -SKIN_LAYERS, 5)));
     assert!(!ring.buildable(cell(3, -SKIN_LAYERS - 1, 5)));
 }
 
 #[test]
 fn cells_wrap_both_ways() {
-    let ring = RingShape::standard();
+    let ring = RingShape::legacy();
     assert_eq!(ring.normalize(cell(-1, 4, -1)), cell(479, 4, 79));
     assert_eq!(ring.normalize(cell(480, -2, 160)), cell(0, -2, 0));
     let at = |u, h, s| ring.cell_at(Flat { u, h, s });
@@ -34,7 +34,7 @@ fn cells_wrap_both_ways() {
 
 #[test]
 fn delta_takes_the_short_way_round() {
-    let ring = RingShape::standard();
+    let ring = RingShape::legacy();
     let a = Flat {
         u: 479.0,
         h: 0.0,

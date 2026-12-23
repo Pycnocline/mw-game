@@ -8,6 +8,8 @@ use mw_physics::{frame_sample_from_rig, FrameSample};
 use mw_player::Carried;
 use mw_ring::RingShape;
 use mw_space::{Grid, Hold, Placed};
+use mw_space_store::Space;
+use mw_world::BlockPos;
 
 /// 一座大环的摆放和转动。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -21,20 +23,63 @@ pub struct Ring {
 impl Ring {
     /// 大环绕自己的轴转，轴在空间里朝 z。
     pub const AXIS: [f64; 3] = [0.0, 0.0, 1.0];
-    /// 靠近甲板就受它的重力。
+    /// 靠近甲板就受它的重力（旧版默认阈值，按环形状请用 [`Ring::hold_for`]）。
     pub const HOLD: Hold = Hold::Field {
         enter: mw_ring::FIELD_ENTER,
         leave: mw_ring::FIELD_LEAVE,
     };
 
-    /// 标准大环内甲板半径（格）。`480 / (2π) - 6 ≈ 70.394373`。
+    /// 按指定环形状给出进出重力范围的阈值，确保登至 `H_max` 途中不会意外脱离。
     #[must_use]
-    pub fn inner_deck_radius() -> f64 {
-        let shape = RingShape::standard();
-        shape.radius() - shape.rim()
+    pub fn hold_for(shape: RingShape) -> Hold {
+        Hold::Field {
+            enter: shape.field_enter(),
+            leave: shape.field_leave(),
+        }
     }
 
-    /// 某一刻的形状、姿态以及基于解析 `Drive` 导数的随体参考系样本。
+    /// 按指定环形状与地表重力计算额定旋转周期（秒）。
+    #[must_use]
+    pub fn rated_lap_seconds(shape: RingShape, g_surface: f64) -> f64 {
+        shape.rated_period(g_surface)
+    }
+
+    /// 按指定环形状与地表重力构造额定匀速旋转驱动。
+    #[must_use]
+    pub fn rated_drive(shape: RingShape, now_ms: i64, g_surface: f64, reverse: bool) -> Drive {
+        let rev_s = shape.rated_rev_per_sec(g_surface);
+        let rate = if reverse { -rev_s } else { rev_s };
+        Drive::steady(now_ms, 0.0, rate)
+    }
+
+    /// 标准大环内甲板半径（格）。
+    #[must_use]
+    pub fn inner_deck_radius() -> f64 {
+        RingShape::standard().inner_deck_radius()
+    }
+
+    /// 按指定环形状计算某一刻的姿态与基于解析 `Drive` 导数的随体参考系样本。
+    ///
+    /// 严禁从渲染插值帧差分角加速度；本方法直接经 `mw_physics::frame_sample_from_rig` 计算。
+    #[must_use]
+    pub fn frame_sample_for(
+        &self,
+        shape: RingShape,
+        now: Time,
+        gravity_outer: [f64; 3],
+    ) -> Option<(Placed, FrameSample)> {
+        let mut rig = Rig::new();
+        let act = Act::Spin(Self::AXIS);
+        let id = rig.add(None, self.seat, act, self.drive).ok()?;
+        let placed = Placed {
+            grid: Grid::Ring(shape),
+            pose: rig.pose(id, now)?,
+        };
+        let sample = frame_sample_from_rig(&rig, id, act, now, gravity_outer).ok()?;
+        Some((placed, sample))
+    }
+
+    /// 某一刻的形状、姿态以及基于解析 `Drive` 导数的随体参考系样本（标准尺寸）。
     ///
     /// 严禁从渲染插值帧差分角加速度；本方法直接经 `mw_physics::frame_sample_from_rig` 计算。
     #[must_use]
@@ -43,15 +88,7 @@ impl Ring {
         now: Time,
         gravity_outer: [f64; 3],
     ) -> Option<(Placed, FrameSample)> {
-        let mut rig = Rig::new();
-        let act = Act::Spin(Self::AXIS);
-        let id = rig.add(None, self.seat, act, self.drive).ok()?;
-        let placed = Placed {
-            grid: Grid::Ring(RingShape::standard()),
-            pose: rig.pose(id, now)?,
-        };
-        let sample = frame_sample_from_rig(&rig, id, act, now, gravity_outer).ok()?;
-        Some((placed, sample))
+        self.frame_sample_for(RingShape::standard(), now, gravity_outer)
     }
 
     /// 构造从 `from_lap_s` 平滑变速到 `to_lap_s` 的驱动（0 表示静止，负数表示反转）。
@@ -66,17 +103,34 @@ impl Ring {
         Drive::steady(now_ms, 0.0, rate(from_lap_s)).retarget(now_ms, rate(to_lap_s), over_ms)
     }
 
-    /// 某一刻的形状和姿态。摆放不是有效的数时返回 `None`。
+    /// 按指定环形状计算某一刻的形状和姿态。摆放不是有效的数时返回 `None`。
     #[must_use]
-    pub fn placed(&self, now: Time) -> Option<Placed> {
+    pub fn placed_for(&self, shape: RingShape, now: Time) -> Option<Placed> {
         let mut rig = Rig::new();
         let act = Act::Spin(Self::AXIS);
         let id = rig.add(None, self.seat, act, self.drive).ok()?;
         Some(Placed {
-            grid: Grid::Ring(RingShape::standard()),
+            grid: Grid::Ring(shape),
             pose: rig.pose(id, now)?,
         })
     }
+
+    /// 某一刻的形状和姿态（标准尺寸）。摆放不是有效的数时返回 `None`。
+    #[must_use]
+    pub fn placed(&self, now: Time) -> Option<Placed> {
+        self.placed_for(RingShape::standard(), now)
+    }
+}
+
+/// 从附着空间存档的 `wrap` 推导大环形状；无 `wrap` 或尺寸无效时回退标准尺寸。
+#[must_use]
+pub fn ring_shape_of(space: &Space) -> RingShape {
+    let Some(w) = space.wrap() else {
+        return RingShape::standard();
+    };
+    let along = (w.fold(BlockPos::new(-1, 0, 0)).x + 1).max(0) as u32;
+    let around = (w.fold(BlockPos::new(0, 0, -1)).z + 1).max(0) as u32;
+    RingShape::for_dimensions(along, around).unwrap_or_else(RingShape::standard)
 }
 
 /// 写成空间的附加数据（版本 2，保留非零速度与上一帧位置）。

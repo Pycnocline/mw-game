@@ -59,7 +59,7 @@ pub(super) fn rig(walls: &[[i32; 3]], blocks: &[[i32; 3]]) -> Result<Rig> {
     }
     let join = st.update_presence(&TICKET, &DimScope::main(), PlayerMove::default())?;
 
-    let shape = RingShape::standard();
+    let shape = RingShape::legacy();
     let s = (0..80).find(|&s| {
         [-2, 0, 2]
             .iter()
@@ -126,7 +126,7 @@ impl Rig {
         let kept = self.send(sent)?;
         assert_ne!(kept.feet, sent.feet);
         Ok(kept.aboard.is_some_and(|a| {
-            let near = Grid::Ring(RingShape::standard())
+            let near = Grid::Ring(RingShape::legacy())
                 .near(a.feet.map(f64::from), aboard.feet.map(f64::from));
             (0..3).all(|i| (near[i] - f64::from(aboard.feet[i])).abs() < 1e-4)
         }))

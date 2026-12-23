@@ -62,7 +62,7 @@ impl Decks {
         blocks: &[(BlockPos, BlockId)],
     ) -> u32 {
         use mw_ring::RingShape;
-        let shape = RingShape::standard();
+        let shape = RingShape::legacy();
         let wrap = mw_space_store::Wrap::new(shape.along(), shape.around());
         let key = self.spaces.create(wrap);
         let space = self.spaces.get_mut(key).unwrap();

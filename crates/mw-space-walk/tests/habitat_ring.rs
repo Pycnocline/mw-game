@@ -41,7 +41,7 @@ fn mat_with(mu_s: f32, mu_k: f32) -> (MaterialId, MaterialId, MaterialDef) {
 
 fn ring_placed(omega_z: f64, angle: f64) -> Placed {
     Placed {
-        grid: Grid::Ring(RingShape::standard()),
+        grid: Grid::Ring(RingShape::legacy()),
         pose: Pose {
             at: [0.0, 200.0, 0.0],
             turn: Quat::about([0.0, 0.0, 1.0], angle),
@@ -98,7 +98,7 @@ fn make_ring_world() -> (Registry, Spaces, SpaceKey) {
 
 #[test]
 fn standard_ring_period_ramp_full_rev_drift_and_stop_inertia() {
-    let r_in = Ring::inner_deck_radius();
+    let r_in = RingShape::legacy().inner_deck_radius();
     assert!((r_in - 70.394_373).abs() < 1e-3, "r_in={r_in}");
     let ring = Ring {
         seat: Seat {
@@ -107,8 +107,12 @@ fn standard_ring_period_ramp_full_rev_drift_and_stop_inertia() {
         },
         drive: Ring::drive_between_periods(0, 30.0, 15.0, 4000),
     };
-    let (placed_30, sample_30) = ring.frame_sample(Time::from_ms(0), [0.0; 3]).unwrap();
-    let (placed_15, sample_15) = ring.frame_sample(Time::from_ms(4000), [0.0; 3]).unwrap();
+    let (placed_30, sample_30) = ring
+        .frame_sample_for(RingShape::legacy(), Time::from_ms(0), [0.0; 3])
+        .unwrap();
+    let (placed_15, sample_15) = ring
+        .frame_sample_for(RingShape::legacy(), Time::from_ms(4000), [0.0; 3])
+        .unwrap();
     let input = input_for(true, Zone::Inner, stone_mat());
 
     let mut m30 = Mover {

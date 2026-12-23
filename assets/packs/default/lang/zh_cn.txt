@@ -1346,6 +1346,7 @@ play.vehicle.asleep = 有些设备在车上先停工，停车后恢复；里面�
 play.vehicle.idle = 这台设备在车上停工，停稳后潜行加右键驾驶座放回地面再用
 play.vehicle.no_fit = 车上放不了这种方块，占好几格的整机要先停车再放
 play.space.not_yet = 这里暂时只能放普通方块、箱子、熔炉和工作台
+play.ring.over_height = 超出内甲板建筑限高（上限 {max} 层）
 play.look.drop_count = 数量 {count}
 play.look.drop_despawn = {secs} 秒后消失
 play.look.drop_pickup_wait = {secs} 秒后可拾取

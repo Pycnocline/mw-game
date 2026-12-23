@@ -29,11 +29,15 @@ fn habitat_test_scene_supports_modes_ramp_return_and_ground_round_trip() {
     for _ in 0..30 {
         game.frame(&idle, DT);
     }
+    let r_in = game.ring_shape(key).unwrap().inner_deck_radius();
+    let expected = |lap: f64| (std::f64::consts::TAU / lap).powi(2) * r_in;
+    let load30 = expected(30.0);
+    let load15 = expected(15.0);
     let r30 = game.ring_readout(key).unwrap();
     assert!(r30.in_volume && r30.feet_touching && !r30.constrained);
     assert!(
-        (r30.normal_load_per_mass - 3.088).abs() / 3.088 < 0.03,
-        "r30={r30:?}"
+        (r30.normal_load_per_mass - load30).abs() / load30 < 0.03,
+        "r30={r30:?}, load30={load30}"
     );
     assert_eq!(r30.surface_material, "base:stone");
 
@@ -45,11 +49,11 @@ fn habitat_test_scene_supports_modes_ramp_return_and_ground_round_trip() {
     }
     let r_slip = game.ring_readout(key).unwrap();
     assert!(
-        r_slip.normal_load_per_mass < 12.0,
-        "急加速应打滑而非瞬移跟上：{r_slip:?}"
+        r_slip.normal_load_per_mass < load15 * 0.95,
+        "急加速应打滑而非瞬移跟上：{r_slip:?}, load15={load15}"
     );
 
-    // 回到入口共转并平滑变速（15 s 内 30s -> 15s），载荷应从 ~3.088 平滑升至 ~12.351。
+    // 回到入口共转并平滑变速（15 s 内 30s -> 15s），载荷应从 load30 平滑升至 load15。
     game.set_ring_spin(key, RingSpinMode::Forward { lap_seconds: 30.0 }, 100)
         .unwrap();
     for _ in 0..30 {
@@ -66,8 +70,8 @@ fn habitat_test_scene_supports_modes_ramp_return_and_ground_round_trip() {
     }
     let r15 = game.ring_readout(key).unwrap();
     assert!(
-        (r15.normal_load_per_mass - 12.351).abs() / 12.351 < 0.02,
-        "r15={r15:?}"
+        (r15.normal_load_per_mass - load15).abs() / load15 < 0.02,
+        "r15={r15:?}, load15={load15}"
     );
     assert_eq!(r15.surface_material, "base:stone");
 
@@ -101,7 +105,7 @@ fn habitat_test_scene_supports_modes_ramp_return_and_ground_round_trip() {
         game.frame(&idle, DT);
     }
     let r_rev = game.ring_readout(key).unwrap();
-    assert!(r_rev.spin_rad_s < -0.15 && r_rev.normal_load_per_mass > 2.8);
+    assert!(r_rev.spin_rad_s < -0.15 && r_rev.normal_load_per_mass > load30 * 0.9);
 
     // 离开到普通地面再回到站内：切换同一时刻世界速度可逆。
     let plan_ring = mw_space_walk::Ring {

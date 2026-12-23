@@ -6,7 +6,7 @@
 use super::act_terrain::LocalTerrain;
 use super::act_views::DropsSnap;
 use super::command::{AuthorityCommand, CommandReceipt};
-use super::decks::{carries, editable, near};
+use super::decks::{carries, editable_in, ensure_placeable, near_in};
 use super::exec_blocks::inside;
 use super::state::AuthorityState;
 use super::terrain::bulk::ChunkEdits;
@@ -82,7 +82,11 @@ fn apply(
         None if ring => bail!("要站在上面才能改它"),
         None => beside(st, key, world)?,
     };
-    let pos = if ring { near(pos, feet) } else { pos };
+    let pos = if ring {
+        near_in(st.decks.ring(key).context("没有这座环")?.1, pos, feet)
+    } else {
+        pos
+    };
     let foot = feet.map(|v| v.floor() as i32);
     let close = (0..3).all(|i| foot[i].abs_diff(pos[i]) <= FAR as u32);
     ensure!(close, "太远了");
@@ -148,7 +152,10 @@ fn apply(
         bail!("这种方块还不能在这上面改");
     };
     let at = BlockPos::new(at[0], at[1], at[2]);
-    ensure!(!ring || editable(at), "环的边缘和骨架不能改");
+    ensure!(
+        !ring || st.decks.ring(key).is_some_and(|(_, s)| editable_in(s, at)),
+        "环的边缘和骨架不能改"
+    );
     if put.is_some() {
         st.gate_charges(player, &sets)?;
         if ring {
@@ -189,12 +196,13 @@ fn check_ring_put(
 ) -> Result<()> {
     let blocks = st.physics_blocks()?;
     let (_, space) = st.decks.ring(key).context("没有这座环")?;
+    ensure_placeable(space, at)?;
     let cargo = st.block_table.spec(block).is_some_and(|s| carries(&s));
     let fits = cargo || st.block_table.ring_takes(block);
     ensure!(fits, "这种方块还不能放在环上");
     ensure!(can_stand(space, &*blocks, at, block), "这里放不稳");
     let crowded = st.riders(key.0).into_iter().any(|(who, feet)| {
-        let [x, y, z] = near([at.x, at.y, at.z], feet);
+        let [x, y, z] = near_in(space, [at.x, at.y, at.z], feet);
         inside(&[(who, feet)], BlockPos::new(x, y, z)) > 0
     });
     ensure!(!blocks.is_solid(block) || !crowded, "有人站在这里");

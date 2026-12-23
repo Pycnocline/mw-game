@@ -104,7 +104,7 @@ fn frame_anchor_zero_impulse_on_first_teleport_freeze_unfreeze() {
 
 #[test]
 fn ring_physical_radius_and_reversible_enter_leave() {
-    let ring = RingShape::standard();
+    let ring = RingShape::legacy();
     let r_in = ring.radius() - ring.rim();
     assert!((r_in - 70.3943728).abs() <= 1e-5);
 

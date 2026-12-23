@@ -26,14 +26,16 @@ use mw_save::StateStore;
 use mw_session::PlayerId;
 use mw_space::{Grid, Hold, Placed};
 use mw_space_store::{SaveLedger, Space, SpaceKey, Spaces};
-use mw_space_walk::{decode_ring, Ring};
+use mw_space_walk::{decode_ring, ring_shape_of, Ring};
 use mw_world::{BlockId, BlockPos, BlockRegistry};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 pub(super) use cargo::carries;
 pub(super) use journal::{current_rev, redo, DECKS_DOMAIN};
-pub(super) use ring_edit::{editable, near, Patch};
+#[cfg(test)]
+pub(super) use ring_edit::{check_place, editable};
+pub(super) use ring_edit::{editable_in, ensure_placeable, near_in, Patch};
 pub(super) use yard::Land;
 
 /// 跳离载具甲板这么高以内还算在车上，与客户端一致。
@@ -226,7 +228,10 @@ impl Decks {
         let now = Time::from_ms(i64::try_from(now_ms).ok()?);
         let space = self.spaces.get(key)?;
         let (placed, hold) = match self.rings.get(&key) {
-            Some(ring) => (ring.placed(now)?, Ring::HOLD),
+            Some(ring) => {
+                let shape = ring_shape_of(space);
+                (ring.placed_for(shape, now)?, Ring::hold_for(shape))
+            }
             None => {
                 let placed = Placed {
                     grid: Grid::Straight,
@@ -249,7 +254,9 @@ impl Decks {
         now_ms: u64,
     ) -> Option<(Placed, mw_physics::FrameSample)> {
         let now = Time::from_ms(i64::try_from(now_ms).ok()?);
-        self.rings.get(&SpaceKey(key))?.frame_sample(now, [0.0; 3])
+        let key = SpaceKey(key);
+        let shape = ring_shape_of(self.spaces.get(key)?);
+        self.rings.get(&key)?.frame_sample_for(shape, now, [0.0; 3])
     }
 
     /// 大环的摆放与解析驱动定义（供掉落物等按子步采样解析加速度）。

@@ -151,6 +151,12 @@ impl VoxelGame {
         let Some(space) = self.dim.spaces.spaces.get_mut(key) else {
             return;
         };
+        if self.dim.spaces.rings.contains_key(&key) {
+            if let Err(msg) = super::ring::check_ring_place(space, at) {
+                notices.extend(msg);
+                return;
+            }
+        }
         let old = space.get(at);
         if old == block
             || !can_stand(&*space, &*self.registry, at, block)

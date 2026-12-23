@@ -1,13 +1,14 @@
 //! 单机旋转居住舱试验场景：静止、正转、反转、平滑变速与失重区返回入口。
 //!
 //! 仅布置场景、材质跑道、落点标记与初态，不切换任何物理规则。
-use super::{RingPlan, AHEAD, RISE, SKIN};
+use super::{RingPlan, AHEAD, CLEARANCE, SKIN};
 use crate::game::VoxelGame;
 use glam::Vec3;
 use mw_motion::Time;
 use mw_player::Carried;
+use mw_ring::RingShape;
 use mw_space_store::SpaceKey;
-use mw_space_walk::{Ring, SurfaceConstraint};
+use mw_space_walk::{ring_shape_of, Ring, SurfaceConstraint};
 use mw_world::{BlockPos, BlockRegistry};
 
 /// 可重复进入的旋转居住舱试验转速预设（只布置初态，不切换物理规则）。
@@ -77,9 +78,11 @@ impl VoxelGame {
                 .lookup(name)
                 .ok_or_else(|| format!("缺少方块 {name}"))?;
         }
+        let shape = RingShape::standard();
         let feet = self.player.body.pos.as_dvec3();
+        let rise = shape.radius() + shape.rim() + CLEARANCE;
         let plan = RingPlan {
-            center: [feet.x, feet.y + RISE, feet.z - AHEAD],
+            center: [feet.x, feet.y + rise, feet.z - AHEAD],
             heading: 0.0,
             lap_seconds: mode.signed_lap_seconds(),
             skin,
@@ -150,8 +153,14 @@ impl VoxelGame {
             .get(&key)
             .copied()
             .ok_or("找不到指定大环")?;
+        let shape = self
+            .dim
+            .spaces
+            .spaces
+            .get(key)
+            .map_or_else(RingShape::standard, ring_shape_of);
         let now = Time::from_ms(i64::try_from(self.dim.simulation.now_ms()).unwrap_or(i64::MAX));
-        let placed = ring.placed(now).ok_or("大环姿态不可用")?;
+        let placed = ring.placed_for(shape, now).ok_or("大环姿态不可用")?;
         let pos = Vec3::new(0.5, 0.0, 10.5);
         let carried = Carried {
             pos,
@@ -177,8 +186,10 @@ impl VoxelGame {
     #[must_use]
     pub fn ring_readout(&self, key: SpaceKey) -> Option<RingReadout> {
         let ring = self.dim.spaces.rings.get(&key)?;
+        let space = self.dim.spaces.spaces.get(key)?;
+        let shape = ring_shape_of(space);
         let now = Time::from_ms(i64::try_from(self.dim.simulation.now_ms()).unwrap_or(i64::MAX));
-        let (_placed, sample) = ring.frame_sample(now, [0.0; 3])?;
+        let (_placed, sample) = ring.frame_sample_for(shape, now, [0.0; 3])?;
         let contact = self.dim.spaces.rider.contact();
         let on_this = self.dim.spaces.rider.current() == Some(key);
         let mat = if on_this {
@@ -215,8 +226,9 @@ impl VoxelGame {
 
     fn ring_entrance_world(&self, key: SpaceKey) -> Option<Vec3> {
         let ring = self.dim.spaces.rings.get(&key)?;
+        let shape = ring_shape_of(self.dim.spaces.spaces.get(key)?);
         let now = Time::from_ms(i64::try_from(self.dim.simulation.now_ms()).unwrap_or(i64::MAX));
-        let placed = ring.placed(now)?;
+        let placed = ring.placed_for(shape, now)?;
         let p = placed.point_out([0.5, 0.0, 10.5]);
         Some(Vec3::from(p.map(|v| v as f32)))
     }
