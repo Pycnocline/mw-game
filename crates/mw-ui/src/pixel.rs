@@ -69,6 +69,16 @@ pub fn sunken(out: &mut DrawList, r: Rect, style: Bevel) {
     }
 }
 
+/// 按下的立体按钮：与 [`raised`] 相反，受光面与背光面互换。
+pub fn pressed(out: &mut DrawList, r: Rect, style: Bevel) {
+    out.fill(r, style.fill);
+    if flat_edge(out, r) {
+        return;
+    }
+    out.frame(r, style.outline, ART);
+    bevel(out, r.inset(ART), style.shade, style.light);
+}
+
 /// 扁平外观下只描一条细边；返回是否画过。
 fn flat_edge(out: &mut DrawList, r: Rect) -> bool {
     let Some(p) = out.look.palette().filter(|_| out.look.flat()) else {

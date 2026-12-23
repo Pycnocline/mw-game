@@ -15,6 +15,8 @@ pub const WARN: Color = Color::rgb(0xd9534f);
 pub const GOOD: Color = Color::rgb(0x6cbf7a);
 pub const ENERGY: Color = Color::rgb(0xe8c43a);
 pub const SCRIM: Color = Color(0, 0, 0, 140);
+/// 悬停提示框底色：深青灰高不透明，与主面板和暖铜边框一致。
+pub const TIP_BG: Color = Color(0x14, 0x1c, 0x22, 242);
 
 /// 格子边长与间距，逻辑像素。
 pub const SLOT_SIZE: f32 = 36.0;
@@ -31,3 +33,7 @@ pub const WELL: Color = Color::rgb(0x1b1a22);
 pub const WELL_HOVER: Color = Color::rgb(0x2c2a38);
 pub const CYAN: Color = Color::rgb(0x35d8e8);
 pub const CYAN_DIM: Color = Color::rgb(0x1c7e8a);
+/// 金属面板上的黄铜铭牌配色。
+pub const PLATE: Color = Color::rgb(0x6e5f39);
+pub const PLATE_EDGE: Color = Color::rgb(0xc9b878);
+pub const PLATE_TEXT: Color = Color::rgb(0xf4ecd0);

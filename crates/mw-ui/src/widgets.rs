@@ -1,5 +1,8 @@
 //! 通用小部件的绘制：格子、按钮、量表、悬停提示。
 
+pub mod controls;
+pub use controls::{button, button_state, scrollbar, slider, tab, text_field, ButtonState};
+
 use mw_items::{ItemRegistry, ItemStack};
 
 use crate::draw::{Align, Color, DrawList, Rect};
@@ -109,36 +112,6 @@ pub fn slot(
     }
 }
 
-pub fn button(out: &mut DrawList, rect: Rect, label: &str, hover: bool, enabled: bool) {
-    if let Some(p) = out.look.palette() {
-        if out.look.flat() {
-            out.fill(rect, p.button);
-            out.frame(rect, p.border, 1.0);
-        } else {
-            raised(out, rect, RAISED);
-        }
-        if hover && enabled {
-            out.frame(rect.inset(2.0), Color::rgb(0x5a6bc0), 2.0);
-        }
-    } else {
-        out.fill(rect, if hover && enabled { PANEL_LIGHT } else { SLOT });
-        out.frame(
-            rect,
-            if hover && enabled { ACCENT } else { PANEL_EDGE },
-            2.0,
-        );
-    }
-    let color = if enabled { TEXT } else { TEXT_DIM };
-    out.text(
-        rect.x + rect.w / 2.0,
-        rect.y + (rect.h - TITLE_SIZE) / 2.0,
-        label,
-        TITLE_SIZE,
-        color,
-        Align::Center,
-    );
-}
-
 /// 横向量表：0 至 1 的填充比例，颜色由调用方给出。
 pub fn bar(out: &mut DrawList, rect: Rect, fraction: f32, color: Color) {
     out.fill(rect, SLOT);
@@ -160,14 +133,21 @@ pub fn tooltip(out: &mut DrawList, text: &str, x: f32, y: f32, screen: (f32, f32
     tooltip_lines(out, &[text], x, y, screen);
 }
 
-/// 多行的鼠标提示，第一行是标题，其余行颜色淡一些。
+/// 估算 [`TEXT_SIZE`] 字号下的文本逻辑宽度（ASCII 7px，非 ASCII 13px）。
+pub fn text_width(text: &str) -> f32 {
+    text.chars()
+        .map(|c| if c.is_ascii() { 7.0 } else { 13.0 })
+        .sum()
+}
+
+/// 按指定字号缩放估算文本逻辑宽度。
+pub fn text_width_at(text: &str, size: f32) -> f32 {
+    text_width(text) * (size / TEXT_SIZE)
+}
+
+/// 多行的鼠标提示，第一行是标题，其余行颜色淡一些；配色随外观变化。
 pub fn tooltip_lines(out: &mut DrawList, lines: &[&str], x: f32, y: f32, screen: (f32, f32)) {
-    let width = |t: &str| {
-        t.chars()
-            .map(|c| if c.is_ascii() { 7.0 } else { 13.0 })
-            .sum::<f32>()
-    };
-    let w = lines.iter().map(|l| width(l)).fold(0.0, f32::max) + 12.0;
+    let w = lines.iter().map(|l| text_width(l)).fold(0.0, f32::max) + 12.0;
     let h = 8.0 + 16.0 * lines.len() as f32;
     let tx = if x + 14.0 + w > screen.0 {
         (x - 14.0 - w).max(0.0)
@@ -180,11 +160,17 @@ pub fn tooltip_lines(out: &mut DrawList, lines: &[&str], x: f32, y: f32, screen:
         y + 14.0
     };
     let r = Rect::new(tx, ty, w, h);
+    let (bg, border, border_w, title_c, body_c) = if let Some(p) = out.look.palette() {
+        let bw = if out.look.flat() { 1.0 } else { 2.0 };
+        (p.panel.with_alpha(TIP_BG.3), p.accent, bw, p.ink, p.dim)
+    } else {
+        (TIP_BG, ACCENT_DIM, 1.5, TEXT, TEXT_DIM)
+    };
     let look = std::mem::take(&mut out.look);
-    out.fill(r, Color(24, 8, 32, 240));
-    out.frame(r.inset(1.0), Color::rgb(0x4a1d8f), 2.0);
+    out.fill(r, bg);
+    out.frame(r, border, border_w);
     for (i, line) in lines.iter().enumerate() {
-        let color = if i == 0 { TEXT } else { Color::rgb(0x8a86ff) };
+        let color = if i == 0 { title_c } else { body_c };
         out.plain_text(
             tx + 6.0,
             ty + 4.0 + 16.0 * i as f32,
@@ -235,3 +221,6 @@ pub fn nav_grid(
     focus.wrap = wrap;
     focus.move_dir(dir)
 }
+
+#[cfg(test)]
+mod tests;
