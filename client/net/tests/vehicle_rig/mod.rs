@@ -183,7 +183,7 @@ impl Client {
         }
         let player = game.player();
         let pose = self.ready.then(|| PlayerPose {
-            feet: player.body.pos.to_array(),
+            feet: player.body.pos.as_vec3().to_array(),
             yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
             pitch: player.look.pitch,
             aboard: game.deck_pose().map(|d| Aboard {
@@ -211,7 +211,7 @@ impl Client {
     }
 
     pub fn look_at(&mut self, at: Vec3) {
-        let to = at - self.game.player().camera().eye;
+        let to = (at.as_dvec3() - self.game.player().camera().eye).as_vec3();
         let look = &mut self.game.player_mut().look;
         look.yaw = to.x.atan2(-to.z);
         look.pitch = to.y.atan2(to.x.hypot(to.z));

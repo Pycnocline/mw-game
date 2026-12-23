@@ -114,7 +114,11 @@ fn record(
     let mut player = Player::new(start, PlayerConfig::default());
     player.look.yaw = yaw;
     let mut out = Vec::with_capacity(frames + 1);
-    out.push((0, player.body.pos.to_array(), player.body.crouching));
+    out.push((
+        0,
+        player.body.pos.as_vec3().to_array(),
+        player.body.crouching,
+    ));
     for i in 1..=frames {
         let input = FrameInput {
             movement: control(i),
@@ -122,7 +126,11 @@ fn record(
         };
         let _ = player.update(&grid, &input, DT);
         let ms = (i as f32 * DT * 1000.0).round() as u32;
-        out.push((ms, player.body.pos.to_array(), player.body.crouching));
+        out.push((
+            ms,
+            player.body.pos.as_vec3().to_array(),
+            player.body.crouching,
+        ));
     }
     out
 }

@@ -134,7 +134,7 @@ fn machines_ride_run_save_and_come_back() {
     let near = y.game.player().body.pos;
     let Yard { game, inv, .. } = y;
     drop(game);
-    let mut y = Yard::open(&dir, Some(inv), near);
+    let mut y = Yard::open(&dir, Some(inv), near.as_vec3());
     let (l, m) = held(&mut y, at).expect("读档后机器还在车上");
     assert_eq!(l + m, COAL);
     assert!(m >= before.0.unwrap().1);

@@ -6,7 +6,7 @@
 use crate::game::VoxelGame;
 use crate::output::FrameOutput;
 use crate::survival::{Mode, Survival};
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 use motion::{advance, cart_at, Motion, Rails};
 use mw_items::ItemStack;
 use mw_player::{FrameInput, VoxelView, WorldView};
@@ -88,19 +88,19 @@ impl VoxelGame {
     }
 
     /// 在 `feet` 放一条船（`yaw` 按玩家朝向），返回实体编号。联机时返回 `None`。
-    pub fn spawn_boat(&mut self, feet: Vec3, yaw: f32) -> Option<u64> {
+    pub fn spawn_boat(&mut self, feet: impl Into<DVec3>, yaw: f32) -> Option<u64> {
         self.spawn_vehicle(BOAT_KIND, Motion::Boat(Boat::new(feet, yaw)))
     }
 
     /// 在 `cell` 这段铁轨上放一辆矿车；那里不是铁轨或在联机时返回 `None`。
     pub fn spawn_cart(&mut self, cell: glam::IVec3, yaw: f32) -> Option<u64> {
-        let at = cell.as_vec3() + Vec3::new(0.5, mw_transport::RAIL_TOP, 0.5);
+        let at = cell.as_dvec3() + DVec3::new(0.5, f64::from(mw_transport::RAIL_TOP), 0.5);
         let cart = cart_at(self, at, yaw)?;
         self.spawn_vehicle(CART_KIND, Motion::Cart(cart))
     }
 
     /// 在 `feet` 放一只上好鞍的坐骑（`yaw` 按玩家朝向）。联机时返回 `None`。
-    pub fn spawn_mount(&mut self, feet: Vec3, yaw: f32) -> Option<u64> {
+    pub fn spawn_mount(&mut self, feet: impl Into<DVec3>, yaw: f32) -> Option<u64> {
         self.spawn_vehicle(MOUNT_KIND, Motion::Mount(Mount::new(feet, yaw)))
     }
 
@@ -150,7 +150,7 @@ impl VoxelGame {
         let (pos, yaw) = (m.pos(), m.yaw());
         let carried = std::mem::take(&mut self.vehicles.carried);
         let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
-        let free = |p: Vec3| {
+        let free = |p: DVec3| {
             let c = p.floor().as_ivec3();
             view.medium(c) == mw_player::Medium::Air
                 && view.medium(c + glam::IVec3::Y) == mw_player::Medium::Air
@@ -159,12 +159,13 @@ impl VoxelGame {
         let land = (0..8)
             .flat_map(|i| {
                 let a = yaw + std::f32::consts::FRAC_PI_4 * i as f32;
-                [1.3, 2.0].map(move |r| pos + Vec3::new(a.sin() * r, 0.0, -a.cos() * r))
+                [1.3, 2.0].map(move |r| pos + Vec3::new(a.sin() * r, 0.0, -a.cos() * r).as_dvec3())
             })
-            .flat_map(|p| [1.0, 0.0].map(|up| Vec3::new(p.x, (p.y + up).floor(), p.z)))
+            .flat_map(|p| [1.0, 0.0].map(|up| DVec3::new(p.x, (p.y + up).floor(), p.z)))
             .find(|&p| free(p));
-        self.player
-            .teleport(land.unwrap_or(pos + Vec3::Y * BOAT_SPEC.height_mm as f32 / 1000.0));
+        self.player.teleport(
+            land.unwrap_or(pos + DVec3::Y * f64::from(BOAT_SPEC.height_mm as f32 / 1000.0)),
+        );
         self.player.body.vel = carried;
     }
 
@@ -181,7 +182,7 @@ impl VoxelGame {
             Some(m) => return Some(*m),
             None => {}
         }
-        let pos = Vec3::from(rec.pose.pos_mm.map(|v| v as f32 / 1000.0));
+        let pos = DVec3::from(rec.pose.pos_mm.map(|v| f64::from(v) / 1000.0));
         let yaw = flip_yaw((rec.pose.yaw_mdeg as f32 / 1000.0).to_radians());
         let m = if kind == CART_KIND {
             Motion::Cart(cart_at(self, pos, yaw)?)
@@ -246,7 +247,7 @@ impl VoxelGame {
             }
             if driven {
                 if dt > 0.0 {
-                    self.vehicles.carried = ((m.pos() - before.pos()) / dt).with_y(0.0);
+                    self.vehicles.carried = ((m.pos() - before.pos()).as_vec3() / dt).with_y(0.0);
                 }
                 self.player.set_seat(Some((m.seat(), SEAT_EYE)));
                 input.movement = Default::default();
@@ -265,7 +266,7 @@ impl VoxelGame {
             return;
         };
         for a in all.iter_mut().filter(|a| a.id == id) {
-            a.pos = m.pos().to_array();
+            a.pos = m.pos().as_vec3().to_array();
             a.yaw = flip_yaw(m.yaw());
         }
     }

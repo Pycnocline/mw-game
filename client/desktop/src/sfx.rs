@@ -3,7 +3,7 @@
 //! 只读游戏，不改游戏。真正出声的后端是 [`Backend`]：默认接入支持热回退与限频重连的
 //! [`mw_audio_out::FallbackSpeaker`]，测试或 `MW_MUTE` 环境下使用丢弃一切的 [`Silent`]。
 
-use glam::Vec3;
+use glam::DVec3;
 use mw_audio::{
     surface_of, Backend, Cue, Mixer, Sound, SoundTable, Stepper, Surface, Surroundings,
 };
@@ -26,7 +26,7 @@ pub struct Sfx {
     backend: AudioBackend,
     pending_notice: Option<String>,
     stepper: Stepper,
-    last_pos: Option<Vec3>,
+    last_pos: Option<DVec3>,
     was_ground: bool,
     was_liquid: bool,
     swim_dist: f32,
@@ -172,7 +172,7 @@ impl Sfx {
         self.mixer.tick((dt * 1000.0) as u32);
         let body = &game.player().body;
         let at = body.pos;
-        let eye = [at.x, at.y + 1.0, at.z];
+        let eye = (at + DVec3::Y).as_vec3().to_array();
         self.mixer.set_listener(Some(eye));
         let (sin, cos) = out.camera.yaw.sin_cos();
         self.mixer.set_right([cos, sin]);
@@ -180,7 +180,7 @@ impl Sfx {
             surroundings::around(eye, |p| game.block(p).map(|_| surface_at(game, p)));
         self.mixer.set_surroundings(around);
         // 雨雷是环境声，不分方位，不随位置衰减。
-        let here = crate::voxel_view::precipitation_near(game, at);
+        let here = crate::voxel_view::precipitation_near(game, at.as_vec3());
         for cue in self.weather.update_at(&out.environment, here, dt) {
             self.emit(cue);
         }
@@ -213,7 +213,7 @@ impl Sfx {
         let moved_3d = self.last_pos.map_or(0.0, |p| (at - p).length());
         let moved = self
             .last_pos
-            .map_or(0.0, |p| (at.x - p.x).hypot(at.z - p.z));
+            .map_or(0.0, |p| (at.x - p.x).hypot(at.z - p.z) as f32);
         self.last_pos = Some(at);
         if moved > 4.0 {
             return; // 传送，不算脚步
@@ -232,7 +232,7 @@ impl Sfx {
                 body.crouching,
                 ground,
             ) {
-                self.emit(cue.at([at.x, at.y, at.z]));
+                self.emit(cue.at(at.as_vec3().to_array()));
             }
         }
         if !body.on_ground {
@@ -250,7 +250,7 @@ impl Sfx {
             self.swim_dist = 0.0;
         }
         if body.in_liquid && !body.flying {
-            self.swim_dist += moved_3d;
+            self.swim_dist += moved_3d as f32;
             let stride = if body.sprinting { 1.4 } else { 2.0 };
             if self.swim_dist >= stride {
                 self.swim_dist -= stride;

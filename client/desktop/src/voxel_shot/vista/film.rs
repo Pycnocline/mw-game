@@ -99,7 +99,7 @@ impl Film {
             frame.forward = glam::Quat::from_axis_angle(side, -bow) * frame.forward;
             frame.seconds = t;
             // 和游戏一样每帧送：换渲染原点后体素网格要重写。
-            out.camera.eye = frame.eye.as_vec3();
+            out.camera.eye = frame.eye;
             crate::voxel_view::upload(gpu, game, &mut out);
             let level = [frame.eye.as_vec3(), frame.forward];
             blasts.update(game, &out.fx_events, &settings, level, 1. / self.rate);

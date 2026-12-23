@@ -74,7 +74,7 @@ fn height_after_two_seconds(online: bool) -> f32 {
     for _ in 0..40 {
         vui.frame(&mut game, &FrameInput::default(), 0.05);
     }
-    game.player().body.pos.y
+    game.player().body.pos.y as f32
 }
 
 #[test]

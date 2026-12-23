@@ -1,12 +1,12 @@
 //! 单机桌面端 `/forceload` 命令执行，转调 [`VoxelGame`] 加载票接口。
 
 use super::Overlay;
-use glam::Vec3;
+use glam::DVec3;
 use mw_chat::{ForceloadOp, ForceloadRemove};
 use mw_play::{TicketSource, VoxelGame, LOCAL_TICKET_OWNER};
 use mw_world::{BlockPos, ChunkPos};
 
-fn current_chunk(here: Vec3) -> ChunkPos {
+fn current_chunk(here: DVec3) -> ChunkPos {
     BlockPos::new(
         here.x.floor() as i32,
         here.y.floor() as i32,
@@ -16,7 +16,7 @@ fn current_chunk(here: Vec3) -> ChunkPos {
 }
 
 impl Overlay {
-    pub(super) fn forceload_command(&mut self, op: ForceloadOp, here: Vec3, game: &mut VoxelGame) {
+    pub(super) fn forceload_command(&mut self, op: ForceloadOp, here: DVec3, game: &mut VoxelGame) {
         match op {
             ForceloadOp::Add {
                 center,

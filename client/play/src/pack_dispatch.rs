@@ -7,7 +7,7 @@ use crate::look_extra::LookLine;
 use crate::pack::PACKS_ID;
 use crate::pack_ctx::{InteractionOutcome, PackContext};
 use crate::survival::{Mode, Survival};
-use glam::{IVec3, Vec3};
+use glam::{DVec3, IVec3};
 use mw_runtime::local::Interval;
 use mw_vitals::DamageSource;
 use mw_world::environment::EnvironmentView;
@@ -21,8 +21,8 @@ pub(crate) struct PackStepIO<'a, 'b> {
     pub notices: &'a mut Vec<String>,
     pub pending_damage: &'a mut Vec<(DamageSource, u32)>,
     pub env: &'a EnvironmentView,
-    pub player_pos: Vec3,
-    pub player_eye: Vec3,
+    pub player_pos: DVec3,
+    pub player_eye: DVec3,
     pub player_sprinting: bool,
 }
 

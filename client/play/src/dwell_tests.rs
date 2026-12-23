@@ -248,7 +248,7 @@ fn dwell_30min_size_benchmark() {
         // 30 分钟代表性游玩：每 3 分钟原地停留（触发 3×3×3 留存）并在期间平移到新区域。
         for segment in 0..10 {
             let x = game.player.body.pos.x + if segment == 0 { 0.0 } else { 32.0 };
-            let base_pos = glam::Vec3::new(x, game.player.body.pos.y, game.player.body.pos.z);
+            let base_pos = glam::DVec3::new(x, game.player.body.pos.y, game.player.body.pos.z);
             game.player.body.pos = base_pos;
             // 等当前窗口加载，并按真实主循环把卸载的留存块交给存档。
             for _ in 0..200 {

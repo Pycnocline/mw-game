@@ -1,6 +1,6 @@
 //! 双塔天桥的升降台：从地面一层层跳到顶层台面，再潜行回到地面。
 
-use glam::Vec3;
+use glam::DVec3;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_scene::voxel::models::Models;
@@ -20,7 +20,7 @@ fn run(game: &mut VoxelGame, input: &FrameInput, frames: u32) {
 
 /// 脚底相对地面的高度。
 fn height(game: &mut VoxelGame) -> f32 {
-    game.player_mut().body.pos.y - FLAT_SURFACE as f32
+    (game.player_mut().body.pos.y - FLAT_SURFACE as f64) as f32
 }
 
 /// 按一次再松开，直到高度不再变化；返回每次到达的高度。
@@ -50,7 +50,7 @@ fn pads_reach_the_top_deck_and_come_back() {
         ..StreamConfig::default()
     };
     let mut game = VoxelGame::open_with(&Models::default(), Some(dir.clone()), 1, cfg).unwrap();
-    let start = Vec3::new(X, FLAT_SURFACE as f32 + 1.5, Z);
+    let start = DVec3::new(f64::from(X), FLAT_SURFACE as f64 + 1.5, f64::from(Z));
     mw_showcase::ctx::goto(
         &mut game,
         mw_world::BlockPos::new(-52, FLAT_SURFACE as i32 + 1, 0),

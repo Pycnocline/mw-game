@@ -49,7 +49,7 @@ impl Yard {
             inv: inv.unwrap_or(fresh),
         };
         y.fly(true);
-        y.game.player_mut().teleport(feet);
+        y.game.player_mut().teleport(feet.as_dvec3());
         let ready = |g: &VoxelGame| {
             let around = [-16, 0, 20];
             let on = |x, z| g.block(BlockPos::new(x, FLOOR, z)).is_some();
@@ -123,7 +123,7 @@ impl Yard {
     pub fn aim(&mut self, key: SpaceKey, cell: [i32; 3]) {
         let pose = self.game.vehicle_pose(key).unwrap();
         let mid = pose.point_out(cell.map(|v| f64::from(v) + 0.5));
-        let eye = self.game.player().camera().eye;
+        let eye = self.game.player().camera().eye.as_vec3();
         let way = (Vec3::from(mid.map(|v| v as f32)) - eye).normalize();
         let look = &mut self.game.player_mut().look;
         look.pitch = way.y.asin();
@@ -139,7 +139,7 @@ impl Yard {
     /// 站在甲板上挖掉载具的一格。站着时视角按格子坐标算。
     pub fn dig(&mut self, key: SpaceKey, cell: [i32; 3]) {
         let feet = self.game.on_space().unwrap().1;
-        let eye = feet + Vec3::Y * mw_player::PlayerConfig::default().eye_height;
+        let eye = feet.as_vec3() + Vec3::Y * mw_player::PlayerConfig::default().eye_height;
         let way = (Vec3::from(cell.map(|v| v as f32 + 0.5)) - eye).normalize();
         let look = &mut self.game.player_mut().look;
         look.pitch = way.y.asin();

@@ -167,13 +167,13 @@ impl Rig {
             mode: PlayMode::Survival,
         };
         let out = self.game.frame_with(&input, DT, &mut survival);
-        self.eye = out.camera.eye;
+        self.eye = out.camera.eye.as_vec3();
         if !self.game.remote_ready() {
             return;
         }
         let player = self.game.player();
         self.session.set_pose(Some(PlayerPose {
-            feet: player.body.pos.to_array(),
+            feet: player.body.pos.as_vec3().to_array(),
             yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
             pitch: player.look.pitch,
             aboard: None,

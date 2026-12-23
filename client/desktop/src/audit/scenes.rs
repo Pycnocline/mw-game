@@ -77,7 +77,7 @@ fn looks(a: &mut Audit) -> Result<(), String> {
     a.check(open, "创造模式按 E 打开创造物品栏");
     a.press(Key::Escape);
     a.vui.ui.set_mode(Mode::Survival);
-    let feet = a.game.player().body.pos;
+    let feet = a.game.player().body.pos.as_vec3();
     for i in 0..4 {
         a.game
             .spawn_wanderer_at([feet.x + 3. + i as f32, feet.y, feet.z - 4.]);

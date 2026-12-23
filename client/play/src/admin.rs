@@ -8,21 +8,21 @@
 //!   路标域 `mw-mod-waypoints` 的家回退存储作为纯底座回退）。
 
 use crate::game::VoxelGame;
-use glam::Vec3;
+use glam::DVec3;
 use mw_world::{BlockPos, BlockRegistry};
 
 /// 一局的固定信息和进行中的传送。
 pub(crate) struct Admin {
     pub seed: i64,
-    pub spawn: Vec3,
+    pub spawn: DVec3,
     /// 已下达但目的地区块还没加载好的传送。
-    pub pending: Option<Vec3>,
+    pub pending: Option<DVec3>,
     /// 上次提示已达水平边界的游戏时间（毫秒），用于节流避免刷屏。
     pub boundary_hint_ms: Option<u64>,
 }
 
 impl Admin {
-    pub fn new(seed: i64, spawn: Vec3) -> Self {
+    pub fn new(seed: i64, spawn: DVec3) -> Self {
         Self {
             seed,
             spawn,
@@ -48,15 +48,16 @@ impl VoxelGame {
     }
 
     /// 出生点的脚底位置。
-    pub fn spawn(&self) -> Vec3 {
+    pub fn spawn(&self) -> DVec3 {
         self.admin.spawn
     }
 
     /// 传送到 `feet`（脚底中心）。目的地区块没加载时玩家停在原地等它加载，
     /// 加载好后若落点卡在方块里，会往上抬到有两格空位的地方。
     /// 非有限或超出水平世界边界时拒绝执行并提示，不做静默截断。
-    pub fn teleport(&mut self, feet: Vec3) {
-        if !mw_world::pos_in_horizontal_f32([feet.x, feet.y, feet.z]) {
+    pub fn teleport(&mut self, feet: impl Into<DVec3>) {
+        let feet = feet.into();
+        if !mw_world::in_horizontal_bounds_f64(feet.x, feet.z) || !feet.y.is_finite() {
             self.admin.pending = None;
             self.push_boundary_notice(self.dim.simulation.now_ms());
             return;
@@ -88,17 +89,23 @@ impl VoxelGame {
         notices: &mut Vec<String>,
     ) -> bool {
         let pos = self.player.body.pos;
-        let (x, hit_x) = mw_world::clamp_horizontal_f32(pos.x);
-        let (z, hit_z) = mw_world::clamp_horizontal_f32(pos.z);
-        let lim = mw_world::HORIZONTAL_LIMIT_F32;
+        let lim = f64::from(mw_world::HORIZONTAL_LIMIT_F32);
+        let clamp = |v: f64| {
+            let c = if v.is_finite() {
+                v.clamp(-lim, lim)
+            } else {
+                0.0
+            };
+            (c, c != v)
+        };
+        let ((x, hit_x), (z, hit_z)) = (clamp(pos.x), clamp(pos.z));
         let edge_x = (pos.x >= lim && self.player.body.vel.x > 0.0)
             || (pos.x <= -lim && self.player.body.vel.x < 0.0);
         let edge_z = (pos.z >= lim && self.player.body.vel.z > 0.0)
             || (pos.z <= -lim && self.player.body.vel.z < 0.0);
         if hit_x || hit_z {
             let prev = self.player.previous();
-            let (px, _) = mw_world::clamp_horizontal_f32(prev.x);
-            let (pz, _) = mw_world::clamp_horizontal_f32(prev.z);
+            let ((px, _), (pz, _)) = (clamp(prev.x), clamp(prev.z));
             let mut vel = self.player.body.vel;
             if hit_x {
                 vel.x = 0.0;
@@ -107,8 +114,8 @@ impl VoxelGame {
                 vel.z = 0.0;
             }
             self.player.carry(mw_player::Carried {
-                pos: Vec3::new(x, pos.y, z),
-                previous: Vec3::new(px, prev.y, pz),
+                pos: DVec3::new(x, pos.y, z),
+                previous: DVec3::new(px, prev.y, pz),
                 vel,
                 look: self.player.look,
             });
@@ -220,20 +227,20 @@ impl VoxelGame {
             return;
         };
         // 世界以下是虚空：不能把人抬回地面，否则能否摔死取决于区块加载得快不快。
-        if at.y < crate::life::VOID_Y {
+        if at.y < f64::from(crate::life::VOID_Y) {
             self.admin.pending = None;
             self.player.teleport(at);
             return;
         }
         let (Some(x), Some(z)) = (
-            mw_world::floor_to_coord(f64::from(at.x)),
-            mw_world::floor_to_coord(f64::from(at.z)),
+            mw_world::floor_to_coord(at.x),
+            mw_world::floor_to_coord(at.z),
         ) else {
             self.admin.pending = None;
             self.push_boundary_notice(self.dim.simulation.now_ms());
             return;
         };
-        let Some(mut y) = mw_world::floor_to_coord(f64::from(at.y)) else {
+        let Some(mut y) = mw_world::floor_to_coord(at.y) else {
             self.admin.pending = None;
             return;
         };
@@ -246,7 +253,7 @@ impl VoxelGame {
             if self.block(BlockPos::new(x, y, z)).is_none()
                 || self.block(BlockPos::new(x, y + 1, z)).is_none()
             {
-                let next = Vec3::new(at.x, y as f32, at.z);
+                let next = DVec3::new(at.x, f64::from(y), at.z);
                 self.admin.pending = Some(next);
                 self.player.teleport(next);
                 return;
@@ -257,7 +264,7 @@ impl VoxelGame {
             y += 1;
         }
         self.admin.pending = None;
-        self.player.teleport(Vec3::new(at.x, y as f32, at.z));
+        self.player.teleport(DVec3::new(at.x, f64::from(y), at.z));
     }
 }
 

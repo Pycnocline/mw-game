@@ -4,7 +4,6 @@
 //! 联机时位移照常由本机发起，服务端在位姿核对里认可升降台的跨层移动。
 
 use crate::game::VoxelGame;
-use glam::Vec3;
 use mw_items::tools_utility_blocks_later::{bounce_land, Lift};
 #[cfg(feature = "factory")]
 use mw_mod_blocks::utility::FLUID_GAUGE;
@@ -64,7 +63,7 @@ impl VoxelGame {
         };
         if let Some(y) = lift_to(world, &*reg, pad, dir) {
             let at = self.player.body.pos;
-            let to = Vec3::new(at.x, y as f32 + PAD_TOP, at.z);
+            let to = glam::DVec3::new(at.x, f64::from(y as f32 + PAD_TOP), at.z);
             // 联机局不走管理传送：位置随下一次上报由服务端按升降台规则核对。
             if self.remote_edits.is_some() {
                 self.utility.hopped = Some((dir, self.dim.simulation.now_ms()));

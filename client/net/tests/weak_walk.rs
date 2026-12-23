@@ -116,7 +116,7 @@ fn weak_walk() {
                         let before = game.player().body.pos;
                         let feet = game.replay_walk(c.pose.feet, &c.after);
                         me.session.retrace(&feet);
-                        let far = game.player().body.pos.distance(before);
+                        let far = game.player().body.pos.distance(before) as f32;
                         let at = start.map_or(0., |t| t.elapsed().as_secs_f32());
                         println!(
                             "{at:6.2} 秒 拉回 {far:.2} 格，从 {before:.2} 到 {:?}",
@@ -138,11 +138,11 @@ fn weak_walk() {
         let before = game.player().body.pos;
         game.frame(&input, dt);
         if game.remote_ready() {
-            walked += game.player().body.pos.distance(before);
+            walked += game.player().body.pos.distance(before) as f32;
             start.get_or_insert_with(Instant::now);
             let player = game.player();
             me.session.set_pose(Some(PlayerPose {
-                feet: player.body.pos.to_array(),
+                feet: player.body.pos.as_vec3().to_array(),
                 yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
                 crouching: player.body.crouching,
                 ..Default::default()

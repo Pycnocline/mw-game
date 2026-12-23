@@ -46,7 +46,7 @@ pub fn run(path: &Path, plan: &str, compat: bool, tier: Tier, time: f32) -> Resu
     let mut reel = Reel::new(path);
     let mut at = |game: &mut VoxelGame, height: f32| {
         let player = game.player_mut();
-        player.body.pos = ground + Vec3::Y * height;
+        player.body.pos = ground + glam::DVec3::Y * f64::from(height);
         player.body.vel = Vec3::ZERO;
         let mut calm = 0;
         for _ in 0..PATIENCE {
@@ -60,7 +60,7 @@ pub fn run(path: &Path, plan: &str, compat: bool, tier: Tier, time: f32) -> Resu
             std::thread::sleep(Duration::from_millis(2));
         }
         crate::top_effects::ready(&mut gpu, game);
-        let eye = game.player().body.pos + Vec3::Y * 1.6;
+        let eye = game.player().body.pos.as_vec3() + Vec3::Y * 1.6;
         let down = Vec3::new(0.3, -1., 0.).normalize();
         reel.shoot(game, &mut gpu, [eye, down, Vec3::X], &[])
     };

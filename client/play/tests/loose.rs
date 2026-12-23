@@ -107,7 +107,12 @@ fn a_thrown_item_can_be_picked_up_again_after_the_cooldown() {
     };
     settle(&mut game, &mut s);
     let at = game.player().body.pos;
-    game.drop_item([at.x, at.y + 0.5, at.z], ItemStack::new(dirt, 3), 64, 0.2);
+    game.drop_item(
+        [at.x as f32, at.y as f32 + 0.5, at.z as f32],
+        ItemStack::new(dirt, 3),
+        64,
+        0.2,
+    );
     for _ in 0..120 {
         game.frame_with(&FrameInput::default(), 0.016, &mut s);
     }

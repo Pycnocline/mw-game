@@ -42,7 +42,7 @@ const STEP: f32 = 0.05;
 /// 视线上第一个流体格或实心格。返回（格，是流体源）；先碰到实心格或没碰到返回 `None`。
 pub(crate) fn first_fluid(
     game: &VoxelGame,
-    eye: [f32; 3],
+    eye: [f64; 3],
     dir: [f32; 3],
 ) -> Option<(BlockPos, bool)> {
     first_fluid_within(game, eye, dir, REACH)
@@ -51,7 +51,7 @@ pub(crate) fn first_fluid(
 /// 同 [`first_fluid`]，只找 `reach` 格以内的。
 pub(crate) fn first_fluid_within(
     game: &VoxelGame,
-    eye: [f32; 3],
+    eye: [f64; 3],
     dir: [f32; 3],
     reach: f32,
 ) -> Option<(BlockPos, bool)> {
@@ -60,9 +60,9 @@ pub(crate) fn first_fluid_within(
     let mut t = 0.0;
     while t <= reach {
         let p = BlockPos::new(
-            (eye[0] + dir[0] * t).floor() as i32,
-            (eye[1] + dir[1] * t).floor() as i32,
-            (eye[2] + dir[2] * t).floor() as i32,
+            (eye[0] + f64::from(dir[0] * t)).floor() as i32,
+            (eye[1] + f64::from(dir[1] * t)).floor() as i32,
+            (eye[2] + f64::from(dir[2] * t)).floor() as i32,
         );
         if last != Some(p) {
             last = Some(p);
@@ -106,7 +106,7 @@ fn swap_bucket(game: &mut VoxelGame, s: &mut Survival<'_>, result: ItemId) {
         if let Some(left) = s.inv.give(s.items, new) {
             let at = game.player().body.pos;
             game.drop_item(
-                [at.x, at.y + 0.5, at.z],
+                (at + glam::DVec3::Y * 0.5).as_vec3().to_array(),
                 left,
                 s.items.max_stack(left.item),
                 0.5,

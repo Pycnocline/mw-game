@@ -276,7 +276,7 @@ impl VoxelGame {
         }
         self.dim.spaces.strays = false;
         let base = &self.dim.simulation.state().base;
-        let feet = self.player.body.pos.to_array();
+        let feet = self.player.body.pos.as_vec3().to_array();
         for at in pockets::all(&base.chests, &base.furnaces) {
             // 方块还在车上的，东西归它保管；自己有窗口的机器例外，放在下面拿不到。
             let kept = |b: BlockId| self.holds(b) || b != AIR && !self.works_at(at);

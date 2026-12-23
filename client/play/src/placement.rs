@@ -78,7 +78,7 @@ impl VoxelGame {
             .find(|f| f.axes().0 == [n.x, n.y, n.z])
             .unwrap_or(horizontal.opposite());
         let steep = cam.pitch.abs() > 1.05;
-        let eye_y = cam.eye.y + cam.pitch.sin() * hit.distance;
+        let eye_y = cam.eye.y + f64::from(cam.pitch.sin() * hit.distance);
         let ctx = Placement {
             horizontal,
             vertical: steep.then_some(if cam.pitch > 0.0 {
@@ -87,7 +87,7 @@ impl VoxelGame {
                 Face::NegY
             }),
             hit_face,
-            hit_y: (eye_y - hit.cell.y as f32).clamp(0.0, 1.0),
+            hit_y: (eye_y - f64::from(hit.cell.y)).clamp(0.0, 1.0) as f32,
         };
         ctx.quantized()
     }

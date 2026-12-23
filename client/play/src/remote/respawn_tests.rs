@@ -2,7 +2,7 @@
 
 use super::tests::remote;
 use super::RemoteCmd;
-use glam::Vec3;
+use glam::DVec3;
 use mw_player::FrameInput;
 
 #[test]
@@ -28,7 +28,7 @@ fn death_to_respawn_flow_sends_once_and_revives_on_ack() {
     game.remote_respawned();
     game.apply_remote_spawn([8.5, 20., -3.5]);
     assert!(!game.vitals_view().dead);
-    assert_eq!(game.player.body.pos, Vec3::new(8.5, 20., -3.5));
+    assert_eq!(game.player.body.pos, DVec3::new(8.5, 20., -3.5));
     assert!(!game.request_remote_respawn());
 }
 

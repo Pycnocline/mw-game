@@ -6,7 +6,6 @@ use crate::bucket_use::first_fluid_within;
 use crate::dropped::item_def;
 use crate::game::VoxelGame;
 use crate::look_info::{compose, readable_name, LookInfo};
-use glam::Vec3;
 use mw_player::Hit;
 use mw_world::{BlockPos, BlockRegistry, MiningTool};
 
@@ -21,7 +20,8 @@ impl VoxelGame {
         held: Option<MiningTool>,
     ) -> Option<LookInfo> {
         let (eye, way) = self.gaze();
-        let (eye, dir) = (eye.to_array(), way.to_array());
+        // 生物与掉落物的位置仍是单精度；流体格按双精度找。
+        let (far, eye, dir) = (eye.to_array(), eye.as_vec3().to_array(), way.to_array());
         let aboard = self.aimed_space_block();
         let block_at = hit
             .map(|h| h.distance)
@@ -38,7 +38,7 @@ impl VoxelGame {
         if let Some(info) = self.look_drop(eye, dir, block_at.unwrap_or(6.0), expand) {
             return Some(info);
         }
-        if let Some(info) = self.look_fluid(eye, dir, limit) {
+        if let Some(info) = self.look_fluid(far, dir, limit) {
             return Some(info);
         }
         match aboard {
@@ -51,8 +51,8 @@ impl VoxelGame {
     }
 
     /// 视线先碰到的水或熔岩。眼睛泡在流体里时不提，否则水下什么都看不到了。
-    fn look_fluid(&self, eye: [f32; 3], dir: [f32; 3], reach: f32) -> Option<LookInfo> {
-        let [x, y, z] = Vec3::from(eye).floor().as_ivec3().to_array();
+    fn look_fluid(&self, eye: [f64; 3], dir: [f32; 3], reach: f32) -> Option<LookInfo> {
+        let [x, y, z] = glam::DVec3::from(eye).floor().as_ivec3().to_array();
         let here = self.block(BlockPos::new(x, y, z))?;
         if self.registry().fluid(here).is_some() {
             return None;

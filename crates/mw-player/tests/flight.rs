@@ -197,7 +197,10 @@ fn stop_after(c: &PlayerConfig, b: &mut Body, w: &GridView) -> (f32, f32) {
         b.step(w, c, 0.0, &MoveInput::default(), dt);
         t += dt;
     }
-    (Vec2::new(b.pos.x - start.x, b.pos.z - start.z).length(), t)
+    (
+        Vec2::new((b.pos.x - start.x) as f32, (b.pos.z - start.z) as f32).length(),
+        t,
+    )
 }
 
 #[test]

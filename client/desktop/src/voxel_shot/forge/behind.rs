@@ -17,7 +17,7 @@ impl Stage {
             }
             let way = match off.abs() < 1.0 {
                 true => [1.0, 0.0],
-                false => [0.0, off.signum()],
+                false => [0.0, off.signum() as f32],
             };
             self.advance(1, u32::MAX, way)?;
         }

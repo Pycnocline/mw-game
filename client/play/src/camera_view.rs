@@ -2,13 +2,13 @@
 
 use crate::game::VoxelGame;
 use crate::spaces::Loaded;
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 use mw_player::{render_view, ViewMode, WorldView};
 use mw_world::BlockRegistry;
 
 impl VoxelGame {
     /// 返回 `(相机位置, 朝向)`。只用于画面；瞄准、挖掘、放置仍用真实眼位。
-    pub fn render_view(&self, mode: ViewMode, eye: Vec3, forward: Vec3) -> (Vec3, Vec3) {
+    pub fn render_view(&self, mode: ViewMode, eye: DVec3, forward: Vec3) -> (DVec3, Vec3) {
         let view = Loaded(WorldView::new(self.dim.streamer.world(), &*self.registry));
         let (at, way) = render_view(&view, mode, eye, forward);
         (self.camera_clear(eye, at), way)

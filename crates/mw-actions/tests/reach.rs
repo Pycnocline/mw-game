@@ -127,8 +127,8 @@ fn raycast_and_check_aim_agree_at_extreme_reach() {
     let thin_view = Single {
         target: glam::IVec3::from_array(thin_target),
         local: Some(mw_player::Aabb {
-            min: glam::Vec3::from(lo),
-            max: glam::Vec3::from(hi),
+            min: glam::Vec3::from(lo).as_dvec3(),
+            max: glam::Vec3::from(hi).as_dvec3(),
         }),
     };
     let thin_hit = raycast(

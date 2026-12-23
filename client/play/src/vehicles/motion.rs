@@ -1,7 +1,7 @@
 //! 小船与矿车两种运动状态的统一外壳，以及矿车看铁轨用的世界视图。
 
 use crate::game::VoxelGame;
-use glam::{IVec3, Vec3};
+use glam::{DVec3, IVec3};
 use mw_player::{FrameInput, WorldView};
 use mw_transport::{
     Boat, BoatDrive, BoatParams, Cart, CartDrive, CartParams, Heading, Mount, MountDrive,
@@ -17,10 +17,10 @@ pub(crate) enum Motion {
 }
 
 impl Motion {
-    pub(crate) fn pos(&self) -> Vec3 {
+    pub(crate) fn pos(&self) -> DVec3 {
         match self {
             Self::Boat(b) => b.pos,
-            Self::Cart(c) => c.pos(),
+            Self::Cart(c) => c.pos().as_dvec3(),
             Self::Mount(m) => m.pos,
         }
     }
@@ -35,13 +35,13 @@ impl Motion {
     }
 
     /// 乘坐者脚底的位置。
-    pub(crate) fn seat(&self) -> Vec3 {
+    pub(crate) fn seat(&self) -> DVec3 {
         let up = match self {
             Self::Boat(_) => BOAT_SEAT_UP,
             Self::Cart(_) => CART_SEAT_UP,
             Self::Mount(_) => MOUNT_SEAT_UP,
         };
-        self.pos() + Vec3::Y * up
+        self.pos() + DVec3::Y * f64::from(up)
     }
 }
 
@@ -60,7 +60,7 @@ impl RailView for Rails<'_> {
 }
 
 /// 脚底位置与朝向处的矿车；那里没有铁轨时返回 `None`。
-pub(crate) fn cart_at(game: &VoxelGame, pos: Vec3, yaw: f32) -> Option<Cart> {
+pub(crate) fn cart_at(game: &VoxelGame, pos: DVec3, yaw: f32) -> Option<Cart> {
     // 下坡路段车底会低于本格的轨面，往上找一格。
     let cell = pos.floor().as_ivec3();
     let rails = Rails(game);

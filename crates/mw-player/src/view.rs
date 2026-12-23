@@ -3,7 +3,7 @@
 
 use crate::ray::raycast;
 use crate::voxel::{Medium, VoxelView};
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 
 /// F5 在三种视角之间循环。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -37,9 +37,9 @@ const WALL_MARGIN: f32 = 0.25;
 pub fn render_view<V: VoxelView + ?Sized>(
     v: &V,
     mode: ViewMode,
-    eye: Vec3,
+    eye: DVec3,
     forward: Vec3,
-) -> (Vec3, Vec3) {
+) -> (DVec3, Vec3) {
     let Some(dir) = forward.try_normalize() else {
         return (eye, forward);
     };
@@ -56,7 +56,7 @@ pub fn render_view<V: VoxelView + ?Sized>(
         _ => THIRD_PERSON_DISTANCE,
     };
     (
-        eye + away * free,
+        eye + (away * free).as_dvec3(),
         if mode == ViewMode::Front { -dir } else { dir },
     )
 }

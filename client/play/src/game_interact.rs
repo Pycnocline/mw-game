@@ -5,15 +5,15 @@ use crate::game::VoxelGame;
 use crate::pack_dispatch::{PackStepIO, MELEE_COOLDOWN_MS};
 use crate::survival::Survival;
 use crate::Mode;
-use glam::Vec3;
+use glam::DVec3;
 use mw_player::{FrameInput, FrameOutput as PlayerOutput};
 use mw_vitals::DamageSource;
 use mw_world::environment::EnvironmentView;
 
 pub(crate) struct StepFrameEnv<'a> {
     pub env: &'a EnvironmentView,
-    pub player_pos: Vec3,
-    pub player_eye: Vec3,
+    pub player_pos: DVec3,
+    pub player_eye: DVec3,
     pub player_sprinting: bool,
     pub drops: &'a mut Vec<Dropped>,
     pub notices: &'a mut Vec<String>,
@@ -50,7 +50,7 @@ impl VoxelGame {
             return (false, false);
         }
         let actor_hit = self.hit_actor(
-            fx.player_eye.to_array(),
+            fx.player_eye.as_vec3().to_array(),
             self.player.look.direction().to_array(),
             self.player.cfg.reach,
         );

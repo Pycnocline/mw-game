@@ -13,7 +13,7 @@ pub fn look(s: &mut Session, req: &Value) -> Value {
         let Some(at) = parse_f32_3(at) else {
             return err("at 必须是 3 个数字 [x,y,z]");
         };
-        aim_at(s, Vec3::from_array(at));
+        aim_at(s, Vec3::from_array(at).as_dvec3());
     } else if let (Some(yaw), Some(pitch)) = (
         req.get("yaw").and_then(Value::as_f64),
         req.get("pitch").and_then(Value::as_f64),
@@ -33,9 +33,9 @@ pub fn look(s: &mut Session, req: &Value) -> Value {
 }
 
 /// 让玩家视角对准世界坐标 `target`。
-pub fn aim_at(s: &mut Session, target: Vec3) {
+pub fn aim_at(s: &mut Session, target: glam::DVec3) {
     let eye = s.game.player().body.eye();
-    let d = target - eye;
+    let d = (target - eye).as_vec3();
     let len = d.length();
     if len < 1e-5 {
         return;
@@ -120,7 +120,7 @@ pub fn act(s: &mut Session, req: &Value) -> Value {
         }
         if pick && i == 0 {
             let target = s.last_out.as_ref().and_then(|o| o.target);
-            let eye = s.game.player().body.eye().to_array();
+            let eye = s.game.player().body.eye().as_vec3().to_array();
             let dir = s.game.player().look.direction().to_array();
             let mut surv = mw_play::Survival {
                 inv: &mut s.inv,
@@ -183,7 +183,7 @@ pub fn interact(s: &mut Session, req: &Value) -> Value {
         pos[1] as f32 + 0.5,
         pos[2] as f32 + 0.5,
     );
-    aim_at(s, center);
+    aim_at(s, center.as_dvec3());
     // 先刷新准星命中，再触发右键。
     s.flush(&FrameInput::default());
     let inp = FrameInput {

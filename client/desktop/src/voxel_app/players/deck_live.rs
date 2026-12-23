@@ -116,8 +116,12 @@ fn two_players_walk_and_build_on_the_turning_ring() {
     run(&mut pair, "站着", 30, still, |pair| {
         assert!(pair[0].game.deck_pose().is_some(), "从环上掉下来了");
         let on = pair[0].game.deck_pose().unwrap();
-        let there = pair[0].game.deck_point(on.space, on.feet).unwrap();
-        let eye = pair[1].game.player().camera().eye;
+        let there = pair[0]
+            .game
+            .deck_point(on.space, on.feet)
+            .unwrap()
+            .as_vec3();
+        let eye = pair[1].game.player().camera().eye.as_vec3();
         let (shown, _) = pair[1].peers.visible(&pair[1].game, eye);
         if start.elapsed() > Duration::from_secs(3) {
             frames += 1;

@@ -15,7 +15,10 @@ impl Overlay {
         let (x, y, w, h) = full_rect((screen.width(), screen.height()));
         let rect = Rect::from_min_size(Pos2::new(x, y), egui::vec2(w, h));
         let size = ((w / PIXEL) as u32, (h / PIXEL) as u32);
-        let center = (info.pos.x + self.map.pan.0, info.pos.z + self.map.pan.1);
+        let center = (
+            info.pos.x as f32 + self.map.pan.0,
+            info.pos.z as f32 + self.map.pan.1,
+        );
         let view = Viewport::new(center, self.map.scale, size);
         {
             let mut g = self.gfx.borrow_mut();
@@ -104,7 +107,7 @@ impl Overlay {
             }
         }
         self.draw_docks(&clip, &view, rect, info);
-        let me = pos(info.pos.x, info.pos.z, &view, rect.min, PIXEL);
+        let me = pos(info.pos.x as f32, info.pos.z as f32, &view, rect.min, PIXEL);
         if rect.contains(me) {
             arrow(&clip, me, info.yaw, 9.);
         }
@@ -144,7 +147,10 @@ impl Overlay {
         if mx < x || my < y || mx >= x + w || my >= y + h {
             return None;
         }
-        let center = (info.pos.x + self.map.pan.0, info.pos.z + self.map.pan.1);
+        let center = (
+            info.pos.x as f32 + self.map.pan.0,
+            info.pos.z as f32 + self.map.pan.1,
+        );
         let view = Viewport::new(
             center,
             self.map.scale,

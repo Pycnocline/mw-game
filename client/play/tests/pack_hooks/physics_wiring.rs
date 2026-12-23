@@ -93,7 +93,7 @@ fn measure_slide_with_pack(mu_k: f32) -> f32 {
     for _ in 0..180 {
         g.frame(&FrameInput::default(), 1.0 / 60.0);
     }
-    g.player().body.pos.x - x0
+    (g.player().body.pos.x - x0) as f32
 }
 
 #[test]

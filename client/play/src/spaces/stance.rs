@@ -1,7 +1,7 @@
 //! 第三人称要用的：自己的身体在附着空间里怎么站，镜头往后退时会不会撞上空间里的方块。
 use super::SpaceHost;
 use crate::game::VoxelGame;
-use glam::{Quat, Vec3};
+use glam::{DVec3, Quat, Vec3};
 use mw_player::VoxelView;
 use mw_space_store::SpaceKey;
 use mw_world::BlockRegistry;
@@ -15,7 +15,7 @@ const MARGIN: f32 = 0.25;
 #[derive(Clone, Copy, Debug)]
 pub struct Stance {
     /// 脚底，主世界坐标。
-    pub feet: Vec3,
+    pub feet: DVec3,
     /// 脚下地面的朝向。
     pub turn: Quat,
     /// 在那块地面上的水平角。
@@ -37,7 +37,7 @@ impl VoxelGame {
     pub(super) fn note_stance(&mut self, dt: f32) {
         let player = &self.player;
         // 用镜头同一份插值，走动时人和镜头不会错开。
-        let feet = player.camera().eye - Vec3::Y * player.body.eye_height;
+        let feet = player.camera().eye - glam::DVec3::Y * f64::from(player.body.eye_height);
         let look = player.look;
         let world = (feet, Quat::IDENTITY, look.yaw, look.pitch);
         let aboard = |key: u32, at: Vec3, yaw, pitch| {
@@ -48,7 +48,7 @@ impl VoxelGame {
             Some(seat) => aboard(seat.space, seat.feet.into(), seat.yaw, seat.pitch),
             None => {
                 let current = self.dim.spaces.rider.current();
-                current.and_then(|key| aboard(key.0, feet, look.yaw, look.pitch))
+                current.and_then(|key| aboard(key.0, feet.as_vec3(), look.yaw, look.pitch))
             }
         };
         let (feet, ground, yaw, pitch) = on.unwrap_or(world);
@@ -78,7 +78,7 @@ impl VoxelGame {
     pub fn stance(&self) -> Stance {
         let player = &self.player;
         self.dim.spaces.stance.unwrap_or_else(|| Stance {
-            feet: player.camera().eye - Vec3::Y * player.body.eye_height,
+            feet: player.camera().eye - glam::DVec3::Y * f64::from(player.body.eye_height),
             turn: Quat::IDENTITY,
             yaw: player.look.yaw,
             pitch: player.look.pitch,
@@ -87,7 +87,7 @@ impl VoxelGame {
     }
 
     /// 镜头从 `eye` 退到 `to`，被大环或载具的方块挡住就停在前面。自己开着的那辆不算。
-    pub(crate) fn camera_clear(&self, eye: Vec3, to: Vec3) -> Vec3 {
+    pub(crate) fn camera_clear(&self, eye: DVec3, to: DVec3) -> DVec3 {
         self.dim
             .spaces
             .clear(&self.registry, self.driving(), eye, to)
@@ -138,10 +138,10 @@ impl SpaceHost {
         &self,
         registry: &mw_world::Registry,
         skip: Option<SpaceKey>,
-        eye: Vec3,
-        to: Vec3,
-    ) -> Vec3 {
-        let way = to - eye;
+        eye: DVec3,
+        to: DVec3,
+    ) -> DVec3 {
+        let way = (to - eye).as_vec3();
         let far = way.length();
         if self.quiet() || far < STEP {
             return to;
@@ -154,7 +154,7 @@ impl SpaceHost {
             }
             let view = near.view(registry);
             let blocked = |d: f32| {
-                let at = (eye + way * d).as_dvec3().to_array();
+                let at = (eye + (way * d).as_dvec3()).to_array();
                 let at = Vec3::from(near.placed.point_in(at).map(|v| v as f32));
                 let cell = at.floor();
                 at.y - cell.y < view.solid_height(cell.as_ivec3())
@@ -165,6 +165,6 @@ impl SpaceHost {
                 free = free.min((i as f32 * STEP - MARGIN).max(0.0));
             }
         }
-        eye + way * free
+        eye + (way * free).as_dvec3()
     }
 }

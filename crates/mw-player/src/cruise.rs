@@ -10,7 +10,7 @@
 mod probe;
 
 use crate::voxel::VoxelView;
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 use probe::{clearance, surroundings};
 
 /// 全部参数。长度单位为方块，时间为秒。
@@ -84,7 +84,7 @@ impl Default for Drive {
 /// 身体的位置和大小，探测用。
 #[derive(Clone, Copy, Debug)]
 pub struct Shape {
-    pub feet: Vec3,
+    pub feet: DVec3,
     pub radius: f32,
     pub height: f32,
 }

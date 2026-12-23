@@ -114,7 +114,7 @@ impl Rig {
             }
             meshes.extend(out.meshes.iter().map(|m| (m.key, m.clone())));
             view::set_environment(&mut self.gpu, &out.environment);
-            self.eye = out.camera.eye;
+            self.eye = out.camera.eye.as_vec3();
             let idle = self.game.stream_is_idle() && !self.game.teleporting();
             calm = if idle { calm + 1 } else { 0 };
             std::thread::sleep(Duration::from_millis(2));
@@ -183,7 +183,7 @@ impl Rig {
         let perf = ("Immediate", 4.2, None);
         let mut hud = crate::voxel_app::hud_info(&self.game, &self.vui.ui, None, perf);
         if matches!(panel, Panel::Moving | Panel::Debug) {
-            (hud.pos, hud.yaw) = (eye, yaw);
+            (hud.pos, hud.yaw) = (eye.as_dvec3(), yaw);
         }
         // 累计建网格次数随加载快慢变，固定住才能逐像素对比。
         hud.meshes = 0;

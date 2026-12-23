@@ -50,8 +50,8 @@ fn legacy_note_migrates_idempotently_and_triggers_safe_recovery() {
         drive: Drive::steady(0, 0.0, 0.0),
     };
     let inner_player = Carried {
-        pos: Vec3::new(10.0, 0.0, 10.5),
-        previous: Vec3::new(10.0, 0.0, 10.5),
+        pos: glam::DVec3::new(10.0, 0.0, 10.5),
+        previous: glam::DVec3::new(10.0, 0.0, 10.5),
         vel: Vec3::ZERO,
         look: Look::default(),
     };
@@ -69,8 +69,8 @@ fn strict_rejection_of_unknown_version_corrupt_numbers_and_wrong_dimension() {
         dim: Some("base:main".into()),
         player: Some(SavedRingPlayer {
             carried: Carried {
-                pos: Vec3::new(1.0, 0.0, 10.0),
-                previous: Vec3::new(0.9, 0.0, 10.0),
+                pos: glam::DVec3::new(1.0, 0.0, 10.0),
+                previous: glam::DVec3::new(0.9, 0.0, 10.0),
                 vel: Vec3::new(2.0, 0.0, 0.0),
                 look: Look::default(),
             },

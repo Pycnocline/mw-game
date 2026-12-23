@@ -2,7 +2,7 @@
 //! 避免玩家掉出尚未加载的地面。
 
 use crate::collide::Aabb;
-use glam::{IVec3, Vec2, Vec3};
+use glam::{DVec3, IVec3, Vec2, Vec3};
 use mw_physics::MaterialId;
 use mw_world::HarvestReq;
 
@@ -52,13 +52,13 @@ impl Surface {
 /// 本包不认识具体形状，由适配器提供。
 pub trait Bend {
     /// 真实速度乘上它，得到格子坐标每秒的变化。竖直方向应为 1。
-    fn pace(&self, at: Vec3) -> Vec3;
+    fn pace(&self, at: DVec3) -> Vec3;
 
     /// 从格子里的 `from` 出发，沿真实空间的直线走 `distance` 格以后，落在格子里的哪里。
     ///
     /// `dir` 是单位向量，按 `from` 处格子三个轴的方向给出。绕过一圈时坐标要接着往外数，
     /// 不能跳回起点，否则射线会断开。
-    fn sight(&self, from: Vec3, dir: Vec3, distance: f32) -> Vec3;
+    fn sight(&self, from: DVec3, dir: Vec3, distance: f32) -> DVec3;
 }
 
 pub trait VoxelView {

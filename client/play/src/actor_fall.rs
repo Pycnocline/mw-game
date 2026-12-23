@@ -36,7 +36,7 @@ impl VoxelGame {
                 let kind = actors.kind_name(r.kind);
                 let railed = || {
                     let at = r.pose.pos_mm.map(|v| v as f32 / 1_000.0);
-                    cart_at(self, at.into(), 0.0).is_some()
+                    cart_at(self, glam::Vec3::from(at).as_dvec3(), 0.0).is_some()
                 };
                 let other = kind.is_some_and(|k| {
                     k == BOAT_KIND || k.starts_with("base:mob_") || (k == CART_KIND && railed())

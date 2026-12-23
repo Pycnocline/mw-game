@@ -53,13 +53,13 @@ fn reviving_clears_the_campers_then_shelters_for_a_minute() {
     };
 
     // 打一下怪，结束进世界时的新手保护。
-    let eye = g.player().camera().eye;
+    let eye = g.player().camera().eye.as_vec3();
     let near = eye + g.player().look.direction() * 2.0;
     let feet = g.player().body.pos;
-    let at = [near.x, feet.y, near.z].map(|v| (v * 1_000.0) as i32);
+    let at = [near.x, feet.y as f32, near.z].map(|v| (v * 1_000.0) as i32);
     g.spawn_actor_kind(MOB_WANDERER_KIND, at, Some(Residency::Ephemeral))
         .unwrap();
-    let aim = glam::Vec3::new(near.x, feet.y + 0.9, near.z) - eye;
+    let aim = glam::Vec3::new(near.x, feet.y as f32 + 0.9, near.z) - eye;
     let aim = aim.normalize();
     g.player_mut().look.yaw = aim.x.atan2(-aim.z);
     g.player_mut().look.pitch = aim.y.asin();

@@ -35,7 +35,7 @@ fn creative_attack_removes_a_work_hound() {
     }
     let items = game.shared_catalog().0;
     let mut inv = mw_items::PlayerInv::default();
-    let eye = game.player().camera().eye;
+    let eye = game.player().camera().eye.as_vec3();
     let ahead = game.player().look.direction();
     for kind in ["base:fauna_work_hound", MOB_WANDERER_KIND] {
         let p = eye + ahead * 2.0;

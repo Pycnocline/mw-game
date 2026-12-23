@@ -73,7 +73,7 @@ pub(crate) fn fishing(
     let feet = game.player().body.pos;
     let cast = game.utility.cast.take().filter(|c| {
         let at = glam::Vec3::new(c.water.x as f32, c.water.y as f32, c.water.z as f32);
-        holding && is_water(game, c.water) && feet.distance(at) <= LINE_REACH
+        holding && is_water(game, c.water) && feet.distance(at.as_dvec3()) <= f64::from(LINE_REACH)
     });
     let busy = out.opened.is_some()
         || out.chest.is_some()
@@ -119,7 +119,7 @@ fn reel_in(game: &mut VoxelGame, survival: &mut Survival<'_>, out: &mut FrameOut
     if let Some(left) = survival.inv.give(survival.items, ItemStack::new(fish, 1)) {
         let at = game.player().body.pos;
         game.drop_item(
-            [at.x, at.y + 0.5, at.z],
+            (at + glam::DVec3::Y * 0.5).as_vec3().to_array(),
             left,
             survival.items.max_stack(left.item),
             0.5,

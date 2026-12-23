@@ -102,7 +102,7 @@ fn moving_vehicle_unseat_jump_and_reload_preserve_cabin_continuity() {
             grid: Grid::Straight,
             pose: pose_before,
         },
-        inner.as_dvec3().to_array(),
+        inner.to_array(),
         [0.0; 3],
     );
     let vel = game.player().body.vel;

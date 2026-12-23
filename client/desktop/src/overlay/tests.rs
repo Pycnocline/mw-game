@@ -1,7 +1,6 @@
 //! 叠加界面的测试：命令对真实游戏生效，各种状态的画面画得出来。
 use super::{HudInfo, Overlay};
 use crate::{gameui::GameUi, survival::Mode};
-use glam::Vec3;
 use mw_chat::{parse, Submitted};
 use mw_play::VoxelGame;
 use mw_stream::StreamConfig;
@@ -144,7 +143,7 @@ pub(super) fn frame_with2(
 ) -> usize {
     let info = HudInfo {
         biome: "",
-        pos: Vec3::new(10.5, 64., -3.2),
+        pos: glam::DVec3::new(10.5, 64., -3.2),
         yaw: 1.0,
         pitch: 0.2,
         creative: true,

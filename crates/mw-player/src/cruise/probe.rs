@@ -2,14 +2,14 @@
 
 use super::Shape;
 use crate::voxel::{Medium, VoxelView};
-use glam::{IVec3, Vec3};
+use glam::{DVec3, IVec3, Vec3};
 
 fn solid<V: VoxelView + ?Sized>(v: &V, c: IVec3) -> bool {
     v.medium(c) == Medium::Solid
 }
 
 /// 从 `origin` 沿单位向量 `dir` 到第一个实心格的距离，最多 `max`。
-fn ray<V: VoxelView + ?Sized>(v: &V, origin: Vec3, dir: Vec3, max: f32) -> f32 {
+fn ray<V: VoxelView + ?Sized>(v: &V, origin: DVec3, dir: Vec3, max: f32) -> f32 {
     let mut cell = origin.floor().as_ivec3();
     if solid(v, cell) {
         return 0.0;
@@ -21,7 +21,7 @@ fn ray<V: VoxelView + ?Sized>(v: &V, origin: Vec3, dir: Vec3, max: f32) -> f32 {
         if dir[a] != 0.0 {
             step[a] = dir[a].signum() as i32;
             let face = cell[a] + i32::from(step[a] > 0);
-            next[a] = (face as f32 - origin[a]) / dir[a];
+            next[a] = (f64::from(face) - origin[a]) as f32 / dir[a];
             delta[a] = 1.0 / dir[a].abs();
         }
     }
@@ -51,12 +51,12 @@ pub(super) fn clearance<V: VoxelView + ?Sized>(v: &V, b: Shape, dir: Vec3, max: 
         return max;
     }
     let r = b.radius * 0.95;
-    let center = b.feet + Vec3::Y * (b.height * 0.5);
+    let center = b.feet + DVec3::Y * f64::from(b.height * 0.5);
     let mut best = ray(v, center, dir, max);
     for x in [-r, r] {
         for y in [0.05, b.height - 0.05] {
             for z in [-r, r] {
-                best = best.min(ray(v, b.feet + Vec3::new(x, y, z), dir, max));
+                best = best.min(ray(v, b.feet + Vec3::new(x, y, z).as_dvec3(), dir, max));
             }
         }
     }
@@ -65,7 +65,7 @@ pub(super) fn clearance<V: VoxelView + ?Sized>(v: &V, b: Shape, dir: Vec3, max: 
 
 /// 四周最近的方块有多远：向六个面和八个斜角各探一次。
 pub(super) fn surroundings<V: VoxelView + ?Sized>(v: &V, b: Shape, max: f32) -> f32 {
-    let center = b.feet + Vec3::Y * (b.height * 0.5);
+    let center = b.feet + DVec3::Y * f64::from(b.height * 0.5);
     let axes = [Vec3::X, Vec3::Y, Vec3::Z, -Vec3::X, -Vec3::Y, -Vec3::Z];
     let diagonals = (0..8).map(|i| {
         let s = |bit: i32| if i & bit == 0 { 1.0 } else { -1.0 };

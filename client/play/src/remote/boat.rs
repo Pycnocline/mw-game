@@ -33,7 +33,11 @@ impl VoxelGame {
     ) -> bool {
         let dir = self.player.look.direction().to_array();
         let actor = self
-            .hit_actor(out.camera.eye.to_array(), dir, self.player.cfg.reach)
+            .hit_actor(
+                out.camera.eye.as_vec3().to_array(),
+                dir,
+                self.player.cfg.reach,
+            )
             .filter(|h| out.target.is_none_or(|bt| bt.distance > h.distance));
         let holding = |item: &str| {
             survival.is_some_and(|s| {

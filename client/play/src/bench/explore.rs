@@ -105,7 +105,7 @@ pub fn run_explore(
         let cur = game.player().body.pos;
         let dx = cur.x - prev_pos.x;
         let dz = cur.z - prev_pos.z;
-        distance_traveled += (dx * dx + dz * dz).sqrt();
+        distance_traveled += (dx * dx + dz * dz).sqrt() as f32;
         prev_pos = cur;
         visited_chunks.insert(
             BlockPos::new(
@@ -201,7 +201,7 @@ pub fn run_explore(
     })
 }
 
-fn route_yaw(frac: f32, step: usize, cur: glam::Vec3, spawn: glam::Vec3) -> f32 {
+fn route_yaw(frac: f32, step: usize, cur: glam::DVec3, spawn: glam::DVec3) -> f32 {
     if frac < 0.35 {
         std::f32::consts::FRAC_PI_2
     } else if frac < 0.50 {
@@ -213,7 +213,7 @@ fn route_yaw(frac: f32, step: usize, cur: glam::Vec3, spawn: glam::Vec3) -> f32 
             3.0 * std::f32::consts::FRAC_PI_4
         }
     } else {
-        (spawn.x - cur.x).atan2(-(spawn.z - cur.z))
+        (spawn.x - cur.x).atan2(-(spawn.z - cur.z)) as f32
     }
 }
 

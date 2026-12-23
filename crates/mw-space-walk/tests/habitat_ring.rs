@@ -272,7 +272,7 @@ fn volume_entry_seam_dig_removed_station_and_velocity_reversibility() {
     assert!(!c_hole.feet_touching && c_hole.normal_load_per_mass == 0.0 && !p_seam.body.on_ground);
 
     // 站体移除：安全退回外层且保持视点处世界速度。
-    let eye_pos = p_seam.body.pos + Vec3::Y * p_seam.body.eye_height;
+    let eye_pos = p_seam.body.pos.as_vec3() + Vec3::Y * p_seam.body.eye_height;
     let vel_before = leave_frame(
         &placed,
         Mover {

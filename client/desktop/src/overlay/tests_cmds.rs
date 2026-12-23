@@ -142,7 +142,7 @@ fn tp_and_waypoints_reject_out_of_bounds_nan_inf_and_overflow() {
         glam::Vec3::new(f32::NAN, 64.0, 0.0),
         glam::Vec3::new(f32::INFINITY, 64.0, 0.0),
     ] {
-        g.player_mut().body.pos = bad_pos;
+        g.player_mut().body.pos = bad_pos.as_dvec3();
         let reply = say(&mut o, &mut g, &mut u, "/waypoint add badwp");
         assert!(
             reply.contains(&mw_world::HORIZONTAL_LIMIT.to_string()),

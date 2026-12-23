@@ -208,7 +208,7 @@ impl VoxelGame {
 
     /// 没人来取的掉出物：连同载具或大环一起消失的机器里的东西，落在玩家脚边。
     pub(in crate::spaces) fn drop_spilled(&mut self) {
-        let feet = self.player.body.pos.to_array();
+        let feet = self.player.body.pos.as_vec3().to_array();
         let all = std::mem::take(&mut self.dim.spaces.works.spilled);
         for stack in all.into_values().flatten() {
             let most = self.items().max_stack(stack.item);

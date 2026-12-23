@@ -262,7 +262,7 @@ fn a_machine_on_a_vehicle_is_drawn_where_the_vehicle_is() {
     let mut leaned: f32 = 0.;
     for _ in 0..60 {
         run(&mut g, 2);
-        let eye = g.player().body.pos;
+        let eye = g.player().body.pos.as_vec3();
         g.space_draws(eye, 1000.);
         let stands = g.rig_stands();
         let [stand] = stands[..] else {

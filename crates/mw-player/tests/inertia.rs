@@ -60,7 +60,7 @@ fn slide(ground: Surface) -> f32 {
     run(&mut b, &w, forward(false), 3.0);
     let from = b.pos;
     run(&mut b, &w, MoveInput::default(), 6.0);
-    b.pos.distance(from)
+    b.pos.distance(from) as f32
 }
 
 #[test]

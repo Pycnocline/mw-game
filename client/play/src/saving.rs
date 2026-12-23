@@ -12,9 +12,10 @@ pub use opened::Opened;
 
 use crate::player_motion::{PlayerMotionSave, PLAYER_MOTION_KEY};
 use crate::player_record::{self, PlayerRecordLoad};
-use crate::saving_meta::{generator_catalog, main_pin, parse_vec, validate_world_pin, SaveNotice};
+use crate::saving_meta::{feet_on, generator_catalog, main_pin, parse_vec};
+use crate::saving_meta::{validate_world_pin, SaveNotice};
 use crate::saving_packs::{PackSnapshot, SavePath};
-use glam::Vec3;
+use glam::DVec3;
 use mw_migrate::SaveLock;
 use mw_runtime::profile::{WorldProfile, RECORD_KEY};
 use mw_runtime::{PackPlan, WorldWorkers};
@@ -68,11 +69,7 @@ pub(super) fn open(
             .and_then(|t| decode_overrides(t))
             .ok_or("存档里的保底记录无法读取")?;
         let spawn = meta.spawn.ok_or("存档里没有出生点")?;
-        let at_spawn = Vec3::new(
-            spawn[0] as f32 + 0.5,
-            spawn[1] as f32 + 1.0,
-            spawn[2] as f32 + 0.5,
-        );
+        let at_spawn = feet_on(spawn[0] as f64, spawn[1] as f64, spawn[2] as f64);
         let feet = meta
             .records
             .get("player")
@@ -153,7 +150,7 @@ pub(super) fn open(
         world
     };
     let s = world.spawn;
-    let feet = Vec3::new(s.x as f32 + 0.5, s.y as f32 + 1.0, s.z as f32 + 0.5);
+    let feet = feet_on(s.x as f64, s.y as f64, s.z as f64);
     let pin = GeneratorPin::new(GeneratorPin::default().version, preset)?;
     let (source, saving): (Arc<dyn ChunkSource + Send + Sync>, Option<Saving>) = match dir {
         Some(d) => {
@@ -252,20 +249,21 @@ impl Saving {
     pub fn save(
         &mut self,
         modified: Vec<(ChunkPos, Chunk)>,
-        feet: Vec3,
-        respawn: Option<Vec3>,
+        feet: impl Into<DVec3>,
+        respawn: Option<DVec3>,
         respawn_bed: Option<BlockPos>,
         extra: impl FnOnce(&mut DirStore) -> Vec<String>,
     ) -> Result<(), String> {
+        let feet = feet.into();
         self.save_with_packs(modified, feet, None, respawn, respawn_bed, None, extra)
     }
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn save_with_packs(
         &mut self,
         modified: Vec<(ChunkPos, Chunk)>,
-        feet: Vec3,
+        feet: DVec3,
         motion: Option<&PlayerMotionSave>,
-        respawn: Option<Vec3>,
+        respawn: Option<DVec3>,
         respawn_bed: Option<BlockPos>,
         packs: Option<PackSnapshot<'_>>,
         extra: impl FnOnce(&mut DirStore) -> Vec<String>,

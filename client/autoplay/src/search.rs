@@ -119,7 +119,7 @@ impl Bot {
     fn unseen(&self, at: Vec3) -> Vec3 {
         let [x0, y, z0] = crate::sense::patch(at);
         // 离家越远越不愿去：绕着家往外扩，不朝一个方向越走越远。
-        let [hx, _, hz] = crate::sense::patch(self.game.respawn_point());
+        let [hx, _, hz] = crate::sense::patch(self.game.respawn_point().as_vec3());
         let far = move |x: i32, z: i32| {
             let home = ((x0 + x - hx) as f32).hypot((z0 + z - hz) as f32);
             (((x as f32).hypot(z as f32) + home) * 100.0) as u32

@@ -83,7 +83,7 @@ impl VoxelGame {
             return Some(ItemId(icon));
         }
         // 视线先碰到流体（比目标方块近）：取对应的桶。
-        if let Some((pos, _)) = crate::bucket_use::first_fluid(self, eye, dir) {
+        if let Some((pos, _)) = crate::bucket_use::first_fluid(self, eye.map(f64::from), dir) {
             return crate::bucket_use::bucket_for(
                 self,
                 &self.dim.simulation.state().base.items,

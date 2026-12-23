@@ -3,7 +3,6 @@
 mod common;
 #[allow(dead_code)]
 mod life_kit;
-use glam::Vec3;
 use life_kit::{aim_at, bag, click, sandbox, settle};
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::{DamageSource, DoorIds, Mode, Survival, TimeOfDay};
@@ -74,10 +73,10 @@ fn sleeping_binds_the_bed_and_skips_the_night_only_when_it_is_night() {
     assert_eq!(g.respawn_bed(), Some(bed), "白天也绑定重生点");
     assert_eq!(
         g.respawn_override(),
-        Some(Vec3::new(
-            bed.x as f32 + 0.5,
-            bed.y as f32 + 1.0,
-            bed.z as f32 + 0.5
+        Some(glam::DVec3::new(
+            bed.x as f64 + 0.5,
+            bed.y as f64 + 1.0,
+            bed.z as f64 + 0.5
         )),
         "重生在床顶中心"
     );

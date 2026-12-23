@@ -1,13 +1,12 @@
 //! 极小与零尺寸视口下的叠加界面绘制回归测试（防止负宽度矩形 panic）。
 
 use super::{HudInfo, Overlay};
-use glam::Vec3;
 
 fn draw_at(o: &Overlay, size: (f32, f32)) {
     let ctx = egui::Context::default();
     let info = HudInfo {
         biome: "",
-        pos: Vec3::new(0., 64., 0.),
+        pos: glam::DVec3::new(0., 64., 0.),
         yaw: 0.,
         pitch: 0.,
         creative: true,

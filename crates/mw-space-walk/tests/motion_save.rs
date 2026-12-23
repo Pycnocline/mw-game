@@ -113,8 +113,8 @@ fn assert_state_roundtrip(
     }
     let save_ms = step_ms(steps_before);
     let carried = Carried {
-        pos: Vec3::from(split.at.map(|v| v as f32)),
-        previous: Vec3::from(split.at.map(|v| v as f32)),
+        pos: glam::DVec3::from(split.at.map(f64::from)),
+        previous: glam::DVec3::from(split.at.map(f64::from)),
         vel: Vec3::from(split.velocity.map(|v| v as f32)),
         look: Look {
             yaw: 0.4,
@@ -147,7 +147,7 @@ fn assert_state_roundtrip(
     assert_eq!(restored.extensions, vec!["ext:sample_mod payload=keep_me"]);
     let rp = restored.player.unwrap();
     // 恢复瞬间误差检查。
-    let p0 = rp.carried.pos.as_dvec3().to_array();
+    let p0 = rp.carried.pos.to_array();
     let v0 = rp.carried.vel.as_dvec3().to_array();
     let pos_err0 = (0..3)
         .map(|i| (p0[i] - split.at[i]).abs())

@@ -13,10 +13,10 @@ fn player_crossing_horizontal_boundary_is_clamped_and_hinted_without_spam() {
     let mut g = VoxelGame::new(7, cfg()).unwrap();
     let limit_text = HORIZONTAL_LIMIT.to_string();
 
-    g.player_mut().body.pos = Vec3::new(HORIZONTAL_LIMIT_F32 + 10_000.0, 64.0, 0.0);
+    g.player_mut().body.pos = Vec3::new(HORIZONTAL_LIMIT_F32 + 10_000.0, 64.0, 0.0).as_dvec3();
     g.player_mut().body.vel = Vec3::new(50.0, 0.0, 0.0);
     let out1 = g.frame(&FrameInput::default(), 1.0 / 60.0);
-    assert_eq!(g.player().body.pos.x, HORIZONTAL_LIMIT_F32);
+    assert_eq!(g.player().body.pos.x, f64::from(HORIZONTAL_LIMIT_F32));
     assert_eq!(g.player().body.vel.x, 0.0);
     assert!(
         out1.notices.iter().any(|n| n.contains(&limit_text)),
@@ -27,7 +27,7 @@ fn player_crossing_horizontal_boundary_is_clamped_and_hinted_without_spam() {
     // 紧接着的下一帧再次贴边外推，不应刷屏重复提示。
     g.player_mut().body.vel = Vec3::new(50.0, 0.0, 0.0);
     let out2 = g.frame(&FrameInput::default(), 1.0 / 60.0);
-    assert_eq!(g.player().body.pos.x, HORIZONTAL_LIMIT_F32);
+    assert_eq!(g.player().body.pos.x, f64::from(HORIZONTAL_LIMIT_F32));
     assert!(
         !out2.notices.iter().any(|n| n.contains(&limit_text)),
         "冷却期内不应重复刷屏：{:?}",

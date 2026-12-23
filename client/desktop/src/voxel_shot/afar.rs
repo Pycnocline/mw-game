@@ -60,7 +60,7 @@ pub fn run(
 
 fn hold(game: &mut VoxelGame, eye: Vec3) {
     let body = &mut game.player_mut().body;
-    (body.pos, body.vel) = (eye - Vec3::Y * 1.6, Vec3::ZERO);
+    (body.pos, body.vel) = ((eye - Vec3::Y * 1.6).as_dvec3(), Vec3::ZERO);
 }
 
 fn settle(game: &mut VoxelGame, gpu: &mut Renderer, reel: &mut Reel, eye: Vec3) {

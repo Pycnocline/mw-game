@@ -11,13 +11,13 @@ use crate::input::MoveInput;
 use crate::movement::{move_horizontal, stride};
 use crate::swim;
 use crate::voxel::{Medium, VoxelView};
-use glam::{Vec2, Vec3};
+use glam::{DVec3, Vec2, Vec3};
 use mw_physics::ContactResult;
 
 #[derive(Clone, Debug)]
 pub struct Body {
     /// 脚底中心。
-    pub pos: Vec3,
+    pub pos: DVec3,
     pub vel: Vec3,
     pub on_ground: bool,
     pub in_liquid: bool,
@@ -36,7 +36,7 @@ pub struct Body {
     pub drive: Drive,
     /// 最近一次地面接触与摩擦求解结果（非地面时为 `None`）。
     pub contact: Option<ContactResult>,
-    pub(crate) apex_y: f32,
+    pub(crate) apex_y: f64,
     coyote: f32,
     buffer: f32,
     repeat: f32,
@@ -46,7 +46,8 @@ pub struct Body {
 }
 
 impl Body {
-    pub fn new(pos: Vec3, cfg: &PlayerConfig) -> Self {
+    pub fn new(pos: impl Into<DVec3>, cfg: &PlayerConfig) -> Self {
+        let pos = pos.into();
         Self {
             pos,
             vel: Vec3::ZERO,
@@ -81,8 +82,8 @@ impl Body {
         Aabb::from_feet(self.pos, cfg.radius, h)
     }
 
-    pub fn eye(&self) -> Vec3 {
-        self.pos + Vec3::Y * self.eye_height
+    pub fn eye(&self) -> DVec3 {
+        self.pos + DVec3::Y * f64::from(self.eye_height)
     }
 
     pub fn step<V: VoxelView + ?Sized>(
@@ -153,14 +154,14 @@ impl Body {
         };
         let ladder = climb::on_ladder(v, self.pos);
         let footing = if let Some(f) = feel {
-            let at = (self.pos + Vec3::Y * 0.4).floor().as_ivec3();
+            let at = (self.pos + DVec3::Y * 0.4).floor().as_ivec3();
             Footing::Liquid {
                 current: v.current(at) * c.current_push,
                 accel: f.accel,
                 friction: f.friction,
             }
         } else if self.on_ground {
-            let under = (self.pos - Vec3::Y * 0.05).floor().as_ivec3();
+            let under = (self.pos - DVec3::Y * 0.05).floor().as_ivec3();
             Footing::Ground {
                 material: v.material(under),
                 speed_scale: c.surface(v.surface(under)).speed,
@@ -188,7 +189,6 @@ impl Body {
         };
         self.vel.x = h.x + down.x * pull;
         self.vel.z = h.y + down.z * pull;
-
         let pressed = i.jump && !self.jump_down;
         self.jump_down = i.jump;
         self.buffer = if pressed {
@@ -242,12 +242,12 @@ impl Body {
         }
 
         let dy = self.vel.y * dt;
-        let ay = sweep(v, &self.aabb(c), 1, dy);
+        let ay = sweep(v, &self.aabb(c), 1, f64::from(dy));
         self.pos.y += ay;
-        if (ay - dy).abs() > 1e-6 {
+        if (ay - f64::from(dy)).abs() > 1e-6 {
             if dy < 0.0 && !was_ground && !self.in_liquid {
                 rep.landed = Some(Landing {
-                    fall: self.apex_y - self.pos.y,
+                    fall: (self.apex_y - self.pos.y) as f32,
                     speed: -self.vel.y,
                 });
             }

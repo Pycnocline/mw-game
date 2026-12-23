@@ -46,7 +46,7 @@ fn teleport_far_away_waits_for_chunks_then_stands_on_the_ground() {
     settle(&mut g);
     let p = g.player().body.pos;
     assert!(!g.teleporting(), "传送应当完成");
-    assert!((p.x - target.x).abs() < 0.01 && (p.z - target.z).abs() < 0.01);
+    assert!((p.x as f32 - target.x).abs() < 0.01 && (p.z as f32 - target.z).abs() < 0.01);
     assert!(
         p.y.is_finite() && g.player().body.on_ground,
         "站在地上：{p:?}"
@@ -68,5 +68,5 @@ fn settle_teleport_waits_when_upper_head_cell_is_unloaded() {
     g.teleport(target);
     g.frame(&FrameInput::default(), 0.0);
     assert!(g.teleporting(), "头顶格未加载时不应提前结束传送");
-    assert!((g.player().body.pos.y - target.y).abs() < 0.01);
+    assert!((g.player().body.pos.y as f32 - target.y).abs() < 0.01);
 }

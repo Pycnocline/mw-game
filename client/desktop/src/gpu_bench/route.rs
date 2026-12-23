@@ -89,7 +89,7 @@ impl Bench<'_> {
             ..Default::default()
         };
         let view = Frame {
-            eye: out.camera.eye.into(),
+            eye: out.camera.eye,
             forward: self.game.player().look.direction(),
             up: Vec3::Y,
             seconds: frame as f32 / 60.,
@@ -175,7 +175,7 @@ pub(super) fn run(
     };
     // 先在出生点落稳，再以落脚点为基准摆机位。
     bench.settle()?;
-    bench.base = bench.game.player().body.pos;
+    bench.base = bench.game.player().body.pos.as_vec3();
     let mut series: Vec<Series> = Vec::new();
     let mut notes: Vec<String> = Vec::new();
     let mut progress = Progress::new(plan, &stations);

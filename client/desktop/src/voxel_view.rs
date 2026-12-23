@@ -52,10 +52,10 @@ pub fn fit_fog(gpu: &mut Renderer, radius_chunks: i32) {
 
 /// 把一帧的网格交给渲染器。返回附着空间有没有送来新网格。
 pub fn upload(gpu: &mut Renderer, game: &mut mw_play::VoxelGame, out: &mut FrameOutput) -> bool {
-    gpu.follow(out.camera.eye.into());
+    gpu.follow(out.camera.eye);
     crate::voxel_grid::update(gpu, game, out);
     let sight = gpu.voxels().map_or(0., |(v, _)| v.fog[1]);
-    let spaces = game.space_draws(out.camera.eye, sight);
+    let spaces = game.space_draws(out.camera.eye.as_vec3(), sight);
     let news = spaces.frames.iter().any(|s| !s.meshes.is_empty());
     if let Some((voxels, device)) = gpu.voxels() {
         for key in out.removed.drain(..) {

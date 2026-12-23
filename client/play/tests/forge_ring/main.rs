@@ -66,7 +66,7 @@ fn forward(jump: bool) -> FrameInput {
 /// 朝主世界里的一点走，到了返回真。
 fn walk_to(game: &mut VoxelGame, to: Vec2, frames: u32) -> bool {
     for _ in 0..frames {
-        let p = game.player().body.pos;
+        let p = game.player().body.pos.as_vec3();
         let way = to - Vec2::new(p.x, p.z);
         if way.length() < 0.3 {
             return true;
@@ -87,7 +87,7 @@ fn steer(game: &mut VoxelGame, way: Vec2) {
     let Some((_, to)) = game.on_space() else {
         return;
     };
-    let gone = Vec2::new(to.x - from.x, to.z - from.z);
+    let gone = Vec2::new((to.x - from.x) as f32, (to.z - from.z) as f32);
     if (0.02..1.0).contains(&gone.length()) {
         // 视角角度加大时，从 -z 转向 +x。
         let turn = way.x.atan2(-way.y) - gone.x.atan2(-gone.y);
@@ -133,7 +133,7 @@ fn walk_from_the_platform_onto_the_ring_and_all_the_way_round() {
             walk_to(&mut game, spot(x, z), 400),
             "第 {turn} 段卡在 {here}"
         );
-        let up = game.player().body.pos.y - floor;
+        let up = game.player().body.pos.y as f32 - floor;
         assert!((up - 3.0 * turn as f32).abs() < 0.1, "第 {turn} 段高 {up}");
         assert!(game.on_space().is_none(), "楼梯上不该被环吸走");
     }
@@ -163,7 +163,7 @@ fn walk_from_the_platform_onto_the_ring_and_all_the_way_round() {
 
     // 转身跑向并跳回桥上，站稳时已经不在环上；再踏上环。
     for i in 0..240 {
-        let p = game.player().body.pos;
+        let p = game.player().body.pos.as_vec3();
         let way = spot(0.0, 18.0) - Vec2::new(p.x, p.z);
         game.player_mut().look.yaw = way.x.atan2(-way.y);
         let jump = game.on_space().is_some() && i >= 12 && i % 24 < 3;
@@ -172,7 +172,7 @@ fn walk_from_the_platform_onto_the_ring_and_all_the_way_round() {
             break;
         }
     }
-    let p = game.player().body.pos;
+    let p = game.player().body.pos.as_vec3();
     assert!(game.on_space().is_none(), "没跳回桥上：{p}");
     assert!((41.4..42.6).contains(&(p.y - floor)), "没站在桥面上：{p}");
     for _ in 0..240 {
@@ -184,8 +184,8 @@ fn walk_from_the_platform_onto_the_ring_and_all_the_way_round() {
     let (key, feet) = game.on_space().expect("应再踏上环");
 
     // 沿圆边走到护栏的口，再到步道上跑一整圈。格子坐标 x 沿圈，z 沿截面。
-    let on = |g: &VoxelGame| g.on_space().map(|(_, p)| p);
-    let gate = ((feet.x - 24.0) / 32.0).round() * 32.0 + 24.0;
+    let on = |g: &VoxelGame| g.on_space().map(|(_, p)| p.as_vec3());
+    let gate = ((feet.x as f32 - 24.0) / 32.0).round() * 32.0 + 24.0;
     for _ in 0..900 {
         let p = on(&game).expect("沿圆边走不该掉下去");
         if (gate - p.x).abs() < 0.3 {

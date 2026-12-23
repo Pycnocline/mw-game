@@ -139,7 +139,7 @@ fn standing_on_braking_ice_deck_slides_and_wall_blocks_clipping() {
         if let Some((on, motion)) = game.on_space_motion() {
             assert_eq!(on, key);
             min_vz = min_vz.min(motion.vel.z);
-            min_z = min_z.min(motion.pos.z);
+            min_z = min_z.min(motion.pos.z as f32);
             assert!(
                 motion.pos.z >= -6.0 + 0.29,
                 "站立滑行不得穿透前舱壁：z={}",

@@ -1,5 +1,5 @@
 //! 脚下是哪个空间的地面。
-use crate::convert::{d3, f3};
+use crate::convert::{d3, p3};
 use crate::rider::{Nearby, Rider};
 use mw_player::{Medium, Player, VoxelView};
 use mw_space::Grid;
@@ -20,7 +20,7 @@ pub(crate) fn distance<R: BlockRegistry>(
     reg: &R,
 ) -> f64 {
     let p = if Some(n.key) == rider.current {
-        d3(player.body.pos)
+        player.body.pos.to_array()
     } else {
         n.placed.point_in(rider.outer_feet(player))
     };
@@ -28,14 +28,14 @@ pub(crate) fn distance<R: BlockRegistry>(
         return p[1].max(0.0);
     }
     let view = n.view(reg);
-    let foot = f3(p);
+    let foot = p3(p);
     let cell = foot.floor().as_ivec3();
     (0..=PROBE)
         .map(|d| cell - glam::IVec3::Y * d)
         .find(|c| view.medium(*c) == Medium::Solid)
         .map_or(f64::INFINITY, |c| {
-            let top = c.y as f32 + view.solid_height(c);
-            f64::from((foot.y - top).max(0.0))
+            let top = f64::from(c.y) + f64::from(view.solid_height(c));
+            (foot.y - top).max(0.0)
         })
 }
 
@@ -56,7 +56,7 @@ pub(crate) fn landing<R: BlockRegistry>(
         let to = n.placed.point_in(now);
         let from = n.placed.grid.near(n.placed.point_in(last), to);
         let falling = n.placed.enter(rider.here.leave(mw_space::Mover {
-            at: d3(player.body.pos),
+            at: player.body.pos.to_array(),
             velocity: d3(player.body.vel),
         }));
         if falling.velocity[1] > 0.0 {
@@ -75,12 +75,12 @@ fn floor_between(view: &dyn VoxelView, from: [f64; 3], to: [f64; 3]) -> Option<[
     (0..=steps).find_map(|i| {
         let t = f64::from(i) / f64::from(steps);
         let p = [0, 1, 2].map(|a| from[a] + (to[a] - from[a]) * t);
-        let foot = f3(p);
+        let foot = p3(p);
         let c = foot.floor().as_ivec3();
-        let top = c.y as f32 + view.solid_height(c);
+        let top = f64::from(c.y) + f64::from(view.solid_height(c));
         let above = view.medium(c + glam::IVec3::Y) != Medium::Solid;
         let held = view.medium(c) == Medium::Solid && above && top - foot.y < 0.6;
-        held.then_some([p[0], f64::from(top), p[2]])
+        held.then_some([p[0], top, p[2]])
     })
 }
 
@@ -96,7 +96,7 @@ pub(crate) fn outside_landing(
     if !ring || player.body.on_ground || player.body.flying {
         return None;
     }
-    let at = d3(player.body.pos);
+    let at = player.body.pos.to_array();
     let up = rider.here.turn_at(at).apply([0.0, 1.0, 0.0]);
     let velocity = d3(player.body.vel);
     let falling = rider.here.leave(mw_space::Mover { at, velocity }).velocity[1] <= 0.0;

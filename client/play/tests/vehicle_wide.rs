@@ -68,7 +68,7 @@ fn a_wide_machine_runs_aboard_from_a_wire_at_its_back() {
     let near = y.game.player().body.pos;
     let Yard { game, inv, .. } = y;
     drop(game);
-    let mut y = Yard::open(&dir, Some(inv), near);
+    let mut y = Yard::open(&dir, Some(inv), near.as_vec3());
     let now = held(&mut y, at).expect("读档后还在车上");
     assert!(now.0 <= before.0 && now.1 >= before.1);
     y.run(&idle(), 60 * 3);

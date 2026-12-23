@@ -118,9 +118,9 @@ impl Overlay {
             }
             Command::SetBlock { at, block } => {
                 let raw = [
-                    at[0].resolve(f64::from(here.x.floor())),
-                    at[1].resolve(f64::from(here.y.floor())),
-                    at[2].resolve(f64::from(here.z.floor())),
+                    at[0].resolve(here.x.floor()),
+                    at[1].resolve(here.y.floor()),
+                    at[2].resolve(here.z.floor()),
                 ];
                 let (Some(x), Some(y), Some(z)) = (
                     mw_world::floor_to_coord(raw[0]),

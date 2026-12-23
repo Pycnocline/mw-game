@@ -103,9 +103,9 @@ impl Sense {
             return;
         }
         let p = game.player();
-        let eye = p.body.pos + Vec3::Y * p.cfg.eye_height;
+        let eye = p.body.pos.as_vec3() + Vec3::Y * p.cfg.eye_height;
         let home = chunk_of(BlockPos::new(eye.x as i32, eye.y as i32, eye.z as i32));
-        self.been.insert(patch(p.body.pos));
+        self.been.insert(patch(p.body.pos.as_vec3()));
         let mut left = 6;
         'scan: for r in 0i32..=4 {
             for x in -r..=r {

@@ -48,23 +48,31 @@ impl Play {
 
     /// 渲染用的相机位置、朝向和上方：F5 的第三人称视角在这里换算，射线与交互不受影响。
     /// 在大环上时，上方跟着脚下的地面走。
-    pub(super) fn camera_view(&self, out: &mw_play::FrameOutput) -> [glam::Vec3; 3] {
+    pub(super) fn camera_view(
+        &self,
+        out: &mw_play::FrameOutput,
+    ) -> (glam::DVec3, glam::Vec3, glam::Vec3) {
         if let Some((eye, forward)) = self.command.camera() {
-            return [eye, forward, glam::Vec3::Y];
+            return (eye.as_dvec3(), forward, glam::Vec3::Y);
         }
         let level = (self.game.player().look.direction(), glam::Vec3::Y);
         let (forward, up) = self.game.space_view().unwrap_or(level);
         let mode = self.overlay.view;
         let (eye, forward) = self.game.render_view(mode, out.camera.eye, forward);
-        [eye, forward, up]
+        (eye, forward, up)
     }
 
     /// 推进这一帧的爆炸和粒子。爆炸另有画面时，通用粒子就不再画它。
     pub(super) fn show_fx(&mut self, out: &mw_play::FrameOutput, dt: f32) {
-        let [eye, forward, _] = self.camera_view(out);
+        let (eye, forward, _) = self.camera_view(out);
         let settings = &self.vui.ui.ui.settings;
-        self.blasts
-            .update(&self.game, &out.fx_events, settings, [eye, forward], dt);
+        self.blasts.update(
+            &self.game,
+            &out.fx_events,
+            settings,
+            [eye.as_vec3(), forward],
+            dt,
+        );
         self.particles.skip_booms = self.blasts.active();
         self.particles
             .update(&mut self.gpu, &self.game, &out.fx_events, dt);
@@ -72,10 +80,13 @@ impl Play {
     }
 
     /// 画面用的镜头：在 [`Self::camera_view`] 上加爆炸的震动。
-    pub(super) fn shaken_view(&self, out: &mw_play::FrameOutput) -> [glam::Vec3; 3] {
-        let [eye, forward, up] = self.camera_view(out);
+    pub(super) fn shaken_view(
+        &self,
+        out: &mw_play::FrameOutput,
+    ) -> (glam::DVec3, glam::Vec3, glam::Vec3) {
+        let (eye, forward, up) = self.camera_view(out);
         let settings = &self.vui.ui.ui.settings;
-        [eye, self.blasts.shake(settings, forward, up), up]
+        (eye, self.blasts.shake(settings, forward, up), up)
     }
 
     /// 画面里看得见自己：第三人称或指挥台。
@@ -129,11 +140,11 @@ impl Play {
         let player = self.game.player();
         let (feet, cfg) = (player.body.pos, &player.cfg);
         if self.overlay.debug && self.overlay.show_chunks {
-            marks.extend(dm::chunk_borders(feet));
+            marks.extend(dm::chunk_borders(feet.as_vec3()));
         }
         if self.overlay.debug && self.overlay.show_hitbox {
             let eye = player.body.eye_height;
-            marks.extend(dm::hitbox(feet, cfg.radius, cfg.height, eye));
+            marks.extend(dm::hitbox(feet.as_vec3(), cfg.radius, cfg.height, eye));
         }
         marks
     }

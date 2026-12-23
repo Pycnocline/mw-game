@@ -3,7 +3,7 @@
 use crate::life::bed_feet;
 use crate::player_record::RecordSource;
 use crate::saving_meta::{parse_pos, parse_vec, SaveNotice};
-use glam::Vec3;
+use glam::DVec3;
 use mw_save::WorldMeta;
 use mw_world::BlockPos;
 use std::path::Path;
@@ -13,7 +13,7 @@ const BED: &str = "respawn_bed";
 const CLEARED: &str = "none";
 
 /// 显式写入清除标记，区分“从未导入”和“已经清除”，防止旧侧车恢复已拆的床。
-pub(super) fn write(meta: &mut WorldMeta, point: Option<Vec3>, bed: Option<BlockPos>) {
+pub(super) fn write(meta: &mut WorldMeta, point: Option<DVec3>, bed: Option<BlockPos>) {
     let text = point.map_or_else(
         || CLEARED.to_owned(),
         |p| format!("{} {} {}", p.x, p.y, p.z),
@@ -32,7 +32,7 @@ pub(super) fn read(
     dir: &Path,
     source: &RecordSource,
     notices: &mut Vec<SaveNotice>,
-) -> (Option<Vec3>, Option<BlockPos>) {
+) -> (Option<DVec3>, Option<BlockPos>) {
     // 玩家记录进了状态域后，旧体征文件只是备份，不再参与重生点补缺。
     let text = if *source != RecordSource::Domain {
         std::fs::read_to_string(dir.join("vitals.txt")).unwrap_or_default()
@@ -50,7 +50,7 @@ fn resolve(
     meta: &WorldMeta,
     legacy: Option<&str>,
     notices: &mut Vec<SaveNotice>,
-) -> (Option<Vec3>, Option<BlockPos>) {
+) -> (Option<DVec3>, Option<BlockPos>) {
     let old = legacy.and_then(parse_vec);
     let Some(record) = meta.records.get(POINT) else {
         // 旧首行没有床坐标，不能拿孤立的床记录给它补绑定。
@@ -89,13 +89,13 @@ mod tests {
         }
         meta.records.insert(BED.into(), "1 2 3".into());
         meta.records.insert(POINT.into(), "NaN 3 3.5".into());
-        let old = Some(Vec3::new(1.5, 3.0, 3.5));
+        let old = Some(DVec3::new(1.5, 3.0, 3.5));
         assert_eq!(resolve(&meta, Some("1.5 3 3.5"), &mut notices), (old, None));
         assert!(!notices.is_empty());
         meta.records.insert(POINT.into(), "4 5 6".into());
         assert_eq!(
             resolve(&meta, None, &mut notices),
-            (Some(Vec3::new(4., 5., 6.)), None)
+            (Some(DVec3::new(4., 5., 6.)), None)
         );
     }
 }

@@ -91,7 +91,7 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
     if let Ok(weather) = env::var("MW_WEATHER") {
         game.set_time_hours(time * 24.);
         game.set_weather(&weather)?;
-        view::WeatherView::default().update(gpu, game, out.camera.eye, 0.);
+        view::WeatherView::default().update(gpu, game, out.camera.eye.as_vec3(), 0.);
     }
     crate::top_effects::ready(gpu, game);
     let lift = env::var("MW_LIFT").ok().and_then(|v| v.parse().ok());
@@ -104,7 +104,7 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
         ..Default::default()
     };
     let frame = Frame {
-        eye: (out.camera.eye + Vec3::Y * lift.unwrap_or(0.)).into(),
+        eye: out.camera.eye + glam::DVec3::Y * lift.unwrap_or(0.),
         forward: game.player().look.direction(),
         up: Vec3::Y,
         seconds: env::var("MW_SECONDS").map_or(0., |s| s.parse().unwrap_or(0.)),
@@ -223,7 +223,7 @@ pub fn run(
     }
     for (i, spot) in spots.iter().enumerate() {
         let player = game.player_mut();
-        player.body.pos = Vec3::new(spot.x, spot.y, spot.z);
+        player.body.pos = Vec3::new(spot.x, spot.y, spot.z).as_dvec3();
         player.body.vel = Vec3::ZERO;
         player.look.yaw = spot.yaw.to_radians();
         player.look.pitch = spot.pitch;

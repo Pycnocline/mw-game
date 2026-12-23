@@ -3,7 +3,7 @@
 use super::Saving;
 use crate::player_motion::PlayerMotionSave;
 use crate::player_record::PlayerRecordLoad;
-use glam::Vec3;
+use glam::DVec3;
 use mw_runtime::profile::WorldProfile;
 use mw_runtime::{SavedPacks, WorldWorkers};
 use mw_world::{BlockPos, ChunkSource};
@@ -15,13 +15,13 @@ pub struct Opened {
     /// 这一局实际用的种子：读档时是存档里的，新开时是传入的。
     pub seed: i64,
     pub source: Arc<dyn ChunkSource + Send + Sync>,
-    pub feet: Vec3,
+    pub feet: DVec3,
     /// 从 `player.motion` 解码或旧档迁移的完整运动状态（新世界为 `None`）。
     pub player_motion: Option<PlayerMotionSave>,
     /// 出生点的脚底位置，/spawn 回到这里。
-    pub spawn: Vec3,
+    pub spawn: DVec3,
     /// 存档里的玩家自定义重生点（没有时为 `None`）。
-    pub respawn: Option<Vec3>,
+    pub respawn: Option<DVec3>,
     /// 存档里绑定的床铺坐标（没有时为 `None`）。
     pub respawn_bed: Option<BlockPos>,
     pub saving: Option<Saving>,

@@ -88,7 +88,7 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
         let full = egui_ctx.run_ui(raw, |_| {});
         let forward = game.player().look.direction();
         let frame = Frame {
-            eye: out.camera.eye.into(),
+            eye: out.camera.eye,
             forward,
             up: Vec3::Y,
             seconds: t0.elapsed().as_secs_f32(),
@@ -110,7 +110,7 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
             extra.clip_events += 1;
         }
         let vp = Mat4::perspective_rh(fovy, aspect, 0.035, far)
-            * Mat4::look_to_rh(out.camera.eye, forward, Vec3::Y);
+            * Mat4::look_to_rh(out.camera.eye.as_vec3(), forward, Vec3::Y);
         let frustum = Frustum::from_view_proj(vp);
         let (uploaded_ok, drawn_ok, uploaded_count) = match rc.shell.gpu.voxels() {
             Some((v, _)) => {

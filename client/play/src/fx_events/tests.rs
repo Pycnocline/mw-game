@@ -23,7 +23,7 @@ fn remote_break_deduplicates_local_prediction_and_emits_other_players() {
     g.emit_actor_death_fx([5.0, 6.0, 7.0]);
 
     let cam = Camera {
-        eye: glam::Vec3::ZERO,
+        eye: glam::DVec3::ZERO,
         yaw: 0.0,
         pitch: 0.0,
         fov_scale: 1.0,

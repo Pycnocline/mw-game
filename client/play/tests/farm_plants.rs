@@ -28,7 +28,7 @@ fn settle(game: &mut VoxelGame) {
 }
 
 fn aim_at(game: &mut VoxelGame, target: BlockPos) {
-    let eye = game.player().body.pos + glam::Vec3::Y * game.player().cfg.eye_height;
+    let eye = game.player().body.pos.as_vec3() + glam::Vec3::Y * game.player().cfg.eye_height;
     let dir = (glam::Vec3::new(
         target.x as f32 + 0.5,
         target.y as f32 + 0.5,

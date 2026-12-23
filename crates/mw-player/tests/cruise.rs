@@ -19,7 +19,7 @@ impl VoxelView for Wall {
 }
 
 const BODY: Shape = Shape {
-    feet: Vec3::ZERO,
+    feet: glam::DVec3::ZERO,
     radius: 0.3,
     height: 1.8,
 };
@@ -126,10 +126,10 @@ fn dash_stops_short_of_a_wall() {
             panic!("应在冲刺");
         };
         top = top.max(v.x);
-        body.feet += v * DT;
+        body.feet += (v * DT).as_dvec3();
     }
     assert!(top > 80.0, "{top}");
-    let gap = 120.0 - (body.feet.x + body.radius);
+    let gap = 120.0 - (body.feet.x as f32 + body.radius);
     assert!((1.0..3.0).contains(&gap), "{gap}");
 }
 

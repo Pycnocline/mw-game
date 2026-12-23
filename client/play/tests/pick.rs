@@ -97,7 +97,7 @@ fn the_middle_click_target_is_the_block_in_front_and_a_nearer_drop_wins() {
         ..FrameInput::default()
     };
     let out = game.frame_with(&look, 0.016, &mut s);
-    let eye = out.camera.eye.to_array();
+    let eye = out.camera.eye.as_vec3().to_array();
     let dir = game.player().look.direction().to_array();
     assert!(out.target.is_some(), "低头看脚下有目标方块");
     let block_item = game
@@ -140,9 +140,9 @@ fn middle_click_on_water_or_lava_picks_the_matching_bucket() {
     };
     let out = game.frame_with(&look, 0.0, &mut s);
     let (eye, dir) = (out.camera.eye, game.player().look.direction());
-    let p = eye + dir * 1.2;
+    let p = eye.as_vec3() + dir * 1.2;
     let spot = BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
-    let (eye, dir) = (eye.to_array(), dir.to_array());
+    let (eye, dir) = (eye.as_vec3().to_array(), dir.to_array());
     for (block, bucket) in [("base:water", "bucket_water"), ("base:lava", "bucket_lava")] {
         let id = game.registry().lookup(block).unwrap();
         game.set_block(spot, id);
@@ -191,7 +191,7 @@ fn picked_existing_hotbar_slot_persists_across_subsequent_frames() {
     };
     let out = game.frame_with(&FrameInput::default(), 0.0, &mut s);
     let (eye, dir) = (
-        out.camera.eye.to_array(),
+        out.camera.eye.as_vec3().to_array(),
         game.player().look.direction().to_array(),
     );
     let target_item = game.pick_target(out.target, eye, dir).expect("脚下有方块");
@@ -219,7 +219,7 @@ fn creative_pick_into_empty_slot_persists_across_subsequent_frames() {
     };
     let out = game.frame_with(&FrameInput::default(), 0.0, &mut s);
     let (eye, dir) = (
-        out.camera.eye.to_array(),
+        out.camera.eye.as_vec3().to_array(),
         game.player().look.direction().to_array(),
     );
     let want = game.pick_target(out.target, eye, dir).expect("脚下有方块");
@@ -244,7 +244,7 @@ fn survival_pick_missing_returns_missing_notice() {
     };
     let out = game.frame_with(&FrameInput::default(), 0.0, &mut s);
     let (eye, dir) = (
-        out.camera.eye.to_array(),
+        out.camera.eye.as_vec3().to_array(),
         game.player().look.direction().to_array(),
     );
     assert!(game.pick_look(&mut s, out.target, eye, dir).is_some());

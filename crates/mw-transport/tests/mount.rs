@@ -49,7 +49,7 @@ fn a_jump_peaks_near_the_same_height_under_the_shared_gravity() {
     m.step(&v, &p, jump, 1.0 / 60.0);
     for _ in 0..60 {
         m.step(&v, &p, MountDrive::default(), 1.0 / 60.0);
-        peak = peak.max(m.pos.y);
+        peak = peak.max(m.pos.y as f32);
     }
     // 7.6²/(2·20) ≈ 1.44，离散步进少半步。
     assert!((1.3..1.45).contains(&peak), "{peak}");

@@ -43,7 +43,7 @@ pub fn append_extra_state(
         player.insert("sprinting".into(), json!(body.sprinting));
         player.insert("crouching".into(), json!(body.crouching));
     }
-    let eye = (body.pos + glam::Vec3::Y * body.eye_height).to_array();
+    let eye = (body.pos.as_vec3() + glam::Vec3::Y * body.eye_height).to_array();
     let dir = p.look.direction().to_array();
     let target_actor = game.hit_actor(eye, dir, p.cfg.reach).map(|a| {
         json!({

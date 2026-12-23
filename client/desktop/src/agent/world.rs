@@ -89,14 +89,14 @@ pub fn state_json(game: &VoxelGame, ui: &GameUi, overlay: &Overlay) -> Value {
 
 fn raycast_target(game: &VoxelGame) -> Value {
     let p = game.player();
-    let eye = p.body.pos + glam::Vec3::Y * p.body.eye_height;
+    let eye = p.body.pos + glam::DVec3::Y * f64::from(p.body.eye_height);
     let dir = p.look.direction();
     let reach = 6.0_f32;
     let step = 0.05_f32;
     let mut prev = eye.floor().as_ivec3();
     let mut d = 0.0_f32;
     while d <= reach {
-        let cur = (eye + dir * d).floor().as_ivec3();
+        let cur = (eye + (dir * d).as_dvec3()).floor().as_ivec3();
         if cur != prev {
             let bp = BlockPos::new(cur.x, cur.y, cur.z);
             if let Some(id) = game.block(bp) {

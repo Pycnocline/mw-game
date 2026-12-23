@@ -19,7 +19,7 @@ pub(super) fn pair(game: &VoxelGame, forward: Vec3) -> (Vec<Person>, Vec<Avatar<
     [(1, -0.85, "Hill"), (2, 0.85, "Fern")]
         .into_iter()
         .map(|(id, dx, name)| {
-            let feet = game.player().body.pos + front * 3.6 + front.cross(Vec3::Y) * dx;
+            let feet = game.player().body.pos.as_vec3() + front * 3.6 + front.cross(Vec3::Y) * dx;
             let yaw = game.player().look.yaw + PI + dx * 0.65;
             let person = Person {
                 pitch: dx * 0.18,
@@ -92,7 +92,7 @@ pub(super) fn lineup(gpu: &mut Renderer, game: &VoxelGame) {
             .iter()
             .enumerate()
             .map(|(i, &(dx, yaw, speed, set))| {
-                let mut at = me.body.pos + front * 5.6 + right * dx;
+                let mut at = me.body.pos.as_vec3() + front * 5.6 + right * dx;
                 at.y = ground(game, at);
                 let way = Vec3::new(yaw.sin(), 0., -yaw.cos());
                 let mut p = Person::standing(i as u64 + 1, at - way * speed * left, yaw);

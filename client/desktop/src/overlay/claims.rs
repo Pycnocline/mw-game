@@ -185,7 +185,7 @@ mod inner {
         game: &mut VoxelGame,
         line: &str,
     ) -> Result<(String, Vec<ClaimRow>), String> {
-        let cmd = normalize(line, game.player().body.pos)?;
+        let cmd = normalize(line, game.player().body.pos.as_vec3())?;
         if let Some(res) = game.with_save_store(|s| with_store(s, Some(&cmd))) {
             let (msg, rects) = res?;
             return Ok((msg.unwrap_or_default(), to_layer(rects)));

@@ -72,7 +72,7 @@ fn actors(game: &VoxelGame) -> Vec<CameraActor> {
         kind,
     };
     let feet = game.player().body.pos;
-    std::iter::once(at([feet.x, feet.y, feet.z], CameraActorKind::Player))
+    std::iter::once(at(feet.as_vec3().to_array(), CameraActorKind::Player))
         .chain(
             game.actor_instances(1.0)
                 .into_iter()

@@ -111,8 +111,8 @@ impl VoxelGame {
         let world = self.dim.streamer.world();
         let in_liquid = self.player.body.in_liquid
             || self.player.body.head_in_liquid
-            || fluid::submerged_in(world, self.registry(), feet.to_array()).is_some()
-            || fluid::submerged_in(world, self.registry(), eye.to_array()).is_some();
+            || fluid::submerged_in(world, self.registry(), feet.as_vec3().to_array()).is_some()
+            || fluid::submerged_in(world, self.registry(), eye.as_vec3().to_array()).is_some();
         let ground_exempt = self.player.body.flying
             || in_liquid
             || self.driving().is_some()
@@ -197,7 +197,7 @@ mod tests {
         let _ = wait_ready(&mut game);
         game.allow_flight(true);
         game.set_flying(true);
-        let pos = game.player().body.pos + glam::Vec3::new(0.0, 12.0, 0.0);
+        let pos = game.player().body.pos + glam::DVec3::new(0.0, 12.0, 0.0);
         game.teleport(pos);
         assert!(!game.player().body.on_ground);
         let r = wait_ready(&mut game);

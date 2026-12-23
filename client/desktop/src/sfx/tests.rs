@@ -175,7 +175,7 @@ fn breaking_vehicle_block_plays_wood_dig_and_break_at_world_pos() {
         target[1] as f64 + 0.5,
         target[2] as f64 + 0.5,
     ]);
-    let way = (center - g.player().camera().eye).normalize();
+    let way = (center - g.player().camera().eye.as_vec3()).normalize();
     g.player_mut().look.yaw = way.x.atan2(-way.z);
     g.player_mut().look.pitch = way.y.asin();
     log.borrow_mut().clear();
@@ -257,7 +257,7 @@ fn swimming_plays_splash_swim_exit_and_drown_cues() {
     g.player_mut().body.head_in_lava = false;
     let mut enter_out = out;
     enter_out.fx_events.push(mw_play::FxEvent::WaterEnter {
-        at: at.to_array(),
+        at: at.as_vec3().to_array(),
         speed: 1.0,
     });
     sfx.update(&g, &enter_out, 1. / 60.);
@@ -272,9 +272,9 @@ fn swimming_plays_splash_swim_exit_and_drown_cues() {
     // 水下缺氧受伤 -> 呛水音效。
     let mut drown_out = enter_out;
     drown_out.vitals.air_ms = 0;
-    drown_out
-        .fx_events
-        .push(mw_play::FxEvent::Hurt { at: at.to_array() });
+    drown_out.fx_events.push(mw_play::FxEvent::Hurt {
+        at: at.as_vec3().to_array(),
+    });
     sfx.update(&g, &drown_out, 1. / 60.);
     assert!(has(&log, |s| s == Sound::Drown));
 

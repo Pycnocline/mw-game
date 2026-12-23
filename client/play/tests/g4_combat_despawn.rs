@@ -80,7 +80,7 @@ fn singleplayer_far_despawn_and_64_block_cap() {
     }
     flatten_spawn_ring(&mut g);
     g.set_time_of_day(TimeOfDay::Night);
-    let p = g.player().body.pos;
+    let p = g.player().body.pos.as_vec3();
     g.set_actor_delta_capture(true);
     // 超 128 格的临时敌怪在推进后应被无掉落移除并发移除增量，而常驻敌怪保留。
     let far_eph = g

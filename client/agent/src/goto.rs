@@ -6,7 +6,7 @@
 use crate::input::aim_at;
 use crate::query::{err, parse_i32_3, state_json};
 use crate::session::{Session, DT};
-use glam::Vec3;
+use glam::DVec3;
 use mw_player::FrameInput;
 use mw_world::{BlockPos, BlockRegistry};
 use serde_json::{json, Value};
@@ -40,7 +40,11 @@ pub fn handle(s: &mut Session, req: &Value) -> Value {
             if total_steps >= MAX_TOTAL_STEPS {
                 return err("行走超过步数上限，尚未到达目标");
             }
-            let target = Vec3::new(next.x as f32 + 0.5, next.y as f32, next.z as f32 + 0.5);
+            let target = DVec3::new(
+                f64::from(next.x) + 0.5,
+                f64::from(next.y),
+                f64::from(next.z) + 0.5,
+            );
             for _ in 0..MAX_SEG_STEPS {
                 if total_steps >= MAX_TOTAL_STEPS {
                     break;
@@ -53,7 +57,8 @@ pub fn handle(s: &mut Session, req: &Value) -> Value {
                 if dist < 0.35 && dy.abs() < 0.6 {
                     break;
                 }
-                let look = Vec3::new(target.x, p.y + s.game.player().body.eye_height, target.z);
+                let eye = f64::from(s.game.player().body.eye_height);
+                let look = DVec3::new(target.x, p.y + eye, target.z);
                 aim_at(s, look);
                 let mut inp = FrameInput::default();
                 inp.movement.forward = 1.0;

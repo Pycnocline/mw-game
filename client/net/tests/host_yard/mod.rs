@@ -151,7 +151,7 @@ impl Host {
         let player = game.player();
         self.session
             .set_pose(game.remote_ready().then(|| PlayerPose {
-                feet: player.body.pos.to_array(),
+                feet: player.body.pos.as_vec3().to_array(),
                 yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
                 crouching: player.body.crouching,
                 ..Default::default()

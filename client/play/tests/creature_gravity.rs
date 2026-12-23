@@ -38,7 +38,7 @@ fn open() -> VoxelGame {
 #[test]
 fn creatures_and_mobs_gain_speed_at_the_shared_gravity() {
     let mut game = open();
-    let feet = game.player().body.pos;
+    let feet = game.player().body.pos.as_vec3();
     for (i, kind) in ["base:wanderer", MOB_WANDERER_KIND].into_iter().enumerate() {
         let at = [feet.x + 3. + 2. * i as f32, feet.y + 20., feet.z];
         let mm = at.map(|v| (v * 1_000.) as i32);

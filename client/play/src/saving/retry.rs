@@ -1,5 +1,6 @@
 //! 保存失败后卸载区块，不得让失败批次里的域出现在稍后的独立刷盘中。
 use super::*;
+use glam::DVec3;
 use mw_save::StateStore;
 
 #[test]
@@ -24,7 +25,7 @@ fn failure_then_eviction_waits_for_a_complete_retry() {
     let second = ChunkPos::new(-1, 0, 1);
     let save = saving.save(
         vec![(first, Chunk::default())],
-        Vec3::ZERO,
+        DVec3::ZERO,
         None,
         None,
         |s| {
@@ -43,7 +44,7 @@ fn failure_then_eviction_waits_for_a_complete_retry() {
     );
     assert!(before.read_checked(second).unwrap().is_none());
     saving
-        .save(vec![], Vec3::ZERO, None, None, |s| {
+        .save(vec![], DVec3::ZERO, None, None, |s| {
             s.write_state("chests", b"retry").unwrap();
             s.write_state("furnaces", b"retry").unwrap();
             vec![]

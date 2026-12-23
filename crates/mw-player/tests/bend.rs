@@ -1,5 +1,5 @@
 //! 在弯成大环的格子里走路、飞行和瞄准。
-use glam::{IVec3, Vec3};
+use glam::{DVec3, IVec3, Vec3};
 use mw_player::{raycast, Bend, Body, Medium, MoveInput, PlayerConfig, VoxelView};
 use mw_ring::RingShape;
 use mw_space::Grid;
@@ -21,27 +21,19 @@ impl Ring {
         }
     }
 
-    fn real(&self, p: Vec3) -> Vec3 {
-        Vec3::from(self.grid.bend(p.as_dvec3().to_array()).map(|v| v as f32))
+    fn real(&self, p: DVec3) -> Vec3 {
+        Vec3::from(self.grid.bend(p.to_array()).map(|v| v as f32))
     }
 }
 
 impl Bend for Ring {
-    fn pace(&self, at: Vec3) -> Vec3 {
-        Vec3::from(
-            self.grid
-                .pace(at.as_dvec3().to_array(), [1.0; 3])
-                .map(|v| v as f32),
-        )
+    fn pace(&self, at: DVec3) -> Vec3 {
+        Vec3::from(self.grid.pace(at.to_array(), [1.0; 3]).map(|v| v as f32))
     }
 
-    fn sight(&self, from: Vec3, dir: Vec3, distance: f32) -> Vec3 {
-        let (from, dir) = (from.as_dvec3().to_array(), dir.as_dvec3().to_array());
-        Vec3::from(
-            self.grid
-                .sight(from, dir, f64::from(distance))
-                .map(|v| v as f32),
-        )
+    fn sight(&self, from: DVec3, dir: Vec3, distance: f32) -> DVec3 {
+        let dir = dir.as_dvec3().to_array();
+        DVec3::from(self.grid.sight(from.to_array(), dir, f64::from(distance)))
     }
 }
 
@@ -63,7 +55,7 @@ impl VoxelView for Ring {
 /// 朝 `yaw` 一直走 `seconds` 秒，返回身体和真实路程。
 fn walk(ring: &Ring, start: Vec3, yaw: f32, seconds: f32) -> (Body, f32) {
     let cfg = PlayerConfig::default();
-    let mut body = Body::new(start, &cfg);
+    let mut body = Body::new(start.as_dvec3(), &cfg);
     let input = MoveInput {
         forward: 1.0,
         ..MoveInput::default()
@@ -106,13 +98,21 @@ fn a_full_lap_comes_back_to_the_same_spot() {
     // 内甲板地面半径是中线半径减去圆角。
     let lap = std::f32::consts::TAU * (480.0 / std::f32::consts::TAU - 6.0);
     let (body, _) = walk(&ring, start, std::f32::consts::FRAC_PI_2, lap / speed);
-    assert!((body.pos.x - start.x - 480.0).abs() < 1.0, "{:?}", body.pos);
-    assert!((body.pos.z - start.z).abs() < 0.05);
+    assert!(
+        (body.pos.x as f32 - start.x - 480.0).abs() < 1.0,
+        "{:?}",
+        body.pos
+    );
+    assert!((body.pos.z as f32 - start.z).abs() < 0.05);
     // 跨过边缘绕截面一圈，回到内甲板。
     let around = 2.0 * 21.150_4 + std::f32::consts::TAU * 6.0;
     let (body, _) = walk(&ring, start, std::f32::consts::PI, around / speed);
-    assert!((body.pos.z - start.z - 80.0).abs() < 1.0, "{:?}", body.pos);
-    assert!((body.pos.x - start.x).abs() < 0.05);
+    assert!(
+        (body.pos.z as f32 - start.z - 80.0).abs() < 1.0,
+        "{:?}",
+        body.pos
+    );
+    assert!((body.pos.x as f32 - start.x).abs() < 0.05);
 }
 
 /// 与独立做法对照：真实直线上每隔很小一段换回格子，看先进了哪一格。
@@ -133,7 +133,7 @@ fn the_crosshair_follows_a_real_straight_line() {
             -yaw.cos() * pitch.cos(),
         );
         let found = (0..24_000).map(|n| n as f32 * 0.0005).find_map(|t| {
-            let cell = ring.sight(from, dir, t).floor().as_ivec3();
+            let cell = ring.sight(from.as_dvec3(), dir, t).floor().as_ivec3();
             (ring.medium(cell) == Medium::Solid).then_some((cell, t))
         });
         match (raycast(&ring, from, dir, 12.0), found) {

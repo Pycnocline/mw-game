@@ -1,6 +1,6 @@
 //! 别的空间的方块扫过来时，把人推开。
-use crate::convert::{d3, f3};
-use glam::{IVec3, Vec3};
+use crate::convert::{d3, f3, p3};
+use glam::{DVec3, IVec3, Vec3};
 use mw_player::{collide::sweep, Medium, Player, VoxelView};
 use mw_space::Placed;
 
@@ -43,9 +43,11 @@ fn deepest(player: &Player, home: &Home<'_>, other: &Home<'_>) -> Option<(Vec3, 
     BALLS
         .iter()
         .filter_map(|k| {
-            let ball = home.placed.point_out(d3(body.pos + Vec3::Y * height * *k));
+            let ball = home
+                .placed
+                .point_out((body.pos + DVec3::Y * f64::from(height * *k)).to_array());
             let inside = other.placed.point_in(ball);
-            let out = overlap(other.view, f3(inside), cfg.radius)?;
+            let out = overlap(other.view, p3(inside), cfg.radius)?;
             // 球按格子坐标量，拉伸只影响环面边缘的推力大小，几遍以后照样推净。
             let out = other.placed.turn_at(inside).apply(d3(out));
             Some((f3(out), ball))
@@ -54,9 +56,9 @@ fn deepest(player: &Player, home: &Home<'_>, other: &Home<'_>) -> Option<(Vec3, 
 }
 
 /// 球与实心格的重叠，返回把球推出最深那一格的位移。
-fn overlap(v: &dyn VoxelView, ball: Vec3, radius: f32) -> Option<Vec3> {
-    let lo = (ball - radius).floor().as_ivec3();
-    let hi = (ball + radius).floor().as_ivec3();
+fn overlap(v: &dyn VoxelView, ball: DVec3, radius: f32) -> Option<Vec3> {
+    let lo = (ball - f64::from(radius)).floor().as_ivec3();
+    let hi = (ball + f64::from(radius)).floor().as_ivec3();
     let mut best: Option<Vec3> = None;
     for x in lo.x..=hi.x {
         for y in lo.y..=hi.y {
@@ -65,9 +67,10 @@ fn overlap(v: &dyn VoxelView, ball: Vec3, radius: f32) -> Option<Vec3> {
                 if v.medium(c) != Medium::Solid {
                     continue;
                 }
-                let min = c.as_vec3();
-                let max = min + Vec3::new(1.0, v.solid_height(c), 1.0);
-                let out = eject(ball, radius, min, max);
+                // 以这一格为原点算，远处也不丢精度。
+                let rel = (ball - c.as_dvec3()).as_vec3();
+                let max = Vec3::new(1.0, v.solid_height(c), 1.0);
+                let out = eject(rel, radius, Vec3::ZERO, max);
                 if out.length_squared() > best.map_or(1e-10, |b| b.length_squared()) {
                     best = Some(out);
                 }
@@ -101,12 +104,12 @@ fn eject(ball: Vec3, radius: f32, min: Vec3, max: Vec3) -> Vec3 {
 
 /// 在自己的空间里挪动，逐轴扫掠，碰到自己这边的方块就停。
 fn shift(player: &mut Player, home: &Home<'_>, out: Vec3) {
-    let turn = home.placed.turn_at(d3(player.body.pos)).inverse();
+    let turn = home.placed.turn_at(player.body.pos.to_array()).inverse();
     let real = turn.apply(d3(out));
-    let step = f3(home.placed.grid.pace(d3(player.body.pos), real));
+    let step = f3(home.placed.grid.pace(player.body.pos.to_array(), real));
     for axis in [1, 0, 2] {
         let b = player.body.aabb(&player.cfg);
-        player.body.pos[axis] += sweep(home.view, &b, axis, step[axis]);
+        player.body.pos[axis] += sweep(home.view, &b, axis, f64::from(step[axis]));
     }
 }
 
@@ -117,7 +120,7 @@ fn follow(player: &mut Player, home: &Home<'_>, other: &Home<'_>, out: Vec3, bal
     };
     let mine = f3(home.placed.pose.surface_velocity(ball));
     let theirs = f3(other.placed.pose.surface_velocity(ball));
-    let turn = home.placed.turn_at(d3(player.body.pos)).inverse();
+    let turn = home.placed.turn_at(player.body.pos.to_array()).inverse();
     let way_here = f3(turn.apply(d3(way)));
     let short = (theirs - mine).dot(way) - player.body.vel.dot(way_here);
     if short > 0.0 {

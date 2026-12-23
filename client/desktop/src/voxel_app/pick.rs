@@ -10,7 +10,7 @@ impl Play {
         if !std::mem::take(&mut self.pick) {
             return;
         }
-        let eye = out.camera.eye.to_array();
+        let eye = out.camera.eye.as_vec3().to_array();
         let dir = self.game.player().look.direction().to_array();
         let game = &mut self.game;
         let note = self

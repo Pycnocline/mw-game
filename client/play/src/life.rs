@@ -6,7 +6,7 @@
 
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
-use glam::Vec3;
+use glam::DVec3;
 use mw_player::{FrameInput, StepReport};
 use mw_vitals::{fall_damage, DamageSource, Hit, Surroundings};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry};
@@ -15,14 +15,18 @@ use mw_world::{BlockAccess, BlockPos, BlockRegistry};
 pub(crate) const VOID_Y: f32 = -32.0;
 
 /// 床铺绑定和读档校验共用同一个脚底位置。
-pub(crate) fn bed_feet(pos: BlockPos) -> Vec3 {
-    Vec3::new(pos.x as f32 + 0.5, pos.y as f32 + 1.0, pos.z as f32 + 0.5)
+pub(crate) fn bed_feet(pos: BlockPos) -> DVec3 {
+    DVec3::new(
+        f64::from(pos.x) + 0.5,
+        f64::from(pos.y) + 1.0,
+        f64::from(pos.z) + 0.5,
+    )
 }
 
 /// 一次死亡。
 #[derive(Clone, Debug, PartialEq)]
 pub struct Death {
-    pub at: Vec3,
+    pub at: DVec3,
     pub source: DamageSource,
     /// 遗物箱所在格；没放成（比如区块没加载）时为空，物品仍在背包里。
     pub relic: Option<BlockPos>,
@@ -49,7 +53,7 @@ pub(crate) struct Life {
     /// 体征与饮食域状态，本机玩家的唯一写者。
     pub dom: crate::life_run::LifeDomains,
     /// 玩家自己设的重生点；没有就回出生点。
-    pub respawn: Option<Vec3>,
+    pub respawn: Option<DVec3>,
     /// 绑定的床铺方块坐标；重生时校验是否仍为 `base:bed`。
     pub respawn_bed: Option<BlockPos>,
     /// 个人重生点所在维度；旧存档没有记录，恒为主维度。
@@ -202,7 +206,7 @@ impl VoxelGame {
     fn surroundings(&self) -> Surroundings {
         let b = &self.player.body;
         let world = self.dim.streamer.world();
-        let kind = |p: Vec3| {
+        let kind = |p: DVec3| {
             let at = BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
             let id = world.block(at);
             let class = id.and_then(|id| self.registry.fluid_class(id));
@@ -213,14 +217,14 @@ impl VoxelGame {
                 def.is_some_and(|d| d.solid && d.opaque),
             )
         };
-        let (lava, water, _) = kind(b.pos + Vec3::Y * 0.4);
-        let (_, head_water, head_solid) = kind(b.pos + Vec3::Y * b.eye_height);
+        let (lava, water, _) = kind(b.pos + DVec3::Y * 0.4);
+        let (_, head_water, head_solid) = kind(b.pos + DVec3::Y * f64::from(b.eye_height));
         Surroundings {
             in_lava: lava,
             in_water: water,
             head_in_water: head_water,
             head_in_solid: head_solid,
-            below_void: b.pos.y < VOID_Y,
+            below_void: b.pos.y < f64::from(VOID_Y),
             // 自然回复是否允许、是否快回与是否饥饿扣血由饮食域决定，`run_life` 会覆盖这里的值。
             regen: true,
             fast_regen: false,

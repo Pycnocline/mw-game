@@ -156,7 +156,7 @@ impl Reel {
         let (forward, up) = game.space_view().unwrap_or(level);
         let marks = view::marks(&out, game);
         let (eye, forward) = game.render_view(self.view, out.camera.eye, forward);
-        self.shoot(game, gpu, [eye, forward, up], &marks)
+        self.shoot(game, gpu, [eye.as_vec3(), forward, up], &marks)
     }
 
     /// 不推进，从给定的位置、前方和上方拍一张。

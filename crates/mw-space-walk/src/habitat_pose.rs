@@ -2,7 +2,7 @@
 use crate::convert::d3;
 use crate::habitat::{resolve_player_surface, step_ring_point, zone_at, SurfaceContactInput};
 use crate::habitat_constraint::{HabitatContact, SurfaceConstraint};
-use glam::Vec3;
+use glam::DVec3;
 use mw_motion::{Pose, Quat};
 use mw_physics::{FrameSample, MaterialId, FIXED_DT};
 use mw_player::collide::supported;
@@ -42,12 +42,12 @@ pub(crate) fn probe_contact(
     constraint: Option<SurfaceConstraint>,
 ) -> HabitatContact {
     let touching = supported(view, &player.body.aabb(&player.cfg), 0.005);
-    let under = (player.body.pos - Vec3::Y * 0.05).floor().as_ivec3();
+    let under = (player.body.pos - DVec3::Y * 0.05).floor().as_ivec3();
     let mat_b = view.material(under);
     let effective = resolve_player_surface(&player.cfg, &mat_b);
-    let zone = zone_at(&placed.grid, d3(player.body.pos));
+    let zone = zone_at(&placed.grid, player.body.pos.to_array());
     let mut mover = Mover {
-        at: d3(player.body.pos),
+        at: player.body.pos.to_array(),
         velocity: d3(player.body.vel),
     };
     let input = SurfaceContactInput {
@@ -72,14 +72,14 @@ pub(crate) fn probe_contact(
     step_ring_point(placed, sample, &mut mover, &input, FIXED_DT).0
 }
 
-pub(crate) fn floor_gap(view: &dyn VoxelView, feet: Vec3, max_probe: f64) -> f64 {
+pub(crate) fn floor_gap(view: &dyn VoxelView, feet: DVec3, max_probe: f64) -> f64 {
     let cell = feet.floor().as_ivec3();
     let max_d = max_probe.ceil() as i32;
     for d in 0..=max_d {
         let c = cell - glam::IVec3::Y * d;
         if view.medium(c) == Medium::Solid {
-            let top = c.y as f32 + view.solid_height(c);
-            return f64::from((feet.y - top).max(0.0));
+            let top = f64::from(c.y) + f64::from(view.solid_height(c));
+            return (feet.y - top).max(0.0);
         }
     }
     f64::INFINITY

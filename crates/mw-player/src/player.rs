@@ -12,11 +12,11 @@ use crate::mining::{Mining, MiningEvent};
 use crate::ray::{raycast, Hit};
 use crate::taps::{DoubleTap, Sprint};
 use crate::voxel::VoxelView;
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Camera {
-    pub eye: Vec3,
+    pub eye: DVec3,
     pub yaw: f32,
     pub pitch: f32,
     /// 视野放大系数，疾跑时略大于 1。
@@ -26,9 +26,9 @@ pub struct Camera {
 /// 换坐标系以后的状态，见 [`Player::carry`]。
 #[derive(Clone, Copy, Debug)]
 pub struct Carried {
-    pub pos: Vec3,
+    pub pos: DVec3,
     /// 上一个物理步的位置，也换到新坐标里。
-    pub previous: Vec3,
+    pub previous: DVec3,
     pub vel: Vec3,
     pub look: Look,
 }
@@ -65,13 +65,13 @@ pub struct Player {
     jump_tap: DoubleTap,
     sprint: Sprint,
     /// 乘坐中的座位：脚底位置与视点高度。有座位时不做身体物理。
-    seat: Option<(Vec3, f32)>,
-    prev_pos: Vec3,
+    seat: Option<(DVec3, f32)>,
+    prev_pos: DVec3,
     prev_eye: f32,
 }
 
 impl Player {
-    pub fn new(pos: Vec3, cfg: PlayerConfig) -> Self {
+    pub fn new(pos: impl Into<DVec3>, cfg: PlayerConfig) -> Self {
         let body = Body::new(pos, &cfg);
         Self {
             clock: FixedClock::new(cfg.tick_hz, cfg.max_steps_per_frame),
@@ -84,7 +84,7 @@ impl Player {
             jump_tap: DoubleTap::default(),
             sprint: Sprint::default(),
             seat: None,
-            prev_pos: pos,
+            prev_pos: body.pos,
             prev_eye: body.eye_height,
             body,
             cfg,
@@ -102,18 +102,18 @@ impl Player {
     }
 
     /// 把玩家直接放到 `feet`（脚底中心），清掉速度。相机不做插值，直接跳过去。
-    pub fn teleport(&mut self, feet: Vec3) {
-        self.body.pos = feet;
-        self.body.vel = Vec3::ZERO;
-        self.body.apex_y = feet.y;
-        self.prev_pos = feet;
+    pub fn teleport(&mut self, feet: impl Into<DVec3>) {
+        let feet = feet.into();
+        (self.body.pos, self.body.vel) = (feet, Vec3::ZERO);
+        (self.body.apex_y, self.prev_pos) = (feet.y, feet);
         self.prev_eye = self.body.eye_height;
         self.cruise.reset();
         self.body.drive = Drive::default();
     }
 
     /// 把玩家挪到 `feet`，速度、下落起点和画面插值都跟着平移。用于纠正位置而不打断正在走的动作。
-    pub fn shift(&mut self, feet: Vec3) {
+    pub fn shift(&mut self, feet: impl Into<DVec3>) {
+        let feet = feet.into();
         let by = feet - self.body.pos;
         self.body.pos = feet;
         self.body.apex_y += by.y;
@@ -121,7 +121,7 @@ impl Player {
     }
 
     /// 上一个物理步的脚底位置。画面在它和当前位置之间插值。
-    pub fn previous(&self) -> Vec3 {
+    pub fn previous(&self) -> DVec3 {
         self.prev_pos
     }
 
@@ -136,7 +136,7 @@ impl Player {
 
     /// 坐到载具上（脚底位置、视点高度）或离开。坐着时身体跟着座位走，不受重力和移动输入影响；
     /// 宿主每帧用新位置再设一次。
-    pub fn set_seat(&mut self, seat: Option<(Vec3, f32)>) {
+    pub fn set_seat(&mut self, seat: Option<(DVec3, f32)>) {
         self.seat = seat;
         if let Some((feet, eye)) = seat {
             self.body.eye_height = eye;
@@ -150,10 +150,10 @@ impl Player {
 
     pub fn camera(&self) -> Camera {
         let a = self.clock.alpha();
-        let pos = self.prev_pos.lerp(self.body.pos, a);
+        let pos = self.prev_pos.lerp(self.body.pos, f64::from(a));
         let eye = self.prev_eye + (self.body.eye_height - self.prev_eye) * a;
         Camera {
-            eye: pos + Vec3::Y * eye,
+            eye: pos + DVec3::Y * f64::from(eye),
             yaw: self.look.yaw,
             pitch: self.look.pitch,
             fov_scale: 1.0 + self.cfg.sprint_fov_boost * self.body.fov_boost,

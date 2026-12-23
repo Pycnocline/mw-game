@@ -2,7 +2,7 @@
 
 use crate::collide::Aabb;
 use crate::voxel::{Medium, Surface, VoxelView};
-use glam::{IVec3, Vec2, Vec3};
+use glam::{DVec3, IVec3, Vec2};
 use mw_physics::{MaterialId, PhysicsRegistry};
 use mw_world::block::UNBREAKABLE;
 use mw_world::{drift, BlockAccess, BlockPos, BlockRegistry, HarvestReq};
@@ -35,9 +35,10 @@ fn pos(c: IVec3) -> BlockPos {
 
 fn local(b: mw_world::state::Aabb) -> Aabb {
     let (min, max) = b.to_f32();
+    let wide = |v: [f32; 3]| DVec3::from(v.map(f64::from));
     Aabb {
-        min: Vec3::from(min),
-        max: Vec3::from(max),
+        min: wide(min),
+        max: wide(max),
     }
 }
 

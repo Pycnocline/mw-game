@@ -184,10 +184,10 @@ fn jump_step_and_walk_off_ledge_under_150ms_rtt_has_zero_corrections() {
             started.get_or_insert_with(Instant::now);
             frames += 1;
             let pos = game.player().body.pos;
-            if pos.x >= 4.5 && pos.y >= FLOOR as f32 + 0.99 {
+            if pos.x >= 4.5 && pos.y >= f64::from(FLOOR) + 0.99 {
                 climbed = true;
             }
-            if climbed && pos.x >= 7.5 && pos.y <= FLOOR as f32 - 0.95 {
+            if climbed && pos.x >= 7.5 && pos.y <= f64::from(FLOOR) - 0.95 {
                 dropped = true;
                 settled_after_drop.get_or_insert_with(Instant::now);
             }
@@ -201,7 +201,7 @@ fn jump_step_and_walk_off_ledge_under_150ms_rtt_has_zero_corrections() {
         if game.remote_ready() {
             let player = game.player();
             session.set_pose(Some(PlayerPose {
-                feet: player.body.pos.to_array(),
+                feet: player.body.pos.as_vec3().to_array(),
                 yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
                 pitch: player.look.pitch,
                 crouching: player.body.crouching,

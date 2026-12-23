@@ -133,7 +133,7 @@ impl VoxelGame {
             industry_pool: None,
             workers,
             generator: mw_worldgen::versioning::GeneratorPin::default(),
-            admin: Admin::new(0, spawn),
+            admin: Admin::new(0, spawn.into()),
             life: Life::new(),
             env,
             times: Default::default(),

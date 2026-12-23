@@ -136,7 +136,7 @@ fn substep(
         * cfg.gear_scale
         * speed_scale;
 
-    let pos_d = d3(player.body.pos);
+    let pos_d = player.body.pos.to_array();
     let vel_d = d3(player.body.vel);
     let a_frame = frame_accel(sample, pos_d, vel_d);
     let pressing = touching && vel_d[1] <= 1e-6;
@@ -205,9 +205,9 @@ fn substep(
     }
 
     let dy = next_vel.y * dt;
-    let ay = sweep(view, &player.body.aabb(cfg), 1, dy);
+    let ay = sweep(view, &player.body.aabb(cfg), 1, f64::from(dy));
     player.body.pos.y += ay;
-    if (ay - dy).abs() > 1e-6 {
+    if (ay - f64::from(dy)).abs() > 1e-6 {
         next_vel.y = 0.0;
     }
 
@@ -239,7 +239,7 @@ fn substep(
     let now_touching = supported(view, &player.body.aabb(cfg), 0.005);
     let now_load = load_from_accel(frame_accel(
         sample,
-        d3(player.body.pos),
+        player.body.pos.to_array(),
         d3(player.body.vel),
     ));
     let now_supported = now_touching && now_load > 0.0 && player.body.vel.y <= 0.0;

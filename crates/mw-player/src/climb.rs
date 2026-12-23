@@ -3,13 +3,13 @@
 use crate::config::PlayerConfig;
 use crate::input::MoveInput;
 use crate::voxel::VoxelView;
-use glam::Vec3;
+use glam::DVec3;
 
 /// 脚或腰所在的格可攀爬。
-pub(crate) fn on_ladder<V: VoxelView + ?Sized>(v: &V, feet: Vec3) -> bool {
+pub(crate) fn on_ladder<V: VoxelView + ?Sized>(v: &V, feet: DVec3) -> bool {
     [0.1, 1.0]
         .iter()
-        .any(|&up| v.climbable((feet + Vec3::Y * up).floor().as_ivec3()))
+        .any(|&up| v.climbable((feet + DVec3::Y * up).floor().as_ivec3()))
 }
 
 /// 梯子上的竖直速度；`pushing` 表示上一步想走但被挡住了。

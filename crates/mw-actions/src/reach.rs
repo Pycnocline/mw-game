@@ -74,8 +74,8 @@ impl VoxelView for Shaped<'_, '_> {
         let local = |b: Aabb| {
             let (min, max) = b.to_f32();
             mw_player::Aabb {
-                min: Vec3::from(min),
-                max: Vec3::from(max),
+                min: Vec3::from(min).as_dvec3(),
+                max: Vec3::from(max).as_dvec3(),
             }
         };
         Some(boxes.into_iter().map(local).collect())
@@ -156,7 +156,7 @@ pub fn check_sight_shaped(
     };
     let seen = samples(target).any(|point| {
         let to = point - origin;
-        let hit = raycast(&Shaped(boxes), origin, to, to.length() + slack);
+        let hit = raycast(&Shaped(boxes), origin.as_dvec3(), to, to.length() + slack);
         hit.is_some_and(|h| match mode {
             Sight::Block => h.cell.to_array() == target,
             Sight::Place => h.cell.to_array() != target && h.adjacent().to_array() == target,

@@ -102,7 +102,7 @@ fn a_drop_is_picked_up_once_even_when_requested_twice() {
     let here = rig.game.player().body.pos;
     // 在触达（2.5 米）内、吸附（1.8 米）外，不会被自动拾取；冷却 1 秒。撒落会让它再滑开约半米。
     rig.game.drop_item(
-        [here.x + 1.9, here.y + 0.2, here.z],
+        [here.x as f32 + 1.9, here.y as f32 + 0.2, here.z as f32],
         rig.stack("dirt", 4),
         64,
         1.0,

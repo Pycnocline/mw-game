@@ -52,7 +52,7 @@ impl VoxelGame {
         let at = self.player.body.pos;
         let mut seen = 0.0;
         while seen < far {
-            let p = (at + dir * (seen + STEP)).floor().as_ivec3();
+            let p = (at + (dir * (seen + STEP)).as_dvec3()).floor().as_ivec3();
             let chunk = BlockPos::new(p.x, p.y, p.z).chunk();
             if !self.dim.streamer.is_chunk_meshed(chunk) {
                 return Some(seen);

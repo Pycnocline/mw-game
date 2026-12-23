@@ -121,7 +121,7 @@ impl SpaceHost {
             let inside = self.stash.filter(|_| current == Some(key));
             if let Some(space) = self.spaces.get_mut(key) {
                 let player = inside.map(|s| {
-                    let under = (s.inner.pos - glam::Vec3::Y * 0.05).floor().as_ivec3();
+                    let under = (s.inner.pos - glam::DVec3::Y * 0.05).floor().as_ivec3();
                     let mat_id = space.get(BlockPos::new(under.x, under.y, under.z));
                     let material = registry.def(mat_id).map(|d| d.name.clone());
                     SavedRingPlayer {
@@ -198,11 +198,11 @@ impl SpaceHost {
     }
 
     /// 当前玩家在附着空间内脚下材质标识。
-    pub(crate) fn material_under(&self, feet: glam::Vec3) -> Option<String> {
+    pub(crate) fn material_under(&self, feet: glam::DVec3) -> Option<String> {
         let reg = self.registry.as_ref()?;
         let key = self.rider.current()?;
         let space = self.spaces.get(key)?;
-        let under = (feet - glam::Vec3::Y * 0.05).floor().as_ivec3();
+        let under = (feet - glam::DVec3::Y * 0.05).floor().as_ivec3();
         let id = space.get(BlockPos::new(under.x, under.y, under.z));
         reg.def(id).map(|d| d.name.clone())
     }

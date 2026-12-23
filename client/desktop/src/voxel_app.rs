@@ -173,7 +173,7 @@ impl Play {
         self.gpu.time_of_day = self.overlay.clock.fraction();
         self.hold_weather();
         self.weather
-            .update(&mut self.gpu, &self.game, out.camera.eye, dt);
+            .update(&mut self.gpu, &self.game, out.camera.eye.as_vec3(), dt);
         let stats = self.game.stats();
         self.sync_overlay();
         self.update_goal();
@@ -191,7 +191,8 @@ impl Play {
         let mut hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
         self.finish_hud(&mut hud, &out);
         let marks = self.frame_marks(&out, cargo);
-        let [eye, forward, up] = self.shaken_view(&out);
+        let (at, forward, up) = self.shaken_view(&out);
+        let eye = at.as_vec3();
         view::set_submerged(&mut self.gpu, &self.game, eye);
         view::set_spectacles(&mut self.gpu, &self.game, dt);
         let ctx = self.gui.egui_ctx().clone();
@@ -199,7 +200,7 @@ impl Play {
             self.vui.ui.push_events(self.pad_ui.drain(..));
         }
         let frame = Frame {
-            eye: eye.into(),
+            eye: at,
             forward,
             up,
             seconds,

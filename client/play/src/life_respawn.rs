@@ -5,14 +5,14 @@
 
 use crate::dimension_travel::Landing;
 use crate::game::VoxelGame;
-use glam::Vec3;
+use glam::DVec3;
 use mw_world::BlockPos;
 use mw_worldgen::dimension::DimensionId;
 
 impl VoxelGame {
     /// 设重生点（脚底位置），属于当前活动维度。`None` 恢复为主维度的出生点；
     /// 位置或维度变化时清除床铺绑定。
-    pub fn set_respawn(&mut self, at: Option<Vec3>) {
+    pub fn set_respawn(&mut self, at: Option<DVec3>) {
         let dim = if at.is_some() {
             self.dims.active().clone()
         } else {
@@ -36,7 +36,7 @@ impl VoxelGame {
         self.life.respawn_bed
     }
 
-    pub fn respawn_override(&self) -> Option<Vec3> {
+    pub fn respawn_override(&self) -> Option<DVec3> {
         self.life.respawn
     }
 
@@ -46,7 +46,7 @@ impl VoxelGame {
     }
 
     /// 重生坐标，属于 [`Self::respawn_dimension`]。
-    pub fn respawn_point(&self) -> Vec3 {
+    pub fn respawn_point(&self) -> DVec3 {
         self.life.respawn.unwrap_or(self.admin.spawn)
     }
 

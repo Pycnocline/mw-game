@@ -213,8 +213,8 @@ impl SpaceHost {
         self.rider = Rider::inside(key, placed);
         self.stash = Some(Stash {
             inner: Carried {
-                pos: feet,
-                previous: feet,
+                pos: feet.as_dvec3(),
+                previous: feet.as_dvec3(),
                 vel: Vec3::ZERO,
                 look,
             },

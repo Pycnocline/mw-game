@@ -239,7 +239,7 @@ impl VoxelGame {
         if self.dim.spaces.rider.current().is_some() {
             self.dim.spaces.stow(&mut self.player);
             out.camera = self.player.camera();
-            out.camera.eye = Vec3::from(eye.map(|v| v as f32));
+            out.camera.eye = eye.into();
             (out.camera.yaw, out.camera.pitch) = (self.player.look.yaw, self.player.look.pitch);
         } else if self.clamp_player_horizontal(now_ms, notices) || current.is_some() {
             out.camera = self.player.camera();

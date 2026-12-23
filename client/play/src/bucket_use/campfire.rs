@@ -54,7 +54,7 @@ fn advance(game: &mut VoxelGame, now: u64, out: &mut FrameOutput) {
     let feet = game.player().body.pos;
     for mut b in std::mem::take(&mut game.utility.flames) {
         let spot = glam::Vec3::new(b.at.x as f32, b.at.y as f32, b.at.z as f32);
-        if feet.distance(spot) > KEEP_REACH {
+        if feet.distance(spot.as_dvec3()) > f64::from(KEEP_REACH) {
             game.recolor(b.at, CAMPFIRE);
             continue;
         }

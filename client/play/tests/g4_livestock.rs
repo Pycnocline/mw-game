@@ -4,6 +4,7 @@
 
 #![cfg(feature = "husbandry")]
 
+use glam::Vec3;
 use mw_items::{ItemRegistry, ItemStack, PlayerInv};
 use mw_play::{
     husbandry_pack, Mode, PackConfig, Survival, VoxelGame, ANIMAL_DAIRY_KIND, ANIMAL_FLEECE_KIND,
@@ -67,8 +68,8 @@ fn setup_yard(
     (g, items, base)
 }
 
-fn aim_pt(g: &mut VoxelGame, t: glam::Vec3) {
-    let eye = g.player().body.pos + glam::Vec3::Y * g.player().cfg.eye_height;
+fn aim_pt(g: &mut VoxelGame, t: Vec3) {
+    let eye = g.player().body.pos.as_vec3() + Vec3::Y * g.player().cfg.eye_height;
     let d = (t - eye).normalize();
     g.player_mut().look.yaw = d.x.atan2(-d.z);
     g.player_mut().look.pitch = d.y.clamp(-1.0, 1.0).asin();
@@ -77,13 +78,13 @@ fn aim_pt(g: &mut VoxelGame, t: glam::Vec3) {
 fn aim_block(g: &mut VoxelGame, p: BlockPos) {
     aim_pt(
         g,
-        glam::Vec3::new(p.x as f32 + 0.5, p.y as f32 + 0.5, p.z as f32 + 0.5),
+        Vec3::new(p.x as f32 + 0.5, p.y as f32 + 0.5, p.z as f32 + 0.5),
     );
 }
 
-fn actor_pt(g: &VoxelGame, id: u64) -> glam::Vec3 {
+fn actor_pt(g: &VoxelGame, id: u64) -> Vec3 {
     let p = g.actor_record(id).unwrap().pose.pos_mm;
-    glam::Vec3::new(
+    Vec3::new(
         p[0] as f32 / 1e3,
         p[1] as f32 / 1e3 + 0.45,
         p[2] as f32 / 1e3,
@@ -92,14 +93,10 @@ fn actor_pt(g: &VoxelGame, id: u64) -> glam::Vec3 {
 
 fn aim_actor(g: &mut VoxelGame, id: u64) {
     let pt = actor_pt(g, id);
-    let me = g.player().body.pos;
+    let me = g.player().body.pos.as_vec3();
     if pt.distance(me) > 3.2 {
-        let back = (me - pt).with_y(0.0).normalize_or(glam::Vec3::Z);
-        g.teleport(glam::Vec3::new(
-            pt.x + back.x * 1.8,
-            me.y,
-            pt.z + back.z * 1.8,
-        ));
+        let back = (me - pt).with_y(0.0).normalize_or(Vec3::Z);
+        g.teleport(Vec3::new(pt.x + back.x * 1.8, me.y, pt.z + back.z * 1.8));
     }
     aim_pt(g, pt);
 }
@@ -124,7 +121,7 @@ fn advance(g: &mut VoxelGame, secs: u64) {
 }
 
 fn look_joined(g: &VoxelGame) -> String {
-    let eye = (g.player().body.pos + glam::Vec3::Y * g.player().cfg.eye_height).to_array();
+    let eye = (g.player().body.pos.as_vec3() + Vec3::Y * g.player().cfg.eye_height).to_array();
     let dir = g.player().look.direction().to_array();
     g.look_actor(eye, dir, g.player().cfg.reach, true)
         .map(|i| i.lines.join(" "))
@@ -190,7 +187,7 @@ fn direct_milk_shear_penned_fleece_and_cooldowns() {
     g.player_mut().hotbar.select(1);
     let spt = actor_pt(&g, sheep);
     // 移到绒羊南侧避免饲槽挡住射线。
-    g.teleport(glam::Vec3::new(spt.x, g.player().body.pos.y, spt.z + 1.8));
+    g.teleport(Vec3::new(spt.x, g.player().body.pos.y as f32, spt.z + 1.8));
     aim_pt(&mut g, spt);
     use_once(&mut g, &mut inv, &items);
     assert_eq!((inv.inv.count(fleece), inv.inv.count(shears)), (2, 1));

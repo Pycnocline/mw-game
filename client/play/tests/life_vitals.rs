@@ -73,6 +73,11 @@ fn suffocation_damage_does_not_depend_on_the_frame_rate() {
     assert_eq!(b, c);
 }
 
+/// 把人传送到 `at` 的水平位置、`y` 高度处。
+fn drop_to(g: &mut VoxelGame, at: Vec3, y: f32) {
+    g.player_mut().teleport(Vec3::new(at.x, y, at.z).as_dvec3());
+}
+
 fn cell(p: Vec3) -> (i32, i32, i32) {
     (p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32)
 }
@@ -111,7 +116,7 @@ fn settle_fall(g: &mut VoxelGame, s: &mut Survival<'_>, fwd: bool) -> (f32, u32)
         }
     }
     assert!(air && landed, "应经历离地并实际落地");
-    let to_y = g.player().body.pos.y;
+    let to_y = g.player().body.pos.y as f32;
     for _ in 0..10 {
         g.frame_with(&FrameInput::default(), 0.016, s);
     }
@@ -130,12 +135,12 @@ fn falling_damage_is_the_fixed_formula_of_the_drop_height() {
         items: &items,
         mode: Mode::Survival,
     };
-    let at = g.player().body.pos;
+    let at = g.player().body.pos.as_vec3();
     let (x, y, z) = cell(at);
     // 清出头顶 11 格的空气柱，再从 9.5 格高处落下。
     clear_col(&mut g, x, z, y + 1, y + 11);
     let apex = at.y + 9.5;
-    g.player_mut().teleport(Vec3::new(at.x, apex, at.z));
+    drop_to(&mut g, at, apex);
     let (to_y, loss) = settle_fall(&mut g, &mut s, false);
     let fall = apex - to_y;
     assert!(fall > cfg.safe_fall + 1.0, "落下的高度 {fall}");
@@ -186,7 +191,7 @@ fn flight_permission_controls_fall_damage_and_keeps_other_rules() {
         items: &items,
         mode: Mode::Survival,
     };
-    let at = g.player().body.pos;
+    let at = g.player().body.pos.as_vec3();
     let (x, y, z) = cell(at);
     let stone = g.registry().lookup("base:stone").unwrap();
     for dz in 0..=2 {
@@ -198,14 +203,14 @@ fn flight_permission_controls_fall_damage_and_keeps_other_rules() {
         (f - t - cfg.safe_fall).ceil() as u32
     };
     // 无权限对照组。
-    g.player_mut().teleport(Vec3::new(at.x, apex, at.z));
+    drop_to(&mut g, at, apex);
     let (to_y, plain) = settle_fall(&mut g, &mut s, false);
     assert_eq!(plain, formula(apex, to_y));
     // 有权限 + 空中 /fly off：落地无伤，后续帧不补扣。
     g.heal(max);
     g.allow_flight(true);
     assert!(g.set_flying(true));
-    g.player_mut().teleport(Vec3::new(at.x, apex, at.z));
+    drop_to(&mut g, at, apex);
     g.frame_with(&FrameInput::default(), 0.016, &mut s);
     assert!(g.flying() && !g.player().body.on_ground);
     assert!(g.set_flying(false) && g.player().body.can_fly && !g.flying());
@@ -214,26 +219,26 @@ fn flight_permission_controls_fall_damage_and_keeps_other_rules() {
     // 有权限 + 从未起飞直接走下高台：落地无伤。
     g.set_block(BlockPos::new(x, y + 9, z), stone);
     let ledge = Vec3::new(x as f32 + 0.5, y as f32 + 10.0, z as f32 + 0.5);
-    g.player_mut().teleport(ledge);
+    g.player_mut().teleport(ledge.as_dvec3());
     g.player_mut().look.yaw = 0.0;
     for _ in 0..10 {
         g.frame_with(&FrameInput::default(), 0.016, &mut s);
     }
     assert!(g.player().body.on_ground && !g.flying());
-    let ledge_y = g.player().body.pos.y;
+    let ledge_y = g.player().body.pos.y as f32;
     let (to_y, loss) = settle_fall(&mut g, &mut s, true);
     assert!(!g.flying() && ledge_y - to_y > cfg.safe_fall + 1.0 && loss == 0);
     // 地面撤销权限后再次跌落：恢复原伤害。
     g.set_block(BlockPos::new(x, y + 9, z), AIR);
     g.allow_flight(false);
-    g.player_mut().teleport(Vec3::new(at.x, apex, at.z));
+    drop_to(&mut g, at, apex);
     let (to_y, revoked) = settle_fall(&mut g, &mut s, false);
     assert_eq!(revoked, formula(apex, to_y));
     assert_eq!(revoked, plain);
     // 有权限时无受击保护、战斗/熔岩伤害与弹跳垫照常。
     g.heal(max);
     g.allow_flight(true);
-    g.player_mut().teleport(Vec3::new(at.x, apex, at.z));
+    drop_to(&mut g, at, apex);
     assert_eq!(settle_fall(&mut g, &mut s, false).1, 0);
     assert!(g.apply_damage(DamageSource::Turret, 2).is_some());
     assert_eq!(g.vitals_view().health, max - 2);
@@ -245,8 +250,7 @@ fn flight_permission_controls_fall_damage_and_keeps_other_rules() {
     assert!(g.vitals_view().health < max - 2, "熔岩仍应扣血");
     let pad = g.registry().lookup("base:bounce_pad").unwrap();
     g.set_block(BlockPos::new(x, y, z), pad);
-    g.player_mut()
-        .teleport(Vec3::new(at.x, y as f32 + 10.5, at.z));
+    drop_to(&mut g, at, y as f32 + 10.5);
     let mut bounced = false;
     for _ in 0..200 {
         g.frame_with(&FrameInput::default(), 0.016, &mut s);
@@ -277,12 +281,12 @@ fn flight_permission_skips_lethal_fall_and_preserves_shield() {
         items: &items,
         mode: Mode::Survival,
     };
-    let at = g.player().body.pos;
+    let at = g.player().body.pos.as_vec3();
     let (x, y, z) = cell(at);
     clear_col(&mut g, x, z, y, y + 28);
     let lethal = y as f32 + 26.0;
     g.allow_flight(true);
-    g.player_mut().teleport(Vec3::new(at.x, lethal, at.z));
+    drop_to(&mut g, at, lethal);
     let (to_y, loss) = settle_fall(&mut g, &mut s, false);
     assert!(mw_vitals::fall_damage(&cfg, lethal - to_y) >= max);
     assert!(loss == 0 && g.vitals_view().health == max && !g.vitals_view().dead);

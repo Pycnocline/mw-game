@@ -23,7 +23,7 @@ impl VoxelGame {
             pitch: stance.pitch,
             acting,
             held: self.holding().map(|key| self.held_shape_of(key)),
-            ..Person::standing(0, stance.feet, stance.yaw)
+            ..Person::standing(0, stance.feet.as_vec3(), stance.yaw)
         }
     }
 

@@ -56,7 +56,7 @@ pub fn whole(game: &mut VoxelGame) {
     assert!(foggy.iter().all(|&(hidden, _)| hidden), "{foggy:?}");
     game.teleport(home);
     wait(game, "走近后静止的部分让给真方块", |g| {
-        let eye = g.player().body.pos;
+        let eye = g.player().body.pos.as_vec3();
         g.block(AT).is_some() && draw(g, eye).iter().filter(|p| !p.0).count() == 3
     });
 }

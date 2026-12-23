@@ -103,7 +103,7 @@ pub(crate) fn clear_around(ctx: &mut PackContext<'_>, blocks: f32) {
     let me = ctx.player_pos;
     let near = |pose: &ActorPose| {
         let [x, y, z] = pose.pos_mm.map(|v| v as f32 / 1_000.0);
-        (glam::Vec3::new(x, y, z) - me).length() < blocks
+        (glam::Vec3::new(x, y, z).as_dvec3() - me).length() < f64::from(blocks)
     };
     let all = ctx.actors.active().chain(ctx.actors.parked());
     let gone: Vec<u64> = all
@@ -175,7 +175,7 @@ pub(crate) fn try_spawn_mob(host: &mut CombatHost, ctx: &mut PackContext<'_>) {
         env: ctx.env,
     };
     let p = ctx.player_pos;
-    let feet = [f64::from(p.x), f64::from(p.y), f64::from(p.z)];
+    let feet = p.to_array();
     let near = super::combat_despawn::near_mob_count(&active_mobs(ctx), p);
     let Some(plan) = host.plan_spawn(ctx.now_ms, near, feet, &ground) else {
         return;

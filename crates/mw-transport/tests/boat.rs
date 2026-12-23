@@ -28,7 +28,11 @@ fn settles_at_draft_from_above_and_below() {
     for start in [2.0, 0.3] {
         let mut b = Boat::new(Vec3::new(0.5, start, 0.5), 0.0);
         run(&mut b, &v, BoatDrive::default(), 3.0);
-        assert!((b.pos.y - want).abs() < 0.05, "{start} -> {}", b.pos.y);
+        assert!(
+            (b.pos.y as f32 - want).abs() < 0.05,
+            "{start} -> {}",
+            b.pos.y
+        );
     }
 }
 
@@ -52,7 +56,7 @@ fn wall_stops_the_hull_without_overlap() {
     }
     let mut b = Boat::new(Vec3::new(0.5, 0.75, 3.0), 0.0);
     run(&mut b, &v, FORWARD, 4.0);
-    assert!(b.pos.z - BoatParams::default().half_width >= -4.0 - 1e-3);
+    assert!(b.pos.z as f32 - BoatParams::default().half_width >= -4.0 - 1e-3);
     assert!(b.speed < 1.0);
 }
 

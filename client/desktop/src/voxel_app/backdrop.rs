@@ -181,11 +181,13 @@ pub(super) fn backdrop_for_game(
         let (forward, _) = game
             .space_view()
             .unwrap_or_else(|| (game.player().look.direction(), Vec3::Y));
-        game.render_view(view_mode, Vec3::from(eye.map(|v| v as f32)), forward)
+        let (e, f) = game.render_view(view_mode, glam::DVec3::from_array(eye), forward);
+        (e.as_vec3(), f)
     } else {
         let eye = game.player().camera().eye;
         let forward = game.player().look.direction();
-        game.render_view(view_mode, eye, forward)
+        let (e, f) = game.render_view(view_mode, eye, forward);
+        (e.as_vec3(), f)
     };
     let yaw =
         if forward.x.is_finite() && forward.z.is_finite() && (forward.x != 0. || forward.z != 0.) {

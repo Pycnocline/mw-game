@@ -19,7 +19,7 @@ const AT_PREFIX: &str = "player.at.";
 /// 写记录所需的玩家状态。
 pub(crate) struct PlayerDims<'a> {
     pub respawn: &'a DimensionId,
-    pub last: &'a BTreeMap<DimensionId, [f32; 3]>,
+    pub last: &'a BTreeMap<DimensionId, [f64; 3]>,
 }
 
 /// 写入或清除这两类记录。`active` 的位置就是 `player` 记录，不重复写。
@@ -78,7 +78,7 @@ impl VoxelGame {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use glam::Vec3;
+    use glam::DVec3;
     use mw_stream::StreamConfig;
 
     fn game() -> VoxelGame {
@@ -94,7 +94,7 @@ mod tests {
     #[test]
     fn respawn_bound_to_a_missing_dimension_falls_back_to_the_main_spawn() {
         let mut g = game();
-        g.set_respawn(Some(Vec3::new(5.5, 70.0, 5.5)));
+        g.set_respawn(Some(DVec3::new(5.5, 70.0, 5.5)));
         let mut meta = WorldMeta::default();
         meta.records
             .insert(RESPAWN_DIMENSION.into(), "base:gone".into());

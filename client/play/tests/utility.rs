@@ -103,7 +103,7 @@ fn a_lift_pad_jumps_to_the_next_pad_in_the_column() {
         ..FrameInput::default()
     };
     g.frame(&jump, 0.016);
-    let top = g.player().body.pos.y;
+    let top = g.player().body.pos.y as f32;
     assert!(
         (top - (y as f32 + 7.0 + 0.25)).abs() < 0.3,
         "到了上面那块：{top}"

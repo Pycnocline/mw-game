@@ -2,7 +2,7 @@
 use super::{over, Yard};
 use crate::game::VoxelGame;
 use crate::spaces::Stash;
-use glam::{DQuat, Quat, Vec3};
+use glam::{DQuat, DVec3, Quat, Vec3};
 use mw_fleet::FrameSample;
 use mw_motion::Pose;
 use mw_player::{Carried, Look};
@@ -99,8 +99,12 @@ impl VoxelGame {
             grid: Grid::Straight,
             pose,
         };
-        let pos = Vec3::new(cell.x as f32 + 0.5, cell.y as f32 + up, cell.z as f32 + 0.5);
-        let outer = leave_cabin_mover(&placed, pos.as_dvec3().to_array(), [0.0; 3]);
+        let pos = DVec3::new(
+            f64::from(cell.x) + 0.5,
+            f64::from(cell.y as f32 + up),
+            f64::from(cell.z) + 0.5,
+        );
+        let outer = leave_cabin_mover(&placed, pos.to_array(), [0.0; 3]);
         let outer_pos = over(&pose, cell, f64::from(up));
         let outer_vel = Vec3::from(outer.velocity.map(|v| v as f32));
         self.player.teleport(outer_pos);

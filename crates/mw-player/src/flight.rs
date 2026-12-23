@@ -8,7 +8,7 @@ use crate::input::MoveInput;
 use crate::movement::{move_horizontal, stride};
 use crate::voxel::Medium;
 use crate::voxel::VoxelView;
-use glam::{Vec2, Vec3};
+use glam::{DVec3, Vec2, Vec3};
 
 impl Body {
     /// 飞行中的一个物理步。由 [`Body::step`] 在 `flying` 时调用。
@@ -22,7 +22,7 @@ impl Body {
     ) -> StepReport {
         let rep = StepReport::default();
         self.crouching = false;
-        let body_med = liquid_at_medium(v, self.pos + Vec3::Y * 0.4);
+        let body_med = liquid_at_medium(v, self.pos + DVec3::Y * 0.4);
         let head_med = liquid_at_medium(v, self.eye());
         self.in_liquid = body_med.is_some();
         self.head_in_liquid = head_med.is_some();
@@ -65,9 +65,9 @@ impl Body {
         }
 
         let dy = self.vel.y * dt;
-        let ay = sweep(v, &self.aabb(c), 1, dy);
+        let ay = sweep(v, &self.aabb(c), 1, f64::from(dy));
         self.pos.y += ay;
-        if (ay - dy).abs() > 1e-6 {
+        if (ay - f64::from(dy)).abs() > 1e-6 {
             self.vel.y = 0.0;
         }
         let d = stride(v, self.pos, self.vel, dt);

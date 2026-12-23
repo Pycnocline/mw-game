@@ -74,7 +74,12 @@ fn passive_actor_g4_lifecycle_and_name_remap_persistence() {
 
         // Walk far away so the actor's chunk unloads: Ephemeral despawns, Persistent parks.
         let saved_pose = g.actor_record(pid).unwrap().pose;
-        warp(&mut g, feet.x + 256.0, feet.y, feet.z + 256.0);
+        warp(
+            &mut g,
+            feet.x as f32 + 256.0,
+            feet.y as f32,
+            feet.z as f32 + 256.0,
+        );
         assert_eq!(g.active_actor_count(), 0, "both actors leave active set");
         assert_eq!(
             g.parked_actor_count(),
@@ -84,7 +89,7 @@ fn passive_actor_g4_lifecycle_and_name_remap_persistence() {
         assert!(g.actor_record(eid).is_none());
 
         // Walk back so the chunk reloads: Persistent actor resumes with exact pose.
-        warp(&mut g, feet.x, feet.y, feet.z);
+        warp(&mut g, feet.x as f32, feet.y as f32, feet.z as f32);
         // Chunk loading runs on worker threads; give a loaded machine time to finish.
         for _ in 0..600 {
             if g.active_actor_count() == 1 {

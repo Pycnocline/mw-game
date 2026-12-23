@@ -2,7 +2,7 @@
 //!
 //! 只记录恢复所需的项目自有数据与版本号；不写入图形句柄、进程指针或物理库内部状态。
 //! 缺失 `player.motion` 的旧存档按 `records["player"]` 位置迁移，速度显式置零并标记未恢复字段。
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 use mw_player::{Carried, Look};
 use std::collections::BTreeMap;
 
@@ -106,7 +106,7 @@ impl PlayerMotionSave {
             Some(s) => parse_vec3(s, "prev")?,
             None => pos,
         };
-        let vel = parse_vec3(kv.get("vel").ok_or("player.motion 缺少 vel")?, "vel")?;
+        let vel = parse_vec3(kv.get("vel").ok_or("player.motion 缺少 vel")?, "vel")?.as_vec3();
         let [yaw, pitch] = parse_pair(kv.get("look").ok_or("player.motion 缺少 look")?, "look")?;
         let on_ground = parse_flag(
             kv.get("ground").ok_or("player.motion 缺少 ground")?,
@@ -146,7 +146,7 @@ impl PlayerMotionSave {
 
     /// 由旧存档只有 `records["player"]` 位置时迁入统一结构（幂等）。
     #[must_use]
-    pub fn from_legacy_feet(dim: &str, feet: Vec3) -> Self {
+    pub fn from_legacy_feet(dim: &str, feet: DVec3) -> Self {
         Self {
             version: PLAYER_MOTION_VERSION,
             dim: dim.to_owned(),
@@ -171,10 +171,11 @@ impl PlayerMotionSave {
     }
 }
 
-fn parse_vec3(raw: &str, field: &str) -> Result<Vec3, String> {
+/// 位置按双精度读，速度读出后再收成单精度。
+fn parse_vec3(raw: &str, field: &str) -> Result<DVec3, String> {
     let mut it = raw.split(',');
-    let mut next = || -> Result<f32, String> {
-        let v: f32 = it
+    let mut next = || -> Result<f64, String> {
+        let v: f64 = it
             .next()
             .ok_or_else(|| format!("player.motion {field} 缺少分量"))?
             .parse()
@@ -184,7 +185,7 @@ fn parse_vec3(raw: &str, field: &str) -> Result<Vec3, String> {
         }
         Ok(v)
     };
-    let v = Vec3::new(next()?, next()?, next()?);
+    let v = DVec3::new(next()?, next()?, next()?);
     if it.next().is_some() {
         return Err(format!("player.motion {field} 分量过多"));
     }
@@ -229,7 +230,7 @@ impl crate::VoxelGame {
             let mat = if sp.is_some() {
                 mat
             } else {
-                let under = (feet - Vec3::Y * 0.05).floor().as_ivec3();
+                let under = (feet - glam::DVec3::Y * 0.05).floor().as_ivec3();
                 self.block(mw_world::BlockPos::new(under.x, under.y, under.z))
                     .and_then(|id| self.registry.def(id).map(|d| d.name.clone()))
             };

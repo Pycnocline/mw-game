@@ -112,7 +112,7 @@ fn saved_chests_and_drops_reload_and_the_player_payload_round_trips() {
         rig.run(0.3, 0.05, Mode::Survival);
         let here = rig.game.player().body.pos;
         rig.game.drop_item(
-            [here.x + 1.9, here.y + 0.2, here.z],
+            [here.x as f32 + 1.9, here.y as f32 + 0.2, here.z as f32],
             rig.stack("dirt", 3),
             64,
             600.0,

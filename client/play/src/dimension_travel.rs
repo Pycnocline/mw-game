@@ -9,7 +9,7 @@
 
 use crate::dimension_landing::Search;
 use crate::game::VoxelGame;
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 use mw_worldgen::dimension::{DimensionDef, DimensionId};
 use std::collections::BTreeMap;
 
@@ -21,7 +21,7 @@ pub enum Landing {
     /// 该维度的出生点：主维度是世界出生点，额外维度是定义里的出生点，没有则搜索安全地面。
     Spawn,
     /// 指定脚底位置（目的地区块没载入时等它载入，卡在方块里会抬出来）。
-    At(Vec3),
+    At(DVec3),
 }
 
 /// 跨维通道的一次请求：去哪个维度、落在哪里。
@@ -73,7 +73,7 @@ pub struct Arrival {
 pub(crate) struct Travel {
     pub registry: DimensionRegistry,
     /// 玩家上次离开各维度时的脚底位置。
-    pub last: BTreeMap<DimensionId, [f32; 3]>,
+    pub last: BTreeMap<DimensionId, [f64; 3]>,
     pub search: Option<Search>,
     /// 换走的实例在渲染器上的网格键，下一帧并入 `FrameOutput::removed`。
     pub stale: Vec<[i32; 3]>,
@@ -126,8 +126,8 @@ impl VoxelGame {
     }
 
     /// 玩家上次离开 `id` 时的脚底位置。
-    pub fn last_position(&self, id: &DimensionId) -> Option<Vec3> {
-        self.dims.travel.last.get(id).map(|p| Vec3::from(*p))
+    pub fn last_position(&self, id: &DimensionId) -> Option<DVec3> {
+        self.dims.travel.last.get(id).map(|p| DVec3::from(*p))
     }
 
     /// 管理员命令 `/dim <名>`：按名换维，没有就先创建。

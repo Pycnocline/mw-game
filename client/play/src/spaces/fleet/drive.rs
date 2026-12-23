@@ -80,7 +80,7 @@ impl VoxelGame {
         let Some(key) = yard.driving else { return };
         let away = yard
             .seat(key)
-            .is_none_or(|(at, _)| at.distance(feet) > AWAY);
+            .is_none_or(|(at, _)| at.distance(feet) > f64::from(AWAY));
         if away || dead {
             yard.driving = None;
             yard.fleet.control(key, Controls::default());

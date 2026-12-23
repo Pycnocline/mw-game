@@ -35,7 +35,7 @@ fn cell_ahead(game: &mut VoxelGame, s: &mut Survival, t: f32) -> BlockPos {
         ..FrameInput::default()
     };
     let out = game.frame_with(&look, 0.0, s);
-    let (eye, dir) = (out.camera.eye, game.player().look.direction());
+    let (eye, dir) = (out.camera.eye.as_vec3(), game.player().look.direction());
     let p = eye + dir * t;
     BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32)
 }
@@ -118,7 +118,7 @@ mod farm_revisions {
     };
 
     fn aim_at(game: &mut VoxelGame, target: BlockPos) {
-        let eye = game.player().body.pos + glam::Vec3::Y * game.player().cfg.eye_height;
+        let eye = game.player().body.pos.as_vec3() + glam::Vec3::Y * game.player().cfg.eye_height;
         let top = glam::Vec3::new(
             target.x as f32 + 0.5,
             target.y as f32 + 0.95,

@@ -77,7 +77,7 @@ pub fn verify_controls(game: &mut VoxelGame) -> Result<(f32, BlockPos, BlockPos)
         let cur = game.player().body.pos;
         let dx = cur.x - start.x;
         let dz = cur.z - start.z;
-        moved = (dx * dx + dz * dz).sqrt();
+        moved = (dx * dx + dz * dz).sqrt() as f32;
         if moved >= 0.05 {
             break;
         }
@@ -97,7 +97,7 @@ pub fn verify_controls(game: &mut VoxelGame) -> Result<(f32, BlockPos, BlockPos)
                 let cur = game.player().body.pos;
                 let dx = cur.x - s.x;
                 let dz = cur.z - s.z;
-                moved = (dx * dx + dz * dz).sqrt();
+                moved = (dx * dx + dz * dz).sqrt() as f32;
                 if moved >= 0.05 {
                     break;
                 }
@@ -203,7 +203,7 @@ pub fn is_clipping(game: &VoxelGame) -> bool {
     for dy in [0.15f32, 1.0f32] {
         let cell = BlockPos::new(
             p.x.floor() as i32,
-            (p.y + dy).floor() as i32,
+            (p.y + f64::from(dy)).floor() as i32,
             p.z.floor() as i32,
         );
         if game

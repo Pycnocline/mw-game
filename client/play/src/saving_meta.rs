@@ -1,7 +1,7 @@
 //! 存档元数据解析、生成器版本校验与迁移时间戳辅助函数。
 
 use crate::pocket::PLOT_PRESET;
-use glam::Vec3;
+use glam::DVec3;
 use mw_runtime::profile::{WorldProfile, RECORD_KEY};
 use mw_save::WorldMeta;
 use mw_world::BlockPos;
@@ -22,8 +22,8 @@ fn triple<T: std::str::FromStr>(text: &str) -> Option<[T; 3]> {
     parts.next().is_none().then_some(xyz)
 }
 
-pub(super) fn parse_vec(text: &str) -> Option<Vec3> {
-    let v = Vec3::from_array(triple(text)?);
+pub(super) fn parse_vec(text: &str) -> Option<DVec3> {
+    let v = DVec3::from_array(triple(text)?);
     v.is_finite().then_some(v)
 }
 
@@ -73,6 +73,11 @@ pub(super) fn generator_catalog(
             .expect("register built-in generator");
     }
     catalog
+}
+
+/// 站在这一格顶面正中时脚底的位置。
+pub(crate) fn feet_on(x: f64, y: f64, z: f64) -> DVec3 {
+    DVec3::new(x + 0.5, y + 1.0, z + 0.5)
 }
 
 /// 主维度的生成器钉选。旧档若只在世界配置里写了 `preset=`，且没有 `generator.preset`，按它读。

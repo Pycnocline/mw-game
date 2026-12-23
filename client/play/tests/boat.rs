@@ -79,7 +79,7 @@ fn place_board_row_leave_and_take_back() {
 
     // 准星对着船右键上船。
     frames(&mut game, &mut s, FrameInput::default(), 60);
-    let eye = game.player().camera().eye;
+    let eye = game.player().camera().eye.as_vec3();
     let to = Vec3::from(b.pos) + Vec3::Y * 0.2 - eye;
     game.player_mut().look.yaw = to.x.atan2(-to.z);
     game.player_mut().look.pitch = to.y.atan2(to.x.hypot(to.z));
@@ -94,7 +94,7 @@ fn place_board_row_leave_and_take_back() {
     assert!(start.distance(now) > 5.0, "{start} -> {now}");
     let actor = game.actor_instances(1.0);
     let at = Vec3::from(actor.iter().find(|a| a.id == b.id).unwrap().pos);
-    assert!(at.distance(now) < 0.5, "人在船上 {at} {now}");
+    assert!(at.distance(now.as_vec3()) < 0.5, "人在船上 {at} {now}");
 
     // 按潜行下船，船留在原地。
     frames(&mut game, &mut s, moving(0.0, true), 1);
@@ -104,7 +104,7 @@ fn place_board_row_leave_and_take_back() {
     // 左键收回背包。
     let at = game.actor_instances(1.0);
     let at = Vec3::from(at.iter().find(|a| a.id == b.id).unwrap().pos);
-    let eye = game.player().camera().eye;
+    let eye = game.player().camera().eye.as_vec3();
     let to = at + Vec3::Y * 0.2 - eye;
     game.player_mut().look.yaw = to.x.atan2(-to.z);
     game.player_mut().look.pitch = to.y.atan2(to.x.hypot(to.z));

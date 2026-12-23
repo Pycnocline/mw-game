@@ -51,7 +51,7 @@ fn frames(game: &mut VoxelGame, n: usize) {
 }
 
 fn aim(game: &mut VoxelGame, target: BlockPos) {
-    let eye = game.player().body.pos + Vec3::Y * game.player().cfg.eye_height;
+    let eye = game.player().body.pos.as_vec3() + Vec3::Y * game.player().cfg.eye_height;
     let (min, max) = game.outline_groups([target.x, target.y, target.z])[0][0];
     let mid = Vec3::from(min).lerp(Vec3::from(max), 0.5);
     let at = Vec3::new(target.x as f32, target.y as f32, target.z as f32);

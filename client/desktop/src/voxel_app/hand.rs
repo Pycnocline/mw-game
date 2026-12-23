@@ -11,9 +11,10 @@ impl Play {
         &mut self,
         out: &mw_play::FrameOutput,
         input: &FrameInput,
-        [eye, forward, up]: [Vec3; 3],
+        (at, forward, up): (glam::DVec3, Vec3, Vec3),
         dt: f32,
     ) {
+        let eye = at.as_vec3();
         let ui = &self.vui.ui;
         let (held, open) = (ui.player().held(), ui.open());
         let player = self.game.player();

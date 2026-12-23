@@ -40,5 +40,5 @@ fn an_unfinished_forge_lists_its_dock_but_only_creative_may_travel() {
     assert!(!g.visit_dock(dock, false));
     assert_eq!(g.player().body.pos, before);
     assert!(g.visit_dock(dock, true));
-    assert_eq!(g.player().body.pos, dock.feet);
+    assert_eq!(g.player().body.pos, dock.feet.as_dvec3());
 }

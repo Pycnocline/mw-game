@@ -140,7 +140,7 @@ impl Site {
             let Some((_, feet)) = self.game.on_space() else {
                 break;
             };
-            let dx = want_x - feet.x;
+            let dx = want_x - feet.x as f32;
             if dx.abs() < 0.12 {
                 break;
             }

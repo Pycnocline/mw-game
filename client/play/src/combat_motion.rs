@@ -189,7 +189,7 @@ impl Motions {
 impl VoxelGame {
     /// 联机只知道自己掉了血：让身边最近的敌怪做出手的动作。
     pub(crate) fn nearest_mob_strikes(&mut self) {
-        let me = self.player.body.pos.to_array();
+        let me = self.player.body.pos.as_vec3().to_array();
         let gap = |a: &ActorRenderInstance| (a.pos[0] - me[0]).hypot(a.pos[2] - me[2]);
         let nearest = self
             .actor_instances(1.0)

@@ -139,7 +139,7 @@ fn airborne_player_keeps_exact_inertial_velocity_when_ring_stops_or_reverses() {
 
     // 记录起跳瞬间的惯性系位置和速度。
     let start_outer = placed0.leave(Mover {
-        at: player.body.pos.as_dvec3().to_array(),
+        at: player.body.pos.to_array(),
         velocity: player.body.vel.as_dvec3().to_array(),
     });
     assert!(start_outer.velocity[0].hypot(start_outer.velocity[1]) > 10.0);
@@ -180,7 +180,7 @@ fn airborne_player_keeps_exact_inertial_velocity_when_ring_stops_or_reverses() {
                 FIXED_DT as f32,
             );
             let got = placed_k.leave(Mover {
-                at: p.body.pos.as_dvec3().to_array(),
+                at: p.body.pos.to_array(),
                 velocity: p.body.vel.as_dvec3().to_array(),
             });
             let t = step as f64 * FIXED_DT;

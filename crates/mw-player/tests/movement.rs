@@ -64,7 +64,7 @@ fn jump_height_matches_physics() {
     b.step(&w, &c, 0.0, &up, DT);
     for _ in 0..120 {
         b.step(&w, &c, 0.0, &MoveInput::default(), DT);
-        top = top.max(b.pos.y);
+        top = top.max(b.pos.y as f32);
     }
     let expect = c.jump_speed * c.jump_speed / (2.0 * c.gravity);
     assert!((top - expect).abs() < 0.05, "{top} vs {expect}");
@@ -120,7 +120,7 @@ fn wall_blocks_and_slides() {
         1.5,
     );
     assert!(
-        b.pos.z - c.radius >= -1.0 - 1e-3,
+        b.pos.z as f32 - c.radius >= -1.0 - 1e-3,
         "stopped by wall: {:?}",
         b.pos
     );

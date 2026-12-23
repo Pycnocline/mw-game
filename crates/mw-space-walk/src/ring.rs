@@ -172,8 +172,8 @@ mod tests {
             drive: Drive::steady(1234, 0.5, 1.0 / 120.0),
         };
         let inside = Carried {
-            pos: Vec3::new(3.7, 0.0, 9.1),
-            previous: Vec3::new(3.5, 0.1, 9.0),
+            pos: glam::DVec3::new(3.7, 0.0, 9.1),
+            previous: glam::DVec3::new(3.5, 0.1, 9.0),
             vel: Vec3::new(2.5, -1.25, 0.75),
             look: Look {
                 yaw: 1.3,

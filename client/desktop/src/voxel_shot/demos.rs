@@ -7,7 +7,10 @@ use mw_player::FrameInput;
 
 /// `MW_DEMO=1`：在玩家面前落下几件真实物品（方块、平面物品、一摞），看掉落物的绘制。
 pub fn demo_drops(game: &mut VoxelGame) {
-    let (feet, look) = (game.player().body.pos, game.player().look.direction());
+    let (feet, look) = (
+        game.player().body.pos.as_vec3(),
+        game.player().look.direction(),
+    );
     let fwd = Vec3::new(look.x, 0., look.z).normalize_or_zero();
     let right = Vec3::new(-fwd.z, 0., fwd.x);
     let list = [
@@ -35,7 +38,7 @@ pub fn demo_drops(game: &mut VoxelGame) {
 /// `MW_DEMO=1`：在玩家面前的地上摆一排机器和线缆，看三维模型。
 pub fn demo_row(game: &mut VoxelGame) {
     use mw_world::{BlockPos, BlockRegistry};
-    let feet = game.player().body.pos;
+    let feet = game.player().body.pos.as_vec3();
     let (x, y, z) = (
         feet.x.floor() as i32,
         feet.y.floor() as i32,

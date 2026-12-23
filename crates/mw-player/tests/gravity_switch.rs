@@ -34,13 +34,13 @@ fn jump(c: &PlayerConfig, forward: f32) -> (f32, f32, f32) {
         body.step(&Floor, c, 0.0, &press, DT);
         press.jump = false;
         ticks += 1;
-        top = top.max(body.pos.y);
+        top = top.max(body.pos.y as f32);
         if body.on_ground || ticks > 600 {
             break;
         }
     }
     let gone = body.pos - start;
-    (top, ticks as f32 * DT, gone.x.hypot(gone.z))
+    (top, ticks as f32 * DT, gone.x.hypot(gone.z) as f32)
 }
 
 #[test]

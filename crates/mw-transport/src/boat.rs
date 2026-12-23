@@ -1,7 +1,7 @@
 //! 小船：浮在水面，前后划、左右转向；上岸只能慢慢蹭。
 
 use crate::GRAVITY;
-use glam::{IVec3, Vec3};
+use glam::{DVec3, IVec3, Vec3};
 use mw_player::collide::{sweep, Aabb};
 use mw_player::{Medium, VoxelView};
 
@@ -63,7 +63,7 @@ pub struct BoatDrive {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Boat {
     /// 船底中心。
-    pub pos: Vec3,
+    pub pos: DVec3,
     /// 朝向，弧度。
     pub yaw: f32,
     /// 沿朝向的速度，倒退为负。
@@ -79,9 +79,9 @@ const MAX_FRAME: f32 = 0.25;
 
 impl Boat {
     /// 放在 `pos`、朝 `yaw` 的静止小船。
-    pub fn new(pos: Vec3, yaw: f32) -> Self {
+    pub fn new(pos: impl Into<DVec3>, yaw: f32) -> Self {
         Self {
-            pos,
+            pos: pos.into(),
             yaw,
             speed: 0.0,
             fall: 0.0,
@@ -91,9 +91,7 @@ impl Boat {
     /// 脚下水面的高度；船底附近没有液体时为 `None`。
     pub fn water_surface<V: VoxelView + ?Sized>(&self, v: &V) -> Option<f32> {
         // 从船底下方半格找起，向上追到液柱顶。
-        let mut cell = (self.pos - Vec3::Y * 0.5 + Vec3::Y * 0.01)
-            .floor()
-            .as_ivec3();
+        let mut cell = (self.pos - DVec3::Y * 0.49).floor().as_ivec3();
         let liquid = |c: IVec3| v.medium(c) == Medium::Liquid;
         if !liquid(cell) {
             cell.y = (self.pos.y + 0.01).floor() as i32;
@@ -148,15 +146,15 @@ impl Boat {
 
         match surface {
             Some(top) => {
-                let want = ((top - p.draft) - self.pos.y) * 8.0;
+                let want = (f64::from(top - p.draft) - self.pos.y) as f32 * 8.0;
                 self.fall = want.clamp(-p.float_speed, p.float_speed);
             }
             None => self.fall = (self.fall - p.gravity * dt).max(-30.0),
         }
         let dy = self.fall * dt;
-        let got = sweep(v, &self.aabb(p), 1, dy);
+        let got = sweep(v, &self.aabb(p), 1, f64::from(dy));
         self.pos.y += got;
-        if (got - dy).abs() > 1e-6 {
+        if (got - f64::from(dy)).abs() > 1e-6 {
             self.fall = 0.0;
         }
 
@@ -164,9 +162,10 @@ impl Boat {
         let step = Vec3::new(s, 0.0, -c) * self.speed * dt;
         let mut blocked = false;
         for axis in [0, 2] {
-            let got = sweep(v, &self.aabb(p), axis, step[axis]);
+            let want = f64::from(step[axis]);
+            let got = sweep(v, &self.aabb(p), axis, want);
             self.pos[axis] += got;
-            blocked |= (got - step[axis]).abs() > 1e-5;
+            blocked |= (got - want).abs() > 1e-5;
         }
         if blocked {
             self.speed *= (1.0 - 6.0 * dt).max(0.0);

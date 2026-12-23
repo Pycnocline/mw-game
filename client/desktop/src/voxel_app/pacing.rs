@@ -112,7 +112,7 @@ impl Play {
         let far = (self.game.view_distance() as f32 * 16. * 1.5).max(220.);
         // 大环和巨型建筑比地形看得远。
         let eye = self.game.player().body.pos;
-        let far = far.max(self.game.giant_reach(eye));
+        let far = far.max(self.game.giant_reach(eye.as_vec3()));
         self.command.far().map_or(far, |f| f.max(far))
     }
 

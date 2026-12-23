@@ -102,7 +102,7 @@ fn goods_keep_moving_from_the_ground_to_the_deck_and_back() {
     let near = y.game.player().body.pos;
     let Yard { game, inv, .. } = y;
     drop(game);
-    let mut y = Yard::open(&dir, Some(inv), near);
+    let mut y = Yard::open(&dir, Some(inv), near.as_vec3());
     let (from, mid, more) = line(&mut y, deck);
     assert_eq!(from + mid + more, 60, "重开后：{from} {mid} {more}");
     assert!(more >= to);

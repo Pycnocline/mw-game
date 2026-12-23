@@ -133,7 +133,7 @@ fn run(route: Route) -> [Snapshot; 3] {
     let mut game = open(&path);
     settle(&mut game, |_| {});
     let spawn = game.player().body.pos;
-    game.teleport(spawn + glam::Vec3::X * 512.0);
+    game.teleport(spawn + glam::DVec3::X * 512.0);
     settle(&mut game, |_| {});
     let workshop = game.player().body.pos;
     let start = build(&mut game);

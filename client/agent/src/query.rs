@@ -35,7 +35,7 @@ pub fn state_json(s: &Session) -> Value {
             "block": block,
         })
     });
-    let eye = body.eye().to_array();
+    let eye = body.eye().as_vec3().to_array();
     let dir = p.look.direction().to_array();
     let target_actor = s.game.hit_actor(eye, dir, p.cfg.reach).map(|a| {
         json!({

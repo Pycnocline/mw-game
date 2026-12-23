@@ -3,9 +3,12 @@ use mw_player::testing::GridView;
 
 fn walk(view: &GridView, from: Vec3, steps: &[Vec3]) -> Vec3 {
     let cfg = PlayerConfig::default();
-    steps.iter().fold(from, |pos, &by| {
-        retry(view, &cfg, cfg.height, false, pos, by)
-    })
+    steps
+        .iter()
+        .fold(from.as_dvec3(), |pos, &by| {
+            retry(view, &cfg, cfg.height, false, pos, by)
+        })
+        .as_vec3()
 }
 
 #[test]
@@ -45,7 +48,7 @@ fn replaying_a_jump_lands_on_the_block() {
 #[test]
 fn the_camera_closes_a_small_gap_smoothly_and_jumps_a_large_one() {
     let camera = Camera {
-        eye: Vec3::ZERO,
+        eye: DVec3::ZERO,
         yaw: 0.,
         pitch: 0.,
         fov_scale: 1.,
@@ -60,7 +63,7 @@ fn the_camera_closes_a_small_gap_smoothly_and_jumps_a_large_one() {
     }
     assert!(last < 0.05, "{last}");
     slip.moved(Vec3::new(9., 0., 0.), Vec3::ZERO);
-    assert_eq!(slip.follow(camera, 0.).eye, Vec3::ZERO);
+    assert_eq!(slip.follow(camera, 0.).eye, DVec3::ZERO);
 }
 
 #[test]
@@ -72,8 +75,10 @@ fn replaying_while_crouching_keeps_edge_guard() {
     view.block(0, 0, 0);
     let cfg = PlayerConfig::default();
     let steps = [Vec3::new(0.2, 0., 0.); 10];
-    let end = steps.iter().fold(Vec3::new(0.5, 1., 0.5), |pos, &by| {
-        retry(&view, &cfg, cfg.crouch_height, true, pos, by)
-    });
+    let end = steps
+        .iter()
+        .fold(glam::DVec3::new(0.5, 1., 0.5), |pos, &by| {
+            retry(&view, &cfg, cfg.crouch_height, true, pos, by)
+        });
     assert!(end.x <= 1.35 && (end.y - 1.).abs() < 1e-3, "{end}");
 }

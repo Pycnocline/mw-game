@@ -101,10 +101,10 @@ fn two_players_share_one_car() {
     let [a, b] = [0, 1].map(|i| s.all[i].car().unwrap().0);
     assert!(a.z < start.z - 8.0, "没开起来：{start} 到 {a}");
     assert!(a.distance(b) < 3.0, "两边差太远：{a} 和 {b}");
-    assert!(s.all[0].game.player().body.pos.distance(a) < 3.0);
+    assert!(s.all[0].game.player().body.pos.distance(a.as_dvec3()) < 3.0);
     let seen = s.all[1].others[0].pose.aboard.expect("司机在车上");
     let seat = s.all[1].game.deck_point(seen.space, seen.feet).unwrap();
-    assert!(seat.distance(b) < 3.0, "司机画在车外面");
+    assert!(seat.distance(b.as_dvec3()) < 3.0, "司机画在车外面");
     assert_eq!(s.all[0].corrected, 0, "开车时被服务端拉回");
 
     // 开着的时候跳下座位，站在甲板上跟着滑行的车走。
@@ -125,7 +125,10 @@ fn two_players_share_one_car() {
     let to = deck(&s);
     assert!(to.z > from.z + 0.8, "没走动：{from} 到 {to}");
     let seen = s.all[1].others[0].pose.aboard.expect("人在甲板上");
-    assert!(Vec3::from(seen.feet).distance(to) < 0.5, "{seen:?} 和 {to}");
+    assert!(
+        Vec3::from(seen.feet).distance(to.as_vec3()) < 0.5,
+        "{seen:?} 和 {to}"
+    );
     assert!(s.all[0].corrected <= 3, "被拉回 {} 次", s.all[0].corrected);
 
     // 停稳后挖掉车尾的一块木板再补上：自己马上看得到，另一个人随后也看得到。

@@ -146,7 +146,10 @@ fn launch_drive_walk_edit_save_and_park() {
     let to = at(&game);
     assert!(to[2] < from[2] - 3.0, "{from:?} -> {to:?}");
     let feet = game.player().body.pos;
-    assert!((feet.z - to[2] as f32 - 0.5).abs() < 0.2, "{feet} {to:?}");
+    assert!(
+        (feet.z as f32 - to[2] as f32 - 0.5).abs() < 0.2,
+        "{feet} {to:?}"
+    );
 
     // 潜行下车，落在还在滑行的车上，跟着它停下来。
     run(&mut game, &mut s, &moving(0.0, true), 1);
@@ -230,7 +233,7 @@ fn launch_drive_walk_edit_save_and_park() {
     run(&mut game, &mut s, &idle, 30);
     assert!(game.on_space().is_none());
     let face = |g: &mut VoxelGame, p: [f64; 3]| {
-        let way = (out(p) - g.player().camera().eye).normalize();
+        let way = (out(p) - g.player().camera().eye.as_vec3()).normalize();
         let look = &mut g.player_mut().look;
         (look.yaw, look.pitch) = (way.x.atan2(-way.z), way.y.asin());
     };
@@ -260,7 +263,7 @@ fn launch_drive_walk_edit_save_and_park() {
     run(&mut game, &mut s, &idle, 60);
     assert_eq!(count(&game), blocks);
     assert!(game.on_space().is_none());
-    assert!(game.player().body.pos.y >= FLOOR as f32 + 1.0);
+    assert!(game.player().body.pos.y as f32 >= FLOOR as f32 + 1.0);
     drop(game);
     let _ = std::fs::remove_dir_all(&dir);
 }

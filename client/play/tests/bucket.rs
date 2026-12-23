@@ -22,7 +22,7 @@ fn cell_ahead(game: &mut VoxelGame, s: &mut Survival, t: f32) -> BlockPos {
         ..FrameInput::default()
     };
     let out = game.frame_with(&look, 0.0, s);
-    let (eye, dir) = (out.camera.eye, game.player().look.direction());
+    let (eye, dir) = (out.camera.eye.as_vec3(), game.player().look.direction());
     let p = eye + dir * t;
     BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32)
 }

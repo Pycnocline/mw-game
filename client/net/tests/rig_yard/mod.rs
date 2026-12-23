@@ -146,7 +146,7 @@ impl Player {
         }
         let player = self.game.player();
         let pose = self.game.remote_ready().then(|| PlayerPose {
-            feet: player.body.pos.to_array(),
+            feet: player.body.pos.as_vec3().to_array(),
             yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
             pitch: player.look.pitch,
             crouching: player.body.crouching,

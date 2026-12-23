@@ -73,7 +73,7 @@ pub fn push_egui_mouse(req: &MouseReq) {
 impl Play {
     pub(crate) fn apply_look_at(&mut self, at: [f32; 3]) -> (f32, f32) {
         let p = self.game.player();
-        let eye = p.body.pos + glam::Vec3::Y * p.body.eye_height;
+        let eye = p.body.pos.as_vec3() + glam::Vec3::Y * p.body.eye_height;
         let d = glam::Vec3::from(at) - eye;
         let horiz = (d.x * d.x + d.z * d.z).sqrt().max(1e-5);
         let yaw = d.x.atan2(-d.z);

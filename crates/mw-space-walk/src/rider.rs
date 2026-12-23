@@ -1,5 +1,5 @@
 //! 跟着哪个空间，以及换空间。
-use crate::convert::{between, camera, d3, f3, OUTSIDE};
+use crate::convert::{between, camera, d3, f3, p3, OUTSIDE};
 use crate::ground::{distance, landing, outside_landing};
 use crate::habitat_constraint::{HabitatContact, SurfaceConstraint};
 use crate::push::{push, Home};
@@ -106,13 +106,13 @@ impl Rider {
     /// 脚底在外层世界的位置。
     #[must_use]
     pub fn outer_feet(&self, player: &Player) -> [f64; 3] {
-        self.here.point_out(d3(player.body.pos))
+        self.here.point_out(player.body.pos.to_array())
     }
 
     /// 外层世界里的眼睛位置和镜头转动，画面用。
     #[must_use]
     pub fn camera(&self, player: &Player) -> ([f64; 3], Quat) {
-        let eye = self.here.point_out(d3(player.camera().eye));
+        let eye = self.here.point_out(player.camera().eye.to_array());
         (eye, camera(player, &self.here, self.settle.turn()))
     }
 
@@ -128,7 +128,7 @@ impl Rider {
     /// 把外层世界的一个方向或速度差换到玩家脚下格子的三个轴上，例如击退。
     #[must_use]
     pub fn turn_in(&self, player: &Player, way: Vec3) -> Vec3 {
-        let turn = self.here.turn_at(d3(player.body.pos));
+        let turn = self.here.turn_at(player.body.pos.to_array());
         f3(turn.inverse().apply(d3(way)))
     }
 
@@ -193,7 +193,7 @@ impl Rider {
         let placed = to.map_or(OUTSIDE, |n| n.placed);
         let (mut carried, view) = between(player, &self.here, &placed, self.settle.turn());
         if let Some(feet) = feet {
-            let moved = f3(feet) - carried.pos;
+            let moved = p3(feet) - carried.pos;
             carried.pos += moved;
             carried.previous += moved;
         }
@@ -214,11 +214,11 @@ impl Rider {
                 }
                 return false;
             }
-            body.pos.y = carried.pos.y + lift;
+            body.pos.y = carried.pos.y + f64::from(lift);
         }
         if lift <= LIFT {
-            carried.pos.y += lift;
-            carried.previous.y += lift;
+            carried.pos.y += f64::from(lift);
+            carried.previous.y += f64::from(lift);
         }
         player.carry(carried);
         self.current = to.map(|n| n.key);
@@ -239,10 +239,10 @@ impl Rider {
 
     /// 绕过整圈以后把坐标收回来，免得越走越大、精度变差。
     fn unwind(&self, player: &mut Player) {
-        let at = d3(player.body.pos);
+        let at = player.body.pos.to_array();
         let home = self.here.grid.unwind(at);
         if home != at {
-            let by = f3(home) - player.body.pos;
+            let by = p3(home) - player.body.pos;
             player.carry(Carried {
                 pos: player.body.pos + by,
                 previous: player.previous() + by,

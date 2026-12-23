@@ -174,7 +174,7 @@ pub fn legacy_ring_recovery_for(
     time_ms: u64,
 ) -> Option<LegacyRecovery> {
     let now = Time::from_ms(i64::try_from(time_ms).unwrap_or(i64::MAX));
-    if shape.zone(f64::from(player.pos.z)) == Zone::Outer {
+    if shape.zone(player.pos.z) == Zone::Outer {
         return Some(LegacyRecovery {
             reason: LegacyRecoveryReason::OuterDeck,
             warning: "检测到旧存档玩家位于外甲板：已启用柔和安全绳辅助，请返回内甲板或手动解除"
@@ -222,8 +222,8 @@ pub fn encode_ring_state(state: &RingSaveState) -> Vec<u8> {
         }
     }
     if let Some(p) = &state.player {
-        let feet = p.carried.pos.as_dvec3().to_array();
-        let prev = p.carried.previous.as_dvec3().to_array();
+        let feet = p.carried.pos.to_array();
+        let prev = p.carried.previous.to_array();
         let vel = p.carried.vel.as_dvec3().to_array();
         let look = [p.carried.look.yaw, p.carried.look.pitch].map(f64::from);
         text += &format!("player {} {}\n", join(&feet), join(&look));

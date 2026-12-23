@@ -66,7 +66,7 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
     }
     view::fit_fog(&mut gpu, 7);
     let player = game.player_mut();
-    player.body.pos = Vec3::new(BASE.x as f32, 200., BASE.z as f32);
+    player.body.pos = glam::DVec3::new(f64::from(BASE.x), 200., f64::from(BASE.z));
     player.body.vel = Vec3::ZERO;
     let mut meshes = BTreeMap::new();
     settle(&mut game, &mut gpu, &mut meshes);

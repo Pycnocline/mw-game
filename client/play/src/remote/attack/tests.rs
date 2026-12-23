@@ -33,7 +33,7 @@ fn ready(game: &mut VoxelGame) {
 
 /// 视线正前方 `dist` 米、脚底落在视线高度以下的位置。
 fn ahead(game: &VoxelGame, dist: f32) -> Vec3 {
-    let eye = game.player.body.pos + Vec3::Y * 1.6;
+    let eye = game.player.body.pos.as_vec3() + Vec3::Y * 1.6;
     let at = eye + game.player.look.direction() * dist;
     at - Vec3::Y * 0.9
 }

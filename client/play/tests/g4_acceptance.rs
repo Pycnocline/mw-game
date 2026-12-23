@@ -49,7 +49,7 @@ fn warp(game: &mut VoxelGame, x: f32, y: f32, z: f32) {
 }
 
 fn aim_at_vec(game: &mut VoxelGame, aim: glam::Vec3) {
-    let dir = (aim - game.player().camera().eye).normalize();
+    let dir = (aim - game.player().camera().eye.as_vec3()).normalize();
     game.player_mut().look.yaw = dir.x.atan2(-dir.z);
     game.player_mut().look.pitch = dir.y.clamp(-1.0, 1.0).asin();
 }
@@ -230,14 +230,19 @@ fn g4_farm_husbandry_combat_end_to_end() {
         // 4. 离开 >256m 并推进时钟 >45s。
         g.allow_flight(true);
         g.set_flying(true);
-        warp(&mut g, feet.x + 272.0, feet.y + 8.0, feet.z + 272.0);
+        warp(
+            &mut g,
+            feet.x as f32 + 272.0,
+            feet.y as f32 + 8.0,
+            feet.z as f32 + 272.0,
+        );
         assert!(g.block(farm_pos).is_none());
         for _ in 0..90 {
             g.frame(&FrameInput::default(), 0.55);
         }
 
         // 5. 返回触发追赶：小麦成熟、乳牛唤醒+产奶+繁殖出第 3 头牛。
-        warp(&mut g, feet.x, feet.y, feet.z);
+        warp(&mut g, feet.x as f32, feet.y as f32, feet.z as f32);
         g.set_flying(false);
         for _ in 0..400 {
             if g.block(farm_pos.offset([0, 1, 0])) == Some(crop_s4) && g.active_actor_count() >= 3 {

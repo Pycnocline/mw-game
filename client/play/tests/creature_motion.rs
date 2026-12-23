@@ -35,7 +35,7 @@ fn a_cleared_mob_topples_before_it_is_gone() {
     }
     let items = game.shared_catalog().0;
     let mut inv = mw_items::PlayerInv::default();
-    let eye = game.player().camera().eye;
+    let eye = game.player().camera().eye.as_vec3();
     let p = eye + game.player().look.direction() * 2.0;
     let mm = [p.x, eye.y.floor() - 1.0, p.z].map(|v| (v * 1_000.) as i32);
     let id = game

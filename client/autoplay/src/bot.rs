@@ -127,12 +127,12 @@ impl Bot {
 
     /// 脚的位置。
     pub fn feet(&self) -> Vec3 {
-        self.game.player().body.pos
+        self.game.player().body.pos.as_vec3()
     }
 
     /// 眼睛的位置。
     pub fn eye(&self) -> Vec3 {
-        self.game.player().body.eye()
+        self.game.player().body.eye().as_vec3()
     }
 
     /// 脚所在的格。

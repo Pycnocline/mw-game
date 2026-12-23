@@ -155,9 +155,9 @@ impl VoxelGame {
     }
 
     fn collect_body_and_life_fx(&mut self, inputs: &FxInputs<'_>, out: &mut Vec<FxEvent>) {
-        let body_pos = self.player().body.pos.to_array();
+        let body_pos = self.player().body.pos.as_vec3().to_array();
         let vel_y_abs = self.player().body.vel.y.abs();
-        let eye = inputs.camera.eye;
+        let eye = inputs.camera.eye.as_vec3();
         let (sy, cy) = inputs.camera.yaw.sin_cos();
         let (sp, cp) = inputs.camera.pitch.sin_cos();
         let forward = glam::Vec3::new(sy * cp, sp, -cy * cp);

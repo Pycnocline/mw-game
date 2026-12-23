@@ -15,7 +15,7 @@ const DEFAULT_RADIUS: f32 = 32.0;
 pub fn actors(s: &Session, req: &Value) -> Value {
     let radius = parse_radius(req, DEFAULT_RADIUS, 128.0);
     let kind_filter = req.get("kind").and_then(Value::as_str);
-    let me = s.game.player().body.pos;
+    let me = s.game.player().body.pos.as_vec3();
     let mut alive = Vec::new();
     for a in s.game.actor_instances(1.0) {
         if let Some(k) = kind_filter {
@@ -65,7 +65,7 @@ pub fn actors(s: &Session, req: &Value) -> Value {
 /// 列出半径内的地面掉落物。
 pub fn drops(s: &Session, req: &Value) -> Value {
     let radius = parse_radius(req, DEFAULT_RADIUS, 128.0);
-    let me = s.game.player().body.pos;
+    let me = s.game.player().body.pos.as_vec3();
     let mut out = Vec::new();
     for d in s.game.loose_items() {
         let dist = (glam::Vec3::from(d.pos) - me).length();
@@ -104,8 +104,9 @@ pub fn spawn_actor(s: &mut Session, req: &Value) -> Value {
             .unwrap_or(3.0)
             .clamp(0.5, 32.0) as f32;
         let p = s.game.player();
-        let at = p.body.pos + p.look.direction() * ahead;
-        [at.x, p.body.pos.y, at.z]
+        let feet = p.body.pos.as_vec3();
+        let at = feet + p.look.direction() * ahead;
+        [at.x, feet.y, at.z]
     };
     let res = match req.get("residency").and_then(Value::as_str) {
         Some("persistent") => Some(Residency::Persistent),

@@ -1,6 +1,6 @@
 //! 服务端改了本机位置之后：从它承认的那一点起，把后来走的路按现在的方块重走一遍；差得不多时镜头平滑跟上。
 use crate::game::VoxelGame;
-use glam::{Vec2, Vec3};
+use glam::{DVec3, Vec2, Vec3};
 use mw_player::collide::{supported, sweep};
 use mw_player::movement::move_horizontal;
 use mw_player::{Aabb, Camera, PlayerConfig, VoxelView, WorldView};
@@ -33,7 +33,7 @@ impl Slip {
         if self.0.length() < CLOSE {
             self.0 = Vec3::ZERO;
         }
-        camera.eye += self.0;
+        camera.eye += self.0.as_dvec3();
         camera
     }
 }
@@ -44,13 +44,13 @@ fn retry<V: VoxelView>(
     cfg: &PlayerConfig,
     tall: f32,
     crouch: bool,
-    mut pos: Vec3,
+    mut pos: DVec3,
     by: Vec3,
-) -> Vec3 {
+) -> DVec3 {
     let body = |pos| Aabb::from_feet(pos, cfg.radius, tall);
     // 上升先抬再平移，下降先平移再落，和台阶、跳跃的真实路线一致。
     if by.y > 0. {
-        pos.y += sweep(v, &body(pos), 1, by.y);
+        pos.y += sweep(v, &body(pos), 1, f64::from(by.y));
     }
     let grounded = by.y <= 0. && supported(v, &body(pos), 0.05);
     let flat = Vec2::new(by.x, by.z);
@@ -58,7 +58,7 @@ fn retry<V: VoxelView>(
         .0
         .pos;
     if by.y < 0. {
-        pos.y += sweep(v, &body(pos), 1, by.y);
+        pos.y += sweep(v, &body(pos), 1, f64::from(by.y));
     }
     pos
 }
@@ -75,9 +75,9 @@ impl VoxelGame {
         } else {
             let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
             let tall = self.player.body.aabb(&self.player.cfg);
-            let tall = tall.max.y - tall.min.y;
+            let tall = (tall.max.y - tall.min.y) as f32;
             let crouch = self.player.body.crouching;
-            let mut pos = Vec3::from_array(feet);
+            let mut pos = Vec3::from_array(feet).as_dvec3();
             for &by in after {
                 pos = retry(
                     &view,
@@ -87,13 +87,13 @@ impl VoxelGame {
                     pos,
                     Vec3::from_array(by),
                 );
-                reached.push(pos.to_array());
+                reached.push(pos.as_vec3().to_array());
             }
             self.player.shift(pos);
         }
         let to = self.player.body.pos;
         if let Some(life) = &mut self.remote_life {
-            life.slip.moved(from, to);
+            life.slip.moved(from.as_vec3(), to.as_vec3());
         }
         reached
     }

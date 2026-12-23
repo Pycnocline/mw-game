@@ -89,7 +89,7 @@ fn ride_dig_build_save_and_leave() {
     let (_, still) = game.on_space().unwrap();
     assert!(still.distance(feet) < 1e-3);
     assert!(eye(&game).distance(before) > 10.0);
-    assert!(game.player().camera().eye.distance(eye(&game)) < 0.3);
+    assert!(game.player().camera().eye.distance(eye(&game).as_dvec3()) < 0.3);
 
     // 低头挖开脚下，泥土进背包；再把石头放回去。
     let below = BlockPos::new(feet.x.floor() as i32, -1, feet.z.floor() as i32);

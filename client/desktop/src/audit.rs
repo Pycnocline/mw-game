@@ -122,8 +122,8 @@ impl Audit {
 
     /// 把视线转向 `target`。
     pub fn aim(&mut self, target: Vec3) {
-        let eye = self.game.player().body.pos + Vec3::Y * 1.62;
-        let d = (target - eye).normalize_or_zero();
+        let eye = self.game.player().body.pos + glam::DVec3::Y * 1.62;
+        let d = (target.as_dvec3() - eye).as_vec3().normalize_or_zero();
         let look = &mut self.game.player_mut().look;
         look.yaw = d.x.atan2(-d.z);
         look.pitch = d.y.asin();
@@ -152,7 +152,7 @@ impl Audit {
         let rect =
             egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(SIZE[0] as f32, SIZE[1] as f32));
         let frame = Frame {
-            eye: out.camera.eye.into(),
+            eye: out.camera.eye,
             forward: self.game.player().look.direction(),
             up: Vec3::Y,
             seconds: 0.,

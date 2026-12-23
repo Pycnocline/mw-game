@@ -1,6 +1,7 @@
 //! 延迟脚下块、重叠预测、入队失败与重复回执回归。
 
 use super::*;
+use glam::DVec3;
 use mw_player::FrameInput;
 use mw_world::{BlockPos, BlockRegistry, LocalPos, AIR};
 use std::num::NonZeroU64;
@@ -43,14 +44,14 @@ fn frozen_until_real_floor_and_headroom_are_installed() {
         ..Default::default()
     };
     let _ = game.frame(&input, 0.1);
-    assert_eq!(game.player.body.pos, Vec3::ZERO);
+    assert_eq!(game.player.body.pos, DVec3::ZERO);
     game.apply_remote_spawn([2.5, 16., 3.5]);
     game.apply_remote_chunk(ChunkPos::new(0, 1, 0), Chunk::default());
     for _ in 0..48 {
         let frame = game.frame(&input, 0.1);
         assert!(frame.placed.is_none());
         assert!(!game.remote_ready());
-        assert_eq!(game.player.body.pos, Vec3::new(2.5, 16., 3.5));
+        assert_eq!(game.player.body.pos, DVec3::new(2.5, 16., 3.5));
         assert_eq!(game.player.body.vel, Vec3::ZERO);
         assert_eq!(game.block(BlockPos::new(2, 15, 3)), None);
     }

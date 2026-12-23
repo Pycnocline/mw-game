@@ -1,5 +1,5 @@
-//! 玩家用单精度的格子坐标，空间换算用双精度，两边在这里对接。
-use glam::Vec3;
+//! 位置是双精度，方向和速度是单精度；空间换算全用双精度，两边在这里对接。
+use glam::{DVec3, Vec3};
 use mw_motion::{Pose, Quat};
 use mw_player::{Carried, Look, Player};
 use mw_space::{Grid, Mover, Placed, View};
@@ -19,8 +19,13 @@ pub(crate) fn f3(v: [f64; 3]) -> Vec3 {
     Vec3::from(v.map(|v| v as f32))
 }
 
-fn raised(p: Vec3, height: f32) -> [f64; 3] {
-    d3(p + Vec3::Y * height)
+/// 空间换算结果里的位置。
+pub(crate) fn p3(v: [f64; 3]) -> DVec3 {
+    DVec3::from(v)
+}
+
+fn raised(p: DVec3, height: f32) -> [f64; 3] {
+    (p + DVec3::Y * f64::from(height)).to_array()
 }
 
 /// 玩家的镜头在外层世界里的转动，`tilt` 是还没扶正的部分。
@@ -29,7 +34,7 @@ pub(crate) fn camera(player: &Player, at: &Placed, tilt: Quat) -> Quat {
         yaw: f64::from(player.look.yaw),
         pitch: f64::from(player.look.pitch),
     };
-    at.turn_at(d3(player.body.pos))
+    at.turn_at(player.body.pos.to_array())
         .then_inner(look.turn())
         .then_inner(tilt)
 }
@@ -48,8 +53,8 @@ pub(crate) fn between(player: &Player, from: &Placed, to: &Placed, tilt: Quat) -
     let ground = to.turn_at(inner.at);
     let view = View::reframe(camera(player, from, tilt), ground, limit);
     let carried = Carried {
-        pos: f3(inner.at) - Vec3::Y * eye,
-        previous: f3(before) - Vec3::Y * eye,
+        pos: p3(inner.at) - DVec3::Y * f64::from(eye),
+        previous: p3(before) - DVec3::Y * f64::from(eye),
         vel: f3(inner.velocity),
         look: Look {
             yaw: view.look.yaw.rem_euclid(TAU) as f32,

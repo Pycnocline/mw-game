@@ -59,7 +59,7 @@ impl Hand {
         let key = key_of(view.held);
         let block = view.held.and_then(|s| game.bindings().block_of(s.item));
         let glow = block.map_or(0., |b| game.held_emission(b));
-        let feet_eye = game.player().body.pos + Vec3::Y * game.player().body.eye_height;
+        let feet_eye = game.player().body.pos.as_vec3() + Vec3::Y * game.player().body.eye_height;
         let sun_dir = gpu.voxels().and_then(|(v, _)| {
             v.hand_lamp = [
                 f64::from(feet_eye.x),

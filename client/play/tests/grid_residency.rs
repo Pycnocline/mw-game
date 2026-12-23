@@ -59,7 +59,7 @@ fn run(leave: bool, n: usize, threads: usize) -> MachineState {
     // 装好三批原料，先在原地接单。纯卸载不能让正在加工的批次断电。
     game.frame(&Default::default(), 0.0);
     if leave {
-        game.teleport(home + glam::Vec3::X * 512.);
+        game.teleport(home + glam::DVec3::X * 512.);
         until(&mut game, |g| (0..=end).all(|dx| g.block(at(dx)).is_none()));
     }
     for _ in 0..n {

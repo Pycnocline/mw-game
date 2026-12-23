@@ -169,8 +169,8 @@ fn ring_preserves_nonzero_velocity_extensions_and_recovers_legacy_outer_deck() {
         drive: Ring::drive_between_periods(0, 15.0, 10.0, 4000),
     };
     let carried = mw_player::Carried {
-        pos: Vec3::new(3.0, 0.0, 10.5),
-        previous: Vec3::new(2.9, 0.0, 10.5),
+        pos: glam::DVec3::new(3.0, 0.0, 10.5),
+        previous: glam::DVec3::new(2.9, 0.0, 10.5),
         vel: Vec3::new(3.25, 0.5, -0.75),
         look: mw_player::Look {
             yaw: 0.5,

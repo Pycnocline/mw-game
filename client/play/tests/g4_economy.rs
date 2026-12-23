@@ -61,7 +61,7 @@ fn elite_kill_event_reaches_the_economy_ledger_and_the_save() {
     arena_kit::flatten(&mut g);
     let eye = g.player().camera().eye;
     let feet = g.player().body.pos;
-    let ahead = eye + g.player().look.direction() * 3.0;
+    let ahead = eye.as_vec3() + g.player().look.direction() * 3.0;
     let pos = [
         (ahead.x * 1_000.0) as i32,
         (feet.y * 1_000.0) as i32,
@@ -78,7 +78,7 @@ fn elite_kill_event_reaches_the_economy_ledger_and_the_save() {
         rec.pose.pos_mm[1] as f32 / 1_000.0 + 0.9,
         rec.pose.pos_mm[2] as f32 / 1_000.0,
     );
-    let dir_vec = (aim - g.player().camera().eye).normalize();
+    let dir_vec = (aim - g.player().camera().eye.as_vec3()).normalize();
     g.player_mut().look.yaw = dir_vec.x.atan2(-dir_vec.z);
     g.player_mut().look.pitch = dir_vec.y.clamp(-1.0, 1.0).asin();
     let swing = FrameInput {

@@ -2,13 +2,12 @@
 
 use super::Overlay;
 use egui::{Align2, Color32, FontId, LayerId, Order, Painter, Pos2, Rect};
-use glam::Vec3;
 use mw_hudlayout::{Layer, Shift, Stage};
 use mw_ui::i18n::{tr, tr_args};
 
 /// 画 HUD 需要的游戏状态，每帧由窗口循环填好。
 pub struct HudInfo<'a> {
-    pub pos: Vec3,
+    pub pos: glam::DVec3,
     pub biome: &'a str,
     pub yaw: f32,
     pub pitch: f32,

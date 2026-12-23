@@ -63,7 +63,7 @@ fn animals_follow_fodder_and_stay_inside_walls() {
     let gap = |g: &VoxelGame| {
         let p = g.actor_record(id).unwrap().pose.pos_mm;
         let me = g.player().body.pos;
-        (p[0] as f32 / 1_000.0 - me.x).hypot(p[2] as f32 / 1_000.0 - me.z)
+        (p[0] as f32 / 1_000.0 - me.x as f32).hypot(p[2] as f32 / 1_000.0 - me.z as f32)
     };
     let before = gap(&game);
     for _ in 0..200 {

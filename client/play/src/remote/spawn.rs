@@ -9,8 +9,8 @@ use std::collections::BTreeSet;
 impl VoxelGame {
     pub(super) fn remote_collision(&self) -> BTreeSet<ChunkPos> {
         let body = self.player.body.aabb(&self.player.cfg);
-        let lo = (body.min - Vec3::Y).floor().as_ivec3();
-        let hi = (body.max - Vec3::splat(0.0001)).floor().as_ivec3();
+        let lo = (body.min - glam::DVec3::Y).floor().as_ivec3();
+        let hi = (body.max - glam::DVec3::splat(0.0001)).floor().as_ivec3();
         let mut chunks = BTreeSet::new();
         for x in [lo.x, hi.x] {
             for y in [lo.y, hi.y] {
@@ -38,7 +38,7 @@ impl VoxelGame {
         for pos in self.loaded_chunks() {
             self.dim.streamer.revoke(pos);
         }
-        let feet = Vec3::from_array(feet);
+        let feet = Vec3::from_array(feet).as_dvec3();
         self.admin.spawn = feet;
         self.player.teleport(feet);
         let collision = self.remote_collision();

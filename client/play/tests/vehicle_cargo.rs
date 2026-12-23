@@ -73,7 +73,7 @@ fn containers_ride_open_burn_save_and_come_back() {
 
     // 离远了够不着。
     let near = y.game.player().body.pos;
-    y.game.player_mut().teleport(near + Vec3::Y * 12.0);
+    y.game.player_mut().teleport(near + glam::DVec3::Y * 12.0);
     y.run(&idle(), 1);
     y.game.queue_action(take(at, 1));
     y.run(&idle(), 1);
@@ -84,7 +84,7 @@ fn containers_ride_open_burn_save_and_come_back() {
     y.game.save().unwrap();
     let Yard { game, inv, .. } = y;
     drop(game);
-    let mut y = Yard::open(&dir, Some(inv), near);
+    let mut y = Yard::open(&dir, Some(inv), near.as_vec3());
     y.run(&idle(), 30);
     y.hover(key);
     let again = y.use_cell(key, CHEST).chest.expect("读档后还能打开");

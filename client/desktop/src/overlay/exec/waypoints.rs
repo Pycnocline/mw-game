@@ -1,7 +1,7 @@
 //! 传送与路标命令。
 
 use super::super::Overlay;
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 use mw_chat::{TpTarget, WaypointOp};
 use mw_play::VoxelGame;
 use mw_ui::i18n::{tr, tr_args};
@@ -28,16 +28,14 @@ fn validate_tp_dest(d: [f64; 3]) -> Result<Vec3, String> {
 }
 
 impl Overlay {
-    pub(super) fn teleport(&mut self, target: TpTarget, here: Vec3, game: &mut VoxelGame) {
+    pub(super) fn teleport(&mut self, target: TpTarget, here: DVec3, game: &mut VoxelGame) {
         let dest = match target {
-            TpTarget::Coords([x, y, z]) => Some([
-                x.resolve(f64::from(here.x)),
-                y.resolve(f64::from(here.y)),
-                z.resolve(f64::from(here.z)),
-            ]),
+            TpTarget::Coords([x, y, z]) => {
+                Some([x.resolve(here.x), y.resolve(here.y), z.resolve(here.z)])
+            }
             TpTarget::Spawn => {
                 let s = game.spawn();
-                Some([f64::from(s.x), f64::from(s.y), f64::from(s.z)])
+                Some(s.to_array())
             }
             TpTarget::Home => match self.waypoints.home {
                 Some(h) => Some(stand_f64(h)),
@@ -70,7 +68,7 @@ impl Overlay {
         ));
     }
 
-    pub(super) fn waypoint(&mut self, op: WaypointOp, here: Vec3) {
+    pub(super) fn waypoint(&mut self, op: WaypointOp, here: DVec3) {
         match op {
             WaypointOp::Add(name) => {
                 let Some(at) = try_cell(here) else {
@@ -111,15 +109,15 @@ impl Overlay {
 }
 
 /// 安全将脚底位置向下取整为格坐标；非有限或超出水平边界时返回 `None`。
-pub(super) fn try_cell(p: Vec3) -> Option<[i32; 3]> {
-    let x = mw_world::floor_to_coord(f64::from(p.x))?;
-    let y = mw_world::floor_to_coord(f64::from(p.y))?;
-    let z = mw_world::floor_to_coord(f64::from(p.z))?;
+pub(super) fn try_cell(p: DVec3) -> Option<[i32; 3]> {
+    let x = mw_world::floor_to_coord(p.x)?;
+    let y = mw_world::floor_to_coord(p.y)?;
+    let z = mw_world::floor_to_coord(p.z)?;
     mw_world::in_horizontal_bounds(i64::from(x), i64::from(z)).then_some([x, y, z])
 }
 
 /// 将脚底位置向下取整为格坐标；非有限或越界时返回原点，避免静默截断。
-pub(super) fn cell(p: Vec3) -> [i32; 3] {
+pub(super) fn cell(p: DVec3) -> [i32; 3] {
     try_cell(p).unwrap_or([0, 0, 0])
 }
 

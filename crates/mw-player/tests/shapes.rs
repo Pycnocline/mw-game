@@ -22,8 +22,8 @@ impl VoxelView for Room {
     fn collision_boxes(&self, c: IVec3) -> Option<Vec<Aabb>> {
         (c.y == 0 && c.x == 2).then(|| {
             vec![Aabb {
-                min: Vec3::ZERO,
-                max: Vec3::new(1.0, self.height, 1.0),
+                min: Vec3::ZERO.as_dvec3(),
+                max: Vec3::new(1.0, self.height, 1.0).as_dvec3(),
             }]
         })
     }
@@ -90,7 +90,7 @@ fn a_ladder_goes_up_when_pushing_into_the_wall_and_slows_the_way_down() {
         30,
     );
     let cfg = PlayerConfig::default();
-    let slid = 10.0 - down.pos.y;
+    let slid = (10.0 - down.pos.y) as f32;
     assert!(
         slid > 0.0 && slid <= cfg.climb_speed * 30.0 / cfg.tick_hz + 0.01,
         "{slid}"

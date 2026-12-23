@@ -34,7 +34,7 @@ fn warp(game: &mut VoxelGame, x: f32, y: f32, z: f32) {
 }
 
 fn aim_at(game: &mut VoxelGame, target: BlockPos) {
-    let eye = game.player().body.pos + glam::Vec3::Y * game.player().cfg.eye_height;
+    let eye = game.player().body.pos.as_vec3() + glam::Vec3::Y * game.player().cfg.eye_height;
     let dir = (glam::Vec3::new(
         target.x as f32 + 0.5,
         target.y as f32 + 0.5,
@@ -161,7 +161,12 @@ fn lifecycle(irrigated: bool) {
         // 3. 离开 >256m 卸载区块并推进模拟时钟 >45 秒（飞行避免随机地形摔落或窒息）。
         g.allow_flight(true);
         g.set_flying(true);
-        warp(&mut g, feet.x + 272.0, feet.y + 8.0, feet.z + 272.0);
+        warp(
+            &mut g,
+            feet.x as f32 + 272.0,
+            feet.y as f32 + 8.0,
+            feet.z as f32 + 272.0,
+        );
         assert!(g.block(farm_pos).is_none(), "farm chunk should be unloaded");
         if !irrigated {
             g.set_weather("rain").unwrap();
@@ -177,7 +182,7 @@ fn lifecycle(irrigated: bool) {
         }
 
         // 4. 返回时天气已变晴。重新加载的作物方块应显示成熟。
-        warp(&mut g, feet.x, feet.y, feet.z);
+        warp(&mut g, feet.x as f32, feet.y as f32, feet.z as f32);
         g.set_flying(false);
         for _ in 0..400 {
             if g.block(farm_pos.offset([0, 1, 0])) == Some(crop_s4) {

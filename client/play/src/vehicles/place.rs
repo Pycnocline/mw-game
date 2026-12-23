@@ -1,7 +1,8 @@
 //! 手持载具右键：船放到视线上的水面或方块顶面，矿车放到点中的铁轨上。
 
 use super::motion::Rails;
-use super::{FrameInput, FrameOutput, Mode, Survival, Vec3, VoxelGame};
+use super::{FrameInput, FrameOutput, Mode, Survival, VoxelGame};
+use glam::DVec3;
 use mw_items::ItemStack;
 use mw_player::{Hit, WorldView};
 use mw_transport::{Boat, BoatParams, RailView, BOAT_ITEM, CART_ITEM};
@@ -10,22 +11,24 @@ use mw_transport::{Boat, BoatParams, RailView, BOAT_ITEM, CART_ITEM};
 pub(crate) fn place_spot(
     game: &VoxelGame,
     item: &str,
-    eye: Vec3,
+    eye: DVec3,
     target: Option<Hit>,
-) -> Option<Vec3> {
+) -> Option<DVec3> {
     if item == CART_ITEM {
         let cell = target?.cell;
         Rails(game).rail(glam::IVec3::new(cell.x, cell.y, cell.z))?;
-        return Some(
-            Vec3::new(cell.x as f32, cell.y as f32, cell.z as f32) + Vec3::new(0.5, 0.125, 0.5),
-        );
+        return Some(cell.as_dvec3() + DVec3::new(0.5, 0.125, 0.5));
     }
     let dir = game.player().look.direction().to_array();
     let water = crate::bucket_use::first_fluid(game, eye.to_array(), dir);
     let feet = match (water, target) {
-        (Some((p, _)), _) => Vec3::new(p.x as f32 + 0.5, p.y as f32 + 0.75, p.z as f32 + 0.5),
+        (Some((p, _)), _) => DVec3::new(
+            f64::from(p.x) + 0.5,
+            f64::from(p.y) + 0.75,
+            f64::from(p.z) + 0.5,
+        ),
         (None, Some(hit)) if hit.normal.y > 0 => {
-            hit.adjacent().as_vec3() + Vec3::new(0.5, 0.0, 0.5)
+            hit.adjacent().as_dvec3() + DVec3::new(0.5, 0.0, 0.5)
         }
         _ => return None,
     };

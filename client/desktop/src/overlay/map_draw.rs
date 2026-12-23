@@ -176,7 +176,7 @@ impl Overlay {
         );
         {
             let g = &mut *self.gfx.borrow_mut();
-            let center = (info.pos.x, info.pos.z);
+            let center = (info.pos.x as f32, info.pos.z as f32);
             if let Some(img) = g.mini_map.follow(&self.cache, center) {
                 upload(ctx, &mut g.mini, "mw-minimap", img);
             }
@@ -196,7 +196,11 @@ impl Overlay {
             Stroke::new(2_f32, Color32::from_gray(210)),
             StrokeKind::Outside,
         );
-        let view = Viewport::new((info.pos.x, info.pos.z), 1., (MINI_PX, MINI_PX));
+        let view = Viewport::new(
+            (info.pos.x as f32, info.pos.z as f32),
+            1.,
+            (MINI_PX, MINI_PX),
+        );
         let points = self.waypoints.list();
         let marks = points
             .iter()

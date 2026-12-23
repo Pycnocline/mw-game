@@ -72,9 +72,9 @@ fn open() -> (Play, u64) {
     // 近处放一只，对准它打一下。
     let feet = g.player().body.pos;
     let ahead = g.player().look.direction().with_y(0.).normalize();
-    let near = feet + ahead * 2.;
+    let near = feet.as_vec3() + ahead * 2.;
     spawn(&mut g, near);
-    let to = (near + glam::Vec3::Y * 0.9 - g.player().camera().eye).normalize();
+    let to = (near + glam::Vec3::Y * 0.9 - g.player().camera().eye.as_vec3()).normalize();
     g.player_mut().look.yaw = to.x.atan2(-to.z);
     g.player_mut().look.pitch = to.y.asin();
     let mut inv = PlayerInv::new();
@@ -93,7 +93,7 @@ fn open() -> (Play, u64) {
         play.frame(&input, 0.05);
     }
     // 斜着追，两个轴上的取整都要经过。
-    let id = spawn(&mut play.g, feet + glam::Vec3::new(7.3, 0., 4.1));
+    let id = spawn(&mut play.g, feet.as_vec3() + glam::Vec3::new(7.3, 0., 4.1));
     (play, id)
 }
 

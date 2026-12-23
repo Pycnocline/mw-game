@@ -5,7 +5,7 @@
 use super::sight::Aim;
 use crate::game::VoxelGame;
 use crate::survival::{Hand, Survival};
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 use mw_player::{
     raycast, right_click, Camera, FrameInput, FrameOutput, Hit, Mining, MiningEvent, RepeatTimer,
     UseAction, WorldView,
@@ -43,11 +43,11 @@ impl Hands {
 
 impl VoxelGame {
     /// 眼睛在哪、看着哪边，主世界坐标。
-    pub(crate) fn gaze(&self) -> (Vec3, Vec3) {
+    pub(crate) fn gaze(&self) -> (DVec3, Vec3) {
         match self.dim.spaces.view {
             Some((eye, turn)) if self.dim.spaces.rider.current().is_some() => {
                 let way = turn.apply([0.0, 0.0, -1.0]);
-                (eye.map(|v| v as f32).into(), way.map(|v| v as f32).into())
+                (eye.into(), way.map(|v| v as f32).into())
             }
             _ => (self.player.camera().eye, self.player.look.direction()),
         }
@@ -128,7 +128,7 @@ impl VoxelGame {
         let action = fire.then(|| {
             // 人的身体换到载具坐标里，别把方块放进自己身上。
             let feet = host.rider.outer_feet(&self.player);
-            let feet = Vec3::from(pose.point_in(feet).map(|v| v as f32));
+            let feet = DVec3::from(pose.point_in(feet));
             let body = self.player.body.aabb(&self.player.cfg);
             let body = body.translated(feet - self.player.body.pos);
             let sneak = input.movement.sneak && !self.player.body.flying;
@@ -148,7 +148,7 @@ impl VoxelGame {
             steps: 0,
             report: Default::default(),
             camera: Camera {
-                eye: aim.eye,
+                eye: aim.eye.as_dvec3(),
                 yaw: way.x.atan2(-way.z),
                 pitch: way.y.clamp(-1.0, 1.0).asin(),
                 fov_scale: 1.0,

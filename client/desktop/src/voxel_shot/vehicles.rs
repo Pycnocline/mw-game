@@ -42,7 +42,7 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier) -> Result<(), Str
     view::fit_fog(&mut gpu, 8);
     let aboard = aboard()?;
     let hours = aboard.map_or(10., |(_, hours)| hours);
-    game.player_mut().body.pos = Vec3::new(BASE.x as f32, 200., BASE.z as f32);
+    game.player_mut().body.pos = glam::DVec3::new(f64::from(BASE.x), 200., f64::from(BASE.z));
     super::settle(&mut game, &mut gpu);
     let boat = kind == "boat";
     let ground = match aboard {
@@ -70,7 +70,7 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier) -> Result<(), Str
             ground
         }
     };
-    game.player_mut().body.pos.y = ground as f32 + 1.;
+    game.player_mut().body.pos.y = f64::from(ground) + 1.;
     super::settle(&mut game, &mut gpu);
     game.set_time_hours(hours);
     let at = BlockPos::new(BASE.x, ground - i32::from(boat), BASE.z);
@@ -111,14 +111,14 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier) -> Result<(), Str
         let mut out = game.frame(&input, 1. / FPS as f32);
         view::upload(&mut gpu, &mut game, &mut out);
         if (i + 1) % (FPS / rate) == 0 {
-            let at = game.player().body.pos;
+            let at = game.player().body.pos.as_vec3();
             lens.take(&mut game, &mut gpu, at)?;
         }
     }
     if let Some(p) = game.vehicle_pose(key) {
         eprintln!("{kind}：开到 {:?}，速度 {:?}", p.at, p.velocity);
     }
-    let at = game.player().body.pos;
+    let at = game.player().body.pos.as_vec3();
     game.leave_vehicle();
     for _ in 0..5 * FPS {
         let mut out = game.frame(&FrameInput::default(), 1. / FPS as f32);

@@ -19,7 +19,7 @@ fn frames(game: &mut VoxelGame, s: &mut Survival, input: FrameInput, n: u32) {
 }
 
 fn aim(game: &mut VoxelGame, at: Vec3) {
-    let to = at - game.player().camera().eye;
+    let to = at - game.player().camera().eye.as_vec3();
     game.player_mut().look.yaw = to.x.atan2(-to.z);
     game.player_mut().look.pitch = to.y.atan2(to.x.hypot(to.z));
 }
@@ -104,8 +104,11 @@ fn saddle_ride_up_a_step_and_take_the_saddle_back() {
     };
     frames(&mut game, &mut s, walk, 30);
     let at = game.player().body.pos;
-    assert!(at.x > cx as f32 + 8.0, "{at}");
-    assert!((at.y - (cy as f32 + 2.1)).abs() < 0.05, "骑着上了台阶 {at}");
+    assert!(at.x as f32 > cx as f32 + 8.0, "{at}");
+    assert!(
+        (at.y as f32 - (cy as f32 + 2.1)).abs() < 0.05,
+        "骑着上了台阶 {at}"
+    );
 
     let sneak = FrameInput {
         movement: MoveInput {

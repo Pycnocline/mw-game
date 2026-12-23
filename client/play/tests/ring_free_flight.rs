@@ -27,7 +27,7 @@ fn fly_past(
     let ring_key = mode.map(|m| game.spawn_habitat_test_ring(m).unwrap().0);
     let center = if let Some(key) = ring_key {
         let shape = game.ring_shape(key).unwrap();
-        let feet = game.player().body.pos.as_dvec3();
+        let feet = game.player().body.pos;
         Vec3::new(
             feet.x as f32,
             feet.y as f32 + (shape.radius() + shape.rim() + 38.0) as f32,
@@ -35,7 +35,7 @@ fn fly_past(
         )
     } else {
         let shape = mw_ring::RingShape::standard();
-        let feet = game.player().body.pos.as_dvec3();
+        let feet = game.player().body.pos;
         Vec3::new(
             feet.x as f32,
             feet.y as f32 + (shape.radius() + shape.rim() + 38.0) as f32,
@@ -61,7 +61,7 @@ fn fly_past(
     }
     let b = &game.player().body;
     (
-        b.pos,
+        b.pos.as_vec3(),
         b.vel,
         game.player().look.yaw,
         game.player().look.pitch,
@@ -133,7 +133,8 @@ fn throw_on_rotating_inner_deck_uses_ring_space_and_preserves_player_relative_ve
         .next()
         .expect("应生成在大环空间内");
     assert!(
-        (drop_item.pos[1] - (before_motion.pos.y + game.player().body.eye_height - 0.2)).abs()
+        (drop_item.pos[1] - (before_motion.pos.y as f32 + game.player().body.eye_height - 0.2))
+            .abs()
             < 0.3
     );
     assert_eq!(drop_item.count, 1);

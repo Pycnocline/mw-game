@@ -78,7 +78,7 @@ impl Peers {
         }
         let player = game.player();
         session.set_pose(Some(PlayerPose {
-            feet: player.body.pos.to_array(),
+            feet: player.body.pos.as_vec3().to_array(),
             yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
             pitch: player.look.pitch,
             aboard: game.deck_pose().map(|d| Aboard {
@@ -238,7 +238,7 @@ impl Step {
         let at = self.from.lerp(self.to, alpha);
         let on = |key| {
             Some((
-                game.deck_point(key, at.into())?,
+                game.deck_point(key, at.into())?.as_vec3(),
                 game.deck_tilt(key, at.into()),
             ))
         };

@@ -2,11 +2,11 @@
 //!
 //! 接触求解与 `#2453` 的站姿平滑完全分离：这里只更新玩家的物理位置、速度、支撑与接触结果，
 //! 不修改站姿平滑器。无支撑时不强制贴地、转向或刹停。
-use crate::convert::{d3, f3};
+use crate::convert::{d3, f3, p3};
 use crate::habitat::{resolve_player_surface, step_ring_point, zone_at, SurfaceContactInput};
 use crate::habitat_constraint::{ConstraintKind, HabitatContact, SurfaceConstraint};
 use crate::habitat_pose::{floor_gap, lerp_placed, probe_contact};
-use glam::{Vec2, Vec3};
+use glam::{DVec3, Vec2, Vec3};
 use mw_physics::{FrameSample, MaterialId, FIXED_DT};
 use mw_player::collide::{any_solid, supported, sweep, Aabb};
 use mw_player::{Carried, MoveInput, Player, VoxelView};
@@ -66,7 +66,9 @@ pub(crate) fn step_ring_player(
             dt_sub,
         );
         prev_placed = cur_placed;
-        let prev_wrapped = f3(cur_placed.grid.near(d3(prev), d3(player.body.pos)));
+        let prev_wrapped = p3(cur_placed
+            .grid
+            .near(prev.to_array(), player.body.pos.to_array()));
         player.carry(Carried {
             pos: player.body.pos,
             previous: prev_wrapped,
@@ -105,11 +107,11 @@ fn substep(
     }
 
     let touching = supported(view, &player.body.aabb(cfg), 0.005);
-    let under = (player.body.pos - Vec3::Y * 0.05).floor().as_ivec3();
+    let under = (player.body.pos - DVec3::Y * 0.05).floor().as_ivec3();
     let mat_b = view.material(under);
     let effective = resolve_player_surface(cfg, &mat_b);
     let speed_scale = cfg.surface(view.surface(under)).speed;
-    let zone = zone_at(&placed.grid, d3(player.body.pos));
+    let zone = zone_at(&placed.grid, player.body.pos.to_array());
     let probe = constraint.map_or(1.0, |c| c.reach.max(1.0));
     let gap = if touching {
         0.0
@@ -135,7 +137,7 @@ fn substep(
     let wish_vel_local = if moving && touching {
         let cur_t = Vec2::new(player.body.vel.x, player.body.vel.z);
         let want_t = toward_2d(cur_t, wish_dir * max_speed, cfg.ground_accel * dt);
-        let axes = placed.grid.axes(d3(player.body.pos));
+        let axes = placed.grid.axes(player.body.pos.to_array());
         let world_t =
             [0, 1, 2].map(|c| axes[0][c] * f64::from(want_t.x) + axes[2][c] * f64::from(want_t.y));
         Some(world_t)
@@ -156,7 +158,7 @@ fn substep(
         constraint,
         wish_vel_local,
     };
-    let before = d3(player.body.pos);
+    let before = player.body.pos.to_array();
     let mut mover = Mover {
         at: before,
         velocity: d3(player.body.vel),
@@ -209,9 +211,9 @@ fn substep(
         let shift = next_pos - player.body.pos;
         box_now.min += shift;
         box_now.max += shift;
-        let moved = sweep(view, &box_now, axis, delta[axis] as f32);
+        let moved = sweep(view, &box_now, axis, delta[axis]);
         next_pos[axis] += moved;
-        if (moved - delta[axis] as f32).abs() > 1e-6 {
+        if (moved - delta[axis]).abs() > 1e-6 {
             blocked[axis] = true;
             next_vel[axis] = 0.0;
         }
@@ -241,9 +243,9 @@ fn substep(
     player.body.fov_boost = toward_f(player.body.fov_boost, fov, cfg.fov_rate * dt);
 
     // 跨首尾接缝时收回一圈以内，保持速度与接触连续。
-    let wrapped = placed.grid.unwind(d3(player.body.pos));
-    if wrapped != d3(player.body.pos) {
-        player.body.pos = f3(wrapped);
+    let wrapped = placed.grid.unwind(player.body.pos.to_array());
+    if wrapped != player.body.pos.to_array() {
+        player.body.pos = p3(wrapped);
     }
     contact
 }

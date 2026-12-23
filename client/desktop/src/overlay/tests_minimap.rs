@@ -11,7 +11,7 @@ use mw_world::{BlockPos, BlockRegistry};
 fn draw(o: &Overlay, ctx: &egui::Context, pos: Vec3) -> Option<Vec<u8>> {
     let info = HudInfo {
         biome: "",
-        pos,
+        pos: pos.as_dvec3(),
         yaw: 0.,
         pitch: 0.,
         creative: false,
@@ -88,7 +88,7 @@ fn the_minimap_on_screen_always_matches_a_whole_redraw() {
         if explored % 50 != 30 {
             o.update(&game, 1. / 60., 0., false);
         }
-        let pos = game.player().body.pos + offset;
+        let pos = game.player().body.pos.as_vec3() + offset;
         shown = draw(&o, &ctx, pos).or(shown);
         if o.minimap {
             let view = Viewport::new((pos.x, pos.z), 1., (MINI_PX, MINI_PX));

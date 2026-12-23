@@ -213,7 +213,7 @@ impl Stage {
     /// 沿水平方向走到离炉心轴线 `to` 的地方，每 `every` 帧拍一张。
     fn go(&mut self, to: Vec2, every: u32) -> Result<(), String> {
         for i in 0..600 {
-            let p = self.game.player().body.pos - self.core;
+            let p = self.game.player().body.pos.as_vec3() - self.core;
             let way = to - Vec2::new(p.x, p.z);
             if way.length() < 0.3 || self.game.on_space().is_some() {
                 break;

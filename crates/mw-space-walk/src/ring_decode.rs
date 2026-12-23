@@ -2,7 +2,7 @@
 use crate::habitat_constraint::{ConstraintKind, SurfaceConstraint};
 use crate::ring::Ring;
 use crate::ring_save::{RingDecodeError, RingSaveState, SavedRingPlayer, RING_NOTE_VERSION};
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 use mw_motion::{Drive, DriveState, Quat, Seat};
 use mw_player::{Carried, Look};
 use std::collections::BTreeMap;
@@ -133,11 +133,11 @@ fn decode_player(
     unrecovered: &mut Vec<String>,
 ) -> Result<SavedRingPlayer, RingDecodeError> {
     let [px, py, pz, yaw, pitch] = numbers(raw_player, "player")?;
-    let pos = Vec3::new(px as f32, py as f32, pz as f32);
+    let pos = DVec3::new(px, py, pz);
     let previous = match fields.get("player_prev") {
         Some(s) => {
             let [x, y, z] = numbers(s, "player_prev")?;
-            Vec3::new(x as f32, y as f32, z as f32)
+            DVec3::new(x, y, z)
         }
         None => {
             if legacy {

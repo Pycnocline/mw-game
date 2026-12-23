@@ -122,7 +122,7 @@ impl LoadingScene {
             LoadStep::PrepareChunks => {
                 if let Some(p) = self.prepared.as_mut() {
                     let mut update = p.game.loading_stream_step();
-                    self.shell.gpu.follow(p.game.player().camera().eye.into());
+                    self.shell.gpu.follow(p.game.player().camera().eye);
                     if let Some((voxels, device)) = self.shell.gpu.voxels() {
                         for key in update.removed.drain(..) {
                             voxels.remove(key.map(i64::from));

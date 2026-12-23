@@ -4,7 +4,7 @@ use super::LOCAL_PLAYER;
 use crate::chests::{Chests, SharedChest};
 use crate::furnaces::{Furnace, Furnaces, SharedFurnace, FURNACE_SLOTS};
 use crate::survival::{Mode, Survival};
-use glam::Vec3;
+use glam::DVec3;
 use mw_items::{Cursor, Inventory, ItemRegistry, ItemStack, PlayerInv};
 use mw_mod_containers::{Burn, Chest as DomainChest, Containers};
 use mw_mod_player::{Mode as DomainMode, PlayerCore, PlayersState, Pose};
@@ -68,11 +68,11 @@ pub(crate) fn convert_inv(
 pub(crate) fn open_players(
     s: &Survival<'_>,
     items: &Arc<ItemRegistry>,
-    eye: Vec3,
+    eye: DVec3,
 ) -> Option<PlayersState> {
-    let feet = eye.y - mw_player::PlayerConfig::default().eye_height;
+    let feet = eye.y - f64::from(mw_player::PlayerConfig::default().eye_height);
     let pose = Pose {
-        pos: [f64::from(eye.x), f64::from(feet), f64::from(eye.z)],
+        pos: [eye.x, feet, eye.z],
         yaw: 0.0,
         pitch: 0.0,
     };

@@ -10,7 +10,7 @@ use mw_space_store::SpaceKey;
 impl VoxelGame {
     fn throw_origin(&self) -> (Vec3, Vec3) {
         let cam = self.player().camera();
-        (cam.eye, self.player().look.direction())
+        (cam.eye.as_vec3(), self.player().look.direction())
     }
 
     /// 按 Q：丢出手持格的一件，`whole` 为真（Ctrl+Q）丢出整组。返回是否丢出了东西。
@@ -78,7 +78,7 @@ impl VoxelGame {
     pub fn throw_stack(&mut self, stack: ItemStack) {
         if let Some((key, inner)) = self.on_space_motion() {
             let loc = DropLocation::in_space(DEFAULT_DIM, key.0);
-            let eye = inner.pos + Vec3::Y * self.player().body.eye_height;
+            let eye = inner.pos.as_vec3() + Vec3::Y * self.player().body.eye_height;
             let forward = inner.look.direction();
             let mut start = eye + forward * 0.4;
             start.y -= 0.2;

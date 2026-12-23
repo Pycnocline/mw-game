@@ -6,16 +6,16 @@ use mw_runtime::ActorPose;
 use std::collections::BTreeSet;
 
 /// 把玩家脚底坐标换成整数毫米（与服务端同一口径）。
-pub(super) fn player_feet_mm(p: glam::Vec3) -> [i64; 3] {
+pub(super) fn player_feet_mm(p: glam::DVec3) -> [i64; 3] {
     [
-        (f64::from(p.x) * 1_000.0).round() as i64,
-        (f64::from(p.y) * 1_000.0).round() as i64,
-        (f64::from(p.z) * 1_000.0).round() as i64,
+        (p.x * 1_000.0).round() as i64,
+        (p.y * 1_000.0).round() as i64,
+        (p.z * 1_000.0).round() as i64,
     ]
 }
 
 /// 统计玩家 64 格三维距离内的活跃敌怪数量。
-pub(super) fn near_mob_count(mobs: &[(u64, ActorPose)], player_pos: glam::Vec3) -> usize {
+pub(super) fn near_mob_count(mobs: &[(u64, ActorPose)], player_pos: glam::DVec3) -> usize {
     count_mobs_within_cap(mobs, player_feet_mm(player_pos))
 }
 

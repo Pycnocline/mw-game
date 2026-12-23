@@ -53,7 +53,7 @@ impl VoxelGame {
     /// 视线上最近、没被方块挡住且种类符合 `wanted` 的生物。
     fn aimed_actor(&self, out: &PlayerOutput, wanted: impl Fn(&str) -> bool) -> Option<u64> {
         let hit = self.hit_actor(
-            out.camera.eye.to_array(),
+            out.camera.eye.as_vec3().to_array(),
             self.player.look.direction().to_array(),
             self.player.cfg.reach,
         )?;

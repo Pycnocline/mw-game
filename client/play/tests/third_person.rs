@@ -49,12 +49,13 @@ fn the_body_stands_on_the_ring_all_the_way_round() {
         };
         let shown = game.frame(&input, DT);
         let me = game.stance();
+        let here = me.feet.as_vec3();
         let whole = me.turn * glam::Quat::from_rotation_y(-me.yaw);
         if let Some((feet, was)) = last {
             assert!(was.angle_between(whole) < 0.4, "第 {i} 帧身体突然转向");
-            assert!(on == 0 || feet.distance(me.feet) < 0.5, "第 {i} 帧身体跳开");
+            assert!(on == 0 || feet.distance(here) < 0.5, "第 {i} 帧身体跳开");
         }
-        last = Some((me.feet, whole));
+        last = Some((here, whole));
         if game.on_space().is_none() || !game.player().body.on_ground {
             assert_eq!(on, 0, "第 {i} 帧离开了环");
             continue;
@@ -63,22 +64,22 @@ fn the_body_stands_on_the_ring_all_the_way_round() {
         if on < 120 {
             continue;
         }
-        let inward = ((CENTER - me.feet) * Vec3::new(1.0, 1.0, 0.0)).normalize();
+        let inward = ((CENTER - here) * Vec3::new(1.0, 1.0, 0.0)).normalize();
         assert!((me.turn * Vec3::Y).dot(inward) > 0.999, "头没有朝环心");
-        assert!(
-            (out(me.feet) - FLOOR).abs() < 0.05,
-            "脚离地 {}",
-            out(me.feet)
-        );
-        lowest = lowest.min(me.feet.y);
-        highest = highest.max(me.feet.y);
+        assert!((out(here) - FLOOR).abs() < 0.05, "脚离地 {}", out(here));
+        lowest = lowest.min(here.y);
+        highest = highest.max(here.y);
 
         let (ahead, _) = game.space_view().unwrap();
         for mode in [ViewMode::Back, ViewMode::Front] {
             let (at, _) = game.render_view(mode, shown.camera.eye, ahead);
-            assert!(out(at) < FLOOR - 0.1, "第 {i} 帧镜头钻进环里：{}", out(at));
+            assert!(
+                out(at.as_vec3()) < FLOOR - 0.1,
+                "第 {i} 帧镜头钻进环里：{}",
+                out(at.as_vec3())
+            );
             let far = at.distance(shown.camera.eye);
-            let down = (at - shown.camera.eye).dot(inward) < -0.5;
+            let down = (at - shown.camera.eye).dot(inward.as_dvec3()) < -0.5;
             assert!(far > if down { 1.0 } else { 3.9 }, "镜头贴得太近：{far}");
         }
     }
@@ -119,7 +120,7 @@ fn lamps_on_the_ring_light_whoever_stands_there() {
     while start.elapsed().as_secs() < 60 {
         game.frame(&FrameInput::default(), DT);
         let eye = game.player().camera().eye;
-        game.space_draws(eye, 200.0);
+        game.space_draws(eye.as_vec3(), 200.0);
         body = lit(&game);
         if game.on_space().is_some() && body.0 > 0 {
             break;
@@ -129,7 +130,7 @@ fn lamps_on_the_ring_light_whoever_stands_there() {
     assert!(game.on_space().is_some(), "没有站上环");
     assert!(body.0 > 150 && body.1 > 0.6, "环上的灯没照到人：{body:?}");
 
-    game.player_mut().teleport(CENTER);
+    game.player_mut().teleport(CENTER.as_dvec3());
     game.frame(&FrameInput::default(), DT);
     assert_eq!(lit(&game), (0, 0.0), "离环几十格还被它照着");
 }

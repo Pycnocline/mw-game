@@ -188,7 +188,7 @@ impl SpaceHost {
 
 impl VoxelGame {
     /// 玩家脚下的附着空间，以及在它格子里的脚底位置。
-    pub fn on_space(&self) -> Option<(SpaceKey, glam::Vec3)> {
+    pub fn on_space(&self) -> Option<(SpaceKey, glam::DVec3)> {
         let host = &self.dim.spaces;
         Some((host.rider.current()?, host.stash?.inner.pos))
     }

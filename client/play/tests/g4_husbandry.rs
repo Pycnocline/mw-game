@@ -34,7 +34,7 @@ fn warp(game: &mut VoxelGame, x: f32, y: f32, z: f32) {
 }
 
 fn aim_at(game: &mut VoxelGame, target: BlockPos) {
-    let eye = game.player().body.pos + glam::Vec3::Y * game.player().cfg.eye_height;
+    let eye = game.player().body.pos.as_vec3() + glam::Vec3::Y * game.player().cfg.eye_height;
     let dir = (glam::Vec3::new(
         target.x as f32 + 0.5,
         target.y as f32 + 0.5,
@@ -152,7 +152,12 @@ fn husbandry_feed_unload_restore_produce_breed_and_save() {
         // Walk >256m away so animals park, then advance clock past cycle + gestation.
         g.allow_flight(true);
         g.set_flying(true);
-        warp(&mut g, feet.x + 272.0, feet.y + 8.0, feet.z + 272.0);
+        warp(
+            &mut g,
+            feet.x as f32 + 272.0,
+            feet.y as f32 + 8.0,
+            feet.z as f32 + 272.0,
+        );
         assert_eq!(g.active_actor_count(), 0);
         assert_eq!(g.parked_actor_count(), 2);
         for _ in 0..30 {
@@ -160,7 +165,7 @@ fn husbandry_feed_unload_restore_produce_breed_and_save() {
         }
 
         // Return so chunk reloads with dt=0 first: persistent animals wake with EXACT poses.
-        warp(&mut g, feet.x, feet.y, feet.z);
+        warp(&mut g, feet.x as f32, feet.y as f32, feet.z as f32);
         g.set_flying(false);
         for _ in 0..400 {
             if g.active_actor_count() >= 2 {

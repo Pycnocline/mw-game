@@ -57,9 +57,9 @@ fn exec(s: &mut Session, cmd: Command) -> Result<Vec<String>, String> {
         }
         Command::Tp(TpTarget::Coords(c)) => {
             let dest = Vec3::new(
-                c[0].resolve(f64::from(here.x)) as f32,
-                c[1].resolve(f64::from(here.y)) as f32,
-                c[2].resolve(f64::from(here.z)) as f32,
+                c[0].resolve(here.x) as f32,
+                c[1].resolve(here.y) as f32,
+                c[2].resolve(here.z) as f32,
             );
             s.game.teleport(dest);
             s.await_ground();
@@ -114,9 +114,9 @@ fn exec(s: &mut Session, cmd: Command) -> Result<Vec<String>, String> {
         }
         Command::SetBlock { at, block } => {
             let pos = BlockPos::new(
-                at[0].resolve(f64::from(here.x.floor())).floor() as i32,
-                at[1].resolve(f64::from(here.y.floor())).floor() as i32,
-                at[2].resolve(f64::from(here.z.floor())).floor() as i32,
+                at[0].resolve(here.x.floor()).floor() as i32,
+                at[1].resolve(here.y.floor()).floor() as i32,
+                at[2].resolve(here.z.floor()).floor() as i32,
             );
             let full = if block.contains(':') {
                 block.clone()

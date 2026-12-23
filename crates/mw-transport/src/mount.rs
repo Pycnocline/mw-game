@@ -1,7 +1,7 @@
 //! 坐骑：在地上走，遇到一格高的坎自己跨上去，按跳跃键起跳。
 
 use crate::GRAVITY;
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 use mw_player::collide::{sweep, Aabb};
 use mw_player::VoxelView;
 
@@ -60,7 +60,7 @@ pub struct MountDrive {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Mount {
     /// 脚底中心。
-    pub pos: Vec3,
+    pub pos: DVec3,
     /// 朝向，弧度。
     pub yaw: f32,
     /// 沿朝向的速度，倒退为负。
@@ -78,9 +78,9 @@ const MAX_FRAME: f32 = 0.25;
 
 impl Mount {
     /// 站在 `pos`、朝 `yaw` 的静止坐骑。
-    pub fn new(pos: Vec3, yaw: f32) -> Self {
+    pub fn new(pos: impl Into<DVec3>, yaw: f32) -> Self {
         Self {
-            pos,
+            pos: pos.into(),
             yaw,
             speed: 0.0,
             fall: 0.0,
@@ -125,9 +125,9 @@ impl Mount {
         }
         self.fall = (self.fall - p.gravity * dt).max(-30.0);
         let dy = self.fall * dt;
-        let got = sweep(v, &self.aabb(p), 1, dy);
+        let got = sweep(v, &self.aabb(p), 1, f64::from(dy));
         self.pos.y += got;
-        let hit = (got - dy).abs() > 1e-6;
+        let hit = (got - f64::from(dy)).abs() > 1e-6;
         self.grounded = hit && dy < 0.0;
         if hit {
             self.fall = 0.0;
@@ -136,10 +136,11 @@ impl Mount {
         let (s, c) = self.yaw.sin_cos();
         let step = Vec3::new(s, 0.0, -c) * self.speed * dt;
         for axis in [0, 2] {
-            let got = sweep(v, &self.aabb(p), axis, step[axis]);
-            if (got - step[axis]).abs() <= 1e-5 {
+            let want = f64::from(step[axis]);
+            let got = sweep(v, &self.aabb(p), axis, want);
+            if (got - want).abs() <= 1e-5 {
                 self.pos[axis] += got;
-            } else if !(self.grounded && self.climb(v, p, axis, step[axis])) {
+            } else if !(self.grounded && self.climb(v, p, axis, want)) {
                 self.pos[axis] += got;
                 self.speed *= (1.0 - 6.0 * dt).max(0.0);
             }
@@ -152,9 +153,9 @@ impl Mount {
         v: &V,
         p: &MountParams,
         axis: usize,
-        delta: f32,
+        delta: f64,
     ) -> bool {
-        let rise = p.step_up + 0.01;
+        let rise = f64::from(p.step_up + 0.01);
         if sweep(v, &self.aabb(p), 1, rise) < rise - 1e-5 {
             return false;
         }

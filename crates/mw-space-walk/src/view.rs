@@ -1,6 +1,6 @@
 //! 空间里的方块，变成玩家看到的视图。
-use crate::convert::{d3, f3};
-use glam::{IVec3, Vec2, Vec3};
+use crate::convert::{d3, f3, p3};
+use glam::{DVec3, IVec3, Vec2, Vec3};
 use mw_player::{Aabb, Bend, Medium, Surface, VoxelView, WorldView};
 use mw_ring::{Cell, PlaceCheck, RingShape};
 use mw_space::Grid;
@@ -159,11 +159,13 @@ impl<R: BlockRegistry> VoxelView for SpaceView<'_, R> {
 }
 
 impl<R: BlockRegistry> Bend for SpaceView<'_, R> {
-    fn pace(&self, at: Vec3) -> Vec3 {
-        f3(self.grid.pace(d3(at), [1.0; 3]))
+    fn pace(&self, at: DVec3) -> Vec3 {
+        f3(self.grid.pace(at.to_array(), [1.0; 3]))
     }
 
-    fn sight(&self, from: Vec3, dir: Vec3, distance: f32) -> Vec3 {
-        f3(self.grid.sight(d3(from), d3(dir), f64::from(distance)))
+    fn sight(&self, from: DVec3, dir: Vec3, distance: f32) -> DVec3 {
+        p3(self
+            .grid
+            .sight(from.to_array(), d3(dir), f64::from(distance)))
     }
 }

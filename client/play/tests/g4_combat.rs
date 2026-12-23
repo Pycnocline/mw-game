@@ -57,7 +57,7 @@ fn aim_at(g: &mut VoxelGame, pos_mm: [i32; 3]) -> glam::Vec3 {
         pos_mm[1] as f32 / 1_000.0 + 0.9,
         pos_mm[2] as f32 / 1_000.0,
     );
-    let look_dir = (aim - g.player().camera().eye).normalize();
+    let look_dir = (aim - g.player().camera().eye.as_vec3()).normalize();
     g.player_mut().look.yaw = look_dir.x.atan2(-look_dir.z);
     g.player_mut().look.pitch = look_dir.y.clamp(-1.0, 1.0).asin();
     look_dir
@@ -96,7 +96,7 @@ fn combat_chase_damage_melee_kill_loot_and_residency() {
         arena_kit::flatten(&mut g);
 
         let feet = g.player().body.pos;
-        let eye = g.player().camera().eye;
+        let eye = g.player().camera().eye.as_vec3();
         let dir_vec = g.player().look.direction();
 
         // 1. 生成一只近距离普通敌怪（Ephemeral）并验证追击靠近与造成玩家伤害。
@@ -110,7 +110,7 @@ fn combat_chase_damage_melee_kill_loot_and_residency() {
         let mob_id = g
             .spawn_actor_kind(MOB_WANDERER_KIND, mob_pos, Some(Residency::Ephemeral))
             .expect("mob_wanderer registered");
-        let start_dist = (near.x - feet.x).hypot(near.z - feet.z);
+        let start_dist = (near.x - feet.x as f32).hypot(near.z - feet.z as f32);
         let mut inv = PlayerInv::new();
         let sword = g.items().id(IRON_SWORD).unwrap();
         let bone = g.items().id(BONE_ITEM).unwrap();
@@ -151,8 +151,8 @@ fn combat_chase_damage_melee_kill_loot_and_residency() {
             g.frame_with(&FrameInput::default(), 0.05, &mut s);
         }
         let moved_rec = g.actor_record(mob_id).expect("mob still active");
-        let end_dist = (moved_rec.pose.pos_mm[0] as f32 / 1_000.0 - g.player().body.pos.x)
-            .hypot(moved_rec.pose.pos_mm[2] as f32 / 1_000.0 - g.player().body.pos.z);
+        let end_dist = (moved_rec.pose.pos_mm[0] as f32 / 1_000.0 - g.player().body.pos.x as f32)
+            .hypot(moved_rec.pose.pos_mm[2] as f32 / 1_000.0 - g.player().body.pos.z as f32);
         assert!(
             end_dist < start_dist,
             "mob should chase player (start={start_dist}, end={end_dist})"
@@ -167,7 +167,7 @@ fn combat_chase_damage_melee_kill_loot_and_residency() {
         let look_dir = aim_at(&mut g, target_pos);
         let info = g
             .look_actor(
-                g.player().camera().eye.to_array(),
+                g.player().camera().eye.as_vec3().to_array(),
                 look_dir.to_array(),
                 5.0,
                 false,
@@ -230,7 +230,12 @@ fn combat_chase_damage_melee_kill_loot_and_residency() {
         let saved_pose = g.actor_record(elite_id).unwrap().pose;
         g.allow_flight(true);
         g.set_flying(true);
-        warp(&mut g, feet.x + 272.0, feet.y + 8.0, feet.z + 272.0);
+        warp(
+            &mut g,
+            feet.x as f32 + 272.0,
+            feet.y as f32 + 8.0,
+            feet.z as f32 + 272.0,
+        );
         assert!(
             g.actor_record(normal_id).is_none(),
             "normal ephemeral mob should despawn on unload"

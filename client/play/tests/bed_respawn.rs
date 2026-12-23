@@ -130,10 +130,10 @@ fn bed_respawn_persists_across_reload_refills_hunger_and_falls_back_when_broken(
         g.save().unwrap();
         (at, world_spawn)
     };
-    let expected = glam::Vec3::new(
-        bed_pos.x as f32 + 0.5,
-        bed_pos.y as f32 + 1.0,
-        bed_pos.z as f32 + 0.5,
+    let expected = glam::DVec3::new(
+        bed_pos.x as f64 + 0.5,
+        bed_pos.y as f64 + 1.0,
+        bed_pos.z as f64 + 0.5,
     );
     let mut reopened = sandbox(Some(dir.clone()), 99);
     assert_eq!(reopened.respawn_bed(), Some(bed_pos));
@@ -196,7 +196,7 @@ fn legacy_respawn_is_imported_once_then_world_records_win_even_after_clearing() 
     }
     let vitals = dir.join("vitals.txt");
     std::fs::write(&vitals, "respawn -4.5 73 9.5\r\n8 1122").unwrap();
-    let old = glam::Vec3::new(-4.5, 73.0, 9.5);
+    let old = glam::DVec3::new(-4.5, 73.0, 9.5);
     {
         let mut game = sandbox(Some(dir.clone()), 8);
         assert_eq!(game.respawn_override(), Some(old));
@@ -218,7 +218,7 @@ fn legacy_respawn_is_imported_once_then_world_records_win_even_after_clearing() 
         let mut game = sandbox(Some(dir.clone()), 10);
         assert_eq!(
             game.respawn_override(),
-            Some(glam::Vec3::new(8.5, 65.0, -6.5))
+            Some(glam::DVec3::new(8.5, 65.0, -6.5))
         );
         assert_eq!(game.respawn_bed(), Some(bed));
         game.set_respawn(None);

@@ -36,7 +36,7 @@ fn light(game: &mut VoxelGame, s: &mut Survival) -> BlockPos {
         ..FrameInput::default()
     };
     let out = game.frame_with(&look, 0.0, s);
-    let p = out.camera.eye + game.player().look.direction() * 1.2;
+    let p = out.camera.eye.as_vec3() + game.player().look.direction() * 1.2;
     let at = BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
     put(game, at, "base:campfire");
     at

@@ -133,7 +133,7 @@ fn twenty_block_plunge_into_water_arrests_within_three_blocks_across_frame_rates
         let mut min_y = 20.0_f32;
         for _ in 0..(fps * 3.0).round() as u32 {
             p.update(&w, &hold_up, 1.0 / fps);
-            min_y = min_y.min(p.body.pos.y);
+            min_y = min_y.min(p.body.pos.y as f32);
         }
         // 水面在 y = 1.0（y = 0 的整格水顶面）。
         1.0 - min_y

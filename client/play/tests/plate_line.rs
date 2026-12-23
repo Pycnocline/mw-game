@@ -66,10 +66,10 @@ fn game() -> (VoxelGame, BlockPos) {
         }
     }
     let player = g.player_mut();
-    player.body.pos = Vec3::new(
-        floor.x as f32 + 0.5,
-        floor.y as f32 + 1.,
-        floor.z as f32 + 0.5,
+    player.body.pos = glam::DVec3::new(
+        floor.x as f64 + 0.5,
+        floor.y as f64 + 1.,
+        floor.z as f64 + 0.5,
     );
     player.body.vel = Vec3::ZERO;
     player.look.yaw = 180f32.to_radians();

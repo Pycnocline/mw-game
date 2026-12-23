@@ -1,7 +1,7 @@
 //! 直格舱甲板的支撑探测、材质解析与向量小工具。
 use crate::convert::d3;
 use crate::habitat::resolve_player_surface;
-use glam::{IVec3, Vec2, Vec3};
+use glam::{DVec3, IVec3, Vec2};
 use mw_physics::contact::{
     normal_load_from_accel, resolve_material_pair, solve_contact, ContactInput,
 };
@@ -23,7 +23,7 @@ pub(crate) fn probe_contact(
 ) -> Option<ContactResult> {
     let aabb = player.body.aabb(&player.cfg);
     let touching = supported(view, &aabb, 0.005);
-    let a_frame = frame_accel(sample, d3(player.body.pos), d3(player.body.vel));
+    let a_frame = frame_accel(sample, player.body.pos.to_array(), d3(player.body.vel));
     let normal_load = if touching && player.body.vel.y <= 1e-6 {
         load_from_accel(a_frame)
     } else {
@@ -75,7 +75,7 @@ pub(crate) fn resolve_surface(
 }
 
 pub(crate) fn deck_cell(view: &dyn VoxelView, aabb: &Aabb) -> IVec3 {
-    let mid = Vec3::new(
+    let mid = DVec3::new(
         (aabb.min.x + aabb.max.x) * 0.5,
         aabb.min.y - 0.05,
         (aabb.min.z + aabb.max.z) * 0.5,
@@ -85,10 +85,10 @@ pub(crate) fn deck_cell(view: &dyn VoxelView, aabb: &Aabb) -> IVec3 {
     if view.medium(mid) == Medium::Solid {
         return mid;
     }
-    let lo = Vec3::new(aabb.min.x, aabb.min.y - 0.05, aabb.min.z)
+    let lo = DVec3::new(aabb.min.x, aabb.min.y - 0.05, aabb.min.z)
         .floor()
         .as_ivec3();
-    let hi = Vec3::new(aabb.max.x, aabb.min.y - 0.05, aabb.max.z)
+    let hi = DVec3::new(aabb.max.x, aabb.min.y - 0.05, aabb.max.z)
         .floor()
         .as_ivec3();
     for x in lo.x..=hi.x {

@@ -28,7 +28,7 @@ fn mock_pack_registers_actor_remaps_and_routes_interactions() {
     let (mock_actor_id, saved_pose) = {
         let mut g = open_mock(Some(dir.clone()), 42, log.clone());
         settle(&mut g);
-        let eye = g.player().camera().eye;
+        let eye = g.player().camera().eye.as_vec3();
         let dir_vec = g.player().look.direction();
         let p = eye + dir_vec * 2.0 - glam::Vec3::Y * 0.75;
         // 悬空的生物会往下掉，给它垫一块脚下的方块。
@@ -143,7 +143,7 @@ fn mock_pack_break_block_and_use_block_route_cleanly() {
     let mut g = open_mock(None, 7, log.clone());
     settle(&mut g);
     let mut inv = PlayerInv::new();
-    let eye = g.player().camera().eye;
+    let eye = g.player().camera().eye.as_vec3();
     let d = g.player().look.direction();
     let bp = BlockPos::new(
         (eye.x + d.x * 2.0).floor() as i32,

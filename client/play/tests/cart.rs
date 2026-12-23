@@ -14,7 +14,7 @@ fn frames(game: &mut VoxelGame, s: &mut Survival, input: FrameInput, n: u32) {
 }
 
 fn aim(game: &mut VoxelGame, at: Vec3) {
-    let to = at - game.player().camera().eye;
+    let to = at - game.player().camera().eye.as_vec3();
     game.player_mut().look.yaw = to.x.atan2(-to.z);
     game.player_mut().look.pitch = to.y.atan2(to.x.hypot(to.z));
 }
@@ -89,8 +89,8 @@ fn place_ride_to_the_end_of_the_track_and_take_back() {
     frames(&mut game, &mut s, push, 120);
     let at = game.player().body.pos;
     // 车朝上车前的视线方向（东）走到轨道尽头，不会掉出去。
-    assert!((at.x - (cx as f32 + 11.0)).abs() < 0.01, "{at}");
-    assert!((at.z - (cz as f32 + 0.5)).abs() < 0.01, "{at}");
+    assert!((at.x as f32 - (cx as f32 + 11.0)).abs() < 0.01, "{at}");
+    assert!((at.z as f32 - (cz as f32 + 0.5)).abs() < 0.01, "{at}");
 
     let sneak = FrameInput {
         movement: MoveInput {

@@ -7,7 +7,7 @@ use crate::actions::{
 use crate::doors::DoorIds;
 use crate::game::VoxelGame;
 use crate::survival::Survival;
-use glam::Vec3;
+use glam::DVec3;
 use mw_actions::life::LifeAction;
 use mw_items::ItemStack;
 use mw_mod_containers::Containers;
@@ -18,14 +18,14 @@ use mw_runtime::action::Reject;
 use mw_world::{BlockAccess, BlockPos};
 use std::sync::Arc;
 
-fn cell(v: Vec3) -> [i32; 3] {
+fn cell(v: DVec3) -> [i32; 3] {
     [v.x.floor() as i32, v.y.floor() as i32, v.z.floor() as i32]
 }
 
 /// 只有位姿的本机玩家，开门与睡觉不需要背包。
-fn bare_player(items: &Arc<mw_items::ItemRegistry>, feet: Vec3) -> PlayersState {
+fn bare_player(items: &Arc<mw_items::ItemRegistry>, feet: DVec3) -> PlayersState {
     let pose = Pose {
-        pos: [f64::from(feet.x), f64::from(feet.y), f64::from(feet.z)],
+        pos: feet.to_array(),
         yaw: 0.0,
         pitch: 0.0,
     };
@@ -177,11 +177,7 @@ impl VoxelGame {
         self.env.refresh();
         ran?;
         if let Some(rp) = players.core(LOCAL_PLAYER).and_then(|c| c.respawn) {
-            self.life.respawn = Some(Vec3::new(
-                rp.pos[0] as f32,
-                rp.pos[1] as f32,
-                rp.pos[2] as f32,
-            ));
+            self.life.respawn = Some(DVec3::from(rp.pos.map(f64::from)));
             self.life.respawn_bed = rp.bed.map(|b| BlockPos::new(b[0], b[1], b[2]));
             self.life.respawn_dim = self.dims.active().clone();
         }
@@ -190,14 +186,14 @@ impl VoxelGame {
 
     /// 处理本机玩家的当前一次死亡：生存模式在死亡处放遗物箱并搬走背包，创造模式只标记。
     /// 每个死亡序号只办一次，已办过或没有背包可搬时返回 `None`。返回遗物箱所在格。
-    pub(crate) fn life_die(&mut self, s: &mut Survival<'_>, at: Vec3) -> Option<BlockPos> {
+    pub(crate) fn life_die(&mut self, s: &mut Survival<'_>, at: DVec3) -> Option<BlockPos> {
         let seq = self.life.dom.rec().death_seq;
         let reg = self.registry.clone();
         let items = self.life_items();
         let now = self.dim.simulation.now_ms();
         // 掉出世界的死亡（低于 y=1）改在世界出生点放箱。
         let base = if at.y < 1.0 { self.admin.spawn } else { at };
-        let eye = base + Vec3::Y * PlayerConfig::default().eye_height;
+        let eye = base + DVec3::Y * f64::from(PlayerConfig::default().eye_height);
         let mut players = open_players(s, &items, eye)?;
         let p = self.dim.simulation.edit(ACTIONS_ID)?;
         let specs = p
@@ -262,7 +258,7 @@ impl VoxelGame {
     pub(crate) fn life_eat_slot(&mut self, s: &mut Survival<'_>, slot: usize) -> bool {
         let items = self.life_items();
         let now = self.dim.simulation.now_ms();
-        let eye = self.player.body.pos + Vec3::Y * PlayerConfig::default().eye_height;
+        let eye = self.player.body.pos + DVec3::Y * f64::from(PlayerConfig::default().eye_height);
         let Some(mut players) = open_players(s, &items, eye) else {
             return false;
         };

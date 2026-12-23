@@ -1,6 +1,6 @@
 use crate::collide::Aabb;
 use crate::voxel::{Bend, Medium, VoxelView};
-use glam::{IVec3, Vec3};
+use glam::{DVec3, IVec3, Vec3};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Hit {
@@ -22,7 +22,13 @@ const PIECE: f32 = 0.25;
 
 /// 准星射线。弯的格子里视线在真实空间仍是直的，在格子里是一条弧，分成小段逐段找。
 /// 命中距离是真实距离。直格子等同 [`raycast_straight`]。
-pub fn raycast<V: VoxelView + ?Sized>(v: &V, origin: Vec3, dir: Vec3, reach: f32) -> Option<Hit> {
+pub fn raycast<V: VoxelView + ?Sized>(
+    v: &V,
+    origin: impl Into<DVec3>,
+    dir: Vec3,
+    reach: f32,
+) -> Option<Hit> {
+    let origin = origin.into();
     match v.bend() {
         None => raycast_straight(v, origin, dir, reach),
         Some(bend) => raycast_bent(v, bend, origin, dir.try_normalize()?, reach),
@@ -32,7 +38,7 @@ pub fn raycast<V: VoxelView + ?Sized>(v: &V, origin: Vec3, dir: Vec3, reach: f32
 fn raycast_bent<V: VoxelView + ?Sized>(
     v: &V,
     bend: &dyn Bend,
-    origin: Vec3,
+    origin: DVec3,
     dir: Vec3,
     reach: f32,
 ) -> Option<Hit> {
@@ -40,11 +46,11 @@ fn raycast_bent<V: VoxelView + ?Sized>(
     while done < reach {
         let piece = PIECE.min(reach - done);
         let to = bend.sight(origin, dir, done + piece);
-        let (step, len) = (to - from, from.distance(to));
+        let (step, len) = ((to - from).as_vec3(), (to - from).length() as f32);
         if let Some(mut hit) = raycast_straight(v, from, step, len) {
             // 分段点恰好压在方块面上时会算成“起点在方块里”，退回一点再找，取得朝外的面。
             if hit.normal == IVec3::ZERO && done > 0.0 {
-                let back = from - step * 0.01;
+                let back = from - step.as_dvec3() * 0.01;
                 let again = raycast_straight(v, back, step, len);
                 hit.normal = again.map_or(IVec3::ZERO, |h| h.normal);
             }
@@ -61,7 +67,7 @@ fn raycast_bent<V: VoxelView + ?Sized>(
 /// 非整格方块按 [`VoxelView::selection_boxes`] 判定，射线从空隙穿过时继续向后找。
 pub fn raycast_straight<V: VoxelView + ?Sized>(
     v: &V,
-    origin: Vec3,
+    origin: DVec3,
     dir: Vec3,
     reach: f32,
 ) -> Option<Hit> {
@@ -94,7 +100,7 @@ pub fn raycast_straight<V: VoxelView + ?Sized>(
     for a in 0..3 {
         if dir[a] != 0.0 {
             let face = cell[a] + i32::from(step[a] > 0);
-            next[a] = (face as f32 - origin[a]) / dir[a];
+            next[a] = (f64::from(face) - origin[a]) as f32 / dir[a];
             delta[a] = 1.0 / dir[a].abs();
         }
     }
@@ -131,22 +137,24 @@ pub fn raycast_straight<V: VoxelView + ?Sized>(
 }
 
 /// 射线最先碰到的盒子面。起点在盒内时法线为零。`dir` 须为单位向量。
-fn hit_boxes(boxes: &[Aabb], cell: IVec3, origin: Vec3, dir: Vec3) -> Option<Hit> {
-    let local = origin - cell.as_vec3();
+fn hit_boxes(boxes: &[Aabb], cell: IVec3, origin: DVec3, dir: Vec3) -> Option<Hit> {
+    let local = (origin - cell.as_dvec3()).as_vec3();
+
     boxes
         .iter()
         .filter_map(|b| {
+            let (min, max) = (b.min.as_vec3(), b.max.as_vec3());
             let (mut enter, mut exit) = (f32::NEG_INFINITY, f32::INFINITY);
             let mut axis = 0;
             for a in 0..3 {
                 if dir[a] == 0.0 {
-                    if local[a] < b.min[a] || local[a] > b.max[a] {
+                    if local[a] < min[a] || local[a] > max[a] {
                         return None;
                     }
                     continue;
                 }
-                let t0 = (b.min[a] - local[a]) / dir[a];
-                let t1 = (b.max[a] - local[a]) / dir[a];
+                let t0 = (min[a] - local[a]) / dir[a];
+                let t1 = (max[a] - local[a]) / dir[a];
                 if t0.min(t1) > enter {
                     enter = t0.min(t1);
                     axis = a;
