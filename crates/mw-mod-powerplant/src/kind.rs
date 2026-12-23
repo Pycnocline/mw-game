@@ -10,6 +10,7 @@ use crate::fission::FissionCore;
 use crate::fusion::FusionRing;
 use crate::grand_turbine::GrandTurbine;
 use crate::incinerator::Incinerator;
+use crate::piston::Piston;
 use crate::plasma::PlasmaTurbine;
 use crate::pool::PoolCore;
 use crate::ports::{Ports, Role};
@@ -56,10 +57,12 @@ pub enum Kind {
     DryStore,
     /// 砖砌锅炉，只出蒸汽。
     BrickBoiler,
+    /// 小型蒸汽机，分零、一、二档。
+    Piston,
 }
 
 /// 全部种类，存档标签按此顺序编号。
-pub const ALL: [Kind; 11] = [
+pub const ALL: [Kind; 12] = [
     Kind::Incinerator,
     Kind::Turbine,
     Kind::Fission,
@@ -71,6 +74,7 @@ pub const ALL: [Kind; 11] = [
     Kind::Basin,
     Kind::DryStore,
     Kind::BrickBoiler,
+    Kind::Piston,
 ];
 
 impl Kind {
@@ -98,6 +102,7 @@ impl Kind {
             Self::Basin => bp::BASIN_ID,
             Self::DryStore => bp::DRY_STORE_ID,
             Self::BrickBoiler => bp::BRICK_BOILER_ID,
+            Self::Piston => bp::PISTON_ID,
         }
     }
 
@@ -117,6 +122,10 @@ impl Kind {
             Self::Basin => vec![("base:fuel_basin_controller_t6".to_owned(), 6)],
             Self::DryStore => vec![("base:dry_store_controller_t6".to_owned(), 6)],
             Self::BrickBoiler => vec![("base:boiler_brick_controller_t2".to_owned(), 2)],
+            Self::Piston => (0..)
+                .zip(bp::PISTON_CONTROLLERS)
+                .map(|(t, n)| (n.to_owned(), t))
+                .collect(),
         }
     }
 
@@ -137,7 +146,8 @@ impl Kind {
             | Self::Pool
             | Self::GrandTurbine
             | Self::Basin
-            | Self::BrickBoiler => SourceKind::Fuel,
+            | Self::BrickBoiler
+            | Self::Piston => SourceKind::Fuel,
             // 余热不用也会散掉，和风光一样算免费能量。
             Self::DryStore => SourceKind::Free,
         }
@@ -169,6 +179,7 @@ impl Kind {
                 Self::Basin => has(Role::FluidIn) && has(Role::ItemIn) && has(Role::ItemOut),
                 Self::DryStore => has(Role::ItemIn) && has(Role::ItemOut),
                 Self::BrickBoiler => has(Role::ItemIn) && has(Role::FluidIn) && has(Role::FluidOut),
+                Self::Piston => has(Role::FluidIn),
             }
     }
 
@@ -209,6 +220,7 @@ impl Kind {
             Self::Basin => Box::new(FuelBasin::new()),
             Self::DryStore => Box::new(DryStore::new()),
             Self::BrickBoiler => Box::new(BrickBoiler::new()),
+            Self::Piston => Box::new(Piston::new(tier)),
         }
     }
 
@@ -226,6 +238,7 @@ impl Kind {
             Self::Basin => Some(Box::new(FuelBasin::restore(bytes)?)),
             Self::DryStore => Some(Box::new(DryStore::restore(bytes)?)),
             Self::BrickBoiler => Some(Box::new(BrickBoiler::restore(bytes)?)),
+            Self::Piston => Some(Box::new(Piston::restore(bytes)?)),
         }
     }
 
