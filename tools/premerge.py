@@ -6,6 +6,7 @@
 PR 的检查跑在当时的主干上，等它跑完，主干往往又进了好几个提交。这里把 PR 合到此刻的主干上，
 在固定的临时工作目录里跑结构检查、废弃旧名检查和受影响工作区的 cargo check（含测试与示例），
 PR 动了着色器时再校验一遍内置着色器。只用本机，不占 CI。
+基本检查已经全绿的 PR 只编它编不到的包：和主干新改动有交叉的、间接依赖 PR 改动的（tools/ci/crossing.py）。
 检查期间主干又动了就接着查，增量编译很快。--merge 时通过后立即按查过的提交 squash 合入。
 
 退出码：0 可以合；1 合起来有问题；2 现在不能合（冲突、检查没过、PR 已关）；3 主干自己就编译不过。
@@ -18,6 +19,11 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
+
+import basic  # noqa: E402
+import crossing  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 TREE = ROOT / "target" / "premerge"
@@ -128,12 +134,23 @@ def combine(main, head):
     return run("git", *who, "merge", "-q", "--no-edit", head, cwd=TREE, check=False).returncode == 0
 
 
-def compile_check(name):
+def narrow_base(repo, head, main_sha, fork):
+    """CI 编过的主干位置：分叉点，或基本检查触发时的主干，取较新的那个。"""
+    since = crossing.tested_from(api(repo, f"actions/runs?head_sha={head}&per_page=100")["workflow_runs"])
+    if not since:
+        return fork
+    at = git("rev-list", "-1", "--first-parent", f"--before={since}", main_sha)
+    newer = at and run("git", "merge-base", "--is-ancestor", fork, at, check=False).returncode == 0
+    return at if newer else fork
+
+
+def compile_check(name, packages=None):
     """编译错误和编译警告都算不过：CI 的静态分析把警告当错误。"""
     folder = WORKSPACES[name]
+    select = [a for p in packages for a in ("-p", p)] if packages else ["--workspace"]
     env = os.environ | {"CARGO_TARGET_DIR": str(ROOT / folder / "target"), "CARGO_TERM_COLOR": "never"}
     done = subprocess.run(
-        ["cargo", "check", "--workspace", "--all-targets", "--locked"],
+        ["cargo", "check", *select, "--all-targets", "--locked"],
         cwd=TREE / folder, env=env, capture_output=True, text=True,
     )
     bad = done.returncode or re.search(r"^warning: (?!.*generated \d+ warning)", done.stderr, re.M)
@@ -155,15 +172,17 @@ def shader_check():
     return not done.returncode
 
 
-def examine(names, shaders=False):
+def examine(names, shaders=False, narrow=None):
+    """narrow 是 {工作区: 包}：只编这些，空表示不用编。"""
     for tool in ("tools/check_structure.py", "tools/check_retired_names.py"):
         done = run(sys.executable, "-B", tool, cwd=TREE, check=False)
         if done.returncode:
             print((done.stdout + done.stderr).strip()[-3000:])
             return False
-    for name in names:
-        print(f"编译检查 {name} 工作区", flush=True)
-        if not compile_check(name):
+    for name in names if narrow is None else narrow:
+        packages = None if narrow is None else narrow[name]
+        print(f"编译检查 {name} 工作区" + (f"：{' '.join(packages)}" if packages else ""), flush=True)
+        if not compile_check(name, packages):
             return False
     if shaders:
         print("校验内置着色器", flush=True)
@@ -215,7 +234,16 @@ def main():
         own = git("diff", "--name-only", f"{main_sha}...{head}").splitlines()
         print(f"主干 {main_sha[:10]} 加 PR {head[:10]}", flush=True)
         names, shaders = workspaces(moved, own), shaders_touched(own)
-        passed = examine(names, shaders)
+        narrow = None
+        if names and not red and not unchecked(runs):
+            if not seen:
+                since = narrow_base(repo, head, main_sha, since)
+                moved = git("diff", "--name-only", "--no-renames", since, main_sha).splitlines()
+            narrow = crossing.targets(moved, own, basic.packages(TREE), lambda f: (TREE / f).exists())
+            if narrow is not None:
+                shaders = shaders and shaders_touched(moved)
+                print("只补编基本检查编不到的包" if narrow else "基本检查都编过、和主干新改动也没有交叉，不用重编", flush=True)
+        passed = examine(names, shaders, narrow)
         if passed and unchecked(runs) and not basic_check(names, main_sha):
             print("合并结果的 clippy 或单元测试不过（这个提交没有跑过基本检查）")
             return 1

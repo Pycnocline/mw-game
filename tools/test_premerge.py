@@ -3,6 +3,7 @@
 import unittest
 
 import premerge
+from premerge import crossing
 
 
 def check(name, conclusion, started="2026-01-01T00:00:00Z"):
@@ -51,6 +52,37 @@ class PremergeTest(unittest.TestCase):
         old, new = "2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z"
         self.assertFalse(premerge.not_green([check("a", "success", new), check("a", "cancelled", old)]))
         self.assertTrue(premerge.not_green([check("a", "failure", new), check("a", "success", old)]))
+
+
+class CrossingTest(unittest.TestCase):
+    KNOWN = {"world": ("crates/world", set()), "rules": ("crates/rules", {"world"}),
+             "play": ("client/play", {"rules"}), "chat": ("client/chat", set())}
+
+    def targets(self, moved, own, exists=lambda f: True):
+        return crossing.targets(moved, own, self.KNOWN, exists)
+
+    def test_unrelated_changes_need_no_compile(self):
+        self.assertEqual(self.targets(["client/chat/src/lib.rs"], ["client/play/src/lib.rs"]), {})
+        self.assertEqual(self.targets(["README.md"], ["client/play/src/lib.rs"]), {})
+
+    def test_only_the_downstream_end_is_compiled(self):
+        down = {"client": ["play"]}
+        # play 隔了一层，基本检查编不到，主干没碰相关代码也要编。
+        self.assertEqual(self.targets(["client/chat/src/lib.rs"], ["crates/world/src/lib.rs"]), down)
+        self.assertEqual(self.targets(["crates/world/src/lib.rs"], ["client/play/src/lib.rs"]), down)
+        self.assertEqual(self.targets(["client/play/tests/a.rs"], ["crates/world/src/lib.rs"]), down)
+        self.assertEqual(self.targets(["crates/rules/src/lib.rs"], ["crates/rules/data/a.json"]),
+                         {"root": ["rules"]})
+
+    def test_cases_that_cannot_be_narrowed_compile_everything(self):
+        self.assertIsNone(self.targets(["Cargo.lock"], ["client/play/Cargo.toml"]))
+        self.assertIsNone(self.targets([".cargo/config.toml"], ["client/play/src/lib.rs"]))
+        self.assertIsNone(self.targets(["assets/a.json"], ["client/play/src/lib.rs"], lambda f: False))
+
+    def test_main_is_known_tested_up_to_the_first_basic_run(self):
+        runs = [{"name": "x", "path": "workflows/basic.yml", "created_at": "2026-01-01T10:05:00Z"}]
+        self.assertEqual(crossing.tested_from(runs), "2026-01-01T10:03:00+00:00")
+        self.assertIsNone(crossing.tested_from([]))
 
 
 if __name__ == "__main__":
