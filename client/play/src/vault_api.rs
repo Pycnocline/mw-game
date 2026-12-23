@@ -32,6 +32,12 @@ impl VoxelGame {
         vault.entries_with(term, view, &name, &extra)
     }
 
+    /// 终端所在网络里物品盘的占用。库网未启用时全为 0。
+    pub fn vault_disk_use(&mut self, term: BlockPos) -> mw_vault_host::DiskUse {
+        let vault = self.dim.simulation.state().vault.as_ref();
+        vault.map_or_else(Default::default, |v| v.disk_use(term))
+    }
+
     /// 挨着储罐的导出口换下一种要送的液体，含义同 `VaultNet::cycle_port_fluid`。
     pub fn cycle_port_fluid(&mut self, port: BlockPos) -> Option<Option<u32>> {
         let p = self.dim.simulation.edit(mw_mod_vault::VAULT_ID)?;

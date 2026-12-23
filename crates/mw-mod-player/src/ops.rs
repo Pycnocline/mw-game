@@ -6,6 +6,9 @@ use crate::{Op, PlayerCore};
 use mw_items::{Inventory, ItemData, ItemRegistry, ItemStack};
 use mw_runtime::{Ledger, Place, Reason, Reject, ResKey};
 
+mod cursor;
+use cursor::{set_cursor, take_cursor};
+
 fn resolve(reg: &ItemRegistry, key: &ResKey, count: u32) -> Result<ItemStack, Reject> {
     if count == 0 {
         return Err(Reject::Invalid("件数须为正"));
@@ -102,30 +105,6 @@ fn take_slot(
     Ok(())
 }
 
-fn set_cursor(
-    reg: &ItemRegistry,
-    core: &mut PlayerCore,
-    from: &Option<(ResKey, u32)>,
-    to: &Option<(ResKey, u32)>,
-) -> Result<(), Reject> {
-    let now = core.active().cursor.0.map(|s| (res_key(reg, s), s.count));
-    if &now != from {
-        return Err(Reject::Conflict);
-    }
-    let next = match to {
-        Some((key, n)) => {
-            let stack = resolve(reg, key, *n)?;
-            if *n > reg.max_stack(stack.item) {
-                return Err(Reject::Invalid("光标堆超过堆叠上限"));
-            }
-            Some(stack)
-        }
-        None => None,
-    };
-    core.active_mut().cursor.0 = next;
-    Ok(())
-}
-
 fn wear(
     reg: &ItemRegistry,
     core: &mut PlayerCore,
@@ -209,6 +188,12 @@ pub(crate) fn run_op(
         }
         Op::TakeOff { key, count } => {
             take_off(reg, core, key, *count)?;
+            let n = i64::from(*count);
+            l.push(key.clone(), Place::Inventory(player), -n);
+            l.push(key.clone(), Place::Burn(Reason::Consume), n);
+        }
+        Op::TakeCursor { key, count } => {
+            take_cursor(reg, core, key, *count)?;
             let n = i64::from(*count);
             l.push(key.clone(), Place::Inventory(player), -n);
             l.push(key.clone(), Place::Burn(Reason::Consume), n);

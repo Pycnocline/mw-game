@@ -16,7 +16,7 @@ pub(super) const AREA_H: f32 = 3.0 * PITCH + 6.0;
 
 impl VaultScreen {
     fn area_y(&self) -> f32 {
-        self.rect.y + 58.0 + VISIBLE_ROWS as f32 * PITCH - 2.0 + 8.0
+        self.rect.y + 58.0 + self.lines as f32 * PITCH - 2.0 + 8.0
     }
 
     /// 合成格第 `i` 格（行优先）。
@@ -60,11 +60,22 @@ impl VaultScreen {
     /// 中键：鼠标下的网络格成为待放物品。
     pub(super) fn pick_ghost(&mut self) {
         let (x, y) = self.pointer;
-        if let Some(i) = (0..COLS * VISIBLE_ROWS).find(|&i| self.cell_rect(i).contains(x, y)) {
+        if let Some(i) = (0..COLS * self.lines).find(|&i| self.cell_rect(i).contains(x, y)) {
             if let Some(row) = self.row_at(i).filter(|r| !r.fluid) {
                 self.ghost = Some(row.key);
             }
         }
+    }
+
+    /// 拿着物品点合成格：只把种类记进摆放，手上的东西不动。
+    pub(super) fn place_held(&mut self, item: u32) -> Option<Vec<UiAction>> {
+        let (x, y) = self.pointer;
+        let i = (0..9).find(|&i| self.craft_cell_rect(i).contains(x, y))?;
+        if self.pattern[i] == Some(item) {
+            return Some(vec![]);
+        }
+        self.pattern[i] = Some(item);
+        self.pattern_changed()
     }
 
     fn pattern_changed(&mut self) -> Option<Vec<UiAction>> {

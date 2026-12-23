@@ -85,7 +85,7 @@ mod cmd_tests;
 pub use cmd::SessionCmd;
 pub use mw_network::authority::{Carried, DraftNames, GearOp};
 pub use mw_network::authority::{
-    PlanAsk, RemoteLine, RemotePlan, TerminalView, VaultOp, MAX_ORDER_QTY,
+    PlanAsk, RemoteLine, RemotePlan, TerminalView, VaultOp, MAX_ORDER_QTY, VAULT_CURSOR,
 };
 pub use mw_network::authority::{
     RemoteCabinet, RemoteCard, RemoteDisk, RemoteNamed, RemotePage, RemoteProvider,

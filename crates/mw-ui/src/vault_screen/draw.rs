@@ -1,14 +1,14 @@
 //! 合成终端窗口的绘制：钢板外壳、物品网格、侧栏与悬停提示。
 
-use mw_items::{ItemId, ItemRegistry};
+use mw_items::{ItemId, ItemRegistry, PlayerInv};
 
 use super::*;
 use crate::draw::{Align, Color, DrawList};
 use crate::metal::{grouped, metal_panel, scrollbar, short_count, side_button, well};
-use crate::widgets::{button, tooltip_lines};
+use crate::widgets::tooltip_lines;
 
 impl VaultScreen {
-    pub fn draw(&self, items: &ItemRegistry, out: &mut DrawList) {
+    pub fn draw(&self, items: &ItemRegistry, player: &PlayerInv, out: &mut DrawList) {
         out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
         metal_panel(out, self.rect, &crate::i18n::tr("ui.vault.title"));
         let hover = |r: Rect| r.contains(self.pointer.0, self.pointer.1);
@@ -51,23 +51,41 @@ impl VaultScreen {
                 self.draw_row(out, items, r, row);
             }
         }
-        scrollbar(
-            out,
-            self.track(),
-            self.first,
-            self.total_rows(),
-            VISIBLE_ROWS,
-        );
+        scrollbar(out, self.track(), self.first, self.total_rows(), self.lines);
+        self.draw_disks(out);
         self.draw_craft(items, out);
-        let put = self.put_rect();
-        button(
-            out,
-            put,
-            &crate::i18n::tr("ui.vault.deposit"),
-            hover(put),
-            true,
+        self.draw_bag(items, player, out);
+        if player.cursor.0.is_none() {
+            self.draw_tip(items, out);
+        }
+        self.draw_held(items, player, out);
+    }
+
+    /// 标题栏右侧的盘占用；没有盘或盘满了用警示色。
+    fn draw_disks(&self, out: &mut DrawList) {
+        let d = self.disks;
+        let full = d.used >= d.cap || d.kinds >= d.kinds_cap;
+        let text = if d.disks == 0 {
+            crate::i18n::tr("ui.vault.no_disk")
+        } else {
+            let (used, cap) = (grouped(d.used), grouped(d.cap));
+            let (kinds, kinds_cap) = (d.kinds.to_string(), d.kinds_cap.to_string());
+            let args = [
+                ("used", used.as_str()),
+                ("cap", cap.as_str()),
+                ("kinds", kinds.as_str()),
+                ("kinds_cap", kinds_cap.as_str()),
+            ];
+            crate::i18n::tr_args("ui.vault.disk_use", &args)
+        };
+        out.text(
+            self.rect.x + 100.0,
+            self.rect.y + 10.0,
+            &text,
+            TEXT_SIZE,
+            if full { WARN } else { TEXT_DIM },
+            Align::Left,
         );
-        self.draw_tip(items, out);
     }
 
     fn draw_search(&self, out: &mut DrawList) {
@@ -130,7 +148,7 @@ impl VaultScreen {
                 return;
             }
         }
-        let Some(row) = (0..COLS * VISIBLE_ROWS)
+        let Some(row) = (0..COLS * self.lines)
             .find(|&i| self.cell_rect(i).contains(x, y))
             .and_then(|i| self.row_at(i))
         else {

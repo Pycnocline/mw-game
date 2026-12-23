@@ -113,6 +113,7 @@ impl FactoryHost {
         if page.as_ref().is_some_and(RemotePage::stands_alone) {
             return Some(TerminalView {
                 page,
+                disks: v.net.disk_use(at),
                 ..TerminalView::default()
             });
         }

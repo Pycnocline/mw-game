@@ -4,7 +4,9 @@
 use super::RemoteInv;
 use crate::voxel_app::Play;
 use crate::voxel_ui::VoxelUi;
-use mw_net::{NetSession, RemotePage, SessionCmd, SessionEvent, TerminalView, VaultOp};
+use mw_net::{
+    NetSession, RemotePage, SessionCmd, SessionEvent, TerminalView, VaultOp, VAULT_CURSOR,
+};
 use mw_ui::i18n::{tr, tr_args};
 use mw_world::BlockPos;
 
@@ -27,11 +29,13 @@ pub(super) fn forward(session: &NetSession, vui: &mut VoxelUi, inv: &mut RemoteI
         inv.vault.awaiting = Some(pos);
     }
     let ops = vui.take_vault_ops();
-    // 存入取的是背包里的东西；光标上拿着的那堆服务端还算在光标里，先收回背包。
-    if ops
-        .iter()
-        .any(|(_, op)| matches!(op, VaultOp::Put { .. } | VaultOp::Gear(_)))
-    {
+    // 按背包格取东西时，光标上拿着的那堆服务端还算在光标里，先收回背包。
+    // 直接存光标上那堆的命令除外。
+    if ops.iter().any(|(_, op)| match op {
+        VaultOp::Put { slot, .. } => *slot != VAULT_CURSOR,
+        VaultOp::Gear(_) => true,
+        _ => false,
+    }) {
         if let Some(key) = session.send(SessionCmd::GridClear) {
             inv.pending.insert(key);
         }

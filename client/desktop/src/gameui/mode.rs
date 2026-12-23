@@ -66,11 +66,14 @@ impl GameUi {
         &self.items
     }
 
-    /// 背包、机器或创造物品栏界面正在显示（有格子面板的窗口）。
+    /// 背包、机器、库网终端或创造物品栏界面正在显示（有格子面板的窗口）。
     pub fn window_open(&self) -> bool {
         matches!(
             self.ui.screen,
-            mw_ui::Screen::Inventory(_) | mw_ui::Screen::Machine(_) | mw_ui::Screen::Creative(_)
+            mw_ui::Screen::Inventory(_)
+                | mw_ui::Screen::Machine(_)
+                | mw_ui::Screen::Creative(_)
+                | mw_ui::Screen::Vault(_)
         )
     }
 

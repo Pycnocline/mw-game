@@ -14,6 +14,8 @@ use mw_world::BlockPos;
 pub const MAX_ORDER_QTY: u64 = 1_000_000;
 /// 一次存取最多的件数。
 pub const MAX_MOVE_QTY: u32 = 4096;
+/// [`VaultOp::Put`] 的格号取这个值时，扣的是光标而不是背包格。
+pub const VAULT_CURSOR: u16 = u16::MAX;
 const MAX_NAME: usize = 64;
 /// 一趟最多取的种类数。
 const MAX_DRAW: u32 = 4096;
@@ -42,7 +44,7 @@ pub enum VaultOp {
     },
     /// 把背包第 `slot` 格里的 `qty` 个 `item` 存进网络。
     Put {
-        /// 主背包格序号。
+        /// 主背包格序号；[`VAULT_CURSOR`] 表示从光标上拿着的那堆里存。
         slot: u16,
         /// 物品登记键，须与该格一致。
         item: String,

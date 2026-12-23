@@ -108,6 +108,8 @@ pub const TRIALS: &[Trial] = &[
             ("cobble", 32),
             ("conveyor", 8),
             ("robot_arm", 2),
+            ("plank", 64),
+            ("vault_disk_1", 1),
         ],
         look: (0., -0.3),
         scene: Scene::Flat(storage::storage),

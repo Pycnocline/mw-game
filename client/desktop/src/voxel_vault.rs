@@ -7,7 +7,7 @@ mod online;
 use crate::voxel_ui::VoxelUi;
 use mw_items::{ItemId, ItemStack};
 use mw_play::{VaultFilter, VaultLine, VoxelGame};
-use mw_ui::{UiAction, VaultQuery, VaultRow, VaultSort, VaultTab};
+use mw_ui::{UiAction, VaultDisks, VaultQuery, VaultRow, VaultSort, VaultTab};
 use mw_world::BlockPos;
 
 pub(crate) use online::OnlineTerminal;
@@ -23,6 +23,16 @@ fn rows(lines: Vec<VaultLine>) -> Vec<VaultRow> {
             craftable: l.craftable,
         })
         .collect()
+}
+
+fn disk_bar(d: mw_play::VaultDiskUse) -> VaultDisks {
+    VaultDisks {
+        disks: d.disks,
+        used: d.used,
+        cap: d.cap,
+        kinds: d.kinds,
+        kinds_cap: d.kinds_cap,
+    }
 }
 
 fn filter(q: &VaultQuery) -> VaultFilter {
@@ -93,7 +103,11 @@ impl VoxelUi {
         let Some(lines) = game.vault_lines(pos, &f) else {
             return;
         };
-        self.ui.ui.open_vault(rows(lines));
+        let capacity = self.ui.player().inv.len();
+        self.ui.ui.open_vault(rows(lines), capacity);
+        self.ui
+            .ui
+            .set_vault_disks(disk_bar(game.vault_disk_use(pos)));
         self.terminal = Some((pos, f));
         self.ui.notify(UiAction::Opened);
     }
@@ -106,6 +120,9 @@ impl VoxelUi {
         match game.vault_lines(pos, f) {
             Some(lines) => {
                 self.ui.ui.set_vault_rows(rows(lines));
+                self.ui
+                    .ui
+                    .set_vault_disks(disk_bar(game.vault_disk_use(pos)));
                 // 库存变了，合成区的“材料够不够”也要重算。
                 if let mw_ui::Screen::Vault(s) = &self.ui.ui.screen {
                     let preview = game.vault_craft_preview(pos, &s.pattern());
@@ -163,17 +180,23 @@ impl VoxelUi {
                     }
                 }
             }
-            UiAction::VaultPutHeld => {
-                let held = self.ui.with_survival(|s| s.inv.held());
-                // 网络按种类记数：带附加数据的（盘、卡、用过的工具）存进去会丢内容，不收。
-                if let Some(stack) = held.filter(|s| s.data.is_none()) {
+            // 网络按种类记数：带附加数据的（盘、卡、用过的工具）存进去会丢内容，不收。
+            UiAction::VaultPut { slot } => {
+                let stack = self.ui.with_survival(|s| s.inv.inv.get(*slot));
+                if let Some(stack) = stack.filter(|s| s.data.is_none()) {
                     let put = game.vault_put_item(pos, stack.item.0, stack.count);
-                    if put > 0 {
-                        self.ui.with_survival(|s| {
-                            let at = s.inv.selected;
-                            s.inv.inv.take_from(at, put)
-                        });
-                    }
+                    self.ui.with_survival(|s| s.inv.inv.take_from(*slot, put));
+                }
+            }
+            UiAction::VaultPutCursor { one } => {
+                let held = self.ui.with_survival(|s| s.inv.cursor.0);
+                if let Some(stack) = held.filter(|s| s.data.is_none()) {
+                    let n = if *one { 1 } else { stack.count };
+                    let put = game.vault_put_item(pos, stack.item.0, n);
+                    self.ui.with_survival(|s| {
+                        let left = stack.count - put;
+                        s.inv.cursor.0 = (left > 0).then(|| stack.with_count(left));
+                    });
                 }
             }
             // 摆放变了：下面的刷新会重算成品预览。
@@ -197,89 +220,4 @@ impl VoxelUi {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use mw_play::disk_for;
-    use mw_player::FrameInput;
-    use mw_stream::StreamConfig;
-    use mw_ui::Screen;
-    use mw_world::BlockRegistry;
-
-    fn game() -> VoxelGame {
-        let cfg = StreamConfig {
-            radius_h: 2,
-            radius_v: 1,
-            threads: 2,
-            ..StreamConfig::default()
-        };
-        let mut g = VoxelGame::open(None, 2026, cfg).unwrap();
-        for _ in 0..300 {
-            g.frame(&FrameInput::default(), 0.016);
-            std::thread::sleep(std::time::Duration::from_millis(2));
-        }
-        g
-    }
-
-    fn count(vui: &mut VoxelUi, key: u32) -> u32 {
-        vui.ui.with_survival(|s| s.inv.inv.count(ItemId(key)))
-    }
-
-    #[test]
-    fn terminal_page_takes_to_the_bag_and_stores_the_held_stack_back() {
-        let mut g = game();
-        let f = g.player().body.pos;
-        let base = BlockPos::new(f.x as i32 + 3, f.y as i32 + 6, f.z as i32);
-        for (dx, name) in [
-            (0, "base:vault_rack"),
-            (1, "base:vault_line_light"),
-            (2, "base:vault_term"),
-        ] {
-            let b = g.registry().lookup(name).unwrap();
-            g.set_block(base.offset([dx, 0, 0]), b);
-        }
-        g.frame(&FrameInput::default(), 0.016);
-        let term = base.offset([2, 0, 0]);
-        let mut vui = VoxelUi::new(&g).unwrap();
-        vui.open_terminal(&mut g, term);
-        assert!(!matches!(vui.ui.ui.screen, Screen::Vault(_)) || vui.terminal.is_some());
-        g.vault()
-            .unwrap()
-            .racks()
-            .insert(base, 0, disk_for("vault_disk_1").unwrap())
-            .unwrap();
-        let key = g.items().id("vault_resonite_dust").unwrap().0;
-        assert_eq!(g.vault_put_item(term, key, 200), 200);
-
-        vui.open_terminal(&mut g, term);
-        assert!(matches!(vui.ui.ui.screen, Screen::Vault(_)));
-        vui.ui
-            .with_survival(|s| *s.inv = mw_items::PlayerInv::new());
-        let before = count(&mut vui, key);
-        let take = UiAction::VaultTake {
-            fluid: false,
-            key,
-            amount: 64,
-        };
-        vui.vault_action(&mut g, &take);
-        assert_eq!(count(&mut vui, key), before + 64, "一组进了背包");
-        let Screen::Vault(s) = &vui.ui.ui.screen else {
-            panic!("终端页应当还开着")
-        };
-        assert_eq!(s.rows()[0].count, 136, "页面显示取后的数量");
-
-        vui.ui.with_survival(|s| {
-            let at = s.inv.selected;
-            s.inv.inv.set(at, Some(ItemStack::new(ItemId(key), 10)));
-        });
-        vui.vault_action(&mut g, &UiAction::VaultPutHeld);
-        let Screen::Vault(s) = &vui.ui.ui.screen else {
-            panic!()
-        };
-        assert_eq!(s.rows()[0].count, 146);
-        assert_eq!(
-            vui.ui.with_survival(|s| s.inv.held()),
-            None,
-            "手持的一组存走了"
-        );
-    }
-}
+mod tests;

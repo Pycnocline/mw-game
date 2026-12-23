@@ -209,7 +209,7 @@ impl Ui {
             Screen::Site(s) => s.event(ev),
             Screen::Disposal(s) => s.event(ev),
             Screen::Casting(s) => s.event(ev),
-            Screen::Vault(s) => s.event(ev),
+            Screen::Vault(s) => s.event(ev, data.items, player),
             Screen::Drive(s) => s.event(ev),
             Screen::Cabinet(s) => s.event(ev),
             Screen::Pattern(s) => s.event(ev, data.items),

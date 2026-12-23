@@ -11,6 +11,7 @@ use mw_journal::Handoff;
 use mw_mod_player::{Op, PlayerStage};
 use mw_runtime::action::ResKey;
 use mw_session::{Digest, OpId, PlayerId};
+use mw_vault_host::VAULT_CURSOR;
 use mw_vault_host::{BagMove, Carried, GearOp, VaultOp};
 
 /// 已通过票据与会话准入的库网命令。拒绝时状态未变，结论封存为未执行。
@@ -187,6 +188,10 @@ fn bag_stage(
     };
     let op = match action {
         VaultOp::Take { item, qty } => Op::Give {
+            key: plain(item),
+            count: *qty,
+        },
+        VaultOp::Put { slot, item, qty } if *slot == VAULT_CURSOR => Op::TakeCursor {
             key: plain(item),
             count: *qty,
         },

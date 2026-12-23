@@ -83,7 +83,8 @@ impl Play {
             // 库网终端的动作在 `VoxelUi::vault_action` 里处理。
             UiAction::VaultQuery(_)
             | UiAction::VaultTake { .. }
-            | UiAction::VaultPutHeld
+            | UiAction::VaultPut { .. }
+            | UiAction::VaultPutCursor { .. }
             | UiAction::VaultPattern(_)
             | UiAction::VaultCraft { .. }
             | UiAction::PatternEdit(_)

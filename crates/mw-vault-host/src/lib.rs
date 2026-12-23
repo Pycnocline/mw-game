@@ -45,7 +45,7 @@ pub use mw_mod_vault::disk_for;
 pub use mw_rack::{Slot, Tier, Totals};
 pub use mw_rack_site::CabinetView;
 pub use net::VaultNet;
-pub use op::{VaultOp, MAX_MOVE_QTY, MAX_ORDER_QTY};
+pub use op::{VaultOp, MAX_MOVE_QTY, MAX_ORDER_QTY, VAULT_CURSOR};
 pub use order::{OrderState, OrderView, PlanRow, PlanView};
 pub use pocket::{
     distance_squared, in_reach_of_point, POCKET_CHARGE, POCKET_ITEM, POCKET_RADIUS, POINT_BLOCK,
@@ -56,3 +56,4 @@ pub use remote::{RemoteLine, RemoteOrder, TerminalView, MAX_LINES};
 pub use remote_page::{Named, RemoteCabinet, RemoteCard, RemoteDisk, RemotePage, RemoteProvider};
 pub use remote_plan::{PlanAsk, RemotePlan, RemotePlanRow};
 pub use signal_port::SIGNAL_BLOCK;
+pub use stock::DiskUse;

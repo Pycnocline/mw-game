@@ -50,8 +50,14 @@ pub enum UiAction {
         key: u32,
         amount: u64,
     },
-    /// 把手持的物品存入库网。
-    VaultPutHeld,
+    /// 把背包这一格整堆存入库网。
+    VaultPut {
+        slot: usize,
+    },
+    /// 把光标上拿着的物品存入库网，`one` 为真只存一件。
+    VaultPutCursor {
+        one: bool,
+    },
     /// 合成终端的摆放变了：外壳据此算出成品预览并换上。
     VaultPattern([Option<u32>; 9]),
     /// 点了成品：按摆放从网络取料制作，`all` 为真时连续做到上限。

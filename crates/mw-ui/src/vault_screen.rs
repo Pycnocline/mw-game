@@ -1,11 +1,17 @@
-//! 库网合成终端窗口：钢板外壳里一块物品网格，左侧栏切栏目与排序，顶部搜索，右侧滚动条。
+//! 库网合成终端窗口：钢板外壳里一块物品网格，左侧栏切栏目与排序，顶部搜索，右侧滚动条，
+//! 下面是玩家背包与快捷栏。
 //!
 //! 界面不认识库网。它只显示调用方给的 [`VaultRow`]，把玩家的查询条件和取放意图
 //! 作为 [`UiAction`] 交出去；外壳重新查询后用 [`VaultScreen::set_rows`] 换上新条目。
 //! 点一格取出一组（右键半组、Shift 全部），滚轮按行翻页。
+//! 背包格和别的窗口一样能点、能拖；拿着东西点网格就存进去，Shift 点背包格整堆直接存。
 
+mod bag;
+mod click;
 mod craft;
 mod draw;
+
+use mw_items::{ItemRegistry, PlayerInv};
 
 use crate::action::UiAction;
 use crate::draw::Rect;
@@ -53,7 +59,17 @@ pub struct VaultQuery {
     pub descending: bool,
 }
 
-/// 网格每行的格数与可见行数。
+/// 终端网络里物品盘的占用，显示在标题栏。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct VaultDisks {
+    pub disks: u32,
+    pub used: u64,
+    pub cap: u64,
+    pub kinds: u32,
+    pub kinds_cap: u32,
+}
+
+/// 网格每行的格数与最多可见行数；屏幕矮时行数减少。
 pub const COLS: usize = 9;
 pub const VISIBLE_ROWS: usize = 5;
 const CELL: f32 = SLOT_SIZE;
@@ -80,6 +96,10 @@ pub struct VaultScreen {
     /// 中键从网络格里选中的物品，点合成格时放下。
     ghost: Option<u32>,
     preview: Option<VaultPreview>,
+    /// 网格实际可见的行数。
+    lines: usize,
+    disks: VaultDisks,
+    bag: bag::Bag,
 }
 
 impl VaultScreen {
@@ -88,9 +108,13 @@ impl VaultScreen {
         self.rect
     }
 
-    pub fn new(size: (f32, f32), rows: Vec<VaultRow>) -> Self {
+    /// `capacity` 是玩家主背包的格数。
+    pub fn new(size: (f32, f32), rows: Vec<VaultRow>, capacity: usize) -> Self {
         let w = 2.0 * PAD + COLS as f32 * PITCH - 2.0 + 6.0 + BAR_W;
-        let h = 58.0 + VISIBLE_ROWS as f32 * PITCH - 2.0 + 8.0 + craft::AREA_H + 26.0 + PAD;
+        let fixed = 58.0 - 2.0 + 8.0 + craft::AREA_H + bag::height(capacity) + PAD;
+        let fit = ((size.1 - fixed - 8.0) / PITCH).floor().max(0.0) as usize;
+        let lines = fit.clamp(2, VISIBLE_ROWS);
+        let h = fixed + lines as f32 * PITCH;
         let rect = Rect::new(
             ((size.0 - w) / 2.0).floor().max(0.0),
             ((size.1 - h) / 2.0).floor().max(0.0),
@@ -112,7 +136,19 @@ impl VaultScreen {
             pattern: [None; 9],
             ghost: None,
             preview: None,
+            lines,
+            disks: VaultDisks::default(),
+            bag: bag::Bag::new(rect, capacity),
         }
+    }
+
+    pub fn set_disks(&mut self, disks: VaultDisks) {
+        self.disks = disks;
+    }
+
+    /// 网格可见行数。
+    pub fn visible_rows(&self) -> usize {
+        self.lines
     }
 
     pub fn set_rows(&mut self, rows: Vec<VaultRow>) {
@@ -129,7 +165,7 @@ impl VaultScreen {
     }
 
     fn max_first(&self) -> usize {
-        self.total_rows().saturating_sub(VISIBLE_ROWS)
+        self.total_rows().saturating_sub(self.lines)
     }
 
     /// 搜索框。
@@ -167,17 +203,17 @@ impl VaultScreen {
             self.rect.right() - PAD - BAR_W,
             self.rect.y + 58.0,
             BAR_W,
-            VISIBLE_ROWS as f32 * PITCH - 2.0,
+            self.lines as f32 * PITCH - 2.0,
         )
     }
 
-    /// 底部“存入手持物品”按钮。
-    pub fn put_rect(&self) -> Rect {
+    /// 网络物品网格所占的区域；拿着东西点这里就存进去。
+    pub fn grid_rect(&self) -> Rect {
         Rect::new(
             self.rect.x + PAD,
-            self.rect.bottom() - PAD - 26.0,
-            self.rect.w - 2.0 * PAD,
-            26.0,
+            self.rect.y + 58.0,
+            COLS as f32 * PITCH - 2.0,
+            self.lines as f32 * PITCH - 2.0,
         )
     }
 
@@ -187,7 +223,7 @@ impl VaultScreen {
 
     fn over_craftable(&self) -> bool {
         let (x, y) = self.pointer;
-        (0..COLS * VISIBLE_ROWS)
+        (0..COLS * self.lines)
             .find(|&i| self.cell_rect(i).contains(x, y))
             .and_then(|i| self.row_at(i))
             .is_some_and(|r| r.craftable)
@@ -197,70 +233,20 @@ impl VaultScreen {
         vec![UiAction::VaultQuery(self.query.clone())]
     }
 
-    fn click(&mut self, shift: bool, button: Button) -> Vec<UiAction> {
-        let (x, y) = self.pointer;
-        if let Some(i) = (0..COLS * VISIBLE_ROWS).find(|&i| self.cell_rect(i).contains(x, y)) {
-            let Some(row) = self.row_at(i) else {
-                return vec![];
-            };
-            // 能做的物品：库里没有时点一下下单，有库存时中键下单。
-            if row.craftable && (row.count == 0 || button == Button::Middle) {
-                return vec![UiAction::OrderOpen { item: row.key }];
-            }
-            let unit = if row.fluid { BUCKET_ML } else { STACK };
-            let amount = match (button, shift) {
-                (_, true) => row.count,
-                (Button::Right, _) => (unit / 2).max(1),
-                _ => unit,
-            };
-            return vec![UiAction::VaultTake {
-                fluid: row.fluid,
-                key: row.key,
-                amount: amount.min(row.count),
-            }];
+    pub fn event(
+        &mut self,
+        ev: &UiEvent,
+        items: &ItemRegistry,
+        player: &mut PlayerInv,
+    ) -> Vec<UiAction> {
+        if let UiEvent::Move { x, y } = *ev {
+            self.pointer = (x, y);
         }
-        if self.side_rect(JOBS_BUTTON).contains(x, y) {
-            return vec![UiAction::OrderJobs];
+        if let Some(actions) = self.bag_event(ev, items, player) {
+            return actions;
         }
-        if let Some(i) = (0..3).find(|&i| self.side_rect(i).contains(x, y)) {
-            match i {
-                0 => {
-                    self.query.tab = match self.query.tab {
-                        VaultTab::Both => VaultTab::Items,
-                        VaultTab::Items => VaultTab::Fluids,
-                        VaultTab::Fluids => VaultTab::Both,
-                    }
-                }
-                1 => {
-                    self.query.sort = match self.query.sort {
-                        VaultSort::Name => VaultSort::Count,
-                        VaultSort::Count => VaultSort::Name,
-                    }
-                }
-                _ => self.query.descending = !self.query.descending,
-            }
-            self.first = 0;
-            return self.changed();
-        }
-        if let Some(a) = self.craft_click(shift, button) {
-            return a;
-        }
-        let track = self.track();
-        if track.contains(x, y) {
-            let frac = ((y - track.y) / track.h).clamp(0.0, 1.0);
-            self.first = (frac * self.max_first() as f32).round() as usize;
-            return vec![];
-        }
-        if self.put_rect().contains(x, y) {
-            return vec![UiAction::VaultPutHeld];
-        }
-        vec![]
-    }
-
-    pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
         match *ev {
-            UiEvent::Key(Key::Escape) => return vec![UiAction::Closed],
-            UiEvent::Move { x, y } => self.pointer = (x, y),
+            UiEvent::Key(Key::Escape) => return self.close(items, player),
             UiEvent::Scroll(d) => {
                 let max = self.max_first();
                 self.first = (self.first as i64 + i64::from(d)).clamp(0, max as i64) as usize;

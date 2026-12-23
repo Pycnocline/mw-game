@@ -114,5 +114,7 @@ pub use title::{
 };
 pub use ui::{Data, Screen, Ui};
 pub use ui_quick::interact_entry;
-pub use vault_screen::{VaultPreview, VaultQuery, VaultRow, VaultScreen, VaultSort, VaultTab};
+pub use vault_screen::{
+    VaultDisks, VaultPreview, VaultQuery, VaultRow, VaultScreen, VaultSort, VaultTab,
+};
 pub use widgets::{draw_focus_ring, nav_grid};

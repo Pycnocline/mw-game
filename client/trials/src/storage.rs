@@ -51,7 +51,18 @@ fn network(game: &mut VoxelGame) -> Result<(), String> {
     let port = at(-4, 1, -8);
     let vault = game.vault().ok_or("库网没有启用")?;
     vault.use_port(port, "base:vault_port_signal", Some(cobble));
-    stock(game, -5, 1, -5, &["cobble", "plank", "torch", "dirt"])
+    // 盘里先存一些：标题栏看得到磁盘占用，从盘架里拔出盘，这部分就从终端里消失。
+    let term = at(-3, 1, -6);
+    for (key, n) in [("plank", 256), ("dirt", 128), ("iron_ingot", 40)] {
+        let item = game
+            .items()
+            .id(key)
+            .ok_or_else(|| format!("没有物品 {key}"))?;
+        if game.vault_put_item(term, item.0, n) != n {
+            return Err(format!("{key} 没能存进盘里"));
+        }
+    }
+    stock(game, -5, 1, -5, &["cobble", "torch"])
 }
 
 /// 箱子、机械臂、三格传送带、机械臂、箱子，风车挨着传送带带动。

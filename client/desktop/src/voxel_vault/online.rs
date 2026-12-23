@@ -5,8 +5,8 @@ mod pages;
 
 use super::{filter, rows};
 use crate::voxel_ui::VoxelUi;
-use mw_items::ItemId;
-use mw_net::{PlanAsk, TerminalView, VaultOp, MAX_MOVE_QTY};
+use mw_items::{ItemId, ItemStack};
+use mw_net::{PlanAsk, TerminalView, VaultOp, MAX_MOVE_QTY, VAULT_CURSOR};
 use mw_play::{VaultFilter, VoxelGame};
 use mw_ui::{Screen, UiAction};
 use mw_world::BlockPos;
@@ -61,6 +61,28 @@ impl OnlineTerminal {
     pub(super) fn bulk_lock(&mut self, pos: BlockPos, item: Option<String>) {
         let op = VaultOp::Gear(mw_net::GearOp::BulkLock { item });
         self.ops.push(([pos.x, pos.y, pos.z], op));
+    }
+}
+
+impl VoxelUi {
+    /// 排一条存入命令；带附加数据的物品网络不收，服务端也会拒绝。
+    fn store_online(
+        &mut self,
+        game: &VoxelGame,
+        at: [i32; 3],
+        slot: u16,
+        stack: Option<ItemStack>,
+        most: u32,
+    ) {
+        let Some(stack) = stack.filter(|s| s.data.is_none()) else {
+            return;
+        };
+        let op = VaultOp::Put {
+            slot,
+            item: game.items().get(stack.item).key.clone(),
+            qty: stack.count.min(most).min(MAX_MOVE_QTY),
+        };
+        self.online_terminal.ops.push((at, op));
     }
 }
 
@@ -153,11 +175,14 @@ impl VoxelUi {
             self.ui.notify(UiAction::Opened);
         } else if open {
             let f = all();
-            self.ui.ui.open_vault(shown(game, &view, &f));
+            let capacity = self.ui.player().inv.len();
+            self.ui.ui.open_vault(shown(game, &view, &f), capacity);
+            self.ui.ui.set_vault_disks(super::disk_bar(view.disks));
             self.online_terminal.open = Some((pos, f, view));
             self.ui.notify(UiAction::Opened);
         } else if let Some((_, f, old)) = self.online_terminal.open.as_mut() {
             self.ui.ui.set_vault_rows(shown(game, &view, f));
+            self.ui.ui.set_vault_disks(super::disk_bar(view.disks));
             *old = view;
             self.update_remote_page(game);
             self.show_remote_order(game);
@@ -195,19 +220,14 @@ impl VoxelUi {
                         .push((at, VaultOp::Take { item, qty }));
                 }
             }
-            UiAction::VaultPutHeld => {
-                let held = self
-                    .ui
-                    .with_survival(|s| s.inv.held().map(|h| (s.inv.selected, h)));
-                // 带附加数据的物品网络不收，服务端也会拒绝。
-                if let Some((slot, stack)) = held.filter(|h| h.1.data.is_none()) {
-                    let op = VaultOp::Put {
-                        slot: slot as u16,
-                        item: game.items().get(stack.item).key.clone(),
-                        qty: stack.count.min(MAX_MOVE_QTY),
-                    };
-                    self.online_terminal.ops.push((at, op));
-                }
+            UiAction::VaultPut { slot } => {
+                let stack = self.ui.with_survival(|s| s.inv.inv.get(*slot));
+                self.store_online(game, at, *slot as u16, stack, u32::MAX);
+            }
+            UiAction::VaultPutCursor { one } => {
+                let held = self.ui.with_survival(|s| s.inv.cursor.0);
+                let most = if *one { 1 } else { u32::MAX };
+                self.store_online(game, at, VAULT_CURSOR, held, most);
             }
             _ => self.online_order_action(game, at, action),
         }
