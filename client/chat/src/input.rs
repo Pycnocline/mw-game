@@ -14,6 +14,11 @@ const MAX_LEN: usize = 256;
 const MAX_HISTORY: usize = 50;
 
 impl InputLine {
+    /// 刚提交的那一行原文。
+    pub fn last_submitted(&self) -> Option<&str> {
+        self.history.last().map(String::as_str)
+    }
+
     pub fn text(&self) -> String {
         self.text.iter().collect()
     }

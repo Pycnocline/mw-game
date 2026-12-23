@@ -17,10 +17,12 @@ impl VoxelGame {
     ) -> bool {
         let attack_pressed = input.attack_held && !self.sculpt_attack_was_held;
         self.sculpt_attack_was_held = input.attack_held;
-        if !self.sculpt_allowed || self.remote_edits.is_some() {
+        if !self.sculpt_allowed {
             return false;
         }
-        if self.sculpt.brush().is_some() && input.use_pressed {
+        // 笔刷直接改方块，联机还没有通道。
+        let brush = self.remote_edits.is_none() && self.sculpt.brush().is_some();
+        if brush && input.use_pressed {
             let hit = raycast(
                 &WorldView::new(self.dim.streamer.world(), &*self.registry),
                 out.camera.eye,
@@ -46,6 +48,7 @@ impl VoxelGame {
         let cell = BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z);
         if attack_pressed {
             self.sculpt.set_pos1(cell);
+            self.send_sculpt_pos(1, cell);
             notices.push(pos_msg("play.sculpt.pos1", cell));
         }
         if input.attack_held {
@@ -53,6 +56,7 @@ impl VoxelGame {
         }
         if input.use_pressed {
             self.sculpt.set_pos2(cell);
+            self.send_sculpt_pos(2, cell);
             notices.push(pos_msg("play.sculpt.pos2", cell));
             return true;
         }

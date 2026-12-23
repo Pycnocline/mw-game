@@ -36,6 +36,8 @@ pub(crate) struct Edits {
     baseline: BTreeMap<BlockPos, BlockId>,
     pending: Vec<Predicted>,
     pub(super) sync: super::inv::Sync,
+    /// 要原样发给服务端的命令行。
+    lines: Vec<String>,
 }
 
 impl Edits {
@@ -71,6 +73,18 @@ impl Edits {
 }
 
 impl VoxelGame {
+    pub(crate) fn push_remote_line(&mut self, line: String) {
+        if let Some(edits) = self.remote_edits.as_mut() {
+            edits.lines.push(line);
+        }
+    }
+
+    /// 取走要发给服务端的命令行。
+    pub fn take_remote_lines(&mut self) -> Vec<String> {
+        let edits = self.remote_edits.as_mut();
+        edits.map_or_else(Vec::new, |e| std::mem::take(&mut e.lines))
+    }
+
     pub(crate) fn predict_remote_edit(&mut self, pos: BlockPos, block: BlockId) -> bool {
         self.predict_remote_place(pos, block, None)
     }

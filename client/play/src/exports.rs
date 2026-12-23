@@ -48,7 +48,7 @@ pub use crate::registry_setup::{build_physics_with, default_items, physics_regis
 pub use crate::remote::{decode_server_inventory, RemoteClick, RemoteCmd, Tell};
 pub use crate::remote_life::{RemoteActor, RemoteDrop};
 pub use crate::saving_meta::SaveNotice;
-pub use crate::sculpt::{SculptBrushRequest, SculptRequest};
+pub use crate::sculpt::{RemoteSculpt, SculptBrushRequest, SculptRequest};
 pub use crate::spaces::{
     Craft, Dash, DashHint, DeckPose, RemoteDecks, RingPlan, RingReadout, RingSpinMode,
     SpaceBlockAction, SpaceBlockCue, Stance,

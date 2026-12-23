@@ -202,4 +202,6 @@ mod respawn_tests;
 #[cfg(test)]
 mod rest_tests;
 #[cfg(test)]
+mod sculpt_tests;
+#[cfg(test)]
 mod uses_tests;

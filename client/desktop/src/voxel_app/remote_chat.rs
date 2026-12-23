@@ -2,8 +2,9 @@
 //! 绝不走本地 `Overlay::submit` 分支或产生本地副作用。
 
 use super::Play;
-use mw_chat::{Command, Coord, Kind, Submitted, TimeOp, TpTarget, WaypointOp};
+use mw_chat::{Command, Coord, EditCmd, Kind, Submitted, TimeOp, TpTarget, WaypointOp};
 use mw_net::{ChatKind, PlayerId, SessionEvent};
+use mw_play::RemoteSculpt;
 use mw_ui::i18n::{tr, tr_args};
 use mw_world::BlockRegistry;
 
@@ -21,6 +22,9 @@ impl Play {
         let Some(session) = self.net.as_ref() else {
             return;
         };
+        for line in self.game.take_remote_lines() {
+            session.send_server_command(line);
+        }
         for line in self.overlay.take_remote_claims() {
             session.send_server_command(line);
         }
@@ -100,6 +104,7 @@ impl Play {
                     };
                     session.send_server_command(line);
                 }
+                Command::Edit(edit) => self.submit_remote_edit(edit),
                 Command::Help(_) => {
                     self.overlay.say(Kind::System, tr("desk.net.cmd_help"));
                 }
@@ -110,6 +115,22 @@ impl Play {
                     );
                 }
             },
+        }
+    }
+
+    /// `//` 命令：权杖在本机切换，其余交给服务端。
+    fn submit_remote_edit(&mut self, edit: EditCmd) {
+        let here = self.game.player().body.pos.to_array();
+        let origin = here.map(|v| v.floor() as i32);
+        let request = crate::overlay::sculpt_request(edit, origin);
+        let line = match self.game.remote_sculpt(request) {
+            RemoteSculpt::Local(Ok(done)) => return self.overlay.say(Kind::System, done),
+            RemoteSculpt::Local(Err(why)) => return self.overlay.say(Kind::Error, why),
+            RemoteSculpt::Send(line) => line,
+        };
+        let typed = || self.overlay.chat.line.last_submitted().map(str::to_owned);
+        if let (Some(line), Some(session)) = (line.or_else(typed), self.net.as_ref()) {
+            session.send_server_command(line);
         }
     }
 

@@ -52,6 +52,12 @@ impl VoxelGame {
         let own = survival.as_deref_mut();
         let mut out = self.walk(&input, dt, now_ms, (held, hand), own, &mut notes);
         self.aim_at_home(&mut out);
+        // 选区权杖点掉的这一下，不再挖、放、开窗。
+        if self.step_sculpt_tool(&input, &mut out, &mut notes) {
+            out.action = None;
+            input.use_pressed = false;
+            input.use_held = false;
+        }
         let mut pre_break = None;
         if let MiningEvent::Break(cell) = out.mining {
             let p = BlockPos::new(cell.x, cell.y, cell.z);

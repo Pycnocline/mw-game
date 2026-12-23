@@ -19,7 +19,7 @@ impl Overlay {
             here.y.floor() as i32,
             here.z.floor() as i32,
         ];
-        let req = translate(cmd, origin);
+        let req = sculpt_request(cmd, origin);
         match game.run_sculpt(req) {
             Ok(msg) => self.say_ok(msg),
             Err(err) => self.say_fail(err),
@@ -35,7 +35,7 @@ fn resolve_coords(at: [Coord; 3], origin: [i32; 3]) -> [i32; 3] {
     ]
 }
 
-fn translate(cmd: EditCmd, origin: [i32; 3]) -> SculptRequest {
+pub(crate) fn sculpt_request(cmd: EditCmd, origin: [i32; 3]) -> SculptRequest {
     match cmd {
         EditCmd::Help => SculptRequest::Help,
         EditCmd::Pos1(at) => SculptRequest::Pos1(at.map(|c| resolve_coords(c, origin))),

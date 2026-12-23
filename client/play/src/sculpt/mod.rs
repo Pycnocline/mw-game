@@ -2,8 +2,10 @@
 
 mod ops;
 mod ops_extra;
+mod remote;
 mod wand;
 mod world;
+pub use remote::RemoteSculpt;
 
 use crate::game::VoxelGame;
 use crate::i18n::{tr, tr_args};
