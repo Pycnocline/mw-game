@@ -30,13 +30,25 @@ pub(super) fn run_craft_cmd(
     now: u64,
 ) -> Result<CommandReceipt> {
     let (player, op, digest) = who;
+    let craft_before = matches!(cmd, AuthorityCommand::Craft { .. })
+        .then(|| {
+            st.players
+                .core(player)
+                .map(|c| super::exec_xp::inv_counts(c.active(), st.players.registry()))
+        })
+        .flatten();
     let outcome = match plan(st, ticket, (player, op), cmd, now) {
         Ok(outcome) => outcome,
         Err(_) => return reject(st, who, now),
     };
     if !matches!(cmd, AuthorityCommand::Throw { .. }) {
-        // 其余命令按操作表只触及玩家域。
-        let BaseStages { player: stage, .. } = outcome.stages;
+        // 其余命令按操作表只触及玩家域；首次合成历练并入同一差量原子提交。
+        let BaseStages {
+            player: mut stage, ..
+        } = outcome.stages;
+        if let Some(before) = craft_before {
+            super::exec_xp::merge_craft_xp(st, player, before, &mut stage);
+        }
         return super::exec_inv::commit_player_stage(st, (player, op, now, digest), stage);
     }
     let planned = Planned {

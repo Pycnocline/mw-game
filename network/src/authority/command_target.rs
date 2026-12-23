@@ -52,6 +52,7 @@ impl AuthorityCommand {
             | Self::Chip { pos, .. }
             | Self::Container { pos, .. }
             | Self::Crew { post: pos, .. } => chunk_of_block(pos),
+            Self::Enchant(cmd) => chunk_of_block(&cmd.station_pos()),
         }
     }
 
@@ -110,7 +111,8 @@ impl AuthorityCommand {
             | Self::Vault { .. }
             | Self::Chip { .. }
             | Self::Container { .. }
-            | Self::Crew { .. } => Some(self.chunk_pos()),
+            | Self::Crew { .. }
+            | Self::Enchant(_) => Some(self.chunk_pos()),
         }
     }
 

@@ -7,6 +7,7 @@ publish.workspace = true
 
 [dependencies]
 glam.workspace = true
+mw-enchant.workspace = true
 mw-items.workspace = true
 mw-mod-containers.workspace = true
 mw-mod-diet.workspace = true

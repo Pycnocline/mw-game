@@ -119,6 +119,7 @@ impl AuthorityCommand {
                 Ok(out)
             }
             Self::Deck(edit) => Ok(super::command_deck::encode(edit)),
+            Self::Enchant(cmd) => super::command_enchant_codec::encode(cmd),
             Self::FeedHound { actor_id } => actor_cmd(9, *actor_id),
             Self::TendAnimal { actor_id } => actor_cmd(28, *actor_id),
             Self::Eat { .. } | Self::Door { .. } | Self::Sleep { .. } | Self::Respawn => {
@@ -176,24 +177,18 @@ impl AuthorityCommand {
         match tag {
             1 => {
                 ensure!(input.len() >= 14, "truncated place command");
-                let x = i32::from_le_bytes(input[0..4].try_into()?);
-                let y = i32::from_le_bytes(input[4..8].try_into()?);
-                let z = i32::from_le_bytes(input[8..12].try_into()?);
+                let pos = read_pos(&input[0..12])?;
                 let len = u16::from_le_bytes(input[12..14].try_into()?) as usize;
-                input = &input[14..];
+                let input = &input[14..];
                 ensure!(input.len() == len, "bad block name length");
                 let block = std::str::from_utf8(input)
                     .context("invalid block utf8")?
                     .to_owned();
-                ensure!(!block.is_empty(), "empty block name");
                 ensure!(
-                    !block.chars().any(char::is_whitespace),
-                    "whitespace in block name"
+                    !block.is_empty() && !block.chars().any(char::is_whitespace),
+                    "bad block name"
                 );
-                Ok(Self::PlaceBlock {
-                    pos: [x, y, z],
-                    block,
-                })
+                Ok(Self::PlaceBlock { pos, block })
             }
             2 => {
                 ensure!(input.len() == 21, "bad break command length");
@@ -288,6 +283,9 @@ impl AuthorityCommand {
                 })
             }
             super::command_deck::TAG => super::command_deck::decode(input),
+            super::command_enchant::TAG => {
+                super::command_enchant_codec::decode(input).map(Self::Enchant)
+            }
             23 => super::circuit_chip::decode_command(input),
             27 => super::area::decode_command(input),
             26 => Self::decode_village(input),

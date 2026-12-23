@@ -165,10 +165,14 @@ pub(in crate::authority) fn run(
             powder,
             affixes,
         } => {
-            let mut gives = vec![Op::Give {
-                key: ResKey::plain(BONE_ITEM.to_owned()),
-                count: loot,
-            }];
+            let kill_xp = mw_actions::enchant::mob_kill_xp(affixes > 0);
+            let mut gives = vec![
+                Op::Give {
+                    key: ResKey::plain(BONE_ITEM.to_owned()),
+                    count: loot,
+                },
+                Op::AwardXp { amount: kill_xp },
+            ];
             if powder > 0 {
                 gives.push(Op::Give {
                     key: ResKey::plain(SHOCK_POWDER_ITEM.to_owned()),
@@ -194,9 +198,10 @@ pub(in crate::authority) fn run(
                     eco_draft = bag.map(|(ledger, _)| ledger);
                     Some(stage)
                 }
-                // 放不下就丢，不让满包的玩家打不死怪；震荡粉放不下或物品表没有它时，只给骨头。
+                // 放不下就丢，不让满包的玩家打不死怪；震荡粉或战利品放不下时，仍发放击杀历练。
                 Err(_) => player_stage(&snap, player, gives.clone())
-                    .or_else(|_| player_stage(&snap, player, gives[..1].to_vec()))
+                    .or_else(|_| player_stage(&snap, player, gives[..2].to_vec()))
+                    .or_else(|_| player_stage(&snap, player, vec![Op::AwardXp { amount: kill_xp }]))
                     .ok(),
             }
         }

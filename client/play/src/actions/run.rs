@@ -182,6 +182,11 @@ fn exec(
         action,
         expect: Vec::new(),
     };
+    let creative = players
+        .core(LOCAL_PLAYER)
+        .is_some_and(|c| c.mode == mw_mod_player::Mode::Creative);
+    let xp_before =
+        super::enchant_xp::capture_xp(action, creative, world, f.registry, &boxes, players);
     // 单机容器视图只装一个箱子。权限表在动作期间整体借出，避免复制名单。
     std::mem::swap(&mut boxes.locks, &mut p.base.locks);
     let outcome = {
@@ -256,6 +261,14 @@ fn exec(
         .take_changes()
         .into_iter()
         .map(|c| BlockPos::new(c.pos[0], c.pos[1], c.pos[2]))
-        .collect();
+        .collect::<Vec<_>>();
+    super::enchant_xp::settle_xp(
+        p,
+        action,
+        xp_before,
+        &changed,
+        (f.registry, world),
+        (&boxes, players),
+    );
     Ok(((outcome.output, outcome.handoff), changed))
 }

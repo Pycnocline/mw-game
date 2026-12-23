@@ -141,6 +141,9 @@ pub(super) fn execute_command(
         AuthorityCommand::Chip { .. } => {
             super::circuit_chip::run_chip(st, ticket, (player, op, digest), cmd, now)
         }
+        AuthorityCommand::Enchant(_) => {
+            super::exec_enchant::run_enchant_cmd(st, ticket, (player, op, digest), cmd, now)
+        }
         AuthorityCommand::Break { .. }
         | AuthorityCommand::Use { .. }
         | AuthorityCommand::Pickup { .. }

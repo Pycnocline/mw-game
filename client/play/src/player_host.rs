@@ -5,7 +5,7 @@
 //! 两边共用物品表和 [`Mode`]，但存放位置与修订规则各自独立。
 
 use crate::survival::{Mode, Survival};
-use mw_items::{save, ItemRegistry, PlayerInv};
+use mw_items::{save, ItemRegistry, PlayerInv, PlayerProgress};
 use std::sync::Arc;
 
 /// 载荷读取失败的原因。界面据此生成当前语言的提示。
@@ -27,6 +27,7 @@ pub struct PlayerHost {
     active: PlayerInv,
     other: PlayerInv,
     mode: Mode,
+    progress: PlayerProgress,
 }
 
 impl PlayerHost {
@@ -37,7 +38,23 @@ impl PlayerHost {
             active: PlayerInv::new(),
             other: creative,
             mode: Mode::Survival,
+            progress: PlayerProgress::default(),
         }
+    }
+
+    /// 玩家历练与铭刻候选池推进序号。
+    pub fn progress(&self) -> PlayerProgress {
+        self.progress
+    }
+
+    /// 可写访问玩家历练与铭刻候选池推进序号。
+    pub fn progress_mut(&mut self) -> &mut PlayerProgress {
+        &mut self.progress
+    }
+
+    /// 覆盖玩家历练与铭刻候选池推进序号。
+    pub fn set_progress(&mut self, progress: PlayerProgress) {
+        self.progress = progress;
     }
 
     /// 当前模式。
@@ -98,24 +115,32 @@ impl PlayerHost {
         self.active.sync(&self.items);
     }
 
-    /// 编码为 `player.json` v1 文本，和旧桌面版格式一致。
+    /// 编码为 `player.json` v1 文本，并按需附加 `PlayerProgress`（全零时省略以兼容旧档）。
     pub fn encode(&self) -> String {
         let (survival, creative) = match self.mode {
             Mode::Survival => (&self.active, &self.other),
             Mode::Creative => (&self.other, &self.active),
         };
-        save::player_file_to_json(&self.items, self.mode.key(), survival, creative)
+        save::player_file_with_progress_to_json(
+            &self.items,
+            self.mode.key(),
+            survival,
+            creative,
+            self.progress,
+        )
     }
 
-    /// 读取 v1 文本。失败时保持原状。
+    /// 读取 v1 文本（缺失 `progress` 字段读作全零）。失败时保持原状。
     pub fn decode(&mut self, text: &str) -> Result<(), PlayerLoadError> {
-        let (mode, survival, creative) = save::player_file_from_json(&self.items, text)?;
+        let (mode, survival, creative, progress) =
+            save::player_file_with_progress_from_json(&self.items, text)?;
         let mode = Mode::from_key(&mode).ok_or(PlayerLoadError::UnknownMode)?;
         (self.active, self.other) = match mode {
             Mode::Survival => (survival, creative),
             Mode::Creative => (creative, survival),
         };
         self.mode = mode;
+        self.progress = progress;
         self.active.sync(&self.items);
         Ok(())
     }

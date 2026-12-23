@@ -40,6 +40,10 @@ pub(super) struct AuthorityState {
     pub(super) chests: super::chests::ChestHost,
     pub(super) vitals: super::vitals::VitalsHost,
     pub(super) diets: super::diet::DietHost,
+    /// 权威世界种子（铭刻候选池唯一来源，不信任客户端传值）。
+    pub(super) world_seed: u64,
+    /// 历练防刷追踪器：玩家放置矿石标记与首次合成里程碑。
+    pub(super) xp: mw_actions::enchant::XpTracker,
     pub(super) save_dir: std::path::PathBuf,
     pub(super) pack_history: SavedPacks,
     pub(super) sessions: SessionServer,
@@ -95,6 +99,7 @@ pub(super) struct AuthorityState {
 
 mod beams;
 mod build;
+mod build_post;
 mod dim_build;
 mod dim_slot;
 mod dwell;

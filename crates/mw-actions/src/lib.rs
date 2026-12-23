@@ -16,6 +16,7 @@
 #![deny(missing_docs)]
 
 pub mod base;
+pub mod enchant;
 pub mod factory;
 pub mod life;
 pub mod merge;

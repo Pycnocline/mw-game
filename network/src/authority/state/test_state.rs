@@ -36,6 +36,8 @@ impl AuthorityState {
                 mw_mod_diet::Intensity::Relaxed,
                 Default::default(),
             ),
+            world_seed: 0,
+            xp: Default::default(),
             chests: super::super::chests::ChestHost::new(Arc::new(
                 mw_sandbox::builtin().unwrap().0,
             )),

@@ -414,6 +414,12 @@
       },
       "model": "faces"
     },
+    "base:archive_shelf": {
+      "faces": {
+        "all": "tech_timber_table_book_glow"
+      },
+      "model": "faces"
+    },
     "base:area_builder_l1": {
       "emission": 0.35,
       "faces": {
@@ -11359,6 +11365,14 @@
       },
       "model": "faces"
     },
+    "base:disenchant_basin": {
+      "faces": {
+        "down": "deco_stone_brick",
+        "side": "deco_stone_brick",
+        "up": "tech_timber_table_level_down_teal"
+      },
+      "model": "faces"
+    },
     "base:dispatch_cluster": {
       "emission": 0.35,
       "faces": {
@@ -15595,6 +15609,14 @@
       "model": "faces",
       "rig": "walking_furnace"
     },
+    "base:fusion_forge": {
+      "faces": {
+        "down": "iron_block",
+        "side": "iron_block",
+        "up": "tech_timber_table_merge_gold"
+      },
+      "model": "faces"
+    },
     "base:fusion_fuel_port_t5": {
       "emission": 0.35,
       "faces": {
@@ -18125,6 +18147,14 @@
         "front": "tech_hull_port_split_violet",
         "side": "tech_hull_port_split_violet",
         "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:inscription_table": {
+      "faces": {
+        "down": "planks",
+        "side": "planks",
+        "up": "tech_stone_table_rune_a_violet_t2"
       },
       "model": "faces"
     },

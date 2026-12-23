@@ -196,6 +196,7 @@ fn submit(
     st.chests.commit(boxes, st.world.now_ms());
     if let AuthorityCommand::PlaceBlock { pos, block } = cmd {
         st.track_vacuum_block(*pos, block == mw_factory_host::VACUUM_BLOCK);
+        st.xp.mark_placed(*pos, block);
     }
     st.sessions
         .commit(player, op, receipt.encode().to_vec())

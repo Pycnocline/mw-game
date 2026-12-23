@@ -1,14 +1,16 @@
 //! 开服装配：读一致的存档，恢复各玩法宿主，重放交接日志，再开放入场。
 
-use super::{dim_build, refresh_publications, AuthorityState, Built};
-use crate::authority::chat_hub::ChatHub;
-use crate::authority::packs::Resolved;
-use crate::authority::pool::prepare_world;
-use crate::authority::publish::{build_items_with_catalog, build_publications};
-use crate::authority::service::{loader::Loader, AuthorityConfig};
-use crate::authority::srv_cmd_parse::ServerWorldState;
-use crate::authority::terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID};
-use crate::authority::wildlife::Wildlife;
+use super::{build_post, dim_build, AuthorityState, Built};
+use crate::authority::{
+    chat_hub::ChatHub,
+    packs::Resolved,
+    pool::prepare_world,
+    publish::{build_items_with_catalog, build_publications},
+    service::{loader::Loader, AuthorityConfig},
+    srv_cmd_parse::ServerWorldState,
+    terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID},
+    wildlife::Wildlife,
+};
 use crate::save_read::load_consistent_save;
 use crate::sync::Publication;
 use anyhow::{anyhow, bail, Context, Result};
@@ -212,6 +214,8 @@ pub(in crate::authority) fn build_state(
             chests,
             vitals,
             diets,
+            world_seed: save.meta.seed as u64,
+            xp: Default::default(),
             save_dir: cfg.save_dir.clone(),
             pack_history: packs.history,
             handoff: Some(handoff),
@@ -262,7 +266,7 @@ pub(in crate::authority) fn build_state(
             publications,
         }
     };
-    let handles = dim_build::attach(
+    let handles = build_post::attach_and_recover(
         &mut state,
         &save.dimensions,
         &cfg.save_dir,
@@ -274,21 +278,8 @@ pub(in crate::authority) fn build_state(
             policy: packs.runtime_policy,
             spawn_load_radius: cfg.spawn_load_radius,
         },
+        applied_upto,
     )?;
-    // 先重放交接日志，再开放入场。
-    let replayed = crate::authority::handoff_replay::recover(&mut state, applied_upto)?;
-    if replayed != Default::default() {
-        // 重放改了世界与掉落，已构建的发布缓存要跟上，才不会向客户端提供崩溃前的场景。
-        refresh_publications(&mut state)?;
-        for dim in state.extra_dims() {
-            state.in_dim(&dim, refresh_publications)??;
-        }
-        eprintln!("mw-network: journal replay {replayed:?}");
-    }
-    state.enable_loose_bodies()?;
-    for dim in state.extra_dims() {
-        state.in_dim(&dim, AuthorityState::enable_loose_bodies)??;
-    }
     Ok((state, budget, packs.info, handles))
 }
 

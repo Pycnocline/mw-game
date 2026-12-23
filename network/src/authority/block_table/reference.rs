@@ -32,6 +32,8 @@ pub(in crate::authority) fn build_reference() -> Result<Registry, String> {
     mw_packs::register_machine_bodies(&mut reg)?;
     mw_packs::command_post::register_block(&mut reg)?;
     mw_voyage::blocks::register_blocks(&mut reg)?;
+    // 铭刻附魔设施与典籍书架追加在末尾，不扰动既有方块编号。
+    mw_sandbox::enchant::register_enchant_blocks(&mut reg)?;
     Ok(reg)
 }
 

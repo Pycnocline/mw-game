@@ -15,6 +15,8 @@
 
 mod aboard;
 mod bridge;
+pub(crate) mod enchant;
+pub(crate) mod enchant_xp;
 #[cfg(feature = "factory")]
 mod held;
 mod pickup;
@@ -93,7 +95,7 @@ pub struct ActionResult {
     pub(crate) changed: Vec<BlockPos>,
 }
 
-/// 动作宿主的跨帧状态：操作序号、外部队列、结果与地形域计数。
+/// 动作宿主的跨帧状态：操作序号、外部队列、结果、地形域计数与历练账本。
 #[derive(Default)]
 pub(crate) struct ActionHost {
     pub next_op: u64,
@@ -101,7 +103,11 @@ pub(crate) struct ActionHost {
     pub results: Vec<ActionResult>,
     pub terrain: TerrainState,
     pub specs: Option<Arc<SpecTable>>,
+    pub progress: mw_items::PlayerProgress,
+    pub xp: mw_actions::enchant::XpTracker,
 }
 
+#[cfg(test)]
+mod enchant_tests;
 #[cfg(test)]
 mod tests;

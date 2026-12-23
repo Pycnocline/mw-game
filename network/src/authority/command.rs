@@ -223,6 +223,8 @@ pub enum AuthorityCommand {
     },
     /// 死后重生：体征与饱腹恢复，回到绑定且仍在的床边，否则回到出生点。只有死亡中的发令玩家能用。
     Respawn,
+    /// 铭刻附魔事务（铭刻、重调、融合、升阶、拓印、净洗、抽印）。
+    Enchant(super::command_enchant::EnchantCmd),
     /// 玩家意图：只说要做什么，数值由服务端从权威状态推出（见 `mw_packs::translate_intent`）。
     Intent {
         /// 目标系统标识。
