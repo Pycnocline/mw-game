@@ -72,7 +72,7 @@ fn risen() -> f32 { return smoothstep(0.02, 0.2, g.sun.y); }
 fn wave_dash(s: Slope, v: vec3<f32>, l: vec3<f32>) -> f32 {
     let toward = normalize(v.xz + vec2(1e-5, 0.));
     let sunward = smoothstep(-0.2, 0.6, -dot(toward, normalize(l.xz + vec2(1e-5, 0.))));
-    return 0.4 * smoothstep(0.05, 0.18, dot(s.at, toward)) * pow(1. - clamp(v.y, 0., 1.), 3.) * sunward * risen();
+    return 0.9 * smoothstep(0.05, 0.16, dot(s.at, toward)) * pow(1. - clamp(v.y, 0., 1.), 3.) * sunward * risen();
 }
 
 // 边长为 `size` 的一格小波面，闪给眼睛的亮度。

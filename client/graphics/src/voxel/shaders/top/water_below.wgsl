@@ -29,9 +29,6 @@ fn water_from_below(i: Water, frame: mat3x3<f32>, to: vec3<f32>, at: vec2<f32>, 
     // 看不到尽头的水。
     let glow = water_glow(i);
     let open = glow * filled(i, 60.);
-    let flat_way = to / far * vec3(1., -1., 1.);
-    var guess = OPEN_SKY;
-    if level >= 0 { guess = planar_reach(level, i.world, flat_way, 0.); }
 
     var sum = vec3(0.);
     for (var k = 0; k < taps; k++) {
@@ -46,11 +43,10 @@ fn water_from_below(i: Water, frame: mat3x3<f32>, to: vec3<f32>, at: vec2<f32>, 
         r.y = max(r.y, 0.002);
         let away = frame * (normalize(r) * flip);
         if level >= 0 {
-            let reach = planar_reach(level, i.world, away, guess);
-            let seen = planar_seen(level, i.world, away, guess);
+            let seen = planar_seen(level, i.world, away);
             if seen.color.a > 0. {
                 let c = without_sky(seen.color.rgb / seen.color.a, to);
-                mirrored = mix(open, under_seen(i, c, i.world + away * reach, reach, pixel + 0.05 * reach, glow), seen.color.a);
+                mirrored = mix(open, under_seen(i, c, i.world + away * seen.reach, seen.reach, pixel + 0.05 * seen.reach, glow), seen.color.a);
             }
         } else if on(FX_WATER) {
             // 在画面里找很贵，镜头不在水里时只取一次。

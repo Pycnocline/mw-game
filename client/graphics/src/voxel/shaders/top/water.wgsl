@@ -203,8 +203,7 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     var reach = 0.;
     var level = -1;
     if lively && i.wet == 1u { level = on_planar(i.world.y); }
-    var guess = OPEN_SKY;
-    if level >= 0 { guess = planar_guess(level, i.world, reflect(to / far, up)); }
+    let still = reflect(to / far, up);
     for (var k = 0; k < taps; k++) {
         let at = place + major * ((f32(k) + 0.5) / f32(taps) - 0.5);
         var s = running(at, width, calm, i.flow);
@@ -226,7 +225,7 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
             d.y = abs(d.y);
             var open = 1.;
             if level >= 0 {
-                let seen = planar_seen(level, i.world, d, guess);
+                let seen = planar_seen(level, i.world, gathered(d, still, far));
                 planar_sum += seen.color * f * w;
                 known += seen.inside * f * w;
                 reach += seen.reach * seen.color.a * f * w;
@@ -247,7 +246,7 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
         let d = frame * reflect(-v, vec3(0., 1., 0.));
         var open = 1.;
         if level >= 0 {
-            let seen = planar_seen(level, i.world, d, guess);
+            let seen = planar_seen(level, i.world, gathered(d, still, far));
             planar_sum = seen.color;
             known = seen.inside;
             reach = seen.reach * seen.color.a;
