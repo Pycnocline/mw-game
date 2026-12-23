@@ -8,6 +8,7 @@ mod act_window;
 mod block_table;
 mod boundary;
 mod boundary_dims;
+mod bucket;
 mod cargo_query;
 mod cart_codec;
 mod chat;

@@ -12,8 +12,8 @@ use crate::output::FrameOutput;
 use crate::survival::{Mode, Survival};
 use mw_items::{ItemId, ItemStack};
 use mw_player::FrameInput;
-use mw_world::fluid::replaceable;
-use mw_world::{BlockPos, BlockRegistry, FluidInfo};
+use mw_sandbox::bucket::{can_pour_into, filled_bucket, poured_block};
+use mw_world::{BlockPos, BlockRegistry};
 
 /// 流体格对应的满桶物品；不是水或熔岩（或这份物品表里没有满桶）返回 `None`。
 pub(crate) fn bucket_for(
@@ -27,12 +27,7 @@ pub(crate) fn bucket_for(
     items.id(key)
 }
 
-/// 空桶的物品标识，写在 items.json。
-pub const EMPTY_BUCKET: &str = "bucket";
-
-/// 满桶物品标识与它装的流体源方块名。
-pub const FILLED_BUCKETS: [(&str, &str); 2] =
-    [("bucket_water", "base:water"), ("bucket_lava", "base:lava")];
+pub use mw_sandbox::bucket::{EMPTY_BUCKET, FILLED_BUCKETS};
 
 /// 取桶够得着的距离，格。
 const REACH: f32 = 5.0;
@@ -151,10 +146,10 @@ pub(crate) fn bucket_use(
         };
         let Some(id) = game.block(pos) else { return };
         let name = game.registry().def(id).map(|d| d.name.clone());
-        let filled = FILLED_BUCKETS
-            .iter()
-            .find(|(_, b)| Some(*b) == name.as_deref())
-            .and_then(|(i, _)| survival.items.id(i));
+        let filled = name
+            .as_deref()
+            .and_then(filled_bucket)
+            .and_then(|i| survival.items.id(i));
         let Some(filled) = filled else { return };
         if game
             .commit_terrain_blocks(&[(pos, mw_world::AIR)])
@@ -165,7 +160,7 @@ pub(crate) fn bucket_use(
         swap_bucket(game, survival, filled);
         return;
     }
-    let Some((_, block)) = FILLED_BUCKETS.iter().find(|(i, _)| *i == key) else {
+    let Some(block) = poured_block(&key) else {
         return;
     };
     let (Some(hit), Some(source), Some(empty)) = (
@@ -179,7 +174,7 @@ pub(crate) fn bucket_use(
     let pos = BlockPos::new(at.x, at.y, at.z);
     let free = game
         .block(pos)
-        .is_some_and(|b| replaceable(game.registry(), b) || fluid_not_source(game.registry(), b));
+        .is_some_and(|b| can_pour_into(game.registry(), b));
     if !free {
         return;
     }
@@ -187,9 +182,4 @@ pub(crate) fn bucket_use(
         return;
     }
     swap_bucket(game, survival, empty);
-}
-
-/// 流动的流体格（非源）也能被新放下的源替换。
-fn fluid_not_source(reg: &dyn BlockRegistry, id: mw_world::BlockId) -> bool {
-    reg.fluid(id).is_some_and(|i: FluidInfo| !i.is_source())
 }

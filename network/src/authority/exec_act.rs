@@ -218,7 +218,10 @@ fn check_and_commit(
         gate: &rules.as_ref(),
     };
     // 农耕钩子：开垦、种植与收获不是基础规则认识的放置，核对通过就直接给出计划。
-    if let Action::UseBlock { pos, hand: 0, .. } = action {
+    if let Action::UseBlock {
+        pos, face, hand: 0, ..
+    } = action
+    {
         let expect_rev = match *cmd {
             AuthorityCommand::Use {
                 expect_chunk_rev, ..
@@ -228,7 +231,7 @@ fn check_and_commit(
         if let Some(key) = super::factory::card::check(&views, player, pos, expect_rev)? {
             return st.apply_card(who, pos, key);
         }
-        if let Some(done) = super::fishing::hook(st, &views, player, pos, expect_rev)? {
+        if let Some(done) = super::fishing::hook(st, &views, player, (pos, face), expect_rev)? {
             return done.finish(st, who, cmd);
         }
         let now_ms = st.world.now_ms();

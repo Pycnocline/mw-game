@@ -150,6 +150,10 @@ impl VoxelGame {
         let used = used || cover.is_some();
         if !used {
             ask = self.pick_remote_window(out.action);
+            // 点着箱子、工作台这类开窗方块时开窗优先，与单机一致。
+            if ask.is_empty() {
+                self.pick_remote_bucket(&input, &out, survival.as_deref());
+            }
             #[cfg(feature = "vault")]
             if input.use_pressed && crate::vault_pocket::holds_pocket(survival.as_deref()) {
                 self.ask_pocket(&mut ask);

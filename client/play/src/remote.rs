@@ -2,6 +2,7 @@
 
 mod attack;
 pub(crate) mod boat;
+mod bucket;
 #[cfg(feature = "factory")]
 mod build;
 mod chest;
@@ -21,6 +22,7 @@ mod quick;
 pub(crate) mod redo;
 mod respawn;
 mod spawn;
+mod tell;
 mod uses;
 mod village;
 
@@ -35,7 +37,7 @@ use crate::survival::Bindings;
 pub(crate) use edits::Edits;
 pub use edits::RemoteClick;
 use glam::Vec3;
-pub use inv::{decode_server_inventory, RemoteCmd, Tell};
+pub use inv::{decode_server_inventory, RemoteCmd};
 use mw_player::{Player, PlayerConfig};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
@@ -43,6 +45,7 @@ use mw_world::{Chunk, ChunkPos, ChunkSource, Registry};
 #[cfg(feature = "factory")]
 pub use quick::{QuickCmd, QuickReply};
 use std::sync::Arc;
+pub use tell::Tell;
 
 /// 一个区块里改了这么多格算成批改动。
 const BULK_CELLS: usize = 9;

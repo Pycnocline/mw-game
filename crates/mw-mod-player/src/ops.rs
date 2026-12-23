@@ -107,6 +107,26 @@ fn take_slot(
     Ok(())
 }
 
+/// 见 [`Op::SwapOne`]。
+fn swap_one(
+    reg: &ItemRegistry,
+    core: &mut PlayerCore,
+    slot: u16,
+    from: &ResKey,
+    to: &ResKey,
+) -> Result<(), Reject> {
+    let i = usize::from(slot);
+    let single = core.active().inv.get(i).is_some_and(|s| s.count == 1);
+    take_slot(reg, core, slot, from, 1)?;
+    if single {
+        let new = resolve(reg, to, 1)?;
+        core.active_mut().inv.set(i, Some(new));
+        Ok(())
+    } else {
+        give(reg, core, to, 1)
+    }
+}
+
 /// 在 `core` 上执行操作，返回守恒账。失败时 `core` 可能已部分改动，调用方应传入副本。
 pub(crate) fn run_op(
     (reg, recipes): (&ItemRegistry, &mw_items::RecipeRegistry),
@@ -152,6 +172,13 @@ pub(crate) fn run_op(
                 l.push(k.clone(), Place::Mint(Reason::Spawn), -1);
                 l.push(k.clone(), Place::Inventory(player), 1);
             }
+        }
+        Op::SwapOne { slot, from, to } => {
+            swap_one(reg, core, *slot, from, to)?;
+            l.push(from.clone(), Place::Inventory(player), -1);
+            l.push(from.clone(), Place::Burn(Reason::Consume), 1);
+            l.push(to.clone(), Place::Mint(Reason::Spawn), -1);
+            l.push(to.clone(), Place::Inventory(player), 1);
         }
         Op::Take { key, count } => {
             take(reg, core, key, *count)?;

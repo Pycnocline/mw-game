@@ -24,6 +24,16 @@ pub(crate) struct WindowAsk {
     pub vault: Option<BlockPos>,
 }
 
+impl WindowAsk {
+    /// 这次右键没有要开的窗口。
+    pub(crate) fn is_empty(&self) -> bool {
+        [self.chest, self.furnace, self.opened, self.tank, self.vault]
+            .iter()
+            .all(Option::is_none)
+            && !self.bench
+    }
+}
+
 impl VoxelGame {
     /// 把这一帧的右键翻成窗口请求，写进 `out` 的 `chest`、`furnace`、`bench`、`opened`。门与床已在前面被拿走（见 `pick_remote_use`）。
     pub(crate) fn pick_remote_window(&self, action: Option<UseAction>) -> WindowAsk {
