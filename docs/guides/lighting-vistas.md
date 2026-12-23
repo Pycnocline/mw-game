@@ -15,6 +15,7 @@ MW_VISTA=/tmp/vista/red-headland cargo run --release --locked -p mw-desktop -- -
 - `MW_STEPS=24` 先往前走 24 帧，最后四帧存成 `-3` 到 `-0`，停稳后再存一张静止图。比较走动时的画质用前四张。风一直在吹，最后一张总在第 0 秒，与参考图同一时刻。
 - 看高空用 `MW_FLY=x,z,偏航,俯仰:高度,高度` 代替 `MW_VISTA`：新开一个世界，飞到这些高度各拍一张，如 `MW_FLY=400,900,0,-12:100,200,350,600`。`MW_WEATHER=rain` 换成雨天。
 - 看云和载具舱内的关系用 `MW_VEHICLES=airship,1,1 MW_ABOARD=高度,时刻`：在这个高度搭一艘飞艇，镜头站在舱里，如 `MW_ABOARD=305,16.7`。
+- 拍功能试玩的场景用 `MW_TRIAL=场景标识:x,y,z,偏航,俯仰,时刻` 代替 `MW_VISTA`，镜头站在给定的位置，用来对照试玩时的截图。
 - 生成的目录也能放进游戏的 `worlds/` 里走动。
 
 | 标识 | 看什么 |

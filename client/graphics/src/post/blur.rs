@@ -7,35 +7,15 @@ use crate::targets::{self, WIDE};
 use crate::view::NEAR;
 use wgpu::*;
 
+mod detail;
+pub use detail::Detail;
+
 /// 画面高度的几分之几：距离倒数每差 1（比如 1 格远和无穷远），虚化半径差多少。
 const APERTURE: f32 = 0.02;
 /// 虚化半径上限，画面高度的几分之几。
 const WIDEST: f32 = 0.016;
 /// 对焦快慢：每秒向新焦点靠近的速率。
 const FOCUS_PER_SECOND: f32 = 5.;
-
-/// 画得多细。降档时只改这里。
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Detail {
-    /// 虚化层最多几行；窗口不到两倍高时用窗口的一半。
-    pub lines: u32,
-    /// 每个像素在圆盘里取多少个点。
-    pub samples: u32,
-}
-
-impl Detail {
-    pub const BEST: Self = Self {
-        lines: 720,
-        samples: 80,
-    };
-
-    /// 虚化层的尺寸。
-    fn size(self, [width, height]: [u32; 2]) -> [u32; 2] {
-        let lines = (height / 2).clamp(1, self.lines.max(1));
-        let wide = f64::from(width) * f64::from(lines) / f64::from(height.max(1));
-        [(wide.round() as u32).max(1), lines]
-    }
-}
 
 /// 随窗口尺寸重建的贴图。
 struct Sheets {
@@ -70,6 +50,8 @@ pub struct Shot<'a> {
     pub far: f32,
     /// 焦点后面和前面的东西各虚到平时的几倍，0 为始终清楚。
     pub open: [f32; 2],
+    /// 对焦最近按多少格算。盯着脚边看时，这么远以内都清楚；0 为如实对焦。
+    pub closest: f32,
     /// 结果的尺寸。
     pub size: [u32; 2],
     pub delta_ms: f32,
@@ -167,6 +149,7 @@ impl Blur {
             1. / half[1] as f32,
             width / height,
             APERTURE * shot.open[1],
+            1. / shot.closest.max(NEAR),
         ];
         queue.write_buffer(&self.values, 0, bytemuck::cast_slice(&values));
         if self.sheets.as_ref().is_none_or(|s| s.size != shot.size) {

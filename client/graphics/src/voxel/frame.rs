@@ -88,7 +88,10 @@ impl VoxelRenderer {
                 let [x, y, z] = self.origin.local(Vec3::new(x, y, z)).to_array();
                 [x, y, z, w]
             },
-            origin: [self.origin.units()[0], 0, self.origin.units()[1], 0],
+            origin: {
+                let [x, z] = self.origin.units();
+                [x, 0, z, view.turn as i32]
+            },
             eye_proj: view.eye_proj.to_cols_array(),
             inv_eye_proj: view.eye_proj.inverse().to_cols_array(),
             cabin: cabin.map_or(Mat4::IDENTITY, |c| c.0).to_cols_array(),

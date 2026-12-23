@@ -75,6 +75,7 @@ fn gleaming(v: vec3<f32>) -> f32 {
 }
 
 @fragment fn light_fs(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
+    sun_pixel = at.xy;
     let p = vec2<i32>(at.xy);
     let uv = at.xy / vec2<f32>(textureDimensions(depth_map));
     let to = from_eye(uv, textureLoad(depth_map, p, 0));

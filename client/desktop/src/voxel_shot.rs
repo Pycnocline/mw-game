@@ -11,7 +11,8 @@
 //! `MW_CAMPUS=目录` 载入 `mw-showcase --vista campus-…` 生成的厂区存档，按自带机位各拍一张，见 `campus`。
 //! `MW_CLIMB=150,300,600` 让玩家飞到这么高往下看，见 `climb`。
 //! `MW_HAND=torch` 画出拿着东西的手，`MW_HAND_FILM=目录` 录手的短片，见 `hand`。
-//! `MW_VEHICLES=car,3` 搭一辆现成的载具开出去，从旁边跟拍三秒，见 `vehicles`；`MW_FLY` 飞到几个高度各拍一张，见 `fly`。
+//! `MW_VEHICLES=car,3` 搭一辆现成的载具开出去，从旁边跟拍三秒，见 `vehicles`；`MW_FLY` 飞到几个高度各拍一张，见 `fly`；
+//! `MW_TRIAL` 在功能试玩场景里拍，见 `trial`。
 
 #[cfg(feature = "factory")]
 mod afar;
@@ -32,6 +33,8 @@ mod rigs;
 mod ring;
 mod rooms;
 mod spots;
+#[cfg(feature = "trials")]
+mod trial;
 mod vehicles;
 mod vista;
 mod yard;
@@ -170,6 +173,10 @@ pub fn run(
     }
     if let Some(scene) = text("MW_FLY") {
         return fly::run(path, &scene, compat, tier);
+    }
+    #[cfg(feature = "trials")]
+    if let Some(scene) = text("MW_TRIAL") {
+        return trial::run(path, &scene, compat, tier);
     }
     if let Some(dir) = env::var_os("MW_CAMPUS") {
         return campus::run(path, Path::new(&dir), compat, tier);

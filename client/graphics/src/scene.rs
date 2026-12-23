@@ -39,6 +39,7 @@ impl Renderer {
                 .as_ref()
                 .map_or_else(|| lens.eye_proj(), |s| s.eye_proj),
             mip_bias: step.as_ref().map_or(0., |_| self.mip_bias()),
+            turn: step.as_ref().map_or(0, |s| s.turn),
             rays: lens.rays(step.as_ref().map_or(Vec2::ZERO, |s| s.shift())),
             encoding: self.stage.encoding(),
         };

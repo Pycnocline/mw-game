@@ -61,6 +61,7 @@ mod tests {
             raster: lens.view_proj(),
             eye_proj: lens.eye_proj(),
             mip_bias: 0.,
+            turn: 0,
             rays: lens.rays(Vec2::ZERO),
             encoding: crate::pipeline::Encoding::Linear,
         }

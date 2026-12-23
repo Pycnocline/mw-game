@@ -27,11 +27,16 @@ struct Out { @location(0) color: vec4<f32>, @builtin(frag_depth) depth: f32 }
 /// 左右两块离镜头 `left`、`right` 格时，中间一行每个像素的红和绿。
 /// 前一半是原图，后一半是虚化后的。
 fn shoot(left: f32, right: f32) -> Option<[Vec<[f32; 2]>; 2]> {
-    shoot_with(left, right, [1., 1.], 0)
+    shoot_with(left, right, ([1., 1.], 0.), 0)
 }
 
-/// 同 [`shoot`]，另给焦点后面和前面各虚几倍，深度的分界比颜色的靠左 `slip` 个像素。
-fn shoot_with(left: f32, right: f32, open: [f32; 2], slip: u32) -> Option<[Vec<[f32; 2]>; 2]> {
+/// 同 [`shoot`]，另给焦点后面和前面各虚几倍、对焦最近按多少格算；深度的分界比颜色的靠左 `slip` 个像素。
+fn shoot_with(
+    left: f32,
+    right: f32,
+    (open, closest): ([f32; 2], f32),
+    slip: u32,
+) -> Option<[Vec<[f32; 2]>; 2]> {
     let size = [SIDE, SIDE];
     let s = Screen::open(None, size, false, Method::General).ok()?;
     let device = &s.device;
@@ -109,6 +114,7 @@ fn shoot_with(left: f32, right: f32, open: [f32; 2], slip: u32) -> Option<[Vec<[
         depth: &views[1],
         far: FAR,
         open,
+        closest,
         size,
         delta_ms: 16.,
     };
@@ -192,7 +198,7 @@ fn a_near_thing_blurs_over_the_wall_behind_it() {
 /// 玩的时候看着远处，手边的东西也清楚。
 #[test]
 fn near_things_stay_sharp_while_playing() {
-    let Some([before, after]) = shoot_with(1., FAR, [1., 0.], 0) else {
+    let Some([before, after]) = shoot_with(1., FAR, ([1., 0.], 8.), 0) else {
         return;
     };
     for (a, b) in before.iter().zip(&after) {
@@ -200,10 +206,23 @@ fn near_things_stay_sharp_while_playing() {
     }
 }
 
+/// 玩的时候在屋里看着脚边的地面，对面的墙也清楚；拍照时照样虚掉。
+#[test]
+fn a_room_stays_sharp_while_looking_at_the_floor() {
+    let Some([before, after]) = shoot_with(8., 1.5, ([1., 0.], 8.), 0) else {
+        return;
+    };
+    for (a, b) in before.iter().zip(&after) {
+        assert!((a[0] - b[0]).abs() < 2e-3 && (a[1] - b[1]).abs() < 2e-3);
+    }
+    let [before, after] = shoot(8., 1.5).expect("已经有设备");
+    assert!(contrast(&after[40..120], 0) < 0.8 * contrast(&before[40..120], 0));
+}
+
 /// 颜色和深度错开一个像素时，虚掉的东西外面不留一条清楚的边。
 #[test]
 fn a_blurred_outline_leaves_no_thin_line() {
-    let Some([before, after]) = shoot_with(1., 12., [1., 1.], 1) else {
+    let Some([before, after]) = shoot_with(1., 12., ([1., 1.], 0.), 1) else {
         return;
     };
     let edge = EDGE as usize;

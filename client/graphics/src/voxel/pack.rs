@@ -41,10 +41,15 @@ macro_rules! shared_with {
     };
 }
 pub const BUILTIN_LOW: &str = shared_with!("shaders/block_clouds.wgsl", "shaders/low.wgsl");
-pub const BUILTIN_HIGH: &str = shared_with!("voxel_high.wgsl", "shaders/clouds.wgsl");
-/// 最高档：形状和阴影沿用高档的，天空、云、受光和半透明换成 `shaders/top/` 里的。
-pub const BUILTIN_TOP: &str = shared_with!(
+pub const BUILTIN_HIGH: &str = shared_with!(
     "voxel_high.wgsl",
+    "shaders/sun_far.wgsl",
+    "shaders/clouds.wgsl"
+);
+/// 最高档：形状和远处的阴影沿用高档的，近处阴影、天空、云、受光和半透明换成 `shaders/top/` 里的。
+pub const BUILTIN_TOP: &str = shared_with!(
+    "shaders/sun_far.wgsl",
+    "shaders/top/sun_shadow.wgsl",
     "shaders/clouds.wgsl",
     "shaders/top/material.wgsl",
     "shaders/top/relief.wgsl",

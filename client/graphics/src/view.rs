@@ -119,6 +119,8 @@ pub struct View {
     /// 同 `raster`，但以视点为原点，见 [`Lens::eye_proj`]。
     pub eye_proj: Mat4,
     pub mip_bias: f32,
+    /// 这一帧的序号，写进着色器的 `g.origin.w`，见 [`Step::turn`]；没有时域累积时恒为 0。
+    pub turn: u32,
     pub rays: Rays,
     /// 着色器写颜色的方式。
     pub encoding: crate::pipeline::Encoding,
@@ -165,7 +167,12 @@ pub struct Step {
     pub eye_proj: Mat4,
     pub reprojection: Reprojection,
     pub reset: bool,
+    /// 从 1 数到 [`TURNS`] 再重来，供着色器逐帧换随机图案。
+    pub turn: u32,
 }
+
+/// 逐帧换的随机图案这么多帧重来一遍。
+const TURNS: u32 = 64;
 
 impl Step {
     /// 抖动，裁剪坐标。
@@ -232,6 +239,7 @@ impl History {
             eye_proj,
             reprojection,
             reset: kept.is_none(),
+            turn: self.index.wrapping_sub(1) % TURNS + 1,
         }
     }
 }

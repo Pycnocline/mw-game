@@ -23,6 +23,7 @@ struct Blur {
     line: f32,     // 半分辨率一行有多高
     aspect: f32,   // 画面宽除以高
     front: f32,    // 同 aperture，管焦点前面的，0 为始终清楚
+    closest: f32,  // 对焦最近按多近算，距离的倒数；比它近的东西不会让身后的都虚掉
 }
 
 struct Out { @builtin(position) clip: vec4<f32>, @location(0) uv: vec2<f32> }
@@ -46,7 +47,7 @@ fn nearness(uv: vec2<f32>) -> f32 {
 }
 
 fn radius(close: f32) -> f32 {
-    let ahead = close - textureLoad(focus, vec2(0), 0).r;
+    let ahead = close - min(textureLoad(focus, vec2(0), 0).r, blur.closest);
     let c = ahead * select(blur.aperture, blur.front, ahead > 0.);
     return sign(c) * clamp(abs(c) - CLEAR, 0., blur.widest);
 }

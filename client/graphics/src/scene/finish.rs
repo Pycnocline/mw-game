@@ -9,6 +9,9 @@ use crate::voxel::effects::Effects;
 use crate::Renderer;
 use wgpu::*;
 
+/// 玩的时候景深对焦最近按这么多格算：在屋里看脚边，对面的墙也是清楚的。
+const PLAY_FOCUS: f32 = 8.;
+
 impl Renderer {
     /// 把场景颜色写到窗口：线性亮度走后处理，其余直接铺。`upscaled` 时读放大后的结果，
     /// `wide` 表示它是显示空间的宽格式。
@@ -65,6 +68,10 @@ impl Renderer {
                     (Some(_), _) => [0.3, 0.],
                     (None, DepthBlur::Photo) => [1., 1.],
                     (None, _) => [1., 0.],
+                },
+                closest: match (&sunk, self.depth_blur) {
+                    (None, DepthBlur::Background) => PLAY_FOCUS,
+                    _ => 0.,
                 },
                 size: s.size,
                 delta_ms,
