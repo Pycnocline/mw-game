@@ -27,7 +27,7 @@ fn sky_toward(dir: vec3<f32>) -> vec3<f32> {
     // 太阳沉下去以后眼睛看暗处偏蓝，天边不留棕红，也不泛灰绿。
     let cool = 1. - smoothstep(-0.13, -0.02, day.sun.y);
     // 刚入夜时眼睛还没全暗下来，天比深夜亮。
-    open = mix(open, level * NIGHT_BLUE, 0.85 * cool) * (1. + 0.8 * cool * smoothstep(-0.30, -0.12, day.sun.y));
+    open = mix(open, level * NIGHT_BLUE, 0.85 * cool) * mix(1., 0.8, cool) * (1. + (0.9 + 1.2 * exp(-up / 0.10)) * cool * smoothstep(-0.30, -0.12, day.sun.y));
     let grey = sky_on(vec3(0., 1., 0.)) * (1.0 + 0.45 * up);
     return mix(open, grey, 0.96 * day.cloud.w);
 }
@@ -39,6 +39,11 @@ fn sky_behind(dir: vec3<f32>) -> vec3<f32> {
 
 // 天边烧红到几成，阴天没有。
 fn burning() -> f32 { return (1. - smoothstep(0.5, 0.95, day.blush.g)) * (1. - day.cloud.w); }
+
+// 晴朗干净的傍晚和清早，太阳低低照成金色的程度。
+fn golden() -> f32 {
+    return (1. - smoothstep(0.12, 0.40, g.sun.y)) * smoothstep(0., 0.05, g.sun.y) * day.sun_light.w * (1. - day.cloud.w) * smoothstep(0.5, 0.95, day.blush.g);
+}
 
 // 高处的薄云比积云亮几成。金色的傍晚压暗，让积云的金边做主；天边烧红时它才是主角，更亮更橙。
 fn sheet_light() -> vec3<f32> {
@@ -69,7 +74,7 @@ fn moon_face(dir: vec3<f32>) -> f32 {
     // 把月亮当成球，看太阳照到哪一面；照不到的地方只剩一点灰光。
     let turn = 6.2831853 * day.blush.w;
     let lit = smoothstep(-0.02, 0.22, dot(vec3(p, out), vec3(sin(turn) * vec2(0.85, -0.53), -cos(turn))));
-    return (1. - 0.42 * seas) * (0.45 + 0.55 * out) * mix(0.03, 1., lit);
+    return (1. - 0.42 * seas) * (0.45 + 0.55 * out) * mix(0.006, 1., lit);
 }
 
 // 月亮亮着几成，满月为 1。
@@ -86,11 +91,11 @@ fn stars(dir: vec3<f32>) -> vec3<f32> {
     let pixel = max(length(fwidth(dir)) * 60., 1e-4);
     let cell = vec2<i32>(floor(grid));
     let id = cell + vec2(side * 977, side * 331);
-    if cell_hash(id) > 0.12 { return vec3(0.); }
+    if cell_hash(id) > 0.2 { return vec3(0.); }
     let at = vec2(cell_hash(id + vec2(71, 13)), cell_hash(id + vec2(17, 97))) * 0.7 + 0.15;
     let far = length(fract(grid) - at);
     let rank = cell_hash(id + vec2(53, 41));
-    let bright = 0.007 + 0.09 * pow(rank, 7.);
+    let bright = 0.008 + 0.16 * pow(rank, 8.);
     let twinkle = 1. + 0.25 * sin(g.eye_time.w * (2. + 3. * rank) + rank * 40.);
     // 星点约一个半像素宽，换分辨率时大小不变。
     let spot = exp(-far * far / (pixel * pixel * 0.7));
@@ -136,7 +141,7 @@ fn into_sky(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
     let shown = smoothstep(-0.004, 0.004, dir.y) * (1. - smoothstep(0.1, 0.6, day.cloud.w));
     let moon = disc(dir, day.moon);
     // 星星在月亮后面，也被地平线的霭挡住；月亮升高后天空发亮，只剩最亮的几颗。
-    let outshone = 1. - 0.75 * smoothstep(0.05, 0.4, day.moon.y);
+    let outshone = 1. - 0.85 * smoothstep(0.05, 0.3, day.moon.y);
     c += stars(dir) * outshone * day.moon_light.w * shown * (1. - moon) * smoothstep(0.0, 0.25, dir.y);
     // 白天也看得见淡淡的月亮。
     c += vec3(0.055, 0.066, 0.082) * moon_face(dir) * moon * shown * mix(0.25, 1., day.moon_light.w);
@@ -153,6 +158,6 @@ fn into_sky(c: vec3<f32>, to: vec3<f32>) -> vec3<f32> {
     // 太阳贴近地平线时光穿过厚厚一层尘，周围晕开一圈：贴着圆盘的最亮，盖住圆盘的硬边。
     let near_sun = length(dir - day.sun.xyz);
     let aureole = 9. * exp(-max(near_sun - day.sun.w, 0.) / 0.008) + 2.6 * exp(-near_sun / 0.03) + 0.5 * exp(-near_sun / 0.10);
-    c += tint * mix(vec3(1.), SUN_GOLD, day.sun_light.w) * aureole * shown * day.sun_light.w * mix(pierced, 1., 0.4) * (1. - smoothstep(0.1, 0.45, day.sun.y));
+    c += tint * mix(vec3(1.), mix(SUN_GOLD, vec3(1., 0.95, 0.55), burning()), day.sun_light.w) * aureole * shown * day.sun_light.w * mix(pierced, 1., 0.4) * (1. - smoothstep(0.1, 0.45, day.sun.y));
     return vec4(c * (1. - cloud.a) + cloud.rgb, 1.);
 }

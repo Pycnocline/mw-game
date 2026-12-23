@@ -9,7 +9,8 @@ fn high_clouds(at: vec3<f32>, dir: vec3<f32>, c: f32, above: vec3<f32>) -> vec4<
     let steep = abs(dir.y);
     if steep < 0.01 || open < 0.02 { return vec4(0.); }
     let sun = cloud_sun() * sheet_light();
-    let veils = (day.weather.z - 0.5) * 0.36;
+    // 金色的傍晚薄一些，露出蓝天，积云才是主角。
+    let veils = (day.weather.z - 0.5) * 0.36 - 0.07 * golden();
     // 丝状云：顺着风拉得很长，薄得透光。
     let up = max((1700. - at.y) / dir.y, 1.);
     let w = at.xz + dir.xz * up;
@@ -29,7 +30,7 @@ fn high_clouds(at: vec3<f32>, dir: vec3<f32>, c: f32, above: vec3<f32>) -> vec4<
         let here = scale_at(q, mid) * field;
         let toward = scale_at(q + g.sun.xz * 26., mid) * field;
         let cover = (1. - exp(-here * 2.2)) * exp(-mid / 11000.) * smoothstep(0.01, 0.07, steep) * open * sheet_near(950., at.y);
-        let light = sun * cloud_glow(0.15 + toward * 1.7, c) + above * 0.45;
+        let light = sun * cloud_glow(0.15 + toward * mix(1.7, 3., burning()), c) + above * 0.45;
         out = out * (1. - cover) + vec4(light, 1.) * cover;
         cloud_pace = mix(cloud_pace, vec2(1., 1.7) / mid, cover);
     }

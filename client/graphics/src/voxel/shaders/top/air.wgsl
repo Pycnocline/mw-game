@@ -12,7 +12,7 @@ const AIR_SHAFT_SPAN = 305.;
 const AIR_SHAFT_NEAR = 75.;
 const AIR_SHAFT_FADE = 380.;
 // 光柱多快亮到顶。
-const SHAFT_GAIN = 4.;
+const SHAFT_GAIN = 3.;
 
 // 光照到空气里的 `p` 了吗。只取一次，靠步数和放大抹匀。
 fn air_sunlit(p: vec3<f32>) -> f32 {
@@ -80,6 +80,13 @@ struct Ray {
     thin: f32, // 低处的雾留几成，近处的雨雾薄
 }
 
+// 清晨贴着水面和谷底的雾一团浓一团淡，`p` 是视线尽头。平均仍是 1。
+fn drifts(p: vec2<f32>, d: f32) -> f32 {
+    let part = smoothstep(0.002, 0.006, day.haze.x) * (1. - day.cloud.w) * (1. - day.haze.z) * day.haze.w * smoothstep(40., 140., d);
+    if part <= 0. { return 1.; }
+    return mix(1., 0.45 + 1.1 * smoothstep(0.3, 0.7, flat_grain(GRAIN_SLIT, p, 0.3).r), part);
+}
+
 // 大环在这么多倍远的地方才融进天空，与 `RingBend::CLEAR` 相同。
 const LOFTY_CLEAR = 4.;
 
@@ -99,9 +106,11 @@ fn air_way(to: vec3<f32>, far: f32) -> Ray {
     let high = mix(1., 0.35, aloft(g.eye_time.y));
     // 傍晚的尘霾也一样，近处的暗部才压得住；清晨的雾贴着地面，近处也有。
     let dusk = under_clouds() * (1. - smoothstep(0., 0.0015, day.haze.x) * (1. - day.haze.z)) * day.haze.w;
-    let near = mix(1., smoothstep(0., mix(260., 160., day.cloud.w), d), max(0.85 * day.cloud.w, 0.95 * dusk));
+    // 太阳低的阴天朝着光看，近处的雾也亮得看得见，漫过树的边缘。
+    let toward = 1.6 * day.cloud.w * under_clouds() * smoothstep(0.75, 1., dot(to, g.sun.xyz) / d) * smoothstep(4., 30., d);
+    let near = mix(1., smoothstep(0., mix(260., 160., day.cloud.w), d), max(0.85 * day.cloud.w, 0.95 * dusk)) + toward * (1. - open);
     // 天空的颜色里已含整层空气，只补低处的雾。
-    return Ray(to / d, mix(min(d, g.range.y * far), AIR_REACH, open), day.mist.x * near * (1. - open) * high, open, near * high);
+    return Ray(to / d, mix(min(d, g.range.y * far), AIR_REACH, open), day.mist.x * near * (1. - open) * high, open, near * high * mix(drifts(g.eye_time.xz + to.xz, d), 1., open));
 }
 
 // 从高度 `low` 出发走完这条光线，背后的东西还剩多少。
@@ -113,7 +122,7 @@ fn air_clear(ray: Ray, low: f32) -> f32 {
 
 // 云层里的细缝：同一束日光经过的点取到同一处，所以连成一道道光柱。
 fn slit(p: vec3<f32>) -> f32 {
-    return smoothstep(0.45, 0.58, flat_grain(GRAIN_SLIT, shade_place(p), 0.6).r);
+    return smoothstep(0.41, 0.62, flat_grain(GRAIN_SLIT, shade_place(p), 0.6).r);
 }
 
 // 朝 `dir` 看去雾有多亮：四面的光，和日月直接照到时另加的光。
@@ -212,7 +221,7 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
         let away = ray.reach * a * a;
         let far = stride * smoothstep(30., 120., away) * exp(-away / AIR_SHAFT_FADE);
         spanned += far;
-        if grey > 0. { shafts += far * max(smoothstep(0.10, 0.7, seen), leak * bare) * slit(q); }
+        if grey > 0. { shafts += far * max(smoothstep(0.05, 0.9, seen), leak * bare) * slit(q); }
         total += share;
         clear *= through;
     }
@@ -232,7 +241,8 @@ fn rain_shafts(ray: Ray, lit: f32) -> f32 {
     let rain = day.cloud.w * (1. - exp(-0.0016 * fall)) * (1. - exp(-SHAFT_GAIN * lean)) * sqrt(min(spanned / AIR_SHAFT_SPAN, 1.));
     // 雨滴比雾更散，侧着看也亮。往高处渐隐，不把云冲白。
     let wet_phase = 0.30 * mix(1.2, min(lobe(dot(dir, g.sun.xyz), 0.65), 8.), 0.6);
-    return wet_phase * rain * mix(1.8, 0.66, smoothstep(0., 0.40, dir.y));
+    // 仰头看时光柱只剩短短一截，留着就成了天上一条条断开的亮带。
+    return wet_phase * rain * mix(1.8, 0.66, smoothstep(0., 0.40, dir.y)) * (1. - smoothstep(0.42, 0.62, dir.y));
 }
 
 @fragment fn cover_air_fs(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {

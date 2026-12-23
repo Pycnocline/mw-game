@@ -52,7 +52,7 @@ impl Mist {
                 + MORNING_MIST * morning
                 + 0.0014 * evening
                 + 0.0016 * night
-                + (0.0035 * night + 0.0030 * dusty) * (1. - wet)
+                + (0.0094 * night + 0.0084 * dusty) * (1. - wet)
                 + 0.0014 * wet,
             floor: FLOOR,
             depth: 13. + 9. * wet,

@@ -34,9 +34,9 @@ const DEW_SHINE = 2.2;
 // 叶尖上的水珠直接映出的那道白光有多亮。
 const DEW_GLEAM = 1.5;
 // 阴沉沉的白天，露天处的灯显得亮出这么多倍：眼睛适应了四周的暗，按真实比例画灯像没点着。
-const LAMP_IN_GLOOM = 3.;
+const LAMP_IN_GLOOM = 6.;
 // 晨霭里背阴处的光乘上它：偏冷，雾气四面散来的光也让暗处更亮。
-const SHADE_BLUE = vec3(1.25, 1.42, 1.95);
+const SHADE_BLUE = vec3(1.55, 1.72, 2.25);
 // 晨霭里直射光另乘的金色。
 const DAWN_GOLD = vec3(1.55, 1.36, 0.98);
 // 云洞照亮草坡时，草地把这几成日光反到旁边竖着的面上，带着泥和草的暖色。
@@ -45,6 +45,8 @@ const SLOPE_BOUNCE = vec3(0.105, 0.095, 0.060);
 const SLOPE_AHEAD = 1.5;
 // 天边烧红时四面都是红霞，背阴处的光乘上它。
 const RUDDY_SHADE = vec3(2.0, 1.7, 1.5);
+// 金色的傍晚，背着太阳的地方沉下去，带一点砖红。
+const GOLD_SHADE = vec3(0.86, 0.66, 0.50);
 // 太阳低又全阴时，草坪的底色乘上它。
 const LAWN_LIFT = vec3(0.9, 1.5, 1.3);
 
@@ -123,7 +125,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     let lit_room = surrounding(skin.n, vec4(0., lit.yzw), ao) + from_sky * ao;
     // 晨霭里直射光是金的，背阴处只剩蓝天照着，偏冷；两边一冷一暖，影子才看得出来。
     let dawn = smoothstep(0.0010, 0.0035, day.haze.x) * day.haze.w * (1. - day.cloud.w) * (1. - day.haze.z) * smoothstep(0.2, 0.4, g.sun.y);
-    let room = lit_room * mix(vec3(1.), SHADE_BLUE, dawn) * mix(vec3(1.), RUDDY_SHADE, burning())
+    let room = lit_room * mix(vec3(1.), SHADE_BLUE, dawn) * mix(vec3(1.), RUDDY_SHADE, burning()) * mix(vec3(1.), GOLD_SHADE, golden())
         + slope_bounce(world, face, lit.x) * ao
         + max(leaked_in(skin.albedo, lit.x) - from_sky, vec3(0.)) * (canopy * ao);
     let around = room - (lamp_light(lit.y) - lamps.rest) * ao;

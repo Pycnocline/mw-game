@@ -102,13 +102,16 @@ fn mass_density(p: vec3<f32>, cover: f32, stride: f32) -> f32 {
     return max(lump, veil * deep_grain(GRAIN_VEIL, p, 260.).r);
 }
 
+// 朝日月数云时每一步取在这一步的几成处。
+var<private> sun_part: f32 = 0.5;
+
 // 从 `at` 朝日月穿过多少云。低太阳时光斜着走很远，每一步都重看那里有没有云。
 fn mass_depth_to_sun(at: vec3<f32>, steps: i32) -> f32 {
     var sum = 0.;
     var far = 0.;
     var stride = 14.;
     for (var k = 0; k < steps; k++) {
-        let p = at + g.sun.xyz * (far + stride * 0.5);
+        let p = at + g.sun.xyz * (far + stride * sun_part);
         if p.y > MASS_TOP { break; }
         sum += mass_density(p, mass_cover(p.xz), stride) * stride;
         far += stride;
@@ -135,7 +138,9 @@ fn cloud_sun() -> vec3<f32> {
     // 天边已经发红时也往金色带一点，不然云是粉的。
     let warm = (1. - smoothstep(0.12, 0.40, g.sun.y)) * smoothstep(0., 0.05, g.sun.y) * day.sun_light.w;
     let gold = max(mix(pale, day.cloud.rgb, 1. + 0.55 * low), vec3(0.)) * mix(vec3(1.), mix(vec3(1., 1.19, 0.48), vec3(0.97, 1.22, 0.32), low), warm);
-    return through_grey(gold) * (1. - 0.35 * day.cloud.w) * (1. - 0.75 * day.weather.x);
+    // 雨天高太阳时，云洞里直接晒着的云边仍是暖白的，青灰的是云腹。
+    let creamy = mix(vec3(1.), vec3(1.08, 1., 0.88), day.cloud.w * (1. - under_clouds()));
+    return through_grey(gold) * creamy * (1. - 0.35 * day.cloud.w) * (1. - 0.75 * day.weather.x);
 }
 
 // 镜头在云底以下多少格起，按“看得见云的侧面和顶面”来画；再低就是站在地上的画法。
@@ -266,7 +271,10 @@ fn clouds_wanted(middle: vec2<f32>, dir: vec3<f32>) -> bool {
     let dir = normalize(far.xyz / far.w);
     if !clouds_wanted(s.ndc * vec2(0.5, -0.5) + 0.5, dir) { return CloudSheet(vec4(0.), vec2(0.)); }
     let cell = vec2<i32>(s.clip.xy) & vec2(1);
-    let jitter = f32(cell.x) * 0.5 + f32(cell.y) * 0.25 + 0.125;
+    // 画面逐帧累积时，每帧再错开一点，几十帧合起来等于密得多的步子，近处的厚云才没有一道道细纹。
+    let nudge = select(0.5, fract(f32(g.origin.w) * 0.618034), g.origin.w != 0);
+    let jitter = f32(cell.x) * 0.5 + f32(cell.y) * 0.25 + 0.25 * nudge;
+    sun_part = 0.5 + 0.7 * (fract(jitter * 2.618 + nudge * 5.236) - 0.5) * select(0., 1., g.origin.w != 0);
     let color = lit_clouds(g.eye_time.xyz, dir, 56, 5, jitter);
     return CloudSheet(color, cloud_pace);
 }
