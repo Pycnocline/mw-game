@@ -2,7 +2,7 @@
 
 use crate::trail::Unconfirmed;
 use mw_network::authority::{FrameStamp, LiveClient, MotionState, MoveMeta, PlayerMove, Presence};
-use mw_network::{Mode, Transport};
+use mw_network::{Mode, RequestError, Transport};
 use std::sync::{Arc, Mutex};
 
 /// 跟踪服务端权威回执的 `(dim, space, time_ms, version)` 戳记，保证不回退。
@@ -70,7 +70,8 @@ pub(super) async fn send_trail(
             match client.update_presence_ext(mode, mv, &meta).await {
                 Ok(ok) => return Ok(ok),
                 // 服务端传送或并发推进可能使单点戳记暂时落后；回退路径扩展通道刷新戳记，不断线。
-                Err(e) if e.to_string().contains("stale motion") => {}
+                // 远端只回“请求被拒”，不带原因，本机直连才带原文。别的拒绝原因在路径通道照样报错。
+                Err(e) if stale(&e) => {}
                 Err(e) => return Err(e),
             }
         }
@@ -78,6 +79,11 @@ pub(super) async fn send_trail(
     client
         .report_path_ext(mode, &trail.path(lease_id), &meta)
         .await
+}
+
+fn stale(e: &anyhow::Error) -> bool {
+    matches!(RequestError::of(e), Some(RequestError::Rejected))
+        || e.to_string().contains("stale motion")
 }
 
 /// 用于入场或离场的单点扩展上报包装。
