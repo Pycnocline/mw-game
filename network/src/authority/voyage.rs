@@ -24,15 +24,23 @@ use mw_worldgen::versioning::GeneratorPin;
 /// 找落脚点时向上看到的高度。
 const SKY: i32 = 128;
 
-/// 按区域授权开服、存档分代且方块表里有远行控制台时，远外域总是开着。
+/// 按区域授权开服且存档分代时，远外域与试验地块总是开着；各自要方块表里有它用到的方块。
 pub(super) fn open_far(save: &mut ConsistentSave, cfg: &AuthorityConfig) {
-    let capsule = save.blocks.lookup(mw_voyage::capsule::CONSOLE).is_some();
     let generational = crate::save_read::is_generational(&cfg.save_dir).unwrap_or(false);
-    if !capsule || !cfg.grants.regional() || !generational {
+    if !cfg.grants.regional() || !generational {
         return;
     }
-    if let Some(far) = far_def().filter(|f| save.dimensions.iter().all(|d| d.id != f.id)) {
-        save.dimensions.push(far);
+    let has = |n: &str| save.blocks.lookup(n).is_some();
+    let far = far_def().filter(|_| has(mw_voyage::capsule::CONSOLE));
+    let shell = mw_ruins::PLOT_SHELL.iter();
+    let plot = shell
+        .clone()
+        .all(|n| has(&format!("base:{n}")))
+        .then(mw_ruins::plot_dimension);
+    for def in far.into_iter().chain(plot) {
+        if save.dimensions.iter().all(|d| d.id != def.id) {
+            save.dimensions.push(def);
+        }
     }
 }
 

@@ -44,13 +44,19 @@ pub(super) fn prepare_landing(st: &mut AuthorityState, ticket: &[u8; 32]) {
             p[2].floor() as i32,
         ]);
     }
-    if let Some([x, y, z]) = st.spawn_point() {
-        cells.extend(
-            [x, y, z]
-                .iter()
-                .all(|v| v.unsigned_abs() < 8_000_000)
-                .then_some([x as i32, y as i32, z as i32]),
-        );
+    if let Some([x, y, z]) = st
+        .spawn_point()
+        .filter(|p| p.iter().all(|v| v.unsigned_abs() < 8_000_000))
+    {
+        // 头一次进额外维度：落脚处可能离玩家原来的位置很远，兴趣范围先挪过去。
+        let first = cells.is_empty() && !st.cur_dim.is_main();
+        if first
+            && st.grants.approach(player, [x as f32, y as f32, z as f32])
+            && !st.presence.has_lease(player)
+        {
+            st.note_approach(player);
+        }
+        cells.push([x as i32, y as i32, z as i32]);
     }
     for [x, y, z] in cells {
         let chunk = BlockPos::new(x, y, z).chunk();

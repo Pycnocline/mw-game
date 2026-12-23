@@ -136,8 +136,13 @@ pub(super) fn parse_dim(args: &[&str]) -> Result<ServerCommand> {
     let &[id] = args else {
         bail!("usage: /dim <dimension>");
     };
-    crate::dimension::DimensionId::parse(id).map_err(|e| anyhow::anyhow!(e))?;
-    Ok(ServerCommand::Dim { dim: id.to_owned() })
+    // 与单机一样：不带命名空间的名字算 `base:` 下的。
+    let dim = match id.contains(':') {
+        true => id.to_owned(),
+        false => format!("base:{id}"),
+    };
+    crate::dimension::DimensionId::parse(&dim).map_err(|e| anyhow::anyhow!(e))?;
+    Ok(ServerCommand::Dim { dim })
 }
 
 pub(super) fn parse_kill(args: &[&str]) -> Result<ServerCommand> {
