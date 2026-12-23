@@ -220,19 +220,21 @@ impl Waves {
         }
     }
 
+    /// 渲染原点和液体贴图层，每帧都要写。
+    pub fn aim(&self, queue: &Queue, origin: Origin, liquids: [u32; 4]) {
+        let write = |at: usize, data: &[u8]| queue.write_buffer(&self.table, at as u64, data);
+        write(
+            std::mem::offset_of!(Table, liquids),
+            bytemuck::cast_slice(&liquids),
+        );
+        write(
+            std::mem::offset_of!(Table, starts),
+            bytemuck::bytes_of(&starts(origin)),
+        );
+    }
+
     /// 算出 `seconds` 时刻的波形。相位在这里用双精度折回一圈以内，玩很久也不会发抖。
-    pub fn update(
-        &self,
-        queue: &Queue,
-        encoder: &mut CommandEncoder,
-        seconds: f32,
-        origin: Origin,
-        liquids: [u32; 4],
-    ) {
-        let at = std::mem::offset_of!(Table, liquids) as u64;
-        queue.write_buffer(&self.table, at, bytemuck::cast_slice(&liquids));
-        let at = std::mem::offset_of!(Table, starts) as u64;
-        queue.write_buffer(&self.table, at, bytemuck::bytes_of(&starts(origin)));
+    pub fn update(&self, queue: &Queue, encoder: &mut CommandEncoder, seconds: f32) {
         let turn = f64::from(TAU);
         let data: Vec<[f32; 4]> = self
             .waves

@@ -270,12 +270,6 @@ impl Spaces {
         })
     }
 
-    /// 这一帧有没有半透明方块要画。
-    pub fn any_clear(&self) -> bool {
-        self.visible()
-            .any(|s| !s.selection.translucent.cmds.is_empty())
-    }
-
     /// 看得见的区块数和绘制调用数。
     pub fn counts(&self) -> [usize; 2] {
         self.visible().fold([0; 2], |[chunks, calls], s| {
