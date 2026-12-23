@@ -938,6 +938,7 @@ name = "mw-drops"
 version = "0.2.0"
 dependencies = [
  "mw-physics",
+ "mw-space",
 ]
 
 [[package]]

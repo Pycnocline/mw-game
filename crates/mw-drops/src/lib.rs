@@ -13,6 +13,7 @@ mod keyed;
 mod loc;
 mod merge;
 mod physics;
+mod ring_accel;
 
 pub use bytes::DecodeError;
 pub use drops::{Drops, ItemDrop, Params};

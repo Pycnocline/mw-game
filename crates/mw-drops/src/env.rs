@@ -3,6 +3,7 @@
 use mw_physics::{
     FrameSample, MaterialDef, MaterialId, MaterialPairOverride, DEFAULT_BASE_GRAVITY,
 };
+use mw_space::Grid;
 
 /// 掉落物默认材质参数（与普通固体默认一致）。
 pub const DEFAULT_DROP_MATERIAL: MaterialDef = MaterialDef {
@@ -41,6 +42,8 @@ pub struct DropEnv {
     pub terminal_speed: Option<f32>,
     /// 是否启用水流与浮力介质作用。
     pub allow_medium: bool,
+    /// 掉落物所在格子；`None` 或 `Grid::Straight` 表示直角格子。
+    pub grid: Option<Grid>,
 }
 
 impl DropEnv {
@@ -56,6 +59,7 @@ impl DropEnv {
             terminal_speed: (terminal_speed.is_finite() && terminal_speed > 0.0)
                 .then_some(terminal_speed),
             allow_medium: true,
+            grid: None,
         }
     }
 
@@ -70,7 +74,15 @@ impl DropEnv {
             overrides: Vec::new(),
             terminal_speed: None,
             allow_medium: false,
+            grid: None,
         }
+    }
+
+    /// 设置掉落物所在格子形状（如弯曲环面）。
+    #[must_use]
+    pub fn with_grid(mut self, grid: Grid) -> Self {
+        self.grid = Some(grid);
+        self
     }
 
     /// 构造带基准重力 `g₀ = 20.0` 的静止环境。

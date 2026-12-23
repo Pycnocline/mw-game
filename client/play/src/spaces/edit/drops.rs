@@ -7,8 +7,9 @@ use mw_mod_drops::{
     MaterialId, DEFAULT_DIM, DROPS_ID,
 };
 use mw_motion::{Pose, Time};
-use mw_physics::{FrameSample, FIXED_DT};
+use mw_physics::FIXED_DT;
 use mw_space_store::{Space, SpaceKey};
+use mw_space_walk::ring_shape_of;
 use mw_world::{BlockPos, BlockRegistry};
 use std::collections::BTreeSet;
 
@@ -48,14 +49,17 @@ impl SpaceHost {
     /// 为附着空间构造真实物理参考系样本（大环取解析 `Drive` 导数，载具取实际物理步状态）。
     ///
     /// 严禁使用渲染插值姿态 `shown`。
-    pub(super) fn drop_frame_sample(&self, key: SpaceKey, step_ms: u64) -> Option<FrameSample> {
-        self.spaces.get(key)?;
+    pub(super) fn drop_env(&self, key: SpaceKey, step_ms: u64) -> Option<DropEnv> {
+        let space = self.spaces.get(key)?;
         if let Some(ring) = self.rings.get(&key) {
             let now = Time::from_ms(i64::try_from(step_ms).unwrap_or(i64::MAX));
             let ext_g = self.ring_external_gravity(key, mw_physics::DEFAULT_BASE_GRAVITY);
-            return ring.frame_sample(now, ext_g).map(|(_, sample)| sample);
+            let shape = ring_shape_of(space);
+            let (placed, sample) = ring.frame_sample_for(shape, now, ext_g)?;
+            return Some(DropEnv::vacuum(sample).with_grid(placed.grid));
         }
-        self.yard.as_ref()?.fleet.frame_sample(key)
+        let sample = self.yard.as_ref()?.fleet.frame_sample(key)?;
+        Some(DropEnv::vacuum(sample))
     }
 }
 
@@ -118,8 +122,7 @@ impl VoxelGame {
         for step in f0..f1 {
             let step_ms = ((step + 1) * 25).div_ceil(3) as u64;
             for &key in &keys {
-                if let Some(sample) = self.dim.spaces.drop_frame_sample(key, step_ms) {
-                    let env = DropEnv::vacuum(sample);
+                if let Some(env) = self.dim.spaces.drop_env(key, step_ms) {
                     self.step_space_drops(key, &env, dt);
                 }
             }

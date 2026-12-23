@@ -206,7 +206,7 @@ impl Decks {
         })
     }
 
-    /// 大环的摆放与解析驱动定义（供掉落物等按子步采样解析加速度）。
+    /// 大环的摆放与解析驱动定义（供测试核验与附着空间判断）。
     pub(in crate::authority) fn ring_def(&self, key: u32) -> Option<Ring> {
         self.rings.get(&SpaceKey(key)).copied()
     }

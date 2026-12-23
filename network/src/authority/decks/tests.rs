@@ -159,4 +159,22 @@ impl Decks {
             yard.fleet.reset_motion_anchor(SpaceKey(key));
         }
     }
+
+    /// 测试用：按给定尺寸建一座环并挂上摆放，返回空间编号。
+    pub(in crate::authority) fn ring_space_for_test(
+        &mut self,
+        wrap: Option<mw_space_store::Wrap>,
+        ring: Ring,
+        cells: &[(BlockPos, mw_world::BlockId)],
+    ) -> SpaceKey {
+        let key = self.spaces.create(wrap);
+        if let Some(sp) = self.spaces.get_mut(key) {
+            for &(pos, id) in cells {
+                sp.set(pos, id);
+            }
+            sp.set_note(mw_space_walk::encode_ring(&ring, None));
+        }
+        self.rings.insert(key, ring);
+        key
+    }
 }

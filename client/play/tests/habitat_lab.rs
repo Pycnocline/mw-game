@@ -105,7 +105,9 @@ fn habitat_test_scene_supports_modes_ramp_return_and_ground_round_trip() {
         },
         drive: mw_motion::Drive::steady(0, 0.0, 1.0 / 30.0),
     };
-    let placed = plan_ring.placed(mw_motion::Time::from_ms(0)).unwrap();
+    let placed = plan_ring
+        .placed_for(mw_ring::RingShape::standard(), mw_motion::Time::from_ms(0))
+        .unwrap();
     let outer = mw_space::Mover {
         at: [10.0, 329.6, 0.0],
         velocity: [4.0, 1.0, -2.0],

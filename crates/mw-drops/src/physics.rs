@@ -8,7 +8,7 @@ use crate::env::{DropEnv, DEFAULT_SURFACE_MATERIAL, DEFAULT_SURFACE_MATERIAL_ID}
 use mw_physics::contact::{
     normal_load_from_accel, resolve_material_pair, solve_contact, ContactInput,
 };
-use mw_physics::{frame_accel, MaterialDef, MaterialId};
+use mw_physics::{MaterialDef, MaterialId};
 
 /// 掉落物半径（格）。
 pub const RADIUS: f32 = 0.125;
@@ -92,10 +92,10 @@ pub(crate) fn step_with_env(
         f64::from(d.vel[1]),
         f64::from(d.vel[2]),
     ];
-    let accel = frame_accel(&env.frame, r_local, v_rel);
+    let dt64 = f64::from(dt);
+    let accel = crate::ring_accel::accel_in(env, r_local, v_rel, dt64);
     let accel_f32 = [accel[0] as f32, accel[1] as f32, accel[2] as f32];
     let mass = env.mass.max(f32::EPSILON);
-    let dt64 = f64::from(dt);
 
     let contacts = find_compressed_contacts(d.pos, v_rel, accel_f32, mass, field, env);
     let mut new_vel = v_rel;

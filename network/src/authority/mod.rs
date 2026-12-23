@@ -80,6 +80,8 @@ mod drop_space_exit;
 #[cfg(test)]
 mod drop_space_exit_tests;
 #[cfg(test)]
+mod drop_space_ring_tests;
+#[cfg(test)]
 mod drop_space_tests;
 mod economy;
 mod exec;

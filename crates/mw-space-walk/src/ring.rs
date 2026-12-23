@@ -79,18 +79,6 @@ impl Ring {
         Some((placed, sample))
     }
 
-    /// 某一刻的形状、姿态以及基于解析 `Drive` 导数的随体参考系样本（标准尺寸）。
-    ///
-    /// 严禁从渲染插值帧差分角加速度；本方法直接经 `mw_physics::frame_sample_from_rig` 计算。
-    #[must_use]
-    pub fn frame_sample(
-        &self,
-        now: Time,
-        gravity_outer: [f64; 3],
-    ) -> Option<(Placed, FrameSample)> {
-        self.frame_sample_for(RingShape::standard(), now, gravity_outer)
-    }
-
     /// 构造从 `from_lap_s` 平滑变速到 `to_lap_s` 的驱动（0 表示静止，负数表示反转）。
     #[must_use]
     pub fn drive_between_periods(
@@ -113,12 +101,6 @@ impl Ring {
             grid: Grid::Ring(shape),
             pose: rig.pose(id, now)?,
         })
-    }
-
-    /// 某一刻的形状和姿态（标准尺寸）。摆放不是有效的数时返回 `None`。
-    #[must_use]
-    pub fn placed(&self, now: Time) -> Option<Placed> {
-        self.placed_for(RingShape::standard(), now)
     }
 }
 
