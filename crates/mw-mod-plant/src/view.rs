@@ -5,7 +5,7 @@ use mw_plant_line::Res;
 use mw_world::BlockPos;
 use std::collections::BTreeSet;
 
-use crate::rig::Module;
+use mw_plant_parts::Module;
 
 /// 出入口种类。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]

@@ -1,13 +1,13 @@
 //! 方块到厂房部件的对照表。名称与数值由内容层决定。
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use mw_enclosure::Shell;
 use mw_machine::Recipe;
 use mw_plant_hall::{Capability, HallType};
-use mw_world::BlockId;
+use mw_plant_parts::{Module, Piece, Rigs, Role, Span};
+use mw_world::{BlockId, BlockPos};
 
-use crate::rig::{Module, Span};
 use crate::view::PortKind;
 
 /// 一种厂内设备；由组件拼成时，这里说的是它的工位。
@@ -71,6 +71,27 @@ impl Catalog {
     /// 方块的部件；普通方块返回 `None`。
     pub fn part(&self, block: BlockId) -> Option<Part> {
         self.parts.get(&block).copied()
+    }
+
+    /// 给这些设备和配套分组；`off` 是关着的控制柜。
+    pub(crate) fn rigs(
+        &self,
+        pieces: &BTreeMap<BlockPos, BlockId>,
+        off: &BTreeSet<BlockPos>,
+    ) -> Rigs {
+        let piece = |(&pos, block): (&BlockPos, &BlockId)| {
+            let role = match self.part(*block)? {
+                Part::Device(tag) => Role::Station {
+                    tag,
+                    needs: self.devices.get(tag).map_or(&[], |d| &d.modules),
+                },
+                Part::Module(kind) => Role::Module(kind),
+                _ => return None,
+            };
+            let span = self.spans.get(block).copied().unwrap_or_default();
+            Some((pos, Piece { span, role }))
+        };
+        Rigs::assemble(pieces.iter().filter_map(piece), off)
     }
 
     /// 成形检测用的分类。

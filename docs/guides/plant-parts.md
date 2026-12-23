@@ -8,7 +8,7 @@
 - **工位**干活，是每座厂自己做的方块。摆几个就有几倍产量。
 - **配套**各厂共用，只有三种：控制柜 `plant_control`（2×3×1）、配电柜 `plant_power`（3×3×1）、上下料台 `plant_loader`（4×4×4）。
 - 两块占的长方体有一面相贴就算挨着，只碰到棱或角不算。挨着的连成一组，两组碰到一起就并成一组。
-- 一台配套最多带四个工位（`mw_mod_plant::STATIONS_PER_MODULE`，暂定）。不够时，按坐标排在后面的工位停着，窗口写明缺哪种。
+- 一台配套最多带四个工位（`mw_plant_parts::STATIONS_PER_MODULE`，暂定）。不够时，按坐标排在后面的工位停着，窗口写明缺哪种。
 - 不用配套的设备不进组，挨着柜子也不占名额。
 - 没有顺序要求，也没有哪一块代表整台。
 - 控制柜的窗口里可以停机和开机。关掉的柜子不带工位，它带的工位停下、退回没做完的料，存档记住开关。
@@ -43,4 +43,5 @@ Step {
 ## 验证
 
 `crates/mw-factory-host/tests/car_hall.rs` 是整厂测试的样子：照图纸搭好、供料，核对成品数和设备台数。
-分组规则的测试在 `crates/mw-mod-plant/tests/rigs.rs`。
+分组规则在 `crates/mw-plant-parts`，不认识配方和电力，它自己的测试在 `tests/group.rs`；
+接进厂房后的测试在 `crates/mw-mod-plant/tests/rigs.rs`。

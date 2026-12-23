@@ -4,11 +4,11 @@
 //! 这里按位置从前往后数，前几台算在干活，所以停一批只会让最后一台停下。
 
 use mw_plant_line::Res;
+use mw_plant_parts::Module;
 use mw_world::BlockPos;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::hall::Hall;
-use crate::rig::Module;
 use crate::site::PlantSite;
 use crate::view::PieceView;
 

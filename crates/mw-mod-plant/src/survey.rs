@@ -11,7 +11,6 @@ use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, AIR};
 use crate::aisle::low;
 use crate::catalog::{Catalog, Part};
 use crate::hall::{Hall, PORT_RATE};
-use crate::rig::Rigs;
 use crate::view::PortKind;
 
 /// 厂内各种部件，按坐标存。
@@ -221,7 +220,7 @@ impl Hall {
             // 拆掉的控制柜重新放下时是开着的。
             self.off.retain(|p| found.pieces.contains_key(p));
         }
-        self.rigs = Rigs::assemble(catalog, &found.pieces, &self.off);
+        self.rigs = catalog.rigs(&found.pieces, &self.off);
         self.pieces = found.pieces;
         self.sync_devices(catalog, self.rigs.ready());
         if !owner {

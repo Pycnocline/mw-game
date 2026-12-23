@@ -1,9 +1,9 @@
 //! 控制柜的启停开关：关掉的柜子不再带工位，超出其余柜子名额的工位停下，做到一半的料退回厂里。
 
+use mw_plant_parts::Module;
 use mw_world::BlockPos;
 
 use crate::catalog::Part;
-use crate::rig::{Module, Rigs};
 use crate::site::PlantSite;
 
 impl PlantSite {
@@ -21,7 +21,7 @@ impl PlantSite {
             false => hall.off.insert(pos),
         };
         if changed {
-            hall.rigs = Rigs::assemble(&self.catalog, &hall.pieces, &hall.off);
+            hall.rigs = self.catalog.rigs(&hall.pieces, &hall.off);
             hall.sync_devices(&self.catalog, hall.rigs.ready());
         }
         true

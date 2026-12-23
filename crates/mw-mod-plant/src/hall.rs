@@ -11,9 +11,9 @@ use crate::aisle::Aisles;
 use crate::catalog::Catalog;
 use crate::crew::Crew;
 use crate::haul::{Floor, Haul, LOAD};
-use crate::rig::Rigs;
 use crate::survey::Survey;
 use crate::view::{HallIo, PortKind};
+use mw_plant_parts::Rigs;
 
 /// 每个进料口或出料口每秒通过的件数，流体按每百毫升一件折算（暂定）。
 pub(crate) const PORT_RATE: u64 = LOAD;

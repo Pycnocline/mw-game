@@ -1532,6 +1532,7 @@ dependencies = [
  "mw-machine",
  "mw-plant-hall",
  "mw-plant-line",
+ "mw-plant-parts",
  "mw-power",
  "mw-runtime",
  "mw-world",
@@ -1789,6 +1790,13 @@ name = "mw-plant-line"
 version = "0.2.0"
 dependencies = [
  "mw-machine",
+]
+
+[[package]]
+name = "mw-plant-parts"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
 ]
 
 [[package]]
