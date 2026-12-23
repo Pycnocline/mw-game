@@ -17,7 +17,7 @@ use mw_power::{rated_power, SourceKind};
 use mw_reactor::basin::BASIN_SLOTS;
 use mw_reactor::dry_store::STORE_SLOTS;
 use mw_reactor::pool::SLOTS;
-use mw_structure::power_plants as bp;
+use mw_structure::power_plants::{self as bp, PlantPart, PLANT_PARTS};
 use mw_world::BlockRegistry;
 
 /// 物料入口口对每种可烧物品留的容量。
@@ -134,6 +134,15 @@ impl Kind {
             // 余热不用也会散掉，和风光一样算免费能量。
             Self::DryStore => SourceKind::Free,
         }
+    }
+
+    /// 这种设备还缺哪种部件，按部件编号报第一种；部件齐了或本来不分部件为 `None`。
+    pub(crate) fn missing(self, ports: &Ports) -> Option<PlantPart> {
+        let id = self.blueprint_id();
+        PLANT_PARTS
+            .into_iter()
+            .filter(|p| p.blueprint() == id)
+            .find(|&p| ports.count(Role::Part(p)) < p.slots().len())
     }
 
     /// 成形后是否满足运转条件：口方块真的放上了，而不是留着外壳。

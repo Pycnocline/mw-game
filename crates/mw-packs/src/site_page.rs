@@ -25,6 +25,8 @@ mod lab;
 mod magic;
 #[cfg(feature = "magic")]
 mod magic_net;
+#[cfg(feature = "powerplant")]
+mod part;
 #[cfg(feature = "plant")]
 mod piece;
 #[cfg(feature = "plant")]
@@ -39,6 +41,8 @@ mod wire;
 
 #[cfg(feature = "machine")]
 pub use endgame::endgame_page;
+#[cfg(feature = "powerplant")]
+pub use part::part_page;
 #[cfg(feature = "plant")]
 pub use piece::{piece_page, SWITCH_OFF, SWITCH_ON};
 #[cfg(feature = "plant")]
@@ -144,6 +148,8 @@ pub fn has_site_page(block: &str) -> bool {
         b if plant::is_block(b) => true,
         #[cfg(feature = "powerplant")]
         b if station::is_block(b) => true,
+        #[cfg(feature = "powerplant")]
+        b if part::is_block(b) => true,
         #[cfg(feature = "magic")]
         name if magic_net::is_block(name) => true,
         #[cfg(feature = "husbandry")]

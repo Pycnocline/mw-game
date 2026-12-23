@@ -4,8 +4,8 @@
 
 use crate::game::VoxelGame;
 use mw_packs::{
-    describe_site, endgame_page, piece_page, plant_page, station_page, SiteAction, SitePage,
-    SiteValue,
+    describe_site, endgame_page, part_page, piece_page, plant_page, station_page, SiteAction,
+    SitePage, SiteValue,
 };
 use mw_world::BlockPos;
 
@@ -36,6 +36,9 @@ impl VoxelGame {
         }
         let local = crate::actions::LOCAL_PLAYER;
         let world = self.dim.streamer.world();
+        if let Some(view) = factory.part_view(world, p) {
+            return Some(part_page(&view));
+        }
         if let Some(view) = factory.station_view(world, p, |at| self.locks().allows(at, local)) {
             return Some(station_page(&view));
         }

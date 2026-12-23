@@ -56,6 +56,15 @@
 | `array_cell_blank` | 空白储能单元 | 3–7 | 占位用，容量 0、无自放电；允许阵列先搭满外形、再逐步换成真单元 | 核对（energy-storage.md） |
 | `pool_core_controller_t6` | 池式堆芯控制器 | 6 | 大型结构，一池最多装 64 件燃料组件，只出蒸汽不发电，满功率 32,000 毫升/秒；窗口里可调功率 | 核对（pool-core.md） |
 | `pool_core_grid_t6` | 燃料格架 | 6 | 池底的燃料架，三层共 192 格，堆芯运转时发蓝光 | 核对（pool-core.md） |
+| `turbine_hp_casing_t6` | 汽轮机高压缸 | 6 | 整机汽轮机组的高压缸，看进汽量和进汽口 | 核对（pool-core.md） |
+| `turbine_lp_casing_t6` | 汽轮机低压缸 | 6 | 整机汽轮机组的低压缸，一套三个 | 核对（pool-core.md） |
+| `turbine_generator_t6` | 汽轮发电机 | 6 | 整机汽轮机组的发电机 | 核对（pool-core.md） |
+| `turbine_exciter_t6` | 励磁机 | 6 | 整机汽轮机组的励磁机 | 核对（pool-core.md） |
+| `pool_rod_drive_t6` | 控制棒驱动机构 | 6 | 大堆芯的控制棒驱动，看功率设定和产汽 | 核对（pool-core.md） |
+| `pool_refueler_t6` | 换料机构 | 6 | 大堆芯的换料机构，看等着装堆的燃料 | 核对（pool-core.md） |
+| `basin_cooling_pump_t6` | 水池冷却泵 | 6 | 乏燃料水池的冷却泵 | 核对（pool-core.md） |
+| `basin_hoist_t6` | 水池装卸机 | 6 | 乏燃料水池进出燃料的装卸机 | 核对（pool-core.md） |
+| `cask_crane_t6` | 储运桶吊机 | 6 | 干式贮存场的吊机 | 核对（pool-core.md） |
 | `fuel_basin_controller_t6` | 乏燃料水池控制器 | 6 | 大型结构，一池最多泡 64 件乏燃料组件，每件泡 8,000 秒，边泡边耗水 | 核对（pool-core.md） |
 | `fission_rod_cooled` | 冷却燃料棒 | 6 | 乏燃料棒在水池里泡凉后的样子，可以离心回收铀 | 核对（pool-core.md） |
 | `dry_store_controller_t6` | 干式贮存场控制器 | 6 | 大型结构，最多放 64 件冷却燃料组件，不用水不用电；余热每件每秒发 2 单位，8,000 秒后减半，再过 8,000 秒放完 | 核对（pool-core.md） |

@@ -4,7 +4,7 @@ use crate::device::{Device, Ids, Run, Supply};
 use crate::kind::{port_rating, Kind};
 use crate::ports::Ports;
 use crate::station::Meter;
-use mw_power::{Grid, LoadReq, Port, Power, PowerClient};
+use mw_power::{Grid, LoadReq, Port, Power, PowerClient, SourceKind};
 use mw_world::BlockPos;
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
@@ -95,14 +95,23 @@ impl PowerClient for Plants {
                     .sum()
             };
             let cap: u64 = plant.outlets.iter().map(Outlet::rating).sum();
-            let supply = plant.device.run(Run {
-                dt_ms,
-                room_mu: room,
-                cap,
-                grid_units: plant.granted,
-                ports: &plant.ports,
-                ids: &self.ids,
-            });
+            // 缺部件的设备停着：不推进，也不出电。
+            let missing = plant.kind.missing(&plant.ports).is_some();
+            let supply = if missing {
+                match plant.kind.source_kind() {
+                    SourceKind::Free => Supply::Free(0),
+                    _ => Supply::None { running: false },
+                }
+            } else {
+                plant.device.run(Run {
+                    dt_ms,
+                    room_mu: room,
+                    cap,
+                    grid_units: plant.granted,
+                    ports: &plant.ports,
+                    ids: &self.ids,
+                })
+            };
             plant.last_ms = plant.last_ms.max(now_ms);
             let producing = match supply {
                 Supply::Fuel(_) if load => plant.device.charge().is_some_and(|c| c.1),

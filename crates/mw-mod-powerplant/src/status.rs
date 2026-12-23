@@ -3,6 +3,7 @@
 use crate::client::Plant;
 use crate::device::Ids;
 use crate::site::PowerPlantSite;
+use mw_structure::power_plants::PlantPart;
 use mw_world::BlockPos;
 
 /// 一座发电设备停着的原因。
@@ -28,6 +29,8 @@ pub enum Stall {
     TurnedOff,
     /// 发的电没人用，缓冲满了。
     PowerUnused,
+    /// 缺一种部件。
+    MissingPart(PlantPart),
 }
 
 /// 一座发电设备的现状。
@@ -42,6 +45,9 @@ pub enum PlantStatus {
 impl Plant {
     pub(crate) fn status(&self, ids: &Ids) -> PlantStatus {
         // 发电设备边进料边发电，罐子常常刚好用空，所以还在出电就不算停。
+        if let Some(part) = self.kind.missing(&self.ports) {
+            return PlantStatus::Idle(Some(Stall::MissingPart(part)));
+        }
         if self.last_ms < self.generating_until {
             return PlantStatus::Running;
         }

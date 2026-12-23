@@ -363,6 +363,168 @@
     {
       "file": "content-coverage",
       "section": "3",
+      "listed_as": "turbine_hp_casing_t6",
+      "ids": [
+        "base:turbine_hp_casing_t6"
+      ],
+      "name": "汽轮机高压缸",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "整机汽轮机组的高压缸，看进汽量和进汽口",
+      "origin": "核对（pool-core.md）",
+      "phase": "later",
+      "existing": [
+        "base:turbine_hp_casing_t6"
+      ]
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "turbine_lp_casing_t6",
+      "ids": [
+        "base:turbine_lp_casing_t6"
+      ],
+      "name": "汽轮机低压缸",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "整机汽轮机组的低压缸，一套三个",
+      "origin": "核对（pool-core.md）",
+      "phase": "later",
+      "existing": [
+        "base:turbine_lp_casing_t6"
+      ]
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "turbine_generator_t6",
+      "ids": [
+        "base:turbine_generator_t6"
+      ],
+      "name": "汽轮发电机",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "整机汽轮机组的发电机",
+      "origin": "核对（pool-core.md）",
+      "phase": "later",
+      "existing": [
+        "base:turbine_generator_t6"
+      ]
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "turbine_exciter_t6",
+      "ids": [
+        "base:turbine_exciter_t6"
+      ],
+      "name": "励磁机",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "整机汽轮机组的励磁机",
+      "origin": "核对（pool-core.md）",
+      "phase": "later",
+      "existing": [
+        "base:turbine_exciter_t6"
+      ]
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "pool_rod_drive_t6",
+      "ids": [
+        "base:pool_rod_drive_t6"
+      ],
+      "name": "控制棒驱动机构",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "大堆芯的控制棒驱动，看功率设定和产汽",
+      "origin": "核对（pool-core.md）",
+      "phase": "later",
+      "existing": [
+        "base:pool_rod_drive_t6"
+      ]
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "pool_refueler_t6",
+      "ids": [
+        "base:pool_refueler_t6"
+      ],
+      "name": "换料机构",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "大堆芯的换料机构，看等着装堆的燃料",
+      "origin": "核对（pool-core.md）",
+      "phase": "later",
+      "existing": [
+        "base:pool_refueler_t6"
+      ]
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "basin_cooling_pump_t6",
+      "ids": [
+        "base:basin_cooling_pump_t6"
+      ],
+      "name": "水池冷却泵",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "乏燃料水池的冷却泵",
+      "origin": "核对（pool-core.md）",
+      "phase": "later",
+      "existing": [
+        "base:basin_cooling_pump_t6"
+      ]
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "basin_hoist_t6",
+      "ids": [
+        "base:basin_hoist_t6"
+      ],
+      "name": "水池装卸机",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "乏燃料水池进出燃料的装卸机",
+      "origin": "核对（pool-core.md）",
+      "phase": "later",
+      "existing": [
+        "base:basin_hoist_t6"
+      ]
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "cask_crane_t6",
+      "ids": [
+        "base:cask_crane_t6"
+      ],
+      "name": "储运桶吊机",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "干式贮存场的吊机",
+      "origin": "核对（pool-core.md）",
+      "phase": "later",
+      "existing": [
+        "base:cask_crane_t6"
+      ]
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
       "listed_as": "fuel_basin_controller_t6",
       "ids": [
         "base:fuel_basin_controller_t6"

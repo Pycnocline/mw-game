@@ -5,6 +5,7 @@
 //! - 储运桶：`y` 从 0 到 2，四排四列共 16 根柱子，48 格；一根柱子对应四件组件；
 //! - 台面上的口（壳格兼作口位）：左前角物料入口，右前角出料口，后沿两个能量口。
 
+use super::parts;
 use super::plan::{tiers, Plan};
 use super::{ENERGY_PORT_PREFIX, ITEM_IN_BLOCK, ITEM_OUT_BLOCK, SHELL_PREFIX};
 
@@ -29,6 +30,7 @@ pub(super) fn block_names() -> Vec<String> {
         .map(str::to_owned)
         .into();
     out.extend(tiers(SHELL_PREFIX));
+    out.extend(parts::blocks_of(DRY_STORE_ID));
     out.extend(tiers(ENERGY_PORT_PREFIX));
     out
 }
@@ -45,6 +47,7 @@ pub fn dry_store_blueprint_json() -> String {
         let power = tiers(ENERGY_PORT_PREFIX);
         plan.port([x, 0, BACK_Z], &power, &shell, "power", false);
     }
+    parts::place(&mut plan, DRY_STORE_ID, &shell);
     for x in -HALF_X..=HALF_X {
         for z in 0..=BACK_Z {
             plan.shell([x, -1, z], &shell);

@@ -27,7 +27,7 @@ fn power_catalog_is_complete() {
     let batches = files("power");
     assert_eq!(
         batches.iter().map(|b| b.entries.len()).collect::<Vec<_>>(),
-        [99, 96, 67, 36]
+        [99, 96, 67, 45]
     );
 }
 

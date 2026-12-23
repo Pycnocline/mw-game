@@ -17,6 +17,7 @@
 //!
 //! 叶轮固定在机组里，不用玩家装。
 
+use super::parts;
 use super::plan::{tiers, Plan, WINDOW};
 use super::{ENERGY_PORT_PREFIX, FLUID_IN_PREFIX, INLET_BLOCK, OUTLET_BLOCK, SHELL_PREFIX};
 
@@ -49,6 +50,7 @@ pub(super) fn block_names() -> Vec<String> {
         .map(str::to_owned)
         .into();
     out.extend(tiers(SHELL_PREFIX));
+    out.extend(parts::blocks_of(GRAND_TURBINE_ID));
     out.extend(tiers(ENERGY_PORT_PREFIX));
     out.extend(tiers(FLUID_IN_PREFIX));
     out.extend(tiers(FLUID_OUT_PREFIX));
@@ -104,6 +106,7 @@ pub fn grand_turbine_blueprint_json() -> String {
         plan.port([-3, 0, z], &power, &shell, "power", false);
         plan.port([3, 0, z], &power, &shell, "power", false);
     }
+    parts::place(&mut plan, GRAND_TURBINE_ID, &shell);
     for z in 0..=53 {
         for y in -4..=4 {
             for x in -4..=4 {

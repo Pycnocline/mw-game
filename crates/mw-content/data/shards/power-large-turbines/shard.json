@@ -104,6 +104,46 @@
     "peak_efficiency_pct": 90,
     "life_hours": 160
    }
+  },
+  {
+   "id": "base:turbine_hp_casing_t6",
+   "kind": "block",
+   "tier": 6,
+   "provisional": true,
+   "fields": {
+    "structure": "part",
+    "part_of": "base:grand_turbine_controller_t6"
+   }
+  },
+  {
+   "id": "base:turbine_lp_casing_t6",
+   "kind": "block",
+   "tier": 6,
+   "provisional": true,
+   "fields": {
+    "structure": "part",
+    "part_of": "base:grand_turbine_controller_t6"
+   }
+  },
+  {
+   "id": "base:turbine_generator_t6",
+   "kind": "block",
+   "tier": 6,
+   "provisional": true,
+   "fields": {
+    "structure": "part",
+    "part_of": "base:grand_turbine_controller_t6"
+   }
+  },
+  {
+   "id": "base:turbine_exciter_t6",
+   "kind": "block",
+   "tier": 6,
+   "provisional": true,
+   "fields": {
+    "structure": "part",
+    "part_of": "base:grand_turbine_controller_t6"
+   }
   }
  ]
 }

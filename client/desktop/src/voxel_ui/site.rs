@@ -167,7 +167,7 @@ impl VoxelUi {
         });
         // 厂房设备的每一块用自己的名字，别的站点用这类页面的名字。
         let title = match &*page.kind {
-            "piece" => super::title::title(game, pos),
+            "piece" | "part" => super::title::title(game, pos),
             kind => tr(&format!("ui.site.title.{kind}")),
         };
         self.ui.ui.open_site(title, rows, buttons);

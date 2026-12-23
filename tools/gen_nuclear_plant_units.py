@@ -19,6 +19,9 @@ PARTS = ((0, 2, 1, 2), (3, 14, 3, 5), (15, 16, 1, 2), (17, 23, 4, 6), (24, 26, 2
          (34, 36, 2, 3), (37, 43, 4, 6), (44, 46, 2, 3), (47, 53, 3, 5))
 LOW_PRESSURE = (17, 27, 37)
 DRAINS = (18, 22, 28, 32)  # 六个冷凝水出口位里用上的四个
+# 单独放的部件：方块、相对轴线的高度、沿机组的位置。
+PART_SLOTS = (("turbine_hp_casing_t6", 3, 50), ("turbine_generator_t6", 3, 9), ("turbine_exciter_t6", 1, 1),
+              *(("turbine_lp_casing_t6", 4, z) for z in (20, 30, 40)))
 ENERGY = (6, 11)  # 两个能量口，都开在朝南墙的一侧
 INLETS = ((-2, 0), (0, -2), (0, 2), (2, 0))  # 进汽口相对轴线的 (y, z)
 
@@ -44,6 +47,9 @@ def pool(cx, s):
                 for y in range(floor + 1, floor + 4):
                     put(*at(x, y, z), "pool_core_grid_t6" if abs(x) + abs(z) > 1 else CASING)
     put(*at(0, 0, -9), "pool_core_controller_t6")
+    # 单独放的部件，位置同 mw-structure 的 `power_plants/parts.rs`。
+    put(*at(5, 0, -8), "pool_rod_drive_t6")
+    put(*at(-5, 0, 8), "pool_refueler_t6")
     put(*at(-2, 0, 9), "port_item_in")
     put(*at(2, 0, 9), "port_item_out")
     for z in SIDES:
@@ -105,9 +111,11 @@ def grand_turbine(s):
         put(*p, "turbine_condensate_outlet_t3")
     for z in ENERGY:
         put(*at(z, 0, 3), "port_energy_t6")
-    box(*at(20, 7, 0), *at(50, 7, 0), HOT)  # 跨接汽管，从高压缸顶上连到三级低压缸
+    for name, y, z in PART_SLOTS:
+        put(*at(z, y, 0), name)
+    box(*at(20, 7, -2), *at(50, 7, -2), HOT)  # 跨接汽管，从高压缸顶上连到三级低压缸，让开缸顶的部件
     for z, low in ((20, 5), (30, 5), (40, 5), (50, 4)):
-        box(*at(z, low, 0), *at(z, 6, 0), HOT)
+        box(*at(z, low, -2), *at(z, 6, -2), HOT)
     for z in (15, 25, 45):
         box(*at(z, 1 - AXIS_Y, 0), *at(z, -3 if z != 15 else -2, 0), TRIM)
     return inlets, drains

@@ -30,7 +30,7 @@ fn slug(kind: Kind) -> &'static str {
     }
 }
 
-fn reason(why: Option<Stall>) -> &'static str {
+pub(super) fn reason(why: Option<Stall>) -> &'static str {
     match why {
         Some(Stall::NoFuel) => "station_no_fuel",
         Some(Stall::NoWater) => "station_no_water",
@@ -42,6 +42,7 @@ fn reason(why: Option<Stall>) -> &'static str {
         Some(Stall::OutputBlocked) => "station_output_blocked",
         Some(Stall::TurnedOff) => "station_turned_off",
         Some(Stall::PowerUnused) => "station_unused",
+        Some(Stall::MissingPart(_)) => "station_missing_part",
         None => "station_standby",
     }
 }

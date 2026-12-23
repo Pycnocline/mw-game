@@ -4,7 +4,8 @@ use crate::client::{Outlet, Plant, Plants};
 use crate::device::Ids;
 use crate::kind::{port_rating, Kind};
 use crate::patches::Patches;
-use crate::ports::{PortBlocks, Ports, Role};
+use crate::port_blocks::PortBlocks;
+use crate::ports::{Ports, Role};
 use crate::screens::Screens;
 use crate::well::{Magnets, Well};
 use mw_machine::{Factory, SiteKind, SiteSpec};
@@ -33,7 +34,7 @@ pub struct PowerPlantSite {
     /// 冷却塔汽口。
     pub(crate) mouths: Patches,
     controllers: BTreeMap<BlockId, (Kind, u8)>,
-    port_blocks: PortBlocks,
+    pub(crate) port_blocks: PortBlocks,
     tracked: BTreeSet<BlockPos>,
     well: Well,
     magnets: Magnets,

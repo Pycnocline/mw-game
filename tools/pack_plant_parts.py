@@ -9,6 +9,7 @@ tiles only have to make the roles distinguishable. Output is deterministic.
 from pack_canvas import Canvas
 from pack_machines import window
 from pack_palette import RAMPS
+from pack_plant_units import UNIT_PARTS, unit_part, window_entry, window_tile  # noqa: F401 (pack_shell_blocks takes window_entry from here)
 
 HULL, STEEL, GLOW = RAMPS["hull"], RAMPS["steel"], RAMPS["glow"]
 AMBER, TEAL, COPPER, VIOLET = RAMPS["amber"], RAMPS["teal"], RAMPS["copper"], RAMPS["violet"]
@@ -184,26 +185,6 @@ def port(size, kind, ring):
     return c
 
 
-def window_tile(size):
-    """An observation window: a plating frame around open glass with two glints, so the glow of the
-    parts behind it shows through (the tile is cut out around the frame and glints)."""
-    c = Canvas(size)
-    c.rect(0, 0, 16, 16, HULL[0])
-    c.rect(1, 1, 15, 15, HULL[2])
-    c.rect(2, 2, 14, 14, (0, 0, 0, 0))
-    c.rect(2, 2, 14, 3, HULL[1])
-    c.rect(2, 2, 3, 14, HULL[1])
-    for k in range(3):  # diagonal glints
-        c.rect(5 + k, 10 - k, 7 + k, 11 - k, TEAL[4])
-    c.rect(10, 5, 12, 6, TEAL[3])
-    return c
-
-
-def window_entry():
-    """blocks.json entry of `base:shell_window`: one cut-out tile on every face."""
-    return {"model": "faces", "faces": {"all": "plant_window"}, "render": "cutout"}
-
-
 def plant_part_tiles(size=16):
     """Texture name -> image for every plant part set (`plant_<role>_front|side|top`)."""
     out = {"plant_window": window_tile(size).image()}
@@ -221,6 +202,8 @@ def plant_part_tiles(size=16):
         out[f"plant_core_{k}"] = core(size, k).image()
         for state in ("ready", "lit"):
             out[f"plant_core_{state}_{k}"] = core(size, k, state).image()
+        for name in UNIT_PARTS:
+            out[f"plant_unit_{name}_{k}"] = unit_part(_plate(size, AMBER if k == "side" else None), name).image()
         for kind, ring in PORT_RING.items():
             out[f"plant_port_{kind}_{k}"] = port(size, k, ring).image()
     return out
@@ -235,6 +218,8 @@ CASING_PREFIXES = ("shell_t", "fission_core_casing", "enriched_reactor_casing", 
 
 def plant_look(key):
     """Role set name (`plant_casing`, `plant_port_fluid_in`, ...) of a block key, or None to keep the shell look."""
+    if key.removesuffix("_t6") in UNIT_PARTS:
+        return "plant_unit_" + key.removesuffix("_t6")
     if key.startswith(CONTROLLER_PREFIXES):
         return "plant_controller"
     if key.startswith(CASING_PREFIXES):

@@ -8,6 +8,7 @@
 //!
 //! 池里灌不灌水不影响成形，格架上方六格深的空间留给水。
 
+use super::parts;
 use super::plan::{tiers, Plan};
 use super::{FLUID_IN_PREFIX, ITEM_IN_BLOCK, ITEM_OUT_BLOCK, POOL_GRID_BLOCK, SHELL_PREFIX};
 
@@ -38,6 +39,7 @@ pub(super) fn block_names() -> Vec<String> {
     .map(str::to_owned)
     .into();
     out.extend(tiers(SHELL_PREFIX));
+    out.extend(parts::blocks_of(BASIN_ID));
     out.extend(tiers(FLUID_IN_PREFIX));
     out
 }
@@ -55,6 +57,7 @@ pub fn basin_blueprint_json() -> String {
         let water = tiers(FLUID_IN_PREFIX);
         plan.port([x, 0, BACK_Z], &water, &shell, "fluid_in", false);
     }
+    parts::place(&mut plan, BASIN_ID, &shell);
     for x in -HALF_X..=HALF_X {
         for z in 0..=BACK_Z {
             plan.wall([x, FLOOR_Y, z], &shell);

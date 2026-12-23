@@ -144,13 +144,13 @@ fn the_fuel_basin_forms_in_every_facing_with_one_rack_per_assembly() {
     }
 }
 
-/// 手算：台面 9×9 = 81；四排四列、三格高的储运桶 48；台面上控制器 1、口 4。合计 134。
+/// 手算：台面 9×9 = 81；四排四列、三格高的储运桶 48；台面上控制器 1、口 4、吊机的部件格 1。合计 135。
 #[test]
 fn the_dry_store_forms_in_every_facing_with_sixteen_casks() {
     for facing in Facing::ALL {
         let b = build(DRY_STORE_ID, "base:dry_store_controller_t6", facing);
         let f = formed(&b);
-        assert_eq!((f.cells.len(), f.facing), (134, facing));
+        assert_eq!((f.cells.len(), f.facing), (135, facing));
         assert_eq!(
             [PortKind::ItemIn, PortKind::ItemOut, PortKind::Power].map(|k| count(&f, k)),
             [1, 1, 2]

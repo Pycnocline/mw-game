@@ -10,6 +10,7 @@
 //!
 //! 池里灌不灌水不影响成形，格架上方十一格深的空间留给水。
 
+use super::parts;
 use super::plan::{tiers, Plan};
 use super::{ITEM_IN_BLOCK, ITEM_OUT_BLOCK, SHELL_PREFIX, STEAM_PORT_BLOCK};
 
@@ -47,6 +48,7 @@ pub(super) fn block_names() -> Vec<String> {
     .map(str::to_owned)
     .into();
     out.extend(tiers(SHELL_PREFIX));
+    out.extend(parts::blocks_of(POOL_ID));
     out.extend(tiers(FLUID_IN_PREFIX));
     out
 }
@@ -74,6 +76,7 @@ pub fn pool_blueprint_json() -> String {
         plan.port(at(-9, 0, z), &steam, &shell, "fluid_out", false);
         plan.port(at(9, 0, z), &water_in, &shell, "fluid_in", false);
     }
+    parts::place(&mut plan, POOL_ID, &shell);
     let fresh = [ITEM_IN_BLOCK.to_owned()];
     let spent = [ITEM_OUT_BLOCK.to_owned()];
     plan.port(at(-2, 0, 9), &fresh, &shell, "item_in", false);

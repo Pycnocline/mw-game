@@ -938,6 +938,28 @@
       },
       "model": "faces"
     },
+    "base:basin_cooling_pump_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_basin_cooling_pump_top",
+        "front": "plant_unit_basin_cooling_pump_front",
+        "side": "plant_unit_basin_cooling_pump_side",
+        "up": "plant_unit_basin_cooling_pump_top"
+      },
+      "model": "faces",
+      "rig": "unit_cooling_pump"
+    },
+    "base:basin_hoist_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_basin_hoist_top",
+        "front": "plant_unit_basin_hoist_front",
+        "side": "plant_unit_basin_hoist_side",
+        "up": "plant_unit_basin_hoist_top"
+      },
+      "model": "faces",
+      "rig": "unit_hoist"
+    },
     "base:battery": {
       "faces": {
         "down": "battery_top",
@@ -6020,6 +6042,17 @@
       },
       "render": "cutout",
       "soaks": true
+    },
+    "base:cask_crane_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_cask_crane_top",
+        "front": "plant_unit_cask_crane_front",
+        "side": "plant_unit_cask_crane_side",
+        "up": "plant_unit_cask_crane_top"
+      },
+      "model": "faces",
+      "rig": "unit_crane"
     },
     "base:caster_t2": {
       "emission": 0.35,
@@ -22548,6 +22581,28 @@
         "level": 2
       },
       "model": "faces"
+    },
+    "base:pool_refueler_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_pool_refueler_top",
+        "front": "plant_unit_pool_refueler_front",
+        "side": "plant_unit_pool_refueler_side",
+        "up": "plant_unit_pool_refueler_top"
+      },
+      "model": "faces",
+      "rig": "unit_refueler"
+    },
+    "base:pool_rod_drive_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_pool_rod_drive_top",
+        "front": "plant_unit_pool_rod_drive_front",
+        "side": "plant_unit_pool_rod_drive_side",
+        "up": "plant_unit_pool_rod_drive_top"
+      },
+      "model": "faces",
+      "rig": "unit_rod_drive"
     },
     "base:port_energy_t1": {
       "emission": 0.35,
@@ -45495,6 +45550,50 @@
         "level": 2
       },
       "model": "faces"
+    },
+    "base:turbine_exciter_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_turbine_exciter_top",
+        "front": "plant_unit_turbine_exciter_front",
+        "side": "plant_unit_turbine_exciter_side",
+        "up": "plant_unit_turbine_exciter_top"
+      },
+      "model": "faces",
+      "rig": "unit_exciter"
+    },
+    "base:turbine_generator_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_turbine_generator_top",
+        "front": "plant_unit_turbine_generator_front",
+        "side": "plant_unit_turbine_generator_side",
+        "up": "plant_unit_turbine_generator_top"
+      },
+      "model": "faces",
+      "rig": "unit_generator"
+    },
+    "base:turbine_hp_casing_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_turbine_hp_casing_top",
+        "front": "plant_unit_turbine_hp_casing_front",
+        "side": "plant_unit_turbine_hp_casing_side",
+        "up": "plant_unit_turbine_hp_casing_top"
+      },
+      "model": "faces",
+      "rig": "unit_hp_casing"
+    },
+    "base:turbine_lp_casing_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "plant_unit_turbine_lp_casing_top",
+        "front": "plant_unit_turbine_lp_casing_front",
+        "side": "plant_unit_turbine_lp_casing_side",
+        "up": "plant_unit_turbine_lp_casing_top"
+      },
+      "model": "faces",
+      "rig": "unit_lp_casing"
     },
     "base:turbine_rotor_mount_t3": {
       "emission": 0.35,

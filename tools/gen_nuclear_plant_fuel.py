@@ -41,6 +41,8 @@ def basin():
     put(*at(0, 0, 0), "fuel_basin_controller_t6")
     put(*at(-6, 0, 5), "port_item_in")
     put(*at(6, 0, 5), "port_item_out")
+    put(*at(-6, 0, 8), "basin_cooling_pump_t6")
+    put(*at(6, 0, 8), "basin_hoist_t6")
     for x in (-2, 2):
         put(*at(x, 0, 10), "port_fluid_in_t7")
     put(*at(2, 0, 11), "fluid_pipe_t7")
@@ -87,6 +89,7 @@ def dry_store():
     put(0, 1, STORE, "dry_store_controller_t6")
     put(-4, 1, STORE, "port_item_in")
     put(4, 1, STORE, "port_item_out")
+    put(0, 1, STORE + 8, "cask_crane_t6")
     put(5, 1, STORE, ITEM_PIPE)
     put(6, 1, STORE, "drawer_1")
     for x in (-2, 2):

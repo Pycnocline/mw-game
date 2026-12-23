@@ -98,7 +98,11 @@ impl Site {
             .unwrap();
         let shell = self.reg.lookup("base:shell_t1").unwrap();
         for c in preview(&bp, pos, facing, 0) {
-            let block = match c.allowed.contains(&shell) {
+            // 部件格放部件，别的壳格放外壳。
+            let part = mw_mod_powerplant::PLANT_PARTS
+                .iter()
+                .any(|p| self.reg.lookup(p.block()) == Some(c.allowed[0]));
+            let block = match c.allowed.contains(&shell) && !part {
                 true => shell,
                 false => c.allowed[0],
             };
