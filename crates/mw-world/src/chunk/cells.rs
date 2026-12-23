@@ -198,14 +198,10 @@ impl Cells {
         }
     }
 
-    /// 换成收拢形式，返回是否有变化。
-    pub(super) fn condense(&mut self) -> bool {
-        let Cells::Packed(p) = self else { return false };
-        let Some(c) = Condensed::new(p) else {
-            return false;
-        };
-        *self = Cells::Condensed(c);
-        true
+    /// 构造收拢形式；已是收拢形式或省不下空间时返回 `None`。
+    pub(super) fn condensed(&self) -> Option<Cells> {
+        let Cells::Packed(p) = self else { return None };
+        Condensed::new(p).map(Cells::Condensed)
     }
 
     pub(super) fn heap_bytes(&self) -> usize {

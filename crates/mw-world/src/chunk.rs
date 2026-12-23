@@ -4,6 +4,7 @@ pub mod archive;
 mod cells;
 
 use cells::{Cells, Packed};
+use std::sync::Arc;
 
 use crate::block::{BlockId, AIR};
 use crate::coords::{LocalPos, CHUNK_VOLUME};
@@ -15,8 +16,8 @@ pub struct Chunk {
     palette: Vec<BlockId>,
     /// 各调色板项当前的方块数。
     counts: Vec<u32>,
-    /// 只有一种方块时为 `None`。
-    data: Option<Cells>,
+    /// 只有一种方块时为 `None`；克隆只增加引用计数，写入时按需复制。
+    data: Option<Arc<Cells>>,
     revision: u64,
 }
 
@@ -50,7 +51,7 @@ impl Chunk {
     /// 读取区块内局部位置 `p` 的方块编号。
     #[inline]
     pub fn get(&self, p: LocalPos) -> BlockId {
-        match &self.data {
+        match self.data.as_deref() {
             None => self.palette[0],
             Some(d) => self.palette[d.get(p.index())],
         }
@@ -67,7 +68,7 @@ impl Chunk {
         }
         let new_idx = self.index_of(id);
         let data = self.data.as_mut().expect("调色板多于一项时必有数据");
-        data.writable().set(i, new_idx);
+        Arc::make_mut(data).writable().set(i, new_idx);
         self.counts[old_idx] -= 1;
         self.counts[new_idx] += 1;
         self.revision += 1;
@@ -83,11 +84,11 @@ impl Chunk {
         self.counts.push(0);
         let need = bits_for(self.palette.len());
         match &mut self.data {
-            None => self.data = Some(Cells::Packed(Packed::new(need))),
+            None => self.data = Some(Arc::new(Cells::Packed(Packed::new(need)))),
             Some(d) if d.bits() < need => {
                 let mut bigger = Packed::new(need);
                 (0..CHUNK_VOLUME).for_each(|i| bigger.set(i, d.get(i)));
-                *d = Cells::Packed(bigger);
+                *d = Arc::new(Cells::Packed(bigger));
             }
             _ => {}
         }
@@ -110,7 +111,7 @@ impl Chunk {
         if palette.len() > 1 {
             let mut data = Packed::new(bits_for(palette.len()));
             (0..CHUNK_VOLUME).for_each(|i| data.set(i, remap[old.get(i)]));
-            self.data = Some(Cells::Packed(data));
+            self.data = Some(Arc::new(Cells::Packed(data)));
         }
         self.palette = palette;
         self.counts = counts;
@@ -119,22 +120,28 @@ impl Chunk {
     /// 收拢逐格数据：相同的行只存一份，返回是否有变化。内容、修订号和读法都不变，
     /// 下次写入时自动展开。省不下空间的区块保持原样。
     pub fn condense(&mut self) -> bool {
-        self.data.as_mut().is_some_and(Cells::condense)
+        if let Some(d) = &mut self.data {
+            if let Some(c) = d.condensed() {
+                *d = Arc::new(c);
+                return true;
+            }
+        }
+        false
     }
 
     /// 逐格数据当前是否为收拢形式。
     pub fn is_condensed(&self) -> bool {
-        matches!(self.data, Some(Cells::Condensed(_)))
+        matches!(self.data.as_deref(), Some(Cells::Condensed(_)))
     }
 
     /// 第 `r` 行（`y * 16 + z`）各格在调色板里的位置，按 x 升序。
     pub(crate) fn palette_row(&self, r: usize) -> [u16; 16] {
-        self.data.as_ref().map_or([0; 16], |d| d.decode_row(r))
+        self.data.as_deref().map_or([0; 16], |d| d.decode_row(r))
     }
 
     /// 第 `r` 行有没有方块在调色板里的位置属于 `wanted`。比解开整行快得多，适合找稀少的方块。
     pub(crate) fn row_has(&self, r: usize, wanted: &[usize]) -> bool {
-        match &self.data {
+        match self.data.as_deref() {
             Some(d) => d.row_has(r, wanted),
             None => wanted.contains(&0),
         }
@@ -145,7 +152,9 @@ impl Chunk {
     pub fn differences(&self, now: &Chunk, mut f: impl FnMut(usize, BlockId, BlockId)) {
         let same_codes = self.palette.iter().zip(&now.palette).all(|(a, b)| a == b);
         for r in 0..CHUNK_VOLUME / 16 {
-            if let (true, Some(a), Some(b)) = (same_codes, &self.data, &now.data) {
+            if let (true, Some(a), Some(b)) =
+                (same_codes, self.data.as_deref(), now.data.as_deref())
+            {
                 if a.bits() == b.bits() && a.row(r) == b.row(r) {
                     continue;
                 }
@@ -180,7 +189,7 @@ impl Chunk {
     /// 线性下标 `i` 的方块在调色板里的位置。整块同一方块时恒为 0。
     #[inline]
     pub fn palette_index(&self, i: usize) -> usize {
-        self.data.as_ref().map_or(0, |d| d.get(i))
+        self.data.as_deref().map_or(0, |d| d.get(i))
     }
 
     /// 把区块里的方块编号逐个换成 `f(旧编号)`，只改调色板，不触碰逐格数据（`f` 把两个编号并成一个时才重建）。
@@ -230,9 +239,9 @@ impl Chunk {
             .sum()
     }
 
-    /// 内存占用的粗略字节数，供监控使用。
+    /// 内存占用的粗略字节数，供监控使用（共享的逐格数据按每个区块各计一份）。
     pub fn heap_bytes(&self) -> usize {
-        self.palette.len() * 6 + self.data.as_ref().map_or(0, Cells::heap_bytes)
+        self.palette.len() * 6 + self.data.as_deref().map_or(0, Cells::heap_bytes)
     }
 
     /// 按线性下标顺序给出全部方块。
@@ -242,4 +251,15 @@ impl Chunk {
             (p, self.get(p))
         })
     }
+
+    #[cfg(test)]
+    fn shares_cells_with(&self, other: &Self) -> bool {
+        match (&self.data, &other.data) {
+            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+            _ => false,
+        }
+    }
 }
+
+#[cfg(test)]
+mod cow_tests;
