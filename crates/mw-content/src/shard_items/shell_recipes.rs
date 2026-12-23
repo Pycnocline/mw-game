@@ -5,6 +5,7 @@
 //! 二至五档加工机另用一个同档机壳顶掉一块铁板。
 //! 其余壳（控制器、端口、外壳、结构件等）暂无结构行为，给装配机配方使其可获得，
 //! 数量与工时按档位递增，板和齿轮用所属时代的金属。编号前缀与机器配方相同，为 `shardm_shell_`。
+//! 盖厂房的结构件、采光件、过滤单元和排风扇另按批做，见 `building_recipes`。
 
 use std::collections::BTreeSet;
 
@@ -12,6 +13,7 @@ use serde_json::{json, Value};
 
 use super::balance::press_line::{press_line_part, STAND_PERCENT};
 use super::balance::{assembled_cost, energy_for_time, PROVISIONAL_PREFIX, UPGRADE_PARTS};
+use super::building_recipes::building_shell;
 use super::shell_era::{era_metal, shell_era, NOT_CRAFTED};
 use crate::content_shell::SHELL_JSON;
 use crate::data::Tier1;
@@ -206,7 +208,7 @@ pub fn shell_recipes(
         if NOT_CRAFTED.contains(&key.as_str()) {
             continue;
         }
-        if let Some(r) = line_stand(key) {
+        if let Some(r) = line_stand(key).or_else(|| building_shell(key)) {
             count.assembler += 1;
             out.push(r);
             continue;

@@ -4,15 +4,9 @@ use std::collections::BTreeSet;
 
 use mw_content::shard_items::NOT_CRAFTED;
 
-/// 世界里直接挖得到、砍得到的原料。
-const RAW: &str = "log cobble sand coal stone glass copper_ore iron_ore tin_ore zinc_ore \
-                   nickel_ore quartz ore_sulfur ore_tungsten clay grass \
-                   vault_ore_resonite vault_ore_resonite_charged";
-
 /// 组件已经能在生存里造出来的最高档。给更高档补上材料来源后把它调大。
 const REACHABLE_TIER: u8 = 6;
 
-/// 连同流体配方一起推到不动点，返回拿得到的物品键。
 fn reachable() -> BTreeSet<String> {
     reachable_with(|_| true)
 }
@@ -20,37 +14,7 @@ fn reachable() -> BTreeSet<String> {
 /// 同 [`reachable`]，但只用 `allowed` 准许的工位（手工和工作台总是准许）。
 fn reachable_with(allowed: impl Fn(&str) -> bool) -> BTreeSet<String> {
     let (items, recipes) = mw_content::default_items().unwrap();
-    let book = mw_content::station_book().unwrap();
-    let mut have: BTreeSet<_> = RAW
-        .split_whitespace()
-        .map(|k| items.id(k).unwrap_or_else(|| panic!("没有原料 {k}")))
-        .collect();
-    let mut fluids: BTreeSet<&str> = BTreeSet::from(["water"]);
-    loop {
-        let before = (have.len(), fluids.len());
-        for r in book.fluids() {
-            let has = |k: &str| items.id(k).is_some_and(|i| have.contains(&i));
-            if allowed(&r.station)
-                && has(&r.station)
-                && r.items_in.iter().all(|(k, _)| has(k))
-                && r.fluids_in.iter().all(|(f, _)| fluids.contains(f.as_str()))
-            {
-                fluids.extend(r.fluids_out.iter().map(|(f, _)| f.as_str()));
-                have.extend(r.items_out.iter().filter_map(|(k, _)| items.id(k)));
-            }
-        }
-        for r in recipes.all() {
-            let station_ok = matches!(r.station.as_str(), "hand" | "workbench")
-                || (allowed(&r.station) && items.id(&r.station).is_some_and(|s| have.contains(&s)));
-            if station_ok && r.ingredients().iter().all(|s| have.contains(&s.item)) {
-                have.insert(r.output.item);
-            }
-        }
-        if (have.len(), fluids.len()) == before {
-            break;
-        }
-    }
-    have.into_iter().map(|i| items.get(i).key.clone()).collect()
+    mw_content::survival::reachable(&items, &recipes, allowed).unwrap()
 }
 
 #[test]

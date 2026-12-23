@@ -14,6 +14,8 @@ mod refinery;
 pub(crate) mod shared;
 mod silicon;
 mod steel;
+#[cfg(test)]
+mod survival_tests;
 
 use mw_machine::{FluidIo, Mode, Recipe};
 use mw_mod_plant::{Catalog, DeviceSpec, Module, Part, Span};

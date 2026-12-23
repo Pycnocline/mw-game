@@ -6,7 +6,7 @@
 from campus_car_yard import BLUE, LAMP, WHITE
 from campus_hall import Hall, pipe
 
-SKIN, DARK, METAL = "plant_siding", "plate_casing", "iron_block"
+SKIN, DARK, METAL = "plant_siding", "plant_truss", "iron_block"
 GLASS = "glass"
 # 各种工位的宽度和一条线摆几个；三个一条的要吊料，尽头配一座上下料台。
 STATIONS = {"car_press_t4": (5, 3), "car_welder_t4": (5, 3), "car_sprayer_t4": (7, 2), "car_oven_t4": (8, 2),

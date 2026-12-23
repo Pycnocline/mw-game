@@ -32,6 +32,7 @@ pub mod shard_items;
 pub mod shard_names;
 mod station_book;
 pub mod steelworks_items;
+pub mod survival;
 mod whole_machine_items;
 
 pub use content::{Content, ContentError, CHEM1_JSON, TIER1_JSON};
@@ -65,6 +66,19 @@ pub fn default_items_with(extra: &str) -> Result<(ItemRegistry, RecipeRegistry),
     // 终局、魔法的分片物品接在工业分片之后，顺序与 mw-packs 注册表一致（终局在前）。
     shard_extra::append_extra_items(&mut catalog, &known, shard_items::ENDGAME_GROUPS)?;
     shard_extra::append_extra_items(&mut catalog, &known, shard_items::MAGIC_GROUPS)?;
+    catalog.append(extra, r#"{"recipes": []}"#)?;
+    catalog.build()
+}
+
+/// [`default_items_with`] 再加整台放下的厂房大型设备（压板线、钢铁厂），核对厂房图纸用。
+pub fn plant_items_with(extra: &str) -> Result<(ItemRegistry, RecipeRegistry), DataError> {
+    let known = catalog_base()?.build()?.0;
+    let mut catalog = catalog_base()?;
+    shard_items::append_shard_items(&mut catalog, &known, shard_items::INDUSTRY_GROUPS)?;
+    shard_extra::append_extra_items(&mut catalog, &known, shard_items::ENDGAME_GROUPS)?;
+    press_line_items::append_press_line(&mut catalog)?;
+    steelworks_items::append_steelworks(&mut catalog)?;
+    endgame_recipes::append_endgame_recipes(&mut catalog)?;
     catalog.append(extra, r#"{"recipes": []}"#)?;
     catalog.build()
 }
