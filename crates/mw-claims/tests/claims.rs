@@ -210,4 +210,45 @@ fn seeded_atomic_round_trips() {
         assert!(Registry::from_bytes(&bytes[..index % bytes.len()]).is_err());
     }
 }
+
+#[test]
+fn visible_claims_hide_other_teams_private_claims_and_default_old_saves_private() {
+    let mut r = Registry::new();
+    let t1 = r.create_team(1, "alpha").unwrap();
+    r.invite(1, 2, Tier::Guest).unwrap();
+    r.create_team(3, "beta").unwrap();
+    r.claim(1, Col { x: -2, z: 3 }).unwrap();
+    let want = vec![ClaimRect {
+        x: -32,
+        z: 48,
+        w: 16,
+        h: 16,
+        name: "alpha".into(),
+    }];
+    assert_eq!(r.visible_claims(1), want);
+    assert_eq!(r.visible_claims(2), want, "team guest sees own team claims");
+    assert!(
+        r.visible_claims(3).is_empty(),
+        "other team must not see private claim"
+    );
+    assert!(
+        r.visible_claims(99).is_empty(),
+        "unaffiliated player must not see private claim"
+    );
+    let mut flags = r.flags(t1).unwrap();
+    assert!(!flags.public);
+    flags.public = true;
+    r.set_flags(1, flags).unwrap();
+    assert_eq!(r.visible_claims(3), want, "public claim is visible");
+    r.unclaim(1, Col { x: -2, z: 3 }).unwrap();
+    assert!(r.visible_claims(1).is_empty());
+    assert!(r.visible_claims(3).is_empty());
+
+    // Old serialized Flags without `public` field load as private (`false`).
+    let old = r#"[1,1,[[1,{"owner":1,"name":"old","flags":{"no_hostile_spawn":true,"use_item_min":"Member","free_join":false}}]],[[1,[1,"Member"]]],[[{"x":0,"z":0},1]]]"#;
+    let loaded = Registry::from_bytes(old.as_bytes()).unwrap();
+    assert!(!loaded.flags(1).unwrap().public);
+    assert!(loaded.visible_claims(2).is_empty());
+    assert_eq!(loaded.visible_claims(1).len(), 1);
+}
 use std::collections::BTreeMap;

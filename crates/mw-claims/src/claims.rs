@@ -1,8 +1,8 @@
 use crate::{
-    minimum, Action, ClaimError, ClaimError::*, Col, DenyReason, PlayerId, Registry, TeamId, Tier,
-    Verdict, BASE_QUOTA,
+    minimum, Action, ClaimError, ClaimError::*, ClaimRect, Col, DenyReason, PlayerId, Registry,
+    TeamId, Tier, Verdict, BASE_QUOTA,
 };
-use mw_world::BlockPos;
+use mw_world::{BlockPos, CHUNK_SIZE};
 impl Registry {
     pub fn quota(&self, t: TeamId) -> (u32, u32) {
         self.teams.get(&t).map_or((0, 0), |team| {
@@ -90,5 +90,42 @@ impl Registry {
     pub fn hostile_spawn_allowed(&self, p: BlockPos) -> bool {
         self.owner_at(p)
             .is_none_or(|id| !self.teams[&id].flags.no_hostile_spawn)
+    }
+    /// Returns claimed chunk rectangles visible to `viewer`: own team and public claims only.
+    pub fn visible_claims(&self, viewer: PlayerId) -> Vec<ClaimRect> {
+        let mine = self.team_of(viewer);
+        self.claims
+            .iter()
+            .filter_map(|(&col, &id)| {
+                let team = self.teams.get(&id)?;
+                (mine == Some(id) || team.flags.public).then(|| ClaimRect {
+                    x: col.x.saturating_mul(CHUNK_SIZE),
+                    z: col.z.saturating_mul(CHUNK_SIZE),
+                    w: CHUNK_SIZE,
+                    h: CHUNK_SIZE,
+                    name: team.name.clone(),
+                })
+            })
+            .collect()
+    }
+    /// Returns all claims paired with `(team_id, is_public)` for read-only gateway projection.
+    pub fn all_claims(&self) -> Vec<(TeamId, bool, ClaimRect)> {
+        self.claims
+            .iter()
+            .filter_map(|(&col, &id)| {
+                let team = self.teams.get(&id)?;
+                Some((
+                    id,
+                    team.flags.public,
+                    ClaimRect {
+                        x: col.x.saturating_mul(CHUNK_SIZE),
+                        z: col.z.saturating_mul(CHUNK_SIZE),
+                        w: CHUNK_SIZE,
+                        h: CHUNK_SIZE,
+                        name: team.name.clone(),
+                    },
+                ))
+            })
+            .collect()
     }
 }

@@ -139,6 +139,7 @@ mod accounts;
 mod area;
 mod backup;
 mod bell;
+mod claims;
 mod policy;
 mod policy_log;
 mod pool;

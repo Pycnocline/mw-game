@@ -139,3 +139,37 @@ fn identity_controls_access_and_home_import_never_overwrites() {
         assert_eq!(play(1, &[8799]), play(n, &[3000, 5700, 99]));
     }
 }
+
+#[test]
+fn claims_host_roundtrips_and_controls_public_visibility() {
+    use mw_mod_claims::{ClaimRect, ClaimsHost};
+    let mut host = ClaimsHost::open(None).unwrap();
+    host.apply(1, 0, "team north").unwrap();
+    host.apply(1, 0, "claim 1 -2").unwrap();
+    host.apply(1, 0, "invite 2 guest").unwrap();
+    let expected = vec![ClaimRect {
+        x: 16,
+        z: -32,
+        w: 16,
+        h: 16,
+        name: "north".into(),
+    }];
+    assert_eq!(host.visible_claims(1), expected);
+    assert_eq!(host.visible_claims(2), expected);
+    assert!(host.visible_claims(3).is_empty());
+    assert!(!host.can_edit(2, BlockPos::new(16, 10, -32)));
+    assert!(host.can_edit(1, BlockPos::new(16, 10, -32)));
+    assert!(
+        host.can_edit(3, BlockPos::new(0, 10, 0)),
+        "unclaimed allows"
+    );
+    assert!(host.apply(2, 0, "public on").is_err(), "owner only");
+    host.apply(1, 0, "public on").unwrap();
+    assert_eq!(host.visible_claims(3), expected);
+    let saved = host.save();
+    let mut back = ClaimsHost::open(Some(&saved)).unwrap();
+    assert_eq!(back.visible_claims(3), expected);
+    back.apply(1, 0, "unclaim 1 -2").unwrap();
+    assert!(back.visible_claims(1).is_empty());
+    assert!(ClaimsHost::open(Some(b"bad")).is_err());
+}

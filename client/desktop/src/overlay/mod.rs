@@ -12,6 +12,7 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 
 mod chat_draw;
+mod claims;
 mod clock;
 mod death;
 pub mod dial;
@@ -28,6 +29,7 @@ mod gen_test;
 mod goal;
 mod home;
 mod hud;
+mod init;
 mod keys;
 mod map_aerial;
 mod map_docks;
@@ -63,6 +65,7 @@ pub struct Overlay {
     /// 单机唯一玩家在当前维度的路标视图；状态在路标域，随存档写出。
     pub waypoints: PlayerView,
     waypoints_ready: bool,
+    claims: claims::ClaimsEntry,
     /// 本机网页控制台，设置了 `MW_WEB_CONSOLE_PORT` 才有。
     web: Option<web_console::WebConsole>,
     /// 开局目标进度。
@@ -128,62 +131,16 @@ pub struct Overlay {
 }
 
 impl Overlay {
-    pub fn new(world: Option<PathBuf>) -> Self {
-        let main_slug = mw_play::main_dimension_slug();
-        let mut map_store = map_store::MapStore::new(world.clone());
-        let mut out = Self {
-            gpu_export: Default::default(),
-            time_hold: Default::default(),
-            pin: Default::default(),
-            peek: Default::default(),
-            gen_test: Default::default(),
-            chat: Chat::default(),
-            clock: DayClock::default(),
-            waypoints: PlayerView::new(points_io::SOLO, &main_slug, cfg!(feature = "claims")),
-            waypoints_ready: false,
-            web: web_console::WebConsole::from_env(world.clone()),
-            shown: true,
-            debug: false,
-            probe_panel: false,
-            clipboard: None,
-            view: mw_player::ViewMode::First,
-            show_chunks: false,
-            show_hitbox: false,
-            debug_brief: false,
-            f3_down: false,
-            f3_combo: false,
-            minimap: true,
-            cheats: persist::load_cheats(world.as_deref()),
-            goal: goal::load(world.as_deref()),
-            trial: None,
-            map: map_draw::MapState::default(),
-            docks: Vec::new(),
-            cache: map_store.load(&main_slug),
-            map_feed: Default::default(),
-            map_store,
-            gfx: RefCell::default(),
-            dim: main_slug,
-            world,
-            now: 0.,
-            swallow: false,
-            death_cause: None,
-            show_players: false,
-            speed_dial: None,
-            net: None,
-            net_action: RefCell::new(None),
-            sfx: crate::sfx::Sfx::default(),
-        };
-        out.waypoints_ready = out.world.is_none();
-        out
-    }
-
     /// 复用当前游戏会话唯一持锁的存档存储加载路标域与个人家，避免并发另开 `DirStore`。
     pub fn load_home(&mut self, game: &mut mw_play::VoxelGame) {
         if self.world.is_none() {
             return;
         }
         match self.load_points(game) {
-            Ok(()) => self.waypoints_ready = true,
+            Ok(()) => {
+                self.waypoints_ready = true;
+                self.refresh_claims(game);
+            }
             Err(e) => self.say_fail(tr_args("desk.overlay.waypoints_failed", &[("err", &e)])),
         }
     }
@@ -253,8 +210,9 @@ impl Overlay {
         self.chat.restrict_privileged = !ok;
     }
 
-    /// 每帧一次，需要可写的游戏：执行网页排进来的订单。
+    /// 每帧一次，需要可写的游戏：执行网页排进来的订单与单机领地命令。
     pub fn run_web_orders(&mut self, game: &mut mw_play::VoxelGame) {
+        self.run_pending_claims(game);
         if let Some(web) = &self.web {
             web.run_orders(game);
         }

@@ -173,6 +173,7 @@ pub(in crate::authority) fn build_state(
             combat,
             economy: hosts.economy,
             waypoints: hosts.waypoints,
+            claims: hosts.claims,
             factory,
             spawn: save.meta.spawn,
             resident: Default::default(),

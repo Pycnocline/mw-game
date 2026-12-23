@@ -93,6 +93,8 @@ pub enum ServerCommand {
     Kill,
     /// 个人路标命令，参数原样交给路标域（子命令在解析时核对）。只改发令玩家自己的路标。
     Waypoint(String),
+    /// 领地与队伍命令（`/claim`、`/unclaim`、`/team`），规范化后交给领地域。
+    Claim(String),
     /// 为发令玩家生成网页控制台配对码，回执消息里带码。需要 `web` 权限。
     WebPair,
     /// 执行受权限保护的体素区域雕刻命令（`//<subcmd>`、`/edit <subcmd>` 或 `/sculpt <subcmd>`）。
@@ -131,6 +133,8 @@ impl ServerCommand {
             "explosives" => parse_explosives(&parts[1..]),
             "kill" => parse_kill(&parts[1..]),
             "waypoint" => parse_waypoint(&parts[1..]),
+            "claim" | "unclaim" => super::claims::parse_claim(parts[0], &parts[1..]),
+            "team" => super::claims::parse_team(&parts[1..]),
             "webpair" => {
                 ensure!(parts.len() == 1, "usage: /webpair");
                 Ok(Self::WebPair)
@@ -149,6 +153,7 @@ impl ServerCommand {
             Self::Give { .. } | Self::Kill => CommandPerm::Give,
             Self::Tp { .. } => CommandPerm::Tp,
             Self::Waypoint(_) => CommandPerm::Waypoint,
+            Self::Claim(_) => CommandPerm::Claim,
             Self::Time(_) => CommandPerm::Time,
             Self::Weather(_) => CommandPerm::Weather,
             Self::Dim { .. } => CommandPerm::Dim,

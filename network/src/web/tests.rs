@@ -125,3 +125,41 @@ fn each_account_reads_only_its_own_waypoints_and_only_after_a_change() {
     feed.marks(1, || marks("矿"));
     assert_eq!(layer(3)[0]["name"], "矿");
 }
+
+#[test]
+fn web_claims_layer_shows_own_team_and_public_claims_only() {
+    use mw_console_gateway::MapProvider;
+    let dir = tempfile::tempdir().unwrap();
+    let setup = WebSetup::new("127.0.0.1:0".parse().unwrap(), false, dir.path()).unwrap();
+    let shared = Shared::open(&setup).unwrap();
+    let mut feed = Feed::new(shared.clone(), &[], None);
+    let view = |public| ClaimView {
+        teams: BTreeMap::from([(1, 10), (2, 10), (3, 20)]),
+        areas: vec![(
+            10,
+            public,
+            ClaimArea {
+                x: -16,
+                z: 32,
+                w: 16,
+                h: 16,
+                name: "北岸".into(),
+            },
+        )],
+    };
+    feed.claims(1, || view(false));
+    feed.claims(1, || panic!("unchanged revision is not read again"));
+    let layer = |account| shared.map().layer(account, "overworld", "claims").unwrap();
+    let expected = serde_json::json!([{"x": -16, "z": 32, "w": 16, "h": 16, "name": "北岸"}]);
+    assert_eq!(layer(1), expected);
+    assert_eq!(layer(2), expected, "teammate sees own team claim");
+    assert_eq!(layer(3), serde_json::json!([]), "other team hides private");
+    assert_eq!(layer(9), serde_json::json!([]), "stranger hides private");
+
+    feed.claims(2, || view(true));
+    assert_eq!(layer(3), expected, "public claim is visible");
+
+    feed.claims(3, ClaimView::default);
+    assert_eq!(layer(1), serde_json::json!([]));
+    assert_eq!(layer(3), serde_json::json!([]));
+}

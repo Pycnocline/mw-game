@@ -88,6 +88,7 @@ pub(super) struct Hosts {
     pub husbandry: Option<husbandry::HusbandryServer>,
     pub economy: Option<super::economy::EconomyServer>,
     pub waypoints: Option<super::waypoints::WaypointsServer>,
+    pub claims: Option<super::claims::ClaimsServer>,
 }
 
 /// 装配各包宿主并建好方块规则表：宿主接线时把各包方块的破坏规格补进表里。
@@ -132,12 +133,14 @@ pub(super) fn open(
     table.learn_packs(registry, items);
     let economy = super::economy::open(plan, store, seed)?;
     let waypoints = super::waypoints::open(plan, store)?;
+    let claims = super::claims::open(plan, store)?;
     Ok((
         Hosts {
             farm,
             husbandry,
             economy,
             waypoints,
+            claims,
         },
         Arc::new(table),
     ))

@@ -27,6 +27,7 @@ pub(super) struct AuthorityState {
     pub(super) combat: Option<super::combat::CombatServer>,
     pub(super) economy: Option<super::economy::EconomyServer>,
     pub(super) waypoints: Option<super::waypoints::WaypointsServer>,
+    pub(super) claims: Option<super::claims::ClaimsServer>,
     /// 工厂线宿主（机器、电力、物流、结构）；计划里没有机器包或方块表缺机器方块时为空。
     pub(super) factory: Option<super::factory::FactoryHost>,
     pub(super) spawn: Option<[i64; 3]>,

@@ -117,3 +117,33 @@ fn explored_ground_survives_leaving_and_reopening_the_world() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn claims_layer_returns_block_coords_and_removes_unclaimed() {
+    let web = WebConsole::start(0, None).unwrap();
+    let code = web.pair_code().unwrap();
+    let (_, json) = http(
+        web.addr,
+        "POST /api/pair HTTP/1.1",
+        &format!(r#"{{"code":"{code}","name":"test"}}"#),
+    );
+    let token = serde_json::from_slice::<Value>(&json).unwrap()["token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let fetch = || {
+        let req =
+            format!("GET /api/map/{DIM}/layer/claims HTTP/1.1\r\nAuthorization: Bearer {token}");
+        let (head, body) = http(web.addr, &req, "");
+        assert!(head.starts_with("HTTP/1.1 200"), "{head}");
+        serde_json::from_slice::<Value>(&body).unwrap()["markers"].clone()
+    };
+    assert_eq!(fetch(), json!([]));
+    web.set_claims(vec![(-16, 32, 16, 16, "北岸".into())]);
+    assert_eq!(
+        fetch(),
+        json!([{"x": -16, "z": 32, "w": 16, "h": 16, "name": "北岸"}])
+    );
+    web.set_claims(Vec::new());
+    assert_eq!(fetch(), json!([]));
+}

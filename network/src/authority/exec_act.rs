@@ -184,6 +184,9 @@ fn check_and_commit(
         st.grants
             .can_edit(ticket, chunk_of_cell(*cell))
             .ok_or_else(|| anyhow!("chunk access denied"))?;
+        if !st.claims_allow_edit(player, *cell) {
+            bail!("claim permission denied");
+        }
     }
     let (snapshot, table) = (
         st.world

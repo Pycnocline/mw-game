@@ -55,12 +55,29 @@ fn minimum(a: Action) -> Tier {
 pub fn tier_allows(t: Tier, a: Action) -> bool {
     t >= minimum(a)
 }
+/// One claimed chunk column projected into block coordinates for read-only map views.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ClaimRect {
+    /// Minimum block X coordinate (`chunk_x * CHUNK_SIZE`).
+    pub x: i32,
+    /// Minimum block Z coordinate (`chunk_z * CHUNK_SIZE`).
+    pub z: i32,
+    /// Width in blocks along X.
+    pub w: i32,
+    /// Height in blocks along Z.
+    pub h: i32,
+    /// Owning team display name.
+    pub name: String,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Flags {
     pub no_hostile_spawn: bool,
     pub use_item_min: Tier,
     pub free_join: bool,
+    #[serde(default)]
+    pub public: bool,
 }
 impl Default for Flags {
     fn default() -> Self {
@@ -68,6 +85,7 @@ impl Default for Flags {
             no_hostile_spawn: true,
             use_item_min: Tier::Member,
             free_join: false,
+            public: false,
         }
     }
 }

@@ -1,5 +1,6 @@
 //! 网关读世界的两个入口：地图提供者和总览视图。它们只读共享存储，不碰权威世界。
 
+use super::claims::ClaimStore;
 use super::fog::FogStore;
 use super::marks::MarkStore;
 use super::snapshot::Snapshots;
@@ -22,6 +23,8 @@ pub struct ServerMap {
     pub fog: Arc<FogStore>,
     /// 各账户的路标。
     pub marks: Arc<MarkStore>,
+    /// 领地图层只读副本（本队与公开领地）。
+    pub claims: Arc<ClaimStore>,
     /// 监控探头清单，地图的探头图层用。
     pub cameras: Arc<CameraBoard>,
     /// 数据变化计数，总览视图据此推送。
@@ -52,7 +55,13 @@ impl MapProvider for ServerMap {
                     .map(|(name, x, z)| json!({"x": x, "z": z, "name": name}))
                     .collect(),
             )),
-            // 游戏里还没有圈地入口（`mw-claims` 未接进服务端），领地图层是空的。
+            "claims" if dim == DIM => Some(Value::Array(
+                self.claims
+                    .of(account)
+                    .into_iter()
+                    .map(|c| json!({"x": c.x, "z": c.z, "w": c.w, "h": c.h, "name": c.name}))
+                    .collect(),
+            )),
             "cameras" if dim == DIM => Some(Value::Array(self.cameras.markers(account))),
             "waypoints" | "claims" | "cameras" => Some(json!([])),
             _ => None,

@@ -152,6 +152,10 @@ fn commit(
         st.grants
             .can_edit(ticket, chunk)
             .ok_or_else(|| anyhow!("chunk access denied"))?;
+        ensure!(
+            st.claims_allow_edit(player, cell),
+            "claim permission denied"
+        );
         ensure!(st.block_names.contains(name), "block state not in world");
         lines.push(format!("place {} {} {} {name}", p.x, p.y, p.z));
         touched.push(chunk);

@@ -12,7 +12,11 @@ mod manifest;
 pub use manifest::MANIFEST;
 mod home;
 pub use home::{parse_legacy_home, sync_local_home, LOCAL_PLAYER};
-use mw_claims::{Col, HomeEvent, Homes, PlayerId, Registry, Tier, HOME_WARMUP_MS};
+mod host;
+pub use host::{ClaimsHost, STATE_DOMAIN};
+pub use mw_claims::{
+    Action, ClaimRect, Col, HomeEvent, Homes, PlayerId, Registry, Tier, HOME_WARMUP_MS,
+};
 use mw_runtime::{BuildError, Builder, Context, Module, Reader, System, Wake, Writer};
 use mw_world::BlockPos;
 use std::collections::BTreeMap;
@@ -152,6 +156,17 @@ impl System for Claims {
                 .map_err(reason)?;
             }
             ["remove", who] => self.permissions.remove(player, num(who)?).map_err(reason)?,
+            ["public", state] => {
+                let on = match *state {
+                    "on" | "true" => true,
+                    "off" | "false" => false,
+                    _ => return Err("领地公开选项只接受 on 或 off".into()),
+                };
+                let team = self.permissions.team_of(player).ok_or("尚未加入队伍")?;
+                let mut flags = self.permissions.flags(team).ok_or("队伍不存在")?;
+                flags.public = on;
+                self.permissions.set_flags(player, flags).map_err(reason)?;
+            }
             [op @ ("claim" | "unclaim"), x, z] => {
                 let c = Col {
                     x: num(x)?,

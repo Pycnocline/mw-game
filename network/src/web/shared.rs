@@ -1,5 +1,6 @@
 //! 网关线程与权威线程共享的数据：地图列、迷雾、设备令牌和监听地址。
 
+use super::claims::ClaimView;
 use super::commands::{WebOps, WebSink};
 use super::fog::FogStore;
 use super::marks::Mark;
@@ -82,6 +83,7 @@ impl Shared {
             columns: Arc::new(columns),
             fog: Arc::new(fog),
             marks: Arc::default(),
+            claims: Arc::default(),
             cameras: cameras.clone(),
             version: version.clone(),
         });
@@ -159,6 +161,11 @@ impl Shared {
     /// 换上一份新的路标副本。
     pub(super) fn set_marks(&self, marks: BTreeMap<u64, Vec<Mark>>) {
         self.map.marks.set(marks);
+    }
+
+    /// 换上一份新的领地副本。
+    pub(super) fn set_claims(&self, view: ClaimView) {
+        self.map.claims.set(view);
     }
 
     /// 画面里方块编号对应的名称（存档方块表）。

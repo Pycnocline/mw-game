@@ -48,6 +48,9 @@ impl AuthorityState {
         if let (Some(feed), Some(w)) = (self.srv_world.web.as_mut(), self.waypoints.as_ref()) {
             feed.marks(w.revision(), || w.web_marks());
         }
+        if let (Some(feed), Some(c)) = (self.srv_world.web.as_mut(), self.claims.as_ref()) {
+            feed.claims(c.revision(), || c.web_claims());
+        }
         let players = self.online_positions();
         let Some((_, snap)) = self.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
             return Ok(());

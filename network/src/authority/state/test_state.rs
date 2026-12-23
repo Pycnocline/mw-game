@@ -62,6 +62,7 @@ impl AuthorityState {
             combat: None,
             economy: None,
             waypoints: None,
+            claims: None,
             factory: None,
             handoff: None,
             sessions: SessionServer::new(SessionConfig::default()),

@@ -107,4 +107,12 @@ impl Registry {
     pub fn flags(&self, t: TeamId) -> Option<Flags> {
         self.teams.get(&t).map(|team| team.flags)
     }
+    /// Returns the team's display name if it exists.
+    pub fn team_name(&self, t: TeamId) -> Option<&str> {
+        self.teams.get(&t).map(|team| team.name.as_str())
+    }
+    /// Returns every `(player_id, team_id)` membership pair in ascending player order.
+    pub fn memberships(&self) -> Vec<(PlayerId, TeamId)> {
+        self.players.iter().map(|(&p, &(t, _))| (p, t)).collect()
+    }
 }

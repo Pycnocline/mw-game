@@ -22,6 +22,8 @@ pub enum CommandPerm {
     Admin,
     /// `/waypoint` 个人路标，只改发令玩家自己的路标，所有玩家默认可用。
     Waypoint,
+    /// `/claim`、`/unclaim` 与 `/team` 领地与队伍命令，所有玩家默认可用（仍受授权文件区块权限约束）。
+    Claim,
     /// `//` 与 `/edit` 体素区域雕刻命令。
     Sculpt,
 }
@@ -39,6 +41,7 @@ impl CommandPerm {
             "web" => Some(Self::Web),
             "admin" => Some(Self::Admin),
             "waypoint" => Some(Self::Waypoint),
+            "claim" => Some(Self::Claim),
             "sculpt" => Some(Self::Sculpt),
             _ => None,
         }
@@ -56,6 +59,7 @@ impl CommandPerm {
             Self::Web => "web",
             Self::Admin => "admin",
             Self::Waypoint => "waypoint",
+            Self::Claim => "claim",
             Self::Sculpt => "sculpt",
         }
     }
@@ -87,7 +91,9 @@ impl AuthorityGrants {
             return self.policy.is_admin(player);
         }
         // 开服时用 `--admin` 指名的账号拥有全部命令。
-        if perm == CommandPerm::Waypoint || (self.member(player) && self.policy.is_admin(player)) {
+        if matches!(perm, CommandPerm::Waypoint | CommandPerm::Claim)
+            || (self.member(player) && self.policy.is_admin(player))
+        {
             return true;
         }
         self.command_perms

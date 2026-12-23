@@ -7,10 +7,11 @@ use mw_map_world::ColumnStore;
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 
-/// 游戏线程写、网关线程读的路标图层。
+/// 游戏线程写、网关线程读的路标与领地图层。
 #[derive(Default)]
 pub(super) struct Layers {
     pub(super) waypoints: Vec<(String, i32, i32)>,
+    pub(super) claims: Vec<(i32, i32, i32, i32, String)>,
 }
 
 pub(super) struct Provider {
@@ -27,7 +28,7 @@ impl MapProvider for Provider {
     fn column(&self, _dim: &str, x: i32, z: i32) -> Option<Column> {
         self.store.column(x, z)
     }
-    fn layer(&self, _account: u64, _dim: &str, kind: &str) -> Option<Value> {
+    fn layer(&self, _account: u64, dim: &str, kind: &str) -> Option<Value> {
         let l = self.layers.lock().ok()?;
         match kind {
             "waypoints" => Some(Value::Array(
@@ -36,11 +37,17 @@ impl MapProvider for Provider {
                     .map(|(name, x, z)| json!({"x": x, "z": z, "name": name}))
                     .collect(),
             )),
+            "claims" if dim == DIM => Some(Value::Array(
+                l.claims
+                    .iter()
+                    .map(|(x, z, w, h, name)| json!({"x": x, "z": z, "w": w, "h": h, "name": name}))
+                    .collect(),
+            )),
+            "claims" => Some(json!([])),
             #[cfg(feature = "factory")]
             "cameras" => Some(Value::Array(self.cameras.markers(_account))),
             #[cfg(not(feature = "factory"))]
             "cameras" => Some(json!([])),
-            "claims" => Some(json!([])),
             _ => None,
         }
     }

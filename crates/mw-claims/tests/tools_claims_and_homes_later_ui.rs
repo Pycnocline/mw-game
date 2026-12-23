@@ -143,6 +143,7 @@ fn enter_title_flags_and_claim_views() {
         no_hostile_spawn: false,
         use_item_min: Tier::Guest,
         free_join: true,
+        public: false,
     };
     r.set_flags(1, f).unwrap();
     assert_eq!(r.flags(t), Some(f));

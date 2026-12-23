@@ -64,7 +64,11 @@ fn check(
                 && Some(old) != st.block_table.id(mw_factory_host::VACUUM_BLOCK)
                 && (block != mw_factory_host::VACUUM_BLOCK || old == mw_world::AIR)
         });
-    if !st.block_names.contains(block) || st.grants.can_edit(ticket, target).is_none() || !loaded {
+    if !st.block_names.contains(block)
+        || st.grants.can_edit(ticket, target).is_none()
+        || !st.claims_allow_edit(player, *pos)
+        || !loaded
+    {
         return Err(anyhow!("place not allowed"));
     }
     if let Some(id) = st.block_table.id(block) {
