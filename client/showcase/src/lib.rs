@@ -12,6 +12,7 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod alum_hall;
 mod battery_hall;
 pub mod campus;
 mod campus_run;

@@ -4,6 +4,7 @@
 //! 外壳、门、过滤单元和出入口是所有工厂共用的，在 `shared`。
 //! 方块表或物品表里没有的名字不会进对照表，所以可以先写工序、后补方块。
 
+mod alum;
 mod battery;
 mod car;
 mod nuclear;
@@ -26,7 +27,7 @@ pub(crate) use nuclear::REACTOR_HALL;
 pub(crate) use shared::is_plain_shell;
 
 /// 全部工厂。下标就是厂房类型编号。
-const PLANTS: [&Plant; 7] = [
+const PLANTS: [&Plant; 8] = [
     &silicon::PLANT,
     &steel::PLANT,
     &nuclear::PLANT,
@@ -34,6 +35,7 @@ const PLANTS: [&Plant; 7] = [
     &refinery::PLANT,
     &battery::PLANT,
     &car::PLANT,
+    &alum::PLANT,
 ];
 
 /// 一座工厂。

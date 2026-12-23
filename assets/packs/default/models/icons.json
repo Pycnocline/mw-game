@@ -71,6 +71,18 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:alum_hydroxide",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:alum_liquor",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:alumina",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:antler",
       "texture": "item/parcel"
     },
@@ -4425,6 +4437,10 @@
     {
       "key": "base:lunch_box",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:lye",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:machete",

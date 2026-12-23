@@ -20,6 +20,10 @@ hot_slab | plaque amber ~heat
 body_frame | plaque slate
 body_wet | plaque water
 body_painted | plaque amber
+lye | dust snow
+alum_liquor | dust bronze
+alum_hydroxide | dust pearl
+alumina | dust glass
 strain_template | card violet ~tag
 tool_probe_rod | spear ~steel
 capsule_homing | device teal

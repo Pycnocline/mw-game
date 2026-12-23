@@ -1002,6 +1002,18 @@
   {"id": "base:body_wet", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:body_painted", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:furnace_burden", "kind": "item", "fields": {"role": "component"}},
-  {"id": "base:hot_slab", "kind": "item", "fields": {"role": "component"}}
+  {"id": "base:hot_slab", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:plant_terminal_alum", "kind": "block", "fields": {"role": "terminal", "hall": "alum"}},
+  {"id": "base:alum_digester_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:alum_liquor"}},
+  {"id": "base:alum_precipitator_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:alum_hydroxide"}},
+  {"id": "base:alum_calciner_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:alumina"}},
+  {"id": "base:alum_cell_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:molten_aluminum"}},
+  {"id": "base:alum_caster_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:ingot_aluminum"}},
+  {"id": "base:alum_mill_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:plate_aluminum"}},
+  {"id": "base:alum_press_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:rod_aluminum"}},
+  {"id": "base:lye", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:alum_liquor", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:alum_hydroxide", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:alumina", "kind": "item", "fields": {"role": "component"}}
  ]
 }

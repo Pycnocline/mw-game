@@ -68,3 +68,22 @@
 | --- | --- | --- | --- | --- |
 | base:furnace_burden | 高炉炉料 | — | 按比例配好的矿和焦，从高炉顶上加进去 | circuits |
 | base:hot_slab | 红热板坯 | — | 连铸机拉出来、还没切断的板坯 | circuits |
+
+## 21 铝厂
+
+电气时代的厂。铝土矿加碱块和水溶出、分解、焙烧成氧化铝，电解成铝水，连续铸成铝锭，再轧成铝板、挤成铝杆。阳极用焦炭。电解是最费电的一段。碱块由装配机拿石灰石和木炭烧制。焦炭主要来自钢铁厂焦炉，也能用装配机拿煤慢慢焖。中间产物都留在厂里，出厂的是铝板和铝杆。电解车间要排风。
+
+| id | 名称 | 档位 | 一句话作用 | 来源篇 |
+| --- | --- | --- | --- | --- |
+| base:plant_terminal_alum | 铝厂房终端 | — | 围合厂房的终端，排风够了就开工 | circuits |
+| base:alum_digester_t4 | 溶出槽 | t4 | 厂房内设备，铝土矿加碱块和水溶出铝酸钠浆 | circuits |
+| base:alum_precipitator_t4 | 分解槽 | t4 | 厂房内设备，铝酸钠浆分解出氢氧化铝 | circuits |
+| base:alum_calciner_t4 | 焙烧窑 | t4 | 厂房内设备，氢氧化铝焙烧成氧化铝 | circuits |
+| base:alum_cell_t4 | 铝电解槽 | t4 | 厂房内设备，氧化铝用焦炭做阳极电解出铝水 | circuits |
+| base:alum_caster_t4 | 铝铸锭机 | t4 | 厂房内设备，铝水连续铸成铝锭 | circuits |
+| base:alum_mill_t4 | 铝轧机 | t4 | 厂房内设备，铝锭轧成铝板 | circuits |
+| base:alum_press_t4 | 铝挤压机 | t4 | 厂房内设备，铝锭挤成铝杆 | circuits |
+| base:lye | 碱块 | — | 石灰石和木炭烧制的强碱块，溶出铝土矿用 | circuits |
+| base:alum_liquor | 铝酸钠浆 | — | 铝土矿溶进碱液后的浆料 | circuits |
+| base:alum_hydroxide | 氢氧化铝 | — | 分解槽里析出的白色沉淀 | circuits |
+| base:alumina | 氧化铝 | — | 送进电解槽的白色粉料 | circuits |
