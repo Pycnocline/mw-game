@@ -146,3 +146,64 @@ def rig(size, *groups):
     for g in groups:
         flat.extend(g if isinstance(g, list) else [g])
     return {"size": list(size), "groups": flat}
+
+
+def _middle(s):
+    """Where a solid sits along x."""
+    if "box" in s:
+        x = (s["box"][0] + s["box"][3]) / 2
+    else:
+        d = s["drum"]
+        x = sum(d["span"]) / 2 if d["axis"] == "x" else d["at"][0]
+    if "turn" in s and s["turn"]["axis"] != "x":
+        t = s["turn"]
+        y, z = ((s["box"][1] + s["box"][4]) / 2, (s["box"][2] + s["box"][5]) / 2) if "box" in s else (s["drum"]["at"][1], s["drum"]["at"][2])
+        px, py, pz = t["pivot"]
+        a = math.radians(t["deg"])
+        x = px + (x - px) * math.cos(a) + ((z - pz) * math.sin(a) if t["axis"] == "y" else -(y - py) * math.sin(a))
+    return x
+
+
+def _clip(s, x0, x1):
+    """The part of a solid between `x0` and `x1`; what cannot be cut goes whole to the side its middle is on."""
+    plain = "turn" not in s or s["turn"]["axis"] == "x"
+    if plain and "box" in s:
+        a, b = max(s["box"][0], x0), min(s["box"][3], x1)
+        return {**s, "box": [a, *s["box"][1:3], b, *s["box"][4:]]} if b - a > .05 else None
+    if plain and s["drum"]["axis"] == "x":
+        a, b = max(s["drum"]["span"][0], x0), min(s["drum"]["span"][1], x1)
+        return {**s, "drum": {**s["drum"], "span": [a, b]}} if b - a > .05 else None
+    return s if x0 <= _middle(s) < x1 else None
+
+
+def _shift(s, dx):
+    s = dict(s)
+    if "box" in s:
+        s["box"] = [v + dx * (i % 3 == 0) for i, v in enumerate(s["box"])]
+    else:
+        d = dict(s["drum"], at=[s["drum"]["at"][0] + dx, *s["drum"]["at"][1:]])
+        if d["axis"] == "x":
+            d["span"] = [v + dx for v in d["span"]]
+        s["drum"] = d
+    if "turn" in s:
+        s["turn"] = dict(s["turn"], pivot=[s["turn"]["pivot"][0] + dx, *s["turn"]["pivot"][1:]])
+    return s
+
+
+def section(whole, x0, x1, *extra, high=None):
+    """The stretch of a long line between `x0` and `x1` as a machine part of its own, plus `extra` groups
+    given in the part's own coordinates. Still solids are cut at the ends; a moving group goes whole to the
+    part its middle is in. `high` is the part's own height in cells where it is lower than the line."""
+    out = []
+    for g in whole["groups"]:
+        if g.get("ops"):
+            mid = sum(_middle(s) for s in g["solids"]) / len(g["solids"])
+            solids = g["solids"] if x0 <= mid < x1 else []
+        else:
+            solids = [c for c in (_clip(s, x0, x1) for s in g["solids"]) if c]
+        if not solids:
+            continue
+        ops = [{k: dict(v, pivot=[v["pivot"][0] - x0, *v["pivot"][1:]]) if "pivot" in v else v for k, v in op.items()} for op in g.get("ops", [])]
+        out.append({**g, "solids": [_shift(s, -x0) for s in solids], **({"ops": ops} if ops else {})})
+    _, tall, deep = whole["size"]
+    return rig(((x1 - x0) // 16, high or tall, deep), out, *extra)

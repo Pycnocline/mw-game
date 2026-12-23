@@ -109,6 +109,7 @@ pub fn register_extra_blocks(
         ids.extend(crate::press_line_items::register_press_line_blocks(reg)?);
         ids.extend(crate::steelworks_items::register_steelworks_blocks(reg)?);
         ids.extend(crate::copperworks_items::register_copperworks_blocks(reg)?);
+        ids.extend(crate::rig_stage_items::register_rig_stage_blocks(reg)?);
     }
     Ok(ids)
 }

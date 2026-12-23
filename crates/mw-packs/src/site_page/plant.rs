@@ -28,20 +28,22 @@ fn capability(c: Capability) -> &'static str {
     }
 }
 
-/// 缺某种配套组件的说法。
-pub(super) fn lacking(m: Module) -> &'static str {
-    match m {
+/// 缺某种配套组件的说法；工序段直接写它的名字。
+pub(super) fn lacking(m: Module) -> SiteValue {
+    let key = match m {
         Module::Control => "piece_no_control",
         Module::Power => "piece_no_power",
         Module::Loader => "piece_no_loader",
         Module::Furnace => "piece_no_furnace",
         Module::Cooler => "piece_no_cooler",
         Module::Pump => "piece_no_pump",
-    }
+        Module::Stage(name) => return SiteValue::Item(name.into()),
+    };
+    SiteValue::Key(key.into())
 }
 
-fn stall(s: Option<Stall>) -> &'static str {
-    match s {
+fn stall(s: Option<Stall>) -> SiteValue {
+    let key = match s {
         None => "running",
         Some(Stall::Open) => "plant_open",
         Some(Stall::Checking) => "plant_checking",
@@ -50,21 +52,19 @@ fn stall(s: Option<Stall>) -> &'static str {
         Some(Stall::Power) => "plant_power",
         Some(Stall::Dirty) => "plant_dirty",
         Some(Stall::NoDevices) => "plant_empty",
-        Some(Stall::Module(m)) => lacking(m),
+        Some(Stall::Module(m)) => return lacking(m),
         Some(Stall::SwitchedOff) => "piece_off",
         Some(Stall::Shared(_)) => "plant_shared",
         Some(Stall::Input(_)) => "plant_input",
         Some(Stall::Output(_)) => "plant_output",
-    }
+    };
+    SiteValue::Key(key.into())
 }
 
 /// 厂房页面。`short` 是缺的或堵住的那种料的稳定键与是否流体。
 /// `prints` 是这种终端能用的图纸，厂房还没成形或里面还没有设备时各给一个按钮。
 pub fn plant_page(view: &HallView, short: Option<(String, bool)>, prints: &[&str]) -> SitePage {
-    let mut rows = vec![(
-        "plant_state".into(),
-        SiteValue::Key(stall(view.stall).into()),
-    )];
+    let mut rows = vec![("plant_state".into(), stall(view.stall))];
     let mut text = |key: &'static str, v: String| rows.push((key.into(), SiteValue::Text(v)));
     if !view.gaps.is_empty() {
         text("plant_gaps", view.gaps.len().to_string());

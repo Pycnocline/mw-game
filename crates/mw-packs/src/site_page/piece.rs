@@ -1,6 +1,7 @@
 //! 厂房设备组件的页面：右键哪一块，就说哪一块管的事。
 //!
-//! 工位说自己在做什么；控制柜说整组开了几个工位、还缺什么；配电柜说用电；上下料台说料够不够。
+//! 工位说自己在做什么；控制柜说整组开了几个工位、还缺什么；配电柜说用电；上下料台说料够不够；
+//! 工序段说带着几个工位。
 
 use super::plant::lacking;
 use super::{SiteAction, SitePage, SiteValue};
@@ -36,10 +37,10 @@ pub fn piece_page(view: &PieceView, name: impl Fn(Res) -> Option<(String, bool)>
     // 关着的控制柜在旁边，就别叫玩家再去补一台。
     let missing = view.lacking.iter().map(|&m| {
         let why = match m {
-            Module::Control if shut => "piece_off",
+            Module::Control if shut => key("piece_off"),
             m => lacking(m),
         };
-        ("piece_missing".into(), key(why))
+        ("piece_missing".into(), why)
     });
     rows.extend(missing);
     let mut row = |k: &'static str, v: SiteValue| rows.push((k.into(), v));
@@ -68,6 +69,10 @@ pub fn piece_page(view: &PieceView, name: impl Fn(Res) -> Option<(String, bool)>
     if view.module == Some(Module::Control) {
         for &(m, n) in &view.modules {
             let label = match m {
+                Module::Stage(name) => {
+                    row("piece_stage", SiteValue::Item(name.into()));
+                    "piece_count"
+                }
                 Module::Control => "piece_controls",
                 Module::Power => "piece_powers",
                 Module::Loader => "piece_loaders",

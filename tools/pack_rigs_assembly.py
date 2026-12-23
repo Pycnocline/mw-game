@@ -1,5 +1,5 @@
 """Full-size machines of the information age that make parts: the robot cells an assembly line is
-built from, and the vacuum melting furnace. One block is about a metre."""
+built from, and the vacuum melting furnace with the pumps that stand beside it. One block is about a metre."""
 import math
 
 from pack_rig_kit import box, curve, drum, group, lamp, puffs, rig, shown, slide, spin, swell, swing
@@ -117,8 +117,8 @@ def assembly_cell(k):
 
 
 HEAT = 12.0  # seconds from one pour to the next
-AXIS = (72, 62)  # middle of the vessel
-TABLE = (80, 0, 66)  # the mould table turns about this line
+AXIS = (48, 62)  # middle of the vessel
+TABLE = (56, 0, 66)  # the mould table turns about this line
 
 
 def _moulds():
@@ -141,55 +141,68 @@ def _moulds():
 
 def _crucible():
     """The coil-wrapped pot tips about its lip; the metal runs down into the mould below."""
-    cx, cz, lip = 55, TABLE[2], (67, 72, TABLE[2])
+    cx, cz, lip = 31, TABLE[2], (43, 72, TABLE[2])
     tip = swing("z", lip, curve(HEAT, [(0, 0), (4.2, 0), (5.4, -52), (7.4, -72), (8.2, -72), (9.6, 0), (HEAT, 0)], ease=True))
     ring = lambda r, a, b, tex, **k: drum("y", (cx, 0, cz), r, (a, b), tex, sides=20, **k)
     pot = group([ring(9.6, 54, 72, "ceramic", hollow=7.4), ring(9.6, 53, 55, "graphite"), *[ring(11.4, y, y + 1.8, "copper", hollow=9.6) for y in (56, 59.4, 62.8, 66.2)],
                  box(cx + 8, 69.6, cz - 2.4, cx + 12, 71, cz + 2.4, "ceramic"), box(cx - 1.6, 58, cz + 11, cx + 1.6, 70, cz + 13, "steel"), box(cx - 1.6, 58, cz - 13, cx + 1.6, 70, cz - 11, "steel")], tip)
     melt = group([ring(7.4, 66, 70, "fire", glow=True)], swell((cx, 58, cz), curve(HEAT, [(0, 1), (5, 1), (8, .02), (10.6, .02), (HEAT, 1)])), tip, when=RUN)
     heat = group([ring(11.7, y, y + 1.6, "hot", hollow=11, glow=True) for y in (57.8, 61.2, 64.6)], swell((cx, 62, cz), curve(HEAT, [(0, 1), (4, 1.02), (4.2, .8), (10.4, .8), (10.6, 1), (HEAT, 1)])), tip, when=RUN)
-    stream = group([drum("y", (68, 0, cz), 1.1, (40, 72), "fire", sides=8, glow=True)], shown((68, 72, cz), HEAT, 5.2, 8), when=RUN)
+    stream = group([drum("y", (44, 0, cz), 1.1, (40, 72), "fire", sides=8, glow=True)], shown((44, 72, cz), HEAT, 5.2, 8), when=RUN)
     charge = group([drum("y", (cx, 0, cz), 5, (106, 124), "steel", "bright", sides=12)], slide((0, -1, 0), curve(HEAT, [(0, 0), (9.6, 0), (11.4, 46), (HEAT, 46)], ease=True)),
                    when=RUN)
     return [pot, melt, heat, stream, charge]
 
 
+PIPE = (0, 72, 74)  # the vacuum main runs along x through both parts at this height and depth
+
+
 def vacuum_furnace():
-    """A round vacuum vessel with its front open to view: the pot inside pours into moulds. 9 x 9 x 7."""
+    """A round vacuum vessel with its front open to view: the pot inside pours into moulds. 6 x 9 x 7."""
     x, y = AXIS
     shell = lambda r, a, b, tex, hollow=0, **k: drum("z", (x, y, 0), r, (a, b), tex, hollow=hollow, sides=28, **k)
     solids = [
-        box(0, 0, 0, 144, 1, 112, "gray"),
-        shell(44, 38, 100, "white", 40.5), shell(47, 34, 39, "steel", 40), shell(46, 58, 61, "steel_rivet", 43), shell(46, 80, 83, "steel_rivet", 43), shell(47, 97, 101, "steel"),
-        shell(40.5, 95, 97, "graphite"), shell(30, 101, 104, "white"),
+        box(0, 0, 0, 96, 1, 112, "gray"),
+        shell(44, 38, 100, "white", 40.5), shell(47, 34, 39, "steel", 40), shell(46, 58, 61, "steel_rivet", 43), shell(46, 86, 89, "steel_rivet", 43), shell(47, 97, 101, "steel"),
+        shell(40.5, 95, 97, "graphite"), shell(30, 101, 104, "white"), box(x - 14, y - 12, 103.4, x + 14, y + 12, 111, "green"), box(x - 11, y - 8, 110.6, x + 11, y + 4, 111.8, "vent"),
         *[drum("z", (x + 43.6 * math.cos(a), y + 43.6 * math.sin(a), 0), 1.7, (32.4, 34), "bright", sides=6) for a in [math.tau * (n + .5) / 16 for n in range(16)]],
         # saddles, table post, light inside
         *[box(a, 1, z, b, h, z + 9, "green_rivet") for z in (46, 84) for a, b, h in ((x - 34, x - 18, 26), (x - 18, x + 18, 20), (x + 18, x + 34, 26))], drum("y", TABLE, 5, (21, 30), "steel", sides=12),
-        box(58, 97, 86, 86, 98.4, 90, "light", glow=True),
+        box(34, 97, 86, 62, 98.4, 90, "light", glow=True),
+        # a flange on either side for the pumps
+        *[drum("x", PIPE, r, span, tex, sides=20) for r, span, tex in ((11, (0, 8), "bright"), (12.6, (0, 2), "steel"), (11, (88, 96), "bright"), (12.6, (94, 96), "steel"))],
         # charge lock on top
-        drum("y", (55, 0, 66), 13, (99, 106), "steel_rivet", sides=20), drum("y", (55, 0, 66), 10, (106, 134), "white", sides=20), drum("y", (55, 0, 66), 12.4, (116, 119), "steel", sides=20),
-        drum("y", (55, 0, 66), 12, (134, 138), "graphite", sides=20), drum("x", (0, 112, 66), 3, (64, 74), "graphite", "red", sides=12), box(74, 109, 63, 82, 115, 69, "lamp_amber"),
-        *[drum("y", (90, 0, z), 6, (100, 122), "bright", "graphite", sides=16) for z in (54, 76)], *[drum("y", (90, 0, z), 2, (122, 128), "copper", sides=8) for z in (54, 76)],
-        # power supply on the left, copper bars into the vessel
-        *cabinet(1, 1, 50, 24, 84, 110), *[box(3, y0, 49.6, 22, y0 + 10, 50.1, "vent_white") for y0 in (12, 26)], box(4, 56, 49.4, 21, 68, 50.1, "screen", glow=True),
-        *[box(24, y0, z, 32, y0 + 2.4, z + 6, "copper") for y0, z in ((62, 60), (62, 70), (70, 60), (70, 70))],
-        # vacuum train on the right
-        drum("x", (0, 72, 72), 11, (113, 124), "steel", sides=20), drum("y", (130, 0, 72), 12.6, (58, 88), "white", sides=20), drum("y", (130, 0, 72), 13.8, (55, 58), "steel_rivet", sides=20),
-        drum("y", (130, 0, 72), 13.8, (88, 91), "steel_rivet", sides=20), drum("y", (130, 0, 72), 11, (16, 55), "bright", sides=20), *[drum("y", (130, 0, 72), 12.4, (b, b + 1.4), "copper", sides=20) for b in range(20, 54, 6)],
-        drum("y", (130, 0, 72), 13, (1, 16), "graphite", sides=20), box(118, 1, 92, 142, 30, 110, "green"), drum("x", (0, 40, 101), 8, (119, 141), "green_rivet", "graphite", sides=16), box(122, 28, 96, 138, 36, 106, "graphite"),
-        drum("z", (130, 9, 0), 4, (84, 93), "steel", sides=12), drum("y", (137, 0, 101), 2.6, (46, 104), "steel", sides=10),
+        drum("y", (31, 0, 66), 13, (99, 106), "steel_rivet", sides=20), drum("y", (31, 0, 66), 10, (106, 134), "white", sides=20), drum("y", (31, 0, 66), 12.4, (116, 119), "steel", sides=20),
+        drum("y", (31, 0, 66), 12, (134, 138), "graphite", sides=20), drum("x", (0, 112, 66), 3, (40, 50), "graphite", "red", sides=12), box(50, 109, 63, 58, 115, 69, "lamp_amber"),
+        *[drum("y", (66, 0, z), 6, (100, 122), "bright", "graphite", sides=16) for z in (54, 76)], *[drum("y", (66, 0, z), 2, (122, 128), "copper", sides=8) for z in (54, 76)],
         # viewing deck with steps
-        box(28, 13.6, 15, 116, 16, 33, "vent"), box(28, 11, 15, 116, 13.6, 17, "gray"), box(28, 11, 31, 116, 13.6, 33, "gray"), *[box(a, 1, b, a + 3, 11, b + 3, "gray") for a in (29, 70, 112) for b in (15, 30)],
-        *[box(4 + 8 * n, 4 * n + 2.6, 16, 13 + 8 * n, 4 * n + 5, 32, "vent") for n in range(3)], *rail(28, 60, 15.6, 16), *rail(84, 116, 15.6, 16),
+        box(28, 13.6, 15, 94, 16, 33, "vent"), box(28, 11, 15, 94, 13.6, 17, "gray"), box(28, 11, 31, 94, 13.6, 33, "gray"), *[box(a, 1, b, a + 3, 11, b + 3, "gray") for a in (29, 90) for b in (15, 30)],
+        *[box(4 + 8 * n, 4 * n + 2.6, 16, 13 + 8 * n, 4 * n + 5, 32, "vent") for n in range(3)], *rail(28, 94, 15.6, 16),
         # desk
-        box(64, 1, 1, 80, 14, 12, "white"), box(63, 14, 0, 81, 15.4, 13, "graphite"), box(65, 15.4, 8, 79, 26, 9.6, "graphite"), box(65.8, 16.2, 7.6, 78.2, 25.2, 8.1, "screen", glow=True),
-        box(66, 15.4, 1.6, 78, 16, 5.6, "gray"),
+        box(66, 1, 1, 82, 14, 12, "white"), box(65, 14, 0, 83, 15.4, 13, "graphite"), box(67, 15.4, 8, 81, 26, 9.6, "graphite"), box(67.8, 16.2, 7.6, 80.2, 25.2, 8.1, "screen", glow=True),
+        box(68, 15.4, 1.6, 80, 16, 5.6, "gray"),
     ]
-    fan = group([drum("x", (0, 40, 101), 5.6, (117.4, 119), "bright", "coil_across", sides=6)], spin("x", (118, 40, 101), 1), when=RUN)
-    return rig((9, 9, 7), group(solids), _crucible(), _moulds(), fan, puffs((137, 105, 101), 26, 5, 5, 2, "puff", (3, 2)), lamp(12, 84, 60))
+    return rig((6, 9, 7), group(solids), _crucible(), _moulds(), lamp(12, 84, 60))
+
+
+def vacuum_pumps():
+    """A diffusion pump hangs under the vacuum main, backed by two rotary pumps in front. 3 x 6 x 7."""
+    x, z = 24, PIPE[2]
+    solids = [
+        box(0, 0, 0, 48, 1, 112, "gray"), box(0, 1, 13, 48, 1.3, 15, "hazard"),
+        drum("x", PIPE, 11, (0, 48), "bright", sides=20), *[drum("x", PIPE, 12.6, s, "steel", sides=20) for s in ((0, 2), (10, 12), (36, 38), (46, 48))], drum("y", (x, 0, z), 9, (78, 90), "steel", sides=16), drum("y", (x, 0, z), 11, (88, 91), "graphite", sides=16),
+        drum("y", (x, 0, z), 14, (56, 60), "steel_rivet", sides=20), drum("y", (x, 0, z), 12, (16, 60), "white", sides=20), *[drum("y", (x, 0, z), 13.2, (b, b + 1.6), "copper", sides=20) for b in range(21, 54, 6)], drum("y", (x, 0, z), 14, (1, 16), "graphite", sides=20), box(x - 8, 5, z - 15, x + 8, 12, z - 13.6, "hot", glow=True),
+        # two rotary pumps with belts, exhaust stack between them
+        *[s for a in (3, 27) for s in (box(a, 1, 22, a + 18, 6, 50, "graphite"), box(a + 1, 6, 34, a + 17, 26, 49, "green_rivet"), drum("z", (a + 9, 15, 0), 7, (22, 33), "green", "graphite", sides=16), box(a + 3, 26, 37, a + 15, 29, 46, "graphite"))],
+        *[drum("y", (a, 0, 42), 2.6, (29, 44), "bright", sides=10) for a in (12, 36)], box(9, 42, 39, 39, 47, 45, "bright"), drum("z", (x, 44.5, 0), 3, (44, z - 8), "bright", sides=10),
+        *cabinet(4, 1, 94, 44, 52, 111), box(9, 34, 93.4, 30, 46, 94.1, "screen", glow=True), box(9, 10, 93.4, 39, 24, 94.1, "vent_white"), drum("y", (40, 0, 90), 2.6, (52, 94), "steel", sides=10), box(37, 48, 88, 43, 52, 100, "steel"),
+    ]
+    wheels = [group([drum("z", (a + 9, 15, 0), 6, (19, 21.6), "bright", "coil_across", sides=8), box(a + 4, 14, 18.4, a + 14, 16, 19.2, "red")], spin("z", (a + 9, 15, 20), .9 + .1 * k), when=RUN) for k, a in enumerate((3, 27))]
+    rest = group([s for a in (3, 27) for s in (drum("z", (a + 9, 15, 0), 6, (19, 21.6), "bright", "coil_across", sides=8), box(a + 4, 14, 18.4, a + 14, 16, 19.2, "red"))], when=["idle", "fault"])
+    return rig((3, 6, 7), group(solids), wheels, rest, puffs((40, 95, 90), 20, 4, 4, 2, "puff", (3, 2)), lamp(8, 52, 100))
 
 
 # Each tier adds its own part, so three cells of rising tier build a whole machine between them.
-RIGS = {**{f"assembly_cell_{t}": lambda k=t - 4: assembly_cell(k) for t in (5, 6, 7)}, "vacuum_furnace": vacuum_furnace}
-BLOCKS = {**{f"assembler_t{t}": f"assembly_cell_{t}" for t in (5, 6, 7)}, "alloyer_t5": "vacuum_furnace"}
+RIGS = {**{f"assembly_cell_{t}": lambda k=t - 4: assembly_cell(k) for t in (5, 6, 7)}, "vacuum_furnace": vacuum_furnace, "vacuum_pumps": vacuum_pumps}
+BLOCKS = {**{f"assembler_t{t}": f"assembly_cell_{t}" for t in (5, 6, 7)}, "alloyer_t5": "vacuum_furnace", "vacuum_pumps": "vacuum_pumps"}
 CELLS = "shape"

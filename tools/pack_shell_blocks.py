@@ -56,7 +56,10 @@ DRILL_KEYS = ("bulk_drill_t1", "bulk_drill_t2", "bulk_drill_t3",
               "works_converter", "works_ladle_furnace", "works_slab_caster", "works_slab_cutter", "works_coke_oven",
               "plant_terminal_copper", "copper_flash_shaft_t4", "copper_flash_settler_t4", "copper_converter_t4",
               "copper_anode_furnace_t4", "copper_anode_wheel_t4", "copper_cell_t4", "copper_rod_caster_t4",
-              "copper_wire_mill_t4", "copper_plate_mill_t4", "copper_foil_drum_t4", "copper_busbar_press_t4")
+              "copper_wire_mill_t4", "copper_plate_mill_t4", "copper_foil_drum_t4", "copper_busbar_press_t4",
+              "cast_moulder", "cast_cooler", "cast_shaker", "melt_teemer", "vacuum_pumps",
+              "grind_feeder", "grind_cyclone", "tool_magazine", "rod_payoff", "rod_spooler", "strip_uncoiler",
+              "weld_cooler", "weld_saw", "slurry_tank", "scrap_conveyor", "scrap_sorter")
 DECLARED_BY_MODULE = {"essence_pot", "infusion_pedestal_center", "infusion_pedestal_side"}
 
 

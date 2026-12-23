@@ -146,15 +146,15 @@ fn aiming_at_any_piece_puts_the_next_one_at_the_open_end() {
 fn pieces_are_as_long_as_the_cells_they_take() {
     let (reg, _, parts) = world();
     for hull in hulls() {
+        // 图要读得出来，并且四边占满尺寸：画面按尺寸转向，占格浅了，朝南放就会错开。
+        let mut cells = hull.cells();
+        cells.push([0; 3]);
+        for k in 0..3 {
+            let far = cells.iter().map(|c| c[k] + hull.home()[k]).max();
+            assert_eq!(far, Some(hull.size[k] - 1), "{} 的图", hull.block);
+        }
         let block = reg.lookup(&format!("base:{}", hull.block));
         let Some(part) = block.and_then(|b| parts.of(b)) else {
-            // 不是压板线的机器：图要读得出来，并且四边占满尺寸。
-            let mut cells = hull.cells();
-            cells.push([0; 3]);
-            for k in 0..3 {
-                let far = cells.iter().map(|c| c[k] + hull.home()[k]).max();
-                assert_eq!(far, Some(hull.size[k] - 1), "{} 的图", hull.block);
-            }
             continue;
         };
         assert_eq!(part.0.length(), hull.size[0]);

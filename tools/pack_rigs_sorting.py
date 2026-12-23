@@ -1,5 +1,5 @@
 """Full-size sorting plants of the information age: the ring magnet and the recycling line.
-One block is about a metre."""
+`pack_rigs_sections` cuts the recycling line into parts. One block is about a metre."""
 from pack_rig_kit import box, curve, drum, gear, group, lamp, puffs, rig, slide, spin, swell
 from pack_rigs_chip import cabinet
 from pack_rigs_heavy import desk
@@ -72,8 +72,8 @@ def recycling_line():
             a, b, h = x - 12 + 8 * (k % 4), 32 + 6 * (k // 4), 5 + (k * 7 % 5) * 1.6 + 1.6 * (k // 4)
             still.append(box(a - 4.4, 1, b - 3.6, a + 4.4, h, b + 3.6, tex, turn=("y", 23 * k % 40 - 20, (a, 0, b))))
         stop = 1.0 + .9 * n
-        run = x - 160 + 2
-        heaps += falling((160, belt + 2, mid), [(0, 0, 0, 0), (stop, run, 0, 0), (stop + .5, run, 4 if n == 0 else 2, -20), (stop + 1.2, run, -22, -34), (stop + 1.4, run, -30, -38)], 4 + n, stop + 1.4, 2.2, tex)
+        run = x - 178
+        heaps += falling((180, belt + 2, mid), [(0, 0, 0, 0), (stop, run, 0, 0), (stop + .5, run, 4 if n == 0 else 2, -20), (stop + 1.2, run, -22, -34), (stop + 1.4, run, -30, -38)], 4 + n, stop + 1.4, 2.2, tex)
     rotors = []
     for k, (x, side) in enumerate(((122, 1), (146, -1))):
         at = (x, 68, 0)
@@ -94,6 +94,6 @@ def recycling_line():
     return rig((22, 9, 9), group(still), rotors, fans, junk, heaps, puffs((190, 144, 124), 16, 4, 4, 4, "puff", (4, 1)), puffs((134, 88, 76), 14, 3, 3, 3, "puff", (0, -4)), lamp(160, 132, 60))
 
 
-RIGS = {f.__name__: f for f in (ring_magnet, recycling_line)}
-BLOCKS = {"separator_t5": "ring_magnet", "separator_t6": "ring_magnet", "recycler_t5": "recycling_line"}
+RIGS = {"ring_magnet": ring_magnet}
+BLOCKS = {"separator_t5": "ring_magnet", "separator_t6": "ring_magnet"}
 CELLS = "spun"

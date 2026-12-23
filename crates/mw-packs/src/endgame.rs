@@ -4,6 +4,7 @@ use crate::registry::{BlockStage, PackContent};
 use mw_content::copperworks_items::append_copperworks;
 use mw_content::endgame_recipes::append_endgame_recipes;
 use mw_content::press_line_items::append_press_line;
+use mw_content::rig_stage_items::append_rig_stages;
 use mw_content::shard_extra::{append_extra_items, register_extra_blocks};
 use mw_content::shard_items::ENDGAME_GROUPS;
 use mw_content::steelworks_items::append_steelworks;
@@ -31,6 +32,7 @@ impl PackContent for Endgame {
         append_endgame_recipes(catalog)?;
         append_press_line(catalog)?;
         append_steelworks(catalog)?;
-        append_copperworks(catalog)
+        append_copperworks(catalog)?;
+        append_rig_stages(catalog)
     }
 }

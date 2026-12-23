@@ -1,6 +1,6 @@
-//! 不进厂房的大机器里，哪些要挨着控制柜、配电柜，以及柜子页面要的读数。
+//! 不进厂房的大机器里，哪些要挨着控制柜、配电柜和工序段，以及柜子页面要的读数。
 //!
-//! 柜子和厂房里用的是同三种，规则也是同一份，见 `docs/guides/plant-parts.md`。
+//! 工序段是某种机器自己的一截（例如铸造线的冷却隧道），也算配套；柜子和厂房里用的是同三种，规则也是同一份，见 `docs/guides/plant-parts.md`。
 
 use mw_machine::{Diagnosis, MachineView};
 use mw_mod_machine::{RigKind, RigSite};
@@ -11,21 +11,49 @@ use std::collections::BTreeMap;
 use crate::plants::shared::MODULES;
 use crate::FactoryState;
 
-/// 要电、要控制的工位。
-const WIRED: &[Module] = &[Module::Control, Module::Power];
+/// 控制柜、配电柜，再加这几段工序。
+macro_rules! stages {
+    ($($name:literal),*) => {
+        &[Module::Control, Module::Power, $(Module::Stage($name)),*]
+    };
+}
 
-/// 工位方块（不带 `base:`）和它要的配套。
-const STATIONS: [(&str, &[Module]); 3] = [
-    ("assembler_t5", WIRED),
-    ("assembler_t6", WIRED),
-    ("assembler_t7", WIRED),
+/// 工位方块（不带 `base:`）和它要的工序段；控制柜和配电柜都要，不用写。
+const STATIONS: [(&str, &[Module]); 13] = [
+    ("assembler_t5", stages!()),
+    ("assembler_t6", stages!()),
+    ("assembler_t7", stages!()),
+    ("melter_t5", stages!("melt_teemer")),
+    (
+        "caster_t5",
+        stages!("cast_moulder", "cast_cooler", "cast_shaker"),
+    ),
+    ("alloyer_t5", stages!("vacuum_pumps")),
+    ("crusher_t5", stages!("grind_feeder", "grind_cyclone")),
+    ("lathe_t5", stages!("tool_magazine")),
+    ("wire_drawer_t5", stages!("rod_payoff", "rod_spooler")),
+    (
+        "former_t5",
+        stages!("strip_uncoiler", "weld_cooler", "weld_saw"),
+    ),
+    ("separator_t5", stages!("slurry_tank")),
+    ("separator_t6", stages!("slurry_tank")),
+    ("recycler_t5", stages!("scrap_conveyor", "scrap_sorter")),
 ];
 
 /// 按方块表认出工位和柜子。
 pub(crate) fn site(blocks: &dyn BlockRegistry) -> RigSite {
     let stations = STATIONS.map(|(name, needs)| (name, RigKind::Station(needs)));
     let modules = MODULES.map(|(name, kind)| (name, RigKind::Module(kind)));
-    let kinds: Vec<_> = stations.into_iter().chain(modules).collect();
+    // 工序段的方块名就是它在规则里的名字。
+    let stages = STATIONS.into_iter().flat_map(|(_, needs)| needs);
+    let stages: BTreeMap<_, _> = stages
+        .filter_map(|&m| match m {
+            Module::Stage(name) => Some((name, RigKind::Module(m))),
+            _ => None,
+        })
+        .collect();
+    let kinds: Vec<_> = stations.into_iter().chain(modules).chain(stages).collect();
     RigSite::new(blocks, &kinds)
 }
 
@@ -35,8 +63,7 @@ impl FactoryState {
         let rig = self.rigs.rig(pos)?;
         let module = *rig.modules.get(&pos)?;
         let shop = &self.industry.shop;
-        let runs = |p: &&BlockPos| shop.diagnose(**p) == Some(Diagnosis::Running);
-        let busy = rig.stations.keys().filter(runs).count();
+        let busy = rig.stations.keys().filter(|p| self.works(**p)).count();
         let mut modules: BTreeMap<Module, usize> = BTreeMap::new();
         for &m in rig.modules.values() {
             *modules.entry(m).or_default() += 1;
@@ -61,15 +88,28 @@ impl FactoryState {
         })
     }
 
-    /// 机器窗口里“缺配套”的编码：23 控制柜，24 配电柜，25 上下料台，26 控制柜关着。
-    pub(crate) fn unserved_code(&self, pos: BlockPos) -> u8 {
+    fn works(&self, station: BlockPos) -> bool {
+        self.industry.shop.diagnose(station) == Some(Diagnosis::Running)
+    }
+
+    /// `pos` 是配套，而且它那一组里有工位在干活。
+    pub(crate) fn rig_module_runs(&self, pos: BlockPos) -> bool {
+        let rig = self.rigs.rig(pos).filter(|r| r.modules.contains_key(&pos));
+        rig.is_some_and(|r| r.stations.keys().any(|p| self.works(*p)))
+    }
+
+    /// 机器窗口里“缺配套”的编码和要写进去的物品：
+    /// 23 控制柜，24 配电柜，25 上下料台，26 控制柜关着，28 工序段。
+    pub(crate) fn unserved_reason(&self, pos: BlockPos) -> (u8, Option<String>) {
         let rig = self.rigs.rig(pos);
         let first = rig.and_then(|r| r.lacking.get(&pos)?.first());
-        match first {
+        let code = match first {
+            Some(Module::Stage(name)) => return (28, Some((*name).into())),
             Some(Module::Control) if rig.is_some_and(|r| !r.off.is_empty()) => 26,
             Some(Module::Power) => 24,
             Some(Module::Loader) => 25,
             _ => 23,
-        }
+        };
+        (code, None)
     }
 }

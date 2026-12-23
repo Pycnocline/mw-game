@@ -8,6 +8,9 @@ item bulk_furnace_t1
 item bulk_furnace_t2
 item bulk_furnace_t3
 item camera_probe
+item cast_cooler
+item cast_moulder
+item cast_shaker
 item command_post
 item compost
 item cooked_egg
@@ -17,7 +20,10 @@ item dense_matrix
 item egg
 item fodder
 item freq_chest
+item grind_cyclone
+item grind_feeder
 item iron_sword
+item melt_teemer
 item milk
 item mill_coiler
 item mill_cooling
@@ -50,12 +56,20 @@ item rack_unit_process_2
 item rack_unit_process_4
 item rack_unit_process_8
 item raw_meat
+item rod_payoff
+item rod_spooler
 item sapling_birch
 item sapling_oak
 item sapling_pine
 item sapling_steam
+item scrap_conveyor
+item scrap_sorter
 item seed_wheat
+item slurry_tank
+item strip_uncoiler
+item tool_magazine
 item trough
+item vacuum_pumps
 item vehicle_burner
 item vehicle_core
 item vehicle_engine
@@ -72,6 +86,8 @@ item vehicle_propeller
 item vehicle_rotor
 item vehicle_wheel
 item vehicle_wing
+item weld_cooler
+item weld_saw
 item wooden_hoe
 item wooden_sword
 item work_depot
@@ -92,6 +108,9 @@ recipe assembler bulk_furnace_casing 1
 recipe assembler bulk_furnace_t1 1
 recipe assembler bulk_furnace_t2 1
 recipe assembler bulk_furnace_t3 1
+recipe assembler cast_cooler 1
+recipe assembler cast_moulder 1
+recipe assembler cast_shaker 1
 recipe assembler catalyst_forge_coil_t6 1
 recipe assembler core_drill_t1 1
 recipe assembler core_drill_t2 1
@@ -117,6 +136,9 @@ recipe assembler dense_block 1
 recipe assembler dense_frame 1
 recipe assembler dense_matrix 1
 recipe assembler fence_steel 1
+recipe assembler grind_cyclone 1
+recipe assembler grind_feeder 1
+recipe assembler melt_teemer 1
 recipe assembler mill_coiler 1
 recipe assembler mill_cooling 1
 recipe assembler mill_furnace 1
@@ -149,6 +171,11 @@ recipe assembler resolver_shell_t7 1
 recipe assembler resolver_stab_ring_t1 1
 recipe assembler resolver_stab_ring_t2 1
 recipe assembler resolver_stab_ring_t3 1
+recipe assembler rod_payoff 1
+recipe assembler rod_spooler 1
+recipe assembler scrap_conveyor 1
+recipe assembler scrap_sorter 1
+recipe assembler slurry_tank 1
 recipe assembler star_forge_burn_console 1
 recipe assembler star_forge_core 1
 recipe assembler star_forge_core_controller 1
@@ -167,7 +194,12 @@ recipe assembler star_forge_plasma_bay 1
 recipe assembler star_forge_plasma_out 1
 recipe assembler star_forge_smelt_bay 1
 recipe assembler star_forge_upgrade_console 1
+recipe assembler strip_uncoiler 1
+recipe assembler tool_magazine 1
+recipe assembler vacuum_pumps 1
 recipe assembler vault_core 1
+recipe assembler weld_cooler 1
+recipe assembler weld_saw 1
 recipe assembler works_blast_furnace 1
 recipe assembler works_casting_house 1
 recipe assembler works_coke_oven 1

@@ -36,7 +36,7 @@ pub struct MachineWindow {
     /// 发电设备另有 8 头顶被挡、9 没有风或日光、10 旁边没有流水、11 没有燃料、12 没有机器用电；
     /// 13 输入罐里剩着别的流体；大型发电设备另有 14 没有水、15 没有蒸汽、16 没有叶轮、17 蒸汽送不出去
     /// 而停堆、18 冷凝水排不出去、19 出口满、20 被人关到零、21 没有冷却液、22 待机，缺燃料与没人用电
-    /// 仍是 11、12；要挨着柜子的机器另有 23 缺控制柜、24 缺配电柜、25 缺上下料台、26 控制柜关着，27 发电设备缺部件；0 为无。
+    /// 仍是 11、12；要挨着柜子的机器另有 23 缺控制柜、24 缺配电柜、25 缺上下料台、26 控制柜关着，27 发电设备缺部件，28 缺工序段；0 为无。
     pub reason: u8,
     /// 放不下的产物：物品键（输出满）或流体键（输出罐满），否则空。
     pub reason_item: String,
@@ -205,7 +205,10 @@ impl FactoryState {
             Some(Diagnosis::FluidBlocked(f)) => (WindowState::Idle, 5, Some(fluid(f)), vec![]),
             Some(Diagnosis::TankOccupied(f)) => (WindowState::Idle, 13, Some(fluid(f)), vec![]),
             Some(Diagnosis::Switched) => (WindowState::Idle, 6, None, vec![]),
-            Some(Diagnosis::Unserved) => (WindowState::Idle, self.unserved_code(pos), None, vec![]),
+            Some(Diagnosis::Unserved) => {
+                let (code, part) = self.unserved_reason(pos);
+                (WindowState::Idle, code, part, vec![])
+            }
         };
         let machine = ind.read_machine(pos, |m| {
             let progress = m

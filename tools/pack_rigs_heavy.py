@@ -1,5 +1,5 @@
-"""Full-size metal and ore machines of the information age: grinding mill, vertical lathe, wire line and
-tube mill. One block is about a metre."""
+"""Full-size metal and ore machines of the information age: vertical lathe, and the grinding mill, wire line
+and tube mill that `pack_rigs_sections` cuts into parts. One block is about a metre."""
 from pack_rig_kit import box, curve, drum, gear, group, lamp, puffs, rig, shown, slide, sparks, spin, swell
 from pack_rigs_chip import cabinet
 from pack_rigs_works import rail
@@ -33,13 +33,13 @@ def grinding_mill():
         *[box(a, 20, 119, a + 7, 48, 137, "green_rivet") for a in (123, 145)],
         # feed tower: belt gallery, chute into the trunnion
         *[box(a, 1, b, a + 4, 132, b + 4, "gray") for a in (0, 19) for b in (56, 92)], box(0, 132, 54, 24, 136, 98, "vent"), box(2, 138, 66, 24, 142, 86, "graphite", up="belt"), *[box(2, 138, b, 24, 146, b + 2, "steel_rivet") for b in (64, 86)],
-        box(0, 153, 58, 27, 159, 94, "green_rivet"), *[box(a, 136, b, a + 2, 153, b + 2, "gray") for a in (1, 22) for b in (58, 92)],
-        box(12, 96, 64, 26, 132, 88, "steel_rivet"), box(10, y - 10, 66, 24, 96, 86, "steel_rivet"), *[box(0, h, 57, 23, h + 3, 59, "gray") for h in (40, 88)],
+        box(0, 153, 58, 24, 159, 94, "green_rivet"), *[box(a, 136, b, a + 2, 153, b + 2, "gray") for a in (1, 22) for b in (58, 92)],
+        box(8, 96, 64, 24, 132, 88, "steel_rivet"), box(10, y - 10, 66, 24, 96, 86, "steel_rivet"), *[box(0, h, 57, 23, h + 3, 59, "gray") for h in (40, 88)],
         # discharge under the screen
         box(182, 24, 60, 214, 50, 92, "steel_rivet"), box(184, 50, 58, 216, 53, 94, "steel"), box(186, 14, 34, 206, 18, 70, "bright", turn=("x", -14, (0, 16, 70))), *[box(a, 1, 62, a + 4, 24, 90, "gray") for a in (184, 208)],
         # walkway in front, stairs on the west side
-        box(36, 29.6, 3, 176, 32, 22, "vent"), *[box(36, 26, b, 176, 29.6, b + 2, "gray") for b in (3, 20)], *[box(a, 1, b, a + 3, 26, b + 3, "gray") for a in (37, 82, 142, 172) for b in (3, 19)],
-        *[box(4 + 8 * n, 8 * n + 5, 4, 13 + 8 * n, 8 * n + 8, 21, "vent") for n in range(4)], *rail(36, 176, 3.6, 32), *cabinet(198, 1, 4, 222, 60, 24), box(201, 38, 3.4, 219, 50, 4.1, "screen", glow=True), *desk(112),
+        box(64, 29.6, 3, 176, 32, 22, "vent"), *[box(64, 26, b, 176, 29.6, b + 2, "gray") for b in (3, 20)], *[box(a, 1, b, a + 3, 26, b + 3, "gray") for a in (65, 142, 172) for b in (3, 19)],
+        *[box(32 + 8 * n, 8 * n + 5, 4, 41 + 8 * n, 8 * n + 8, 21, "vent") for n in range(4)], *rail(64, 176, 3.6, 32), *desk(112),
     ]
     rocks = []
     for n in range(6):
@@ -49,7 +49,7 @@ def grinding_mill():
                            swell((6, 142, b), go([(0, .4), (.3, 1), (2.8, 1), (c, .1)])), when=RUN))
     pour = [group([box(188 + 4 * n, 68, 74, 190.4 + 4 * n, 70.4, 76.4, "ore")], slide((0, -1, 0), curve(1, [(0, 0), (1, 18)], phase=n * .37 % 1)), when=RUN) for n in range(6)]
     slurry = [group([box(188 + 3 * n, 19, 66, 191 + 3 * n, 20.4, 69, "stone")], slide((0, -.25, -1), curve(1.4, [(0, 0), (1.4, 30)], phase=n * .53 % 1.4)), when=RUN) for n in range(5)]
-    return rig((14, 10, 9), group(still), shell, screen, pinion, rocks, pour, slurry, puffs((205, 98, 76), 26, 4, 5, 4, "puff", (2, 2)), lamp(210, 60, 14))
+    return rig((14, 10, 9), group(still), shell, screen, pinion, rocks, pour, slurry, puffs((205, 98, 76), 26, 4, 5, 4, "puff", (2, 2)), lamp(171, 109, 76))
 
 
 def vertical_lathe():
@@ -167,6 +167,6 @@ def tube_mill():
     return rig((18, 5, 6), group(solids), moving, group(strip, when=AT_WORK), seam, arc, saw, blade, parked, tube, mist, sparks((156, 38, mid - 2), .8, .05, 14, count=10, up=8), lamp(120, 76, 32))
 
 
-RIGS = {"grinding_mill": grinding_mill, "vertical_lathe": vertical_lathe, "wire_line": wire_line, "tube_mill": tube_mill}
-BLOCKS = {"crusher_t5": "grinding_mill", "lathe_t5": "vertical_lathe", "wire_drawer_t5": "wire_line", "former_t5": "tube_mill"}
+RIGS = {"vertical_lathe": vertical_lathe}
+BLOCKS = {"lathe_t5": "vertical_lathe"}
 CELLS = "spun"

@@ -45,10 +45,15 @@ def walkway(wide, deep, west=False, east=False):
                   box(home + 1, 0, 1, home + 15, DECK - 5, 15, "white"), box(home + 3, 5, .4, home + 13, 13, 1, "vent_white"), box(home + 3, 16, .4, home + 13, 24, 1, "screen", glow=True)])
 
 
-def piece(size, deck, *parts):
-    """`parts` are pairs of a rig and how far east it stands."""
+def pumps():
+    """Water pumps along the back of the cooling section, up to the last row of cells it stands on."""
+    return group([s for x in (32, 112) for s in (box(x, 0, 209, x + 48, 30, 223, "green_rivet"), box(x - 1, 30, 208.4, x + 49, 33, 223.6, "graphite"), box(x + 6, 8, 222.4, x + 42, 24, 223.8, "vent"))])
+
+
+def piece(size, deck, *parts, back=()):
+    """`parts` are pairs of a rig and how far east it stands; `back` is already in the piece's own coordinates."""
     groups = [moved(g, (x, 0, BACK)) for r, x in parts for g in r["groups"]]
-    return rig(size, [deck], groups)
+    return rig(size, [deck], groups, *back)
 
 
 def line(stands):
@@ -68,8 +73,8 @@ def line(stands):
 RIGS = {
     "mill_furnace": lambda: piece((FURNACE, 9, 14), walkway(FURNACE, 64, west=True), (furnace(), 0), (table(), 14 * B)),
     "mill_stand": lambda: piece((STAND, 12, 23), walkway(STAND, 61), (stand(), 0)),
-    "mill_cooling": lambda: piece((COOLING, 9, 14), walkway(COOLING, 66), (table(), 0), (table(), 6 * B), (cooling(), 0)),
-    "mill_coiler": lambda: piece((COILER, 9, 16), walkway(COILER, 64, east=True), (coiler(), 0)),
+    "mill_cooling": lambda: piece((COOLING, 9, 14), walkway(COOLING, 66), (table(), 0), (table(), 6 * B), (cooling(), 0), back=[pumps()]),
+    "mill_coiler": lambda: piece((COILER, 8, 16), walkway(COILER, 64, east=True), (coiler(), 0)),
     **{f"mill_strip_{n}": lambda n=n: line(n) for n in STANDS},
 }
 BLOCKS = {

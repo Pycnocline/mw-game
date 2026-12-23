@@ -43,7 +43,12 @@ impl FactoryState {
                 Motion::Fault
             }
             // 烧流体的发电机也是一台机器，没有配方可做，要看它发不发电。
-            _ if self.drills.drilling(pos) || self.power_moves(pos) => Motion::Run,
+            _ if self.drills.drilling(pos)
+                || self.rig_module_runs(pos)
+                || self.power_moves(pos) =>
+            {
+                Motion::Run
+            }
             _ => Motion::Idle,
         }
     }

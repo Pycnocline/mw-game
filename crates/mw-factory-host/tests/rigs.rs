@@ -4,7 +4,7 @@ use mw_factory_host::FactoryState;
 use mw_machine::Diagnosis;
 use mw_mod_logistics::site::Containers;
 use mw_mod_machine::RigSite;
-use mw_mod_plant::{Module, STATIONS_PER_MODULE};
+use mw_mod_plant::{Module, Span, STATIONS_PER_MODULE};
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, WorldEvent, AIR};
 
 /// 工位主格离地一格；工位 6×6×6，背面在 z 方向第 6 格。
@@ -30,6 +30,7 @@ impl Site {
         mw_worldgen::palette::Palette::register(&mut reg).unwrap();
         mw_machine::register_machine_blocks(&mut reg).unwrap();
         mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
+        mw_content::rig_stage_items::register_rig_stage_blocks(&mut reg).unwrap();
         mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
         for name in mw_mod_structure::KILN_BLOCKS {
             reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
@@ -158,8 +159,69 @@ fn the_switch_and_the_group_survive_saving_before_the_chunk_returns() {
 }
 
 #[test]
+fn a_pouring_station_names_the_section_it_lacks_and_order_is_free() {
+    let mut s = Site::new();
+    s.put(cell(1), "caster_t5");
+    // 浇注站深七格，柜子比装配工位靠后一格。
+    let behind = |p: BlockPos| BlockPos::new(p.x + 6, p.y, p.z + 1);
+    s.put(behind(CONTROL), "plant_control:south");
+    s.put(behind(POWER), "plant_power:south");
+    for (n, part) in [(0, "cast_shaker"), (2, "cast_moulder"), (3, "cast_cooler")] {
+        assert!(s.waits(1), "还缺 {part}");
+        s.put(cell(n), part);
+    }
+    assert!(!s.waits(1));
+    s.cut(cell(3));
+    let window = s.state.machine_window(cell(1), 0).unwrap();
+    assert_eq!(
+        (window.reason, window.reason_item.as_str()),
+        (28, "cast_cooler")
+    );
+    let view = s.state.plant_piece(cell(0)).unwrap();
+    assert_eq!(view.module, Some(Module::Stage("cast_shaker")));
+    assert_eq!(view.lacking, [Module::Stage("cast_cooler")].into());
+}
+
+#[test]
 fn an_empty_table_of_kinds_is_harmless() {
     let s = Site::new();
     let site = RigSite::new(&s.reg, &[]);
     assert!(site.rig(CONTROL).is_none());
+}
+
+/// 每台大机器从西到东的一排：工序段照实际宽度首尾相接，工位排在中间。
+#[test]
+fn every_machine_runs_once_its_row_is_complete() {
+    let rows: [&[&str]; 8] = [
+        &["grind_feeder", "crusher_t5", "grind_cyclone"],
+        &["lathe_t5", "tool_magazine"],
+        &["rod_payoff", "wire_drawer_t5", "rod_spooler"],
+        &["strip_uncoiler", "former_t5", "weld_cooler", "weld_saw"],
+        &["separator_t5", "slurry_tank"],
+        &["scrap_conveyor", "recycler_t5", "scrap_sorter"],
+        &["melter_t5", "melt_teemer"],
+        &["alloyer_t5", "vacuum_pumps"],
+    ];
+    for row in rows {
+        let mut s = Site::new();
+        let mut edge = 0;
+        let mut station = None;
+        for name in row {
+            let id = s.reg.lookup(&format!("base:{name}")).unwrap();
+            let span = Span::of(&s.reg, id);
+            let home = BlockPos::new(edge - span.min[0], Y, 4);
+            s.put(home, name);
+            edge = home.x + span.max[0] + 1;
+            if name.ends_with("_t5") {
+                station = Some((home, span));
+            }
+        }
+        let (home, span) = station.unwrap();
+        let behind = home.z + span.max[2] + 1;
+        let waits = |s: &Site| s.state.industry.shop.diagnose(home) == Some(Diagnosis::Unserved);
+        assert!(waits(&s), "{row:?} 还没放柜子");
+        s.put(BlockPos::new(home.x - 1, Y, behind), "plant_control:south");
+        s.put(BlockPos::new(home.x + 1, Y, behind), "plant_power:south");
+        assert!(!waits(&s), "{row:?}：{:?}", s.state.rigs.rig(home));
+    }
 }

@@ -37,16 +37,29 @@ pub(super) fn early(game: &mut VoxelGame) {
     put(game, "crusher", at.offset([11, 0, 7]));
 }
 
-/// 三个机械臂工位连成一线，背后贴一台控制柜、一台配电柜；旁边是真空熔炼炉。
+/// 三个机械臂工位连成一线，背后贴一台控制柜、一台配电柜；`MW_BLOCKS=foundry` 换成铸造那一组。
 const CELLS: &str = "assembler_t5:-14,assembler_t5:-8,assembler_t5:-2,\
-    plant_control:south@12:-10,plant_power:south@12:-6,alloyer_t5:11";
+    plant_control:south@12:-10,plant_power:south@12:-6";
 
-/// `MW_DEMO=assembly`：在玩家南边摆出足尺寸的机器人工位和真空熔炼炉，接上电、放好料开起来。
+/// 铸造线、熔化工段和真空炉，各段工序和柜子都齐。
+const FOUNDRY: &str = "cast_moulder@6:-19,caster_t5:-13,cast_cooler@6:-7,cast_shaker@6:-1,\
+    plant_control:south@13:-13,plant_power:south@13:-9,\
+    melter_t5:6,melt_teemer@6:11,plant_control:south@14:6,plant_power:south@14:10,\
+    alloyer_t5:20,vacuum_pumps@6:24,plant_control:south@13:19,plant_power:south@13:23";
+
+/// `MW_DEMO=assembly`：在玩家南边摆出足尺寸的机器人工位，接上电、放好料开起来。
 /// `MW_BLOCKS=crusher_t5:-10,lathe_t5:6` 换成别的机器，最后一个冒号后面是主格在玩家东边几格；
-/// 名字后面加 `@12` 是往南几格，不写就在前排，写了的不接电也不放料。
+/// 名字后面加 `@12` 是往南几格，不写就在前排，写了的不接电也不放料。`MW_FAR=6` 把整排再挪远几格。
 pub(super) fn assembly(game: &mut VoxelGame) {
-    let list = std::env::var("MW_BLOCKS").unwrap_or(CELLS.into());
-    let at = yard(game, [-30, 30], 14, [-14, 20]);
+    let list = match std::env::var("MW_BLOCKS") {
+        Ok(name) if name == "foundry" => FOUNDRY.into(),
+        Ok(list) => list,
+        Err(_) => CELLS.into(),
+    };
+    let far = std::env::var("MW_FAR").ok().and_then(|n| n.parse().ok());
+    let at = yard(game, [-30, 30], 14, [-14, 28]);
+    // 只有相机留在原地，机器整排往南挪。
+    let at = at.offset([0, 0, far.unwrap_or(0)]);
     let mut homes = Vec::new();
     for (name, x) in list.split(',').filter_map(|one| one.rsplit_once(':')) {
         let Ok(x) = x.parse() else {
@@ -90,6 +103,10 @@ fn feed(game: &mut VoxelGame, homes: &[(BlockPos, bool)]) {
         ind.with_machine(home, |m| {
             for (item, count) in &recipe.inputs {
                 m.input.insert(*item, count * 8);
+            }
+            for (tank, &(fluid, ml)) in m.tanks_in.iter().zip(&recipe.fluids.inputs) {
+                let mut tank = tank.write().unwrap_or_else(|e| e.into_inner());
+                let _ = tank.fill(fluid, ml * 8);
             }
         });
     }
