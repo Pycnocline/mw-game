@@ -1,6 +1,6 @@
 //! 连成一片的同类方块：信息屏墙、冷却塔汽口都按片算。
 
-use mw_world::BlockPos;
+use mw_world::{chunk_slab, BlockPos, ChunkPos};
 use std::collections::BTreeSet;
 
 const SIDES: [[i32; 3]; 6] = [
@@ -28,6 +28,12 @@ impl Patches {
         } else {
             self.cells.remove(&pos)
         };
+    }
+
+    /// 这个区块里有没有记着的格子。
+    pub(crate) fn any_in(&self, chunk: ChunkPos) -> bool {
+        let mut near = self.cells.range(chunk_slab(chunk));
+        near.any(|p| p.chunk() == chunk)
     }
 
     /// 有增减就重新分片，返回分没分。

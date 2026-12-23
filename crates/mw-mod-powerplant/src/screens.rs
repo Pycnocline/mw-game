@@ -57,6 +57,11 @@ impl Screens {
         self.cells.observe(pos, self.is_screen(block));
     }
 
+    /// 这个区块里有没有记着的屏。
+    pub(crate) fn any_in(&self, chunk: mw_world::ChunkPos) -> bool {
+        self.cells.any_in(chunk)
+    }
+
     /// 屏有增减后重新分墙。
     pub(crate) fn regroup(&mut self) {
         if !self.cells.regroup() {

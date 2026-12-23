@@ -42,7 +42,9 @@ impl Placed {
                         self.at.remove(&pos);
                     }
                 }
-                WorldEvent::ChunkLoaded(c) => {
+                WorldEvent::ChunkLoaded(c)
+                    if mw_world::chunk_may_have(world, c, |b| self.blocks.contains(&b)) =>
+                {
                     for x in 0..CHUNK_SIZE {
                         for y in 0..CHUNK_SIZE {
                             for z in 0..CHUNK_SIZE {

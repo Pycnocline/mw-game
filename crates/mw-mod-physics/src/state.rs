@@ -213,22 +213,23 @@ impl PhysicsState {
                 continue;
             }
             let o = chunk.map(|c| c * CHUNK_SIZE);
-            for i in 0..CHUNK_SIZE * CHUNK_SIZE * CHUNK_SIZE {
-                let p = [
+            cells.each_block(chunk, &mut |i, b| {
+                let Some(def) = reg.def(b).filter(|d| d.falling || d.needs_support) else {
+                    return;
+                };
+                let i = i as i32;
+                let key = key_of([
                     o[0] + i % CHUNK_SIZE,
                     o[1] + i / CHUNK_SIZE / CHUNK_SIZE,
                     o[2] + i / CHUNK_SIZE % CHUNK_SIZE,
-                ];
-                let Some(def) = cells.block(bp(p)).and_then(|b| reg.def(b)) else {
-                    continue;
-                };
+                ]);
                 if def.falling {
-                    self.fall.gravity.insert(key_of(p));
+                    self.fall.gravity.insert(key);
                 }
                 if def.needs_support {
-                    self.fall.support.insert(key_of(p));
+                    self.fall.support.insert(key);
                 }
-            }
+            });
         }
     }
 }

@@ -89,6 +89,12 @@ impl ThermalSite {
         }
     }
 
+    /// 是不是这里管的方块（底座方块编号）。
+    fn owns(&self, block: BlockId) -> bool {
+        [self.rack, self.furnace, self.controller].contains(&Some(block))
+            || self.smelters.controller_tier(block).is_some()
+    }
+
     fn observe(&mut self, pos: BlockPos, block: BlockId, now: u64) {
         if Some(block) == self.rack {
             self.racks.entry(pos).or_insert_with(|| {
@@ -188,7 +194,9 @@ impl ThermalSite {
                     }
                     self.observe(pos, new, now);
                 }
-                WorldEvent::ChunkLoaded(c) => {
+                WorldEvent::ChunkLoaded(c)
+                    if mw_world::chunk_may_have(world, c, |b| self.owns(factory.base_block(b))) =>
+                {
                     for x in 0..CHUNK_SIZE {
                         for y in 0..CHUNK_SIZE {
                             for z in 0..CHUNK_SIZE {

@@ -1,6 +1,7 @@
 //! 区块存储：调色板加定宽位压缩。整块同一方块时不占数据数组。
 //! 近期没有写入的区块可以收拢（[`Chunk::condense`]）：相同的行只存一份，读法不变，写入时自动展开。
 pub mod archive;
+mod build;
 mod cells;
 
 use cells::{Cells, Packed};

@@ -4,7 +4,7 @@
 use super::{FactoryHost, TerrainSnapshot};
 use anyhow::{anyhow, bail, Result};
 use mw_save::StateStore;
-use mw_world::{BlockPos, ChunkPos, LocalPos, CHUNK_SIZE};
+use mw_world::{ChunkPos, LocalPos};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 清单的存档域名；额外维度写在各自的维度命名空间里。
@@ -77,24 +77,23 @@ impl FactoryHost {
             if self.mirror.chunk(pos).is_none() {
                 self.mirror.insert_chunk(pos, chunk.clone());
             } else if self.seen.get(&pos) != Some(&rev) {
-                for x in 0..CHUNK_SIZE as u8 {
-                    for y in 0..CHUNK_SIZE as u8 {
-                        for z in 0..CHUNK_SIZE as u8 {
-                            let local = LocalPos::new(x, y, z);
-                            let new = chunk.get(local);
-                            let at = BlockPos::new(
-                                pos.x * CHUNK_SIZE + i32::from(x),
-                                pos.y * CHUNK_SIZE + i32::from(y),
-                                pos.z * CHUNK_SIZE + i32::from(z),
-                            );
-                            if self.mirror.chunk(pos).is_some_and(|c| c.get(local) != new) {
-                                self.mirror.set_block(at, new);
-                            }
-                        }
-                    }
-                }
+                self.adopt_edits(pos, chunk);
             }
             self.seen.insert(pos, rev);
+        }
+    }
+
+    /// 把一个已变区块的改动逐格写进镜像，由镜像产生方块事件；按 x、y、z 的次序，与逐格比对时一致。
+    fn adopt_edits(&mut self, pos: ChunkPos, now: &mw_world::Chunk) {
+        let Some(old) = self.mirror.chunk(pos) else {
+            return;
+        };
+        let mut edits = Vec::new();
+        old.differences(now, |i, _, new| edits.push((LocalPos::from_index(i), new)));
+        edits.sort_unstable_by_key(|(p, _)| (p.x, p.y, p.z));
+        for (p, new) in edits {
+            let at = pos.origin().offset([p.x.into(), p.y.into(), p.z.into()]);
+            self.mirror.set_block(at, new);
         }
     }
 

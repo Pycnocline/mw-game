@@ -204,3 +204,26 @@ fn an_edited_chunk_is_refetched_ahead_of_downloads_and_after_the_stale_one() {
     assert_eq!(q.next_urgent(), [p]);
     assert!(q.finish(p, None, now));
 }
+
+#[test]
+fn a_rejection_from_before_the_server_moved_is_retried_at_once() {
+    let home = ChunkPos::new(0, 0, 0);
+    let (late, fresh) = (ChunkPos::new(5, 0, 0), ChunkPos::new(6, 0, 0));
+    let mut q = online(home, [12, 6]);
+    q.server_center = None;
+    let now = Instant::now();
+    let refused = Some((Duration::from_secs(1), CooldownKind::Rejected));
+    q.want(late, now);
+    assert_eq!(q.next_new(), [late]);
+    // 请求还在路上，服务端先确认了落点；随后才收到按旧位置给的拒绝。
+    q.handle(Ask::ServerCenter(home));
+    assert!(q.finish(late, refused, now));
+    q.expire(now);
+    assert_eq!(q.next_new(), [late], "不该白等一秒");
+    // 落点确认之后的拒绝照常冷却，哪怕路上又走了一步：可能是服务端一直不给的区块。
+    q.handle(Ask::ServerCenter(ChunkPos::new(1, 0, 0)));
+    assert!(q.finish(late, refused, now));
+    q.want(fresh, now);
+    q.expire(now);
+    assert_eq!(q.next_new(), [fresh]);
+}

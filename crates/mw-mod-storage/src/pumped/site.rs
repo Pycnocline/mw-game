@@ -71,7 +71,11 @@ impl PumpedSite {
         for event in device_events {
             match *event {
                 WorldEvent::BlockChanged { pos, .. } => self.observe(world, pos),
-                WorldEvent::ChunkLoaded(c) => {
+                WorldEvent::ChunkLoaded(c)
+                    if mw_world::chunk_may_have(world, c, |b| {
+                        Some(b) == self.blocks.controller
+                    }) =>
+                {
                     for x in 0..CHUNK_SIZE {
                         for y in 0..CHUNK_SIZE {
                             for z in 0..CHUNK_SIZE {
@@ -80,7 +84,7 @@ impl PumpedSite {
                         }
                     }
                 }
-                WorldEvent::ChunkUnloaded(_) => {}
+                _ => {}
             }
         }
         let relevant = events.iter().any(|e| match *e {

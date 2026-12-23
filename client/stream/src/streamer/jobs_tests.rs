@@ -102,18 +102,18 @@ impl ChunkSource for Remote {
 }
 
 #[test]
-fn slow_frames_do_not_flood_a_remote_source_with_requests() {
-    let asked = Arc::default();
-    let mut s = test_streamer(1, 8, 6);
-    s.source = Arc::new(Remote(Arc::clone(&asked)));
-    for _ in 0..20 {
+fn a_remote_source_is_asked_for_a_full_batch_each_frame_but_no_more() {
+    // 小机器一帧也要报得够多（只按生成上限报，铺世界会卡在帧率上）；核多的机器不能越报越多。
+    for (base, most) in [(2, 32), (12, 192), (48, jobs::DEFERRED_MOST)] {
+        let asked = Arc::default();
+        let mut s = test_streamer(1, 8, 6);
+        s.cfg.max_generating = base;
+        s.source = Arc::new(Remote(Arc::clone(&asked)));
         s.update(BlockPos::new(8, 8, 8));
-        assert!(s.generating.len() <= s.cfg.max_generating);
-        std::thread::sleep(Duration::from_millis(16));
+        assert_eq!(asked.load(Ordering::Relaxed), most, "基数 {base}");
+        for _ in 0..20 {
+            s.update(BlockPos::new(8, 8, 8));
+            assert!(s.generating.len() <= most, "基数 {base}");
+        }
     }
-    let sent = asked.load(Ordering::Relaxed);
-    assert!(
-        (1..=20 * s.cfg.max_generating).contains(&sent),
-        "发了 {sent} 个请求"
-    );
 }

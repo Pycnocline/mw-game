@@ -52,16 +52,17 @@ impl FluidQueue {
             return;
         }
         let origin = chunk.map(|c| c * CHUNK_SIZE);
-        for lin in 0..CHUNK_SIZE * CHUNK_SIZE * CHUNK_SIZE {
+        cells.each_block(chunk, &mut |lin, block| {
+            let Some(info) = reg.fluid(block) else {
+                return;
+            };
+            let lin = lin as i32;
             let (x, y, z) = (
                 lin % CHUNK_SIZE,
                 lin / CHUNK_SIZE / CHUNK_SIZE,
                 lin / CHUNK_SIZE % CHUNK_SIZE,
             );
             let pos = bp([origin[0] + x, origin[1] + y, origin[2] + z]);
-            let Some(info) = cells.block(pos).and_then(|id| reg.fluid(id)) else {
-                continue;
-            };
             let delay = reg.fluid_kind(info.kind).map_or(1, |k| k.tick_interval) as u64;
             if next_state(cells, pos).is_some() {
                 self.due.insert((now + delay, arr(pos)));
@@ -73,7 +74,7 @@ impl FluidQueue {
                     self.due.insert((now + delay, arr(n)));
                 }
             }
-        }
+        });
     }
 
     /// 推进一个流体刻 `now`：到期的至多 `budget` 格一起更新，超出的与不在 `active` 内的留在队列里。

@@ -1,6 +1,5 @@
 //! 后台联机工作线程的异步操作实现：探测、重连回放、幂等命令提交、区块拉取与玩家列表轮询。
 
-use super::chunks::feet_chunk;
 use super::{Worker, INITIAL_BACKOFF_MS, MAX_BACKOFF_MS, SYNC_INTERVAL};
 use crate::SessionEvent;
 use crate::SessionState;
@@ -48,8 +47,8 @@ impl Worker {
         self.cooldowns.clear();
         self.reset_scenes();
         self.collision.clear();
-        let center = feet.iter().all(|f| f.is_finite()).then(|| feet_chunk(feet));
-        self.server_chunk_center = center;
+        // 服务端还没确认过落点。确认之前视距外圈会被拒，第一次确认时要让下载任务立即再要。
+        self.server_chunk_center = None;
         let [x, y, z] = feet;
         for xx in [x - 0.3, x + 0.3] {
             for yy in [y - 1., y + 1.8] {

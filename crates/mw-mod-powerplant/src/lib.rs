@@ -26,6 +26,7 @@ mod fission;
 mod fusion;
 mod grand_turbine;
 mod incinerator;
+mod intake;
 mod kind;
 mod parts;
 mod patches;

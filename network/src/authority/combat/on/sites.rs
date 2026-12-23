@@ -71,6 +71,10 @@ impl CombatServer {
                 ));
                 self.host.sync_block(now, bp, self.sites.name(id));
             }
+            let ours = |id| site_of(self.sites.name(id)).is_some();
+            if !chunk.present().any(ours) {
+                continue;
+            }
             for x in 0..CHUNK_SIZE as u8 {
                 for y in 0..CHUNK_SIZE as u8 {
                     for z in 0..CHUNK_SIZE as u8 {

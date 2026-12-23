@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use mw_enclosure::{Limits, RoomId, Rooms, Verdict};
 use mw_plant_line::{Stock, TICK_MS};
-use mw_world::{BlockAccess, BlockPos, WorldEvent, AIR, CHUNK_SIZE};
+use mw_world::{chunk_may_have, BlockAccess, BlockPos, WorldEvent, AIR, CHUNK_SIZE};
 
 use crate::catalog::{Catalog, Part};
 use crate::hall::Hall;
@@ -83,7 +83,9 @@ impl PlantSite {
                 WorldEvent::ChunkLoaded(c) => {
                     let o = c.origin();
                     let mut parts = Vec::new();
-                    for x in 0..CHUNK_SIZE {
+                    let ours = |b| self.catalog.part(b).is_some();
+                    let ours = chunk_may_have(world, c, ours);
+                    for x in 0..if ours { CHUNK_SIZE } else { 0 } {
                         for y in 0..CHUNK_SIZE {
                             for z in 0..CHUNK_SIZE {
                                 let pos = o.offset([x, y, z]);

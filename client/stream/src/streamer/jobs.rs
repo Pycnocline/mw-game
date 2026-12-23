@@ -10,6 +10,9 @@ const INSERT_BUDGET: Duration = Duration::from_micros(500);
 /// 一帧里复制光照和网格快照的时间预算（光照和网格各一份）。
 pub(super) const SNAPSHOT_BUDGET: Duration = Duration::from_micros(1000);
 
+/// 区块由宿主送来时，每帧至多报这么多块：够凑满两批，又不至于让主线程反复空跑。
+pub(super) const DEFERRED_MOST: usize = 256;
+
 impl ChunkStreamer {
     /// 取走自上次以来改过的已加载区块的副本，供定时存档。区块仍留在世界里。
     pub fn take_modified(&mut self) -> Vec<(ChunkPos, Chunk)> {
@@ -99,9 +102,11 @@ impl ChunkStreamer {
     /// 生成任务的在途上限。
     pub(super) fn max_generating(&self) -> usize {
         let (threads, base) = (self.cfg.threads, self.cfg.max_generating);
-        // 区块要等远端送来时，任务只是发个请求，耗时说明不了什么；请求太多还会挤掉身边的。
+        // 区块要等宿主送来时，任务只是报个坐标，耗时说明不了什么。收请求的一方自己去重、
+        // 由近到远挑，这里报少了它就凑不满一批，每帧至多到这么多块，铺世界就卡在帧率上；
+        // 报多了主线程每帧白跑，所以封顶。
         if self.source.deferred() {
-            base
+            (base * super::depth::MOST).min(base.max(DEFERRED_MOST))
         } else {
             self.depth.limit(Kind::Generate, threads, base)
         }
@@ -128,11 +133,15 @@ impl ChunkStreamer {
             return;
         }
         self.metrics.on_requested(pos);
-        if !self.source.deferred() {
-            if let Some(chunk) = self.clean_cache.take(pos) {
-                self.arrived.push_back((pos, chunk));
-                return;
-            }
+        if self.source.deferred() {
+            // 只是报个坐标，当场做完比派给工作线程便宜得多；之后收结果时再销账。
+            let chunk = self.source.try_generate(pos);
+            let _ = self.tx.send(Msg::Generated(pos, chunk));
+            return;
+        }
+        if let Some(chunk) = self.clean_cache.take(pos) {
+            self.arrived.push_back((pos, chunk));
+            return;
         }
         let (source, tx, ns) = (
             Arc::clone(&self.source),

@@ -222,21 +222,21 @@ impl Loader {
         let Some(generator) = &self.generator else {
             return Ok(Chunk::default());
         };
-        let generated = generator
+        let mut generated = generator
             .chunks_with(&[p], &SerialDispatch)
             .pop()
             .context("no terrain result")?;
-        let mut out = Chunk::default();
-        for (at, id) in generated.iter() {
-            out.set(
-                at,
-                *self
-                    .remap
-                    .get(id.0 as usize)
-                    .context("unknown generator block")?,
-            );
-        }
-        Ok(out)
+        ensure!(
+            generated
+                .palette()
+                .iter()
+                .all(|b| (b.0 as usize) < self.remap.len()),
+            "unknown generator block"
+        );
+        // 只换调色板里的编号，不逐格重写。
+        generated.remap_blocks(|b| self.remap[b.0 as usize]);
+        generated.compact();
+        Ok(generated)
     }
 }
 

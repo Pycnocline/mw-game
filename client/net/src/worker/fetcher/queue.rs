@@ -18,8 +18,15 @@ pub(super) const BATCHES: usize = 4;
 pub(super) const RECENT: Duration = Duration::from_secs(1);
 
 enum Flight {
-    New { keep: bool, urgent: bool },
-    Refresh { keep: bool },
+    /// `unplaced`：发出时服务端还没确认过玩家在哪。
+    New {
+        keep: bool,
+        urgent: bool,
+        unplaced: bool,
+    },
+    Refresh {
+        keep: bool,
+    },
 }
 
 impl Flight {
@@ -114,13 +121,7 @@ impl Queue {
         best.sort_unstable_by_key(far);
         for p in &best {
             wanted.remove(p);
-            self.flying.insert(
-                *p,
-                Flight::New {
-                    keep: true,
-                    urgent: false,
-                },
-            );
+            self.take_off(*p, false);
         }
         self.wanted = wanted;
         best
@@ -139,15 +140,18 @@ impl Queue {
         let ready: Vec<_> = ready.into_iter().map(|(_, p)| p).collect();
         for p in &ready {
             self.wanted.remove(p);
-            self.flying.insert(
-                *p,
-                Flight::New {
-                    keep: true,
-                    urgent: true,
-                },
-            );
+            self.take_off(*p, true);
         }
         ready
+    }
+
+    fn take_off(&mut self, pos: ChunkPos, urgent: bool) {
+        let flight = Flight::New {
+            keep: true,
+            urgent,
+            unplaced: self.server_center.is_none(),
+        };
+        self.flying.insert(pos, flight);
     }
 
     /// 下一批复查；上一批回来之前为空。
@@ -184,10 +188,17 @@ impl Queue {
         let keep = flight.as_ref().is_some_and(Flight::keep);
         match failed {
             Some((wait, kind)) if keep => {
-                let (is_new, urgent) = match flight {
-                    Some(Flight::New { urgent, .. }) => (true, urgent),
-                    _ => (false, false),
+                let (is_new, urgent, unplaced) = match flight {
+                    Some(Flight::New {
+                        urgent, unplaced, ..
+                    }) => (true, urgent, unplaced),
+                    _ => (false, false, false),
                 };
+                // 发出之后服务端才认了落点，这次拒绝已经过时，马上再要。之后走动时照常冷却：
+                // 服务端始终不给的区块若每走一步都重来，会占掉别的区块的批次。
+                let stale =
+                    unplaced && self.server_center.is_some() && kind == CooldownKind::Rejected;
+                let wait = if stale { Duration::ZERO } else { wait };
                 let retry = is_new && kind != CooldownKind::Unreadable;
                 self.cooling.insert(
                     pos,
@@ -223,13 +234,13 @@ impl Queue {
     /// 清理已过期的 `recent` 记录，并将冷却到期的可重试区块自动回流待取队列。
     pub(super) fn expire(&mut self, now: Instant) {
         self.recent.retain(|_, t| *t > now);
-        let expired: Vec<_> = self
-            .cooling
-            .iter()
-            .filter(|(_, c)| c.until <= now)
-            .map(|(&p, _)| p)
-            .collect();
-        for pos in expired {
+        self.end_cooling(|c| c.until <= now);
+    }
+
+    /// 让这些区块不再冷却，还要重试的排回去。
+    fn end_cooling(&mut self, over: impl Fn(&Cooling) -> bool) {
+        let cooling = self.cooling.iter().filter(|(_, c)| over(c));
+        for pos in cooling.map(|(&p, _)| p).collect::<Vec<_>>() {
             if let Some(entry) = self.cooling.remove(&pos) {
                 self.requeue_cooled(pos, entry);
             }
@@ -247,17 +258,7 @@ impl Queue {
             }
             Ask::ServerCenter(at) => {
                 self.server_center = Some(at);
-                let rejected: Vec<_> = self
-                    .cooling
-                    .iter()
-                    .filter(|(_, c)| c.kind == CooldownKind::Rejected)
-                    .map(|(&p, _)| p)
-                    .collect();
-                for pos in rejected {
-                    if let Some(entry) = self.cooling.remove(&pos) {
-                        self.requeue_cooled(pos, entry);
-                    }
-                }
+                self.end_cooling(|c| c.kind == CooldownKind::Rejected);
             }
             Ask::Refresh(pos, view) => {
                 if !self.refresh.iter().any(|(p, _)| *p == pos) {

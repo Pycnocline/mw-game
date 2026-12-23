@@ -11,13 +11,13 @@ impl TerrainSystem {
                 self.fresh.push(TerrainEvent::Dropped(p));
             }
             1 => {
-                let mut chunk = Chunk::default();
-                for index in 0..CHUNK_SIZE.pow(3) {
+                let mut cells = Vec::with_capacity(CHUNK_VOLUME);
+                for _ in 0..CHUNK_VOLUME {
                     let id = r.u32()?;
                     if id as usize >= self.names.names().len() {
                         return Err("未知地形方块".into());
                     }
-                    chunk.set(LocalPos::from_index(index as usize), BlockId(id));
+                    cells.push(BlockId(id));
                 }
                 if !r.is_empty() {
                     return Err("地形载荷过长".into());
@@ -25,7 +25,7 @@ impl TerrainSystem {
                 if self.chunks.contains_key(&p) {
                     return Err("不得替换驻留中的地形".into());
                 }
-                self.chunks.insert(p, chunk);
+                self.chunks.insert(p, Chunk::from_cells(&cells));
                 self.fresh.push(TerrainEvent::Mounted(p));
             }
             _ => return Err("无效的地形操作".into()),

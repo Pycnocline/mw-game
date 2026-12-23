@@ -17,6 +17,7 @@ pub trait ChunkSource {
     }
 
     /// 邻区可能不在可见范围，不能阻塞已到达区块的网格化。
+    /// 答是的来源，[`Self::try_generate`] 会在主线程上成批调用，只能报个请求，不能做重活。
     fn deferred(&self) -> bool {
         false
     }

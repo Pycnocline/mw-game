@@ -47,13 +47,18 @@ pub fn encode_full(
     let mut ids = BTreeMap::new();
     let mut palette = Vec::new();
     let mut cells = Vec::with_capacity(CHUNK_VOLUME);
-    for (_, block) in chunk.iter() {
-        let wire = to_wire(block);
-        let ix = ids.entry(wire).or_insert_with(|| {
-            palette.push(wire);
-            palette.len() as u16 - 1
+    // 每种方块只在第一次遇到时查一次编号；线上调色板仍按首次出现的顺序排。
+    let mut known: Vec<Option<u16>> = vec![None; chunk.palette().len()];
+    for i in 0..CHUNK_VOLUME {
+        let at = chunk.palette_index(i);
+        let ix = *known[at].get_or_insert_with(|| {
+            let wire = to_wire(chunk.palette()[at]);
+            *ids.entry(wire).or_insert_with(|| {
+                palette.push(wire);
+                palette.len() as u16 - 1
+            })
         });
-        cells.push(*ix);
+        cells.push(ix);
     }
     put(&mut out, palette.len() as u64);
     let bits = width(palette.len());

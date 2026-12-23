@@ -111,7 +111,11 @@ impl ResolverSite {
                     }
                     self.observe(pos, new);
                 }
-                WorldEvent::ChunkLoaded(c) => {
+                WorldEvent::ChunkLoaded(c)
+                    if mw_world::chunk_may_have(world, c, |b| {
+                        self.parts.controller(b).is_some()
+                    }) =>
+                {
                     for x in 0..CHUNK_SIZE {
                         for y in 0..CHUNK_SIZE {
                             for z in 0..CHUNK_SIZE {

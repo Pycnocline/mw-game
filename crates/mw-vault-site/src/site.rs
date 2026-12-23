@@ -10,7 +10,8 @@ use mw_vault::channels::{Layout, NetUsage, Verdict};
 use mw_vault::compute::Supply;
 use mw_vault::DeviceId;
 use mw_world::{
-    BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, World, WorldEvent, CHUNK_SIZE,
+    chunk_may_have, chunk_slab, BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, World,
+    WorldEvent, CHUNK_SIZE,
 };
 
 use crate::role::{classify, Role};
@@ -57,6 +58,13 @@ impl Site {
     }
 
     fn scan(&mut self, world: &World, chunk: ChunkPos) {
+        // 里面没有库网方块、也没有记着的格子要核对，就不必逐格看。
+        let mut known = self.placed.range(chunk_slab(chunk));
+        if !chunk_may_have(world, chunk, |b| self.roles.contains_key(&b))
+            && !known.any(|(p, _)| p.chunk() == chunk)
+        {
+            return;
+        }
         let o = chunk.origin();
         for x in 0..CHUNK_SIZE {
             for y in 0..CHUNK_SIZE {

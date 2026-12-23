@@ -89,7 +89,9 @@ impl Pipes {
                     }
                 }
                 WorldEvent::ChunkLoaded(c) => {
-                    let Some(chunk) = world.chunk(c) else {
+                    let blocks = conduits.blocks();
+                    let ours = |b| blocks.part(b).is_some() || blocks.special(b).is_some();
+                    let Some(chunk) = world.chunk(c).filter(|k| k.present().any(ours)) else {
                         continue;
                     };
                     let origin = c.origin();

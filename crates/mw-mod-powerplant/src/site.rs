@@ -30,12 +30,12 @@ pub(crate) struct Saved {
 pub struct PowerPlantSite {
     pub(crate) console: Option<BlockId>,
     pub(crate) screens: Screens,
-    plume: Option<BlockId>,
+    pub(crate) plume: Option<BlockId>,
     /// 冷却塔汽口。
     pub(crate) mouths: Patches,
-    controllers: BTreeMap<BlockId, (Kind, u8)>,
+    pub(crate) controllers: BTreeMap<BlockId, (Kind, u8)>,
     pub(crate) port_blocks: PortBlocks,
-    tracked: BTreeSet<BlockPos>,
+    pub(crate) tracked: BTreeSet<BlockPos>,
     well: Well,
     magnets: Magnets,
     changed: BTreeSet<BlockPos>,
@@ -86,18 +86,6 @@ impl PowerPlantSite {
             .collect()
     }
 
-    fn observe(&mut self, pos: BlockPos, block: BlockId) {
-        self.screens.observe(pos, block);
-        self.mouths.observe(pos, self.plume == Some(block));
-        if self.controllers.contains_key(&block) {
-            self.tracked.insert(pos);
-        }
-        match self.glows.get(&block) {
-            Some(g) if block != g.base => self.dressed.insert(pos),
-            _ => self.dressed.remove(&pos),
-        };
-    }
-
     /// 在结构复检完成后更新设备。`formed` 回答某个控制器位置当前成形的结构。
     pub fn apply(
         &mut self,
@@ -118,7 +106,7 @@ impl PowerPlantSite {
                     }
                     self.observe(pos, new);
                 }
-                WorldEvent::ChunkLoaded(c) => {
+                WorldEvent::ChunkLoaded(c) if self.concerns(world, c) => {
                     for x in 0..CHUNK_SIZE {
                         for y in 0..CHUNK_SIZE {
                             for z in 0..CHUNK_SIZE {
