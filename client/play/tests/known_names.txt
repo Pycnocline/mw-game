@@ -75,10 +75,15 @@ item wooden_hoe
 item wooden_sword
 item work_depot
 item works_blast_furnace
-item works_coke_ovens
+item works_casting_house
+item works_coke_oven
 item works_converter
-item works_hot_stoves
+item works_dust_catcher
+item works_hot_stove
+item works_ladle_furnace
+item works_skip_hoist
 item works_slab_caster
+item works_slab_cutter
 recipe assembler bulk_drill_t1 1
 recipe assembler bulk_drill_t2 1
 recipe assembler bulk_drill_t3 1
@@ -163,10 +168,15 @@ recipe assembler star_forge_smelt_bay 1
 recipe assembler star_forge_upgrade_console 1
 recipe assembler vault_core 1
 recipe assembler works_blast_furnace 1
-recipe assembler works_coke_ovens 1
+recipe assembler works_casting_house 1
+recipe assembler works_coke_oven 1
 recipe assembler works_converter 1
-recipe assembler works_hot_stoves 1
+recipe assembler works_dust_catcher 1
+recipe assembler works_hot_stove 1
+recipe assembler works_ladle_furnace 1
+recipe assembler works_skip_hoist 1
 recipe assembler works_slab_caster 1
+recipe assembler works_slab_cutter 1
 recipe crusher basalt_dust 1
 recipe dense_compressor dense_core_basalt 1
 recipe dense_compressor dense_core_coal 1

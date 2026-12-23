@@ -65,7 +65,10 @@
   "catalyst_fluid_t6",
   "catalyst_residue_t6",
   "catalyst_fluid_t7",
-  "catalyst_residue_t7"
+  "catalyst_residue_t7",
+  "raw_iron",
+  "raw_steel",
+  "top_gas"
  ],
  "generators": [
   {

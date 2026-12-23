@@ -134,3 +134,23 @@ fn ground_in_the_way_of_a_machine_is_counted() {
     hall.put(TERMINAL.offset([at[0], at[1] + 1, at[2]]), "concrete");
     assert_eq!(plan(&hall, print, 0).blocked, 1);
 }
+
+/// 图纸上每个工位都挨着够用的柜子，搭好就能开工。
+#[test]
+fn every_station_on_a_print_has_its_cabinets() {
+    for print in HALL_PRINTS {
+        let mut hall = site(print);
+        raise(&mut hall, print, 0);
+        for (at, name) in print.fixtures {
+            let from = [0, 1, 2].map(|i| at[i] - print.terminal[i]);
+            let Some(piece) = hall.state.plant_piece(TERMINAL.offset(from)) else {
+                continue;
+            };
+            assert!(
+                piece.lacking.is_empty(),
+                "{} {name} {at:?}：{piece:?}",
+                print.id
+            );
+        }
+    }
+}

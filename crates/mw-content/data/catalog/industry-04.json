@@ -670,6 +670,42 @@
    "existing": [
     "base:plant_loader"
    ]
+  },
+  {
+   "file": "content-plants",
+   "section": "20",
+   "listed_as": "base:furnace_burden",
+   "ids": [
+    "base:furnace_burden"
+   ],
+   "name": "高炉炉料",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "按比例配好的矿和焦，从高炉顶上加进去",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:furnace_burden"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "20",
+   "listed_as": "base:hot_slab",
+   "ids": [
+    "base:hot_slab"
+   ],
+   "name": "红热板坯",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "连铸机拉出来、还没切断的板坯",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:hot_slab"
+   ]
   }
  ]
 }

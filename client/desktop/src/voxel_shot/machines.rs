@@ -120,13 +120,22 @@ const LINE: [(&str, i32); 6] = [
     ("mill_coiler", 49),
 ];
 
-/// 足尺寸钢铁厂的五台设备和主格离玩家几格，自西向东。
-const WORKS: [(&str, i32); 5] = [
-    ("works_coke_ovens", -63),
-    ("works_hot_stoves", -33),
-    ("works_blast_furnace", -11),
-    ("works_converter", 11),
-    ("works_slab_caster", 42),
+/// 足尺寸钢铁厂的组件和主格离玩家往东、往南几格，自西向东。
+const WORKS: [(&str, [i32; 2]); 14] = [
+    ("works_coke_oven", [-62, 8]),
+    ("works_coke_oven", [-52, 8]),
+    ("works_coke_oven", [-42, 8]),
+    ("works_hot_stove", [-29, 11]),
+    ("works_hot_stove", [-22, 11]),
+    ("works_hot_stove", [-15, 11]),
+    ("works_casting_house", [-4, 8]),
+    ("works_blast_furnace", [-4, 14]),
+    ("works_skip_hoist", [11, 19]),
+    ("works_dust_catcher", [7, 24]),
+    ("works_converter", [28, 8]),
+    ("works_ladle_furnace", [40, 8]),
+    ("works_slab_caster", [54, 8]),
+    ("works_slab_cutter", [74, 8]),
 ];
 
 /// 玩家脚下铺一片水泥地，把上面清空。范围是相对玩家的东西、上、南北格数。
@@ -154,11 +163,11 @@ fn put(game: &mut VoxelGame, name: &str, pos: BlockPos) {
     }
 }
 
-/// `MW_DEMO=steelworks`：在玩家南边摆出足尺寸钢铁厂的五台设备，热风炉和高炉相接。
+/// `MW_DEMO=steelworks`：在玩家南边摆出足尺寸钢铁厂的全部组件，该挨着的都挨着。
 pub(super) fn steelworks(game: &mut VoxelGame) {
-    let at = yard(game, [-82, 66], 34, [-20, 34]);
-    for (name, x) in WORKS {
-        put(game, name, at.offset([x, 0, 8]));
+    let at = yard(game, [-72, 88], 34, [-20, 34]);
+    for (name, [x, z]) in WORKS {
+        put(game, name, at.offset([x, 0, z]));
     }
 }
 

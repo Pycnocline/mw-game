@@ -1066,6 +1066,8 @@
 "base:body_frame",
 "base:body_wet",
 "base:body_painted",
+"base:furnace_burden",
+"base:hot_slab",
 "base:crystal_puller_t5",
 "base:wafer_cleaner_t5",
 "base:wafer_implanter_t5",

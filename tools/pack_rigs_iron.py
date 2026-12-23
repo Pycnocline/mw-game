@@ -1,19 +1,20 @@
-"""The iron-making end of a steelworks at full size: a blast furnace thirty blocks tall and its three hot stoves.
+"""The iron-making end of a steelworks at full size, as separate pieces that stand against each other.
 
-Both stand on the ground with their fronts to the north. The furnace's west edge meets the east edge of the
-stoves, where the hot blast main crosses at height `BLAST` and depth `MAIN`."""
+All stand on the ground with their fronts to the north. The furnace is the middle one. Its casting floor
+lies along its front and the hot stoves in a row off its west side, three blocks further forward, so that the
+hot blast main (height `BLAST`) runs straight in. Off its east side the skip hoist reaches the middle of the
+top (`HOIST` blocks back), and the dust catcher behind it takes the gas main (`GAS` blocks back)."""
 import math
 
 from pack_rig_kit import box, curve, drum, group, lamp, puffs, rig, slide
-from pack_rigs_works import B, RUN, rail, rail_z
+from pack_rigs_works import RUN, rail, rail_z
 
-FURNACE, STOVES = (22, 30, 20), (21, 20, 12)
-BLAST, MAIN = 150, 176  # middle of the hot blast main: height and depth
-X, Z = 136, 176  # middle of the furnace
+FURNACE, CASTING, HOIST_SIZE, CATCHER, STOVE = (15, 30, 15), (15, 6, 6), (14, 30, 5), (6, 30, 6), (7, 20, 12)
+HOIST, GAS = 5, 10  # how far behind the furnace's front the two eastern pieces start, in blocks
+BLAST, MAIN = 150, 168  # middle of the hot blast main: height, and depth at the stoves
+X, Z = 120, 120  # middle of the furnace
 FLOOR = 64  # the casting floor, four blocks up
-SLOPE = (352, 14, 306)  # where the skip bridge starts
-RISE = 61  # its angle
-FLIGHT = 460  # its length
+TOP = 462  # the gas main over the furnace
 
 
 def cabinet(home, deep=15):
@@ -39,29 +40,33 @@ def ring_deck(r, y, wide=22):
             *[drum("y", at, r + wide - 1.2, (y + h, y + h + 1.4), "brass", hollow=r + wide - 2.8, sides=24) for h in (8, 16)]]
 
 
-def casting_floor():
+def casting_house():
     """Where the iron is tapped: a floor over the ladle track, with a sand runner glowing down its middle."""
     slab = lambda x0, z0, x1, z1: box(x0, FLOOR - 6, z0, x1, FLOOR, z1, "steel_rivet", up="stone")
-    legs = [box(x, 0, z, x + 8, FLOOR - 6, z + 8, "steel_rivet") for x in (2, 56, 152, 208, 278) for z in (4, 82)]
-    floor = [slab(0, 0, 84, 92), slab(84, 0, 116, 8), slab(84, 44, 116, 92), slab(116, 0, 288, 92)]
+    legs = [box(x, 0, z, x + 8, FLOOR - 6, z + 8, "steel_rivet") for x in (2, 44, 136, 182) for z in (4, 84)]
+    floor = [slab(0, 0, 68, 96), slab(68, 0, 100, 8), slab(68, 44, 100, 96), slab(100, 0, 192, 96)]
     # stairs, one block a step, at the east end
-    steps = [box(288 + 16 * k, 0, 20, 304 + 16 * k, FLOOR - 16 * (k + 1), 52, "gray", up="vent") for k in range(3)]
-    half = [box(288 + 16 * k - 8, FLOOR - 16 * k - 16, 20, 288 + 16 * k, FLOOR - 16 * k - 8, 52, "gray", up="vent") for k in range(1, 3)]
-    # the runner: from the tap hole north, then west to the hole over the ladle
-    runner = [box(126, FLOOR, 22, 130, FLOOR + 6, 90, "brick"), box(142, FLOOR, 16, 146, FLOOR + 6, 90, "brick"),
-              box(96, FLOOR, 16, 142, FLOOR + 6, 20, "brick"), box(96, FLOOR, 32, 126, FLOOR + 6, 36, "brick"),
-              box(130, FLOOR, 20, 142, FLOOR + 1, 90, "soot"), box(96, FLOOR, 20, 130, FLOOR + 1, 32, "soot")]
+    steps = [box(192 + 16 * k, 0, 20, 208 + 16 * k, FLOOR - 16 * (k + 1), 52, "gray", up="vent") for k in range(3)]
+    half = [box(192 + 16 * k - 8, FLOOR - 16 * k - 16, 20, 192 + 16 * k, FLOOR - 16 * k - 8, 52, "gray", up="vent") for k in range(1, 3)]
+    # the runner: from the furnace north, then west to the hole over the ladle
+    runner = [box(110, FLOOR, 36, 114, FLOOR + 6, 96, "brick"), box(126, FLOOR, 16, 130, FLOOR + 6, 96, "brick"),
+              box(80, FLOOR, 16, 126, FLOOR + 6, 20, "brick"), box(80, FLOOR, 32, 114, FLOOR + 6, 36, "brick"),
+              box(114, FLOOR, 20, 126, FLOOR + 1, 96, "soot"), box(80, FLOOR, 20, 114, FLOOR + 1, 32, "soot")]
     # the drill that opens the tap hole, swung aside on its post
-    drill = [drum("y", (182, 0, 66), 7, (FLOOR, FLOOR + 30), "hazard", "graphite", sides=10), box(150, FLOOR + 22, 60, 190, FLOOR + 32, 72, "red", turn=("y", 24, (182, 0, 66))),
-             drum("x", (0, FLOOR + 27, 66), 2, (112, 150), "bright", turn=("y", 24, (182, 0, 66)), sides=8)]
-    return [*floor, *legs, *steps, *half, *runner, *drill, *rail(0, 288, 1.4, FLOOR), *rail_z(2, 90, 1, FLOOR), *rail(84, 116, 45, FLOOR), *rail_z(54, 90, 286, FLOOR), *cabinet(176)]
+    swung = ("y", 24, (166, 0, 70))
+    drill = [drum("y", (166, 0, 70), 7, (FLOOR, FLOOR + 30), "hazard", "graphite", sides=10), box(134, FLOOR + 22, 64, 174, FLOOR + 32, 76, "red", turn=swung), drum("x", (0, FLOOR + 27, 70), 2, (96, 134), "bright", turn=swung, sides=8)]
+    rails = [*rail(0, 192, 1.4, FLOOR), *rail_z(2, 94, 1, FLOOR), *rail(68, 100, 45, FLOOR), *rail_z(54, 94, 190, FLOOR)]
+    molten = [box(114, FLOOR + 1, 20, 126, FLOOR + 3, 96, "hot", glow=True), box(80, FLOOR + 1, 20, 114, FLOOR + 3, 32, "hot", glow=True), box(78, 44, 22, 81, FLOOR + 3, 30, "hot", glow=True)]
+    crust = [group([box(115 + 3 * k, FLOOR + 3, 84, 118 + 3 * k, FLOOR + 3.4, 92, "dull", glow=True)], slide((0, 0, -1), curve(3, [(0, 0), (3, 60)], phase=k)), when=RUN) for k in range(3)]
+    crust += [group([box(102, FLOOR + 3, 21 + 4 * k, 110, FLOOR + 3.4, 24 + 4 * k, "dull", glow=True)], slide((-1, 0, 0), curve(2, [(0, 0), (2, 22)], phase=.7 * k)), when=RUN) for k in range(3)]
+    return rig(CASTING, group([*floor, *legs, *steps, *half, *runner, *drill, *rails, *cabinet(112), *ladles()]), lamp(150, FLOOR, 4), group(molten, when=RUN), crust, *puffs((90, FLOOR + 6, 26), 30, 4, 4, 5, tex="smoke", drift=(2, -4)))
 
 
 def ladles():
     """Cars waiting under the floor: one taking iron, one taking slag."""
-    track = [box(0, 0, z, 170, 3, z + 3, "steel") for z in (16, 36)] + [box(x, 0, 12, x + 5, 1.5, 44, "darkwood") for x in range(2, 170, 14)]
+    track = [box(0, 0, z, 190, 3, z + 3, "steel") for z in (16, 36)] + [box(x, 0, 12, x + 5, 1.5, 44, "darkwood") for x in range(12, 112, 14)]
     out = []
-    for x, inside in ((100, "hot"), (42, "dull")):
+    for x, inside in ((84, "hot"), (26, "dull")):
         out += [box(x - 24, 6, 14, x + 24, 12, 42, "graphite"), *[drum("z", (x + d, 6, 0), 5, (z, z + 3), "bright", "steel", sides=12) for d in (-16, 16) for z in (13, 40)],
                 drum("y", (x, 0, 28), 16, (12, 44), "cast_rivet", sides=16), drum("y", (x, 0, 28), 18, (40, 45), "cast", hollow=14, sides=16),
                 drum("y", (x, 0, 28), 14, (43, 44.4), inside, glow=True, sides=16), *[box(x + d - 3, 26, 25, x + d + 3, 36, 31, "steel") for d in (-19, 19)]]
@@ -69,34 +74,42 @@ def ladles():
 
 
 def dust_catcher():
-    """The gas main comes down from the top and drops its dust in this vessel."""
-    x, z = 304, 168
+    """The gas main comes down from the furnace top and drops its dust in this vessel."""
+    x, z = 48, 48
     at = (x, 0, z)
-    return [*[box(x + a - 4, 0, z + b - 4, x + a + 4, 96, z + b + 4, "steel_rivet") for a in (-30, 30) for b in (-30, 30)],
-            drum("y", at, 12, (28, 52), "graphite", sides=14), drum("y", at, 26, (52, 76), "gray", sides=18), drum("y", at, 44, (76, 196), "white", "graphite", sides=22),
-            *[drum("y", at, 45.5, (y, y + 4), "steel", sides=22) for y in (80, 134, 190)], drum("y", at, 30, (196, 212), "white", "graphite", sides=18),
-            drum("y", at, 15, (212, 404), "bright", "gray", sides=14), *[drum("y", at, 17, (y, y + 4), "graphite", sides=14) for y in (250, 310, 370)], box(x - 6, 22, z - 6, x + 6, 28, z + 6, "hazard")]
+    still = [*[box(x + a - 4, 0, z + b - 4, x + a + 4, 96, z + b + 4, "steel_rivet") for a in (-34, 34) for b in (-34, 34)],
+             drum("y", at, 12, (28, 52), "graphite", sides=14), drum("y", at, 26, (52, 76), "gray", sides=18), drum("y", at, 44, (76, 196), "white", "graphite", sides=22),
+             *[drum("y", at, 45.5, (y, y + 4), "steel", sides=22) for y in (80, 134, 190)], drum("y", at, 30, (196, 212), "white", "graphite", sides=18),
+             drum("y", at, 15, (212, TOP + 14), "bright", "gray", sides=14), *[drum("y", at, 17, (y, y + 4), "graphite", sides=14) for y in (250, 310, 370, 430)], drum("x", (0, TOP, z), 14, (0, x), "bright", "gray", sides=14), drum("x", (0, TOP, z), 16, (0, 4), "graphite", sides=14),
+             # the dust valve, the wagon under it and a ladder up the front
+             box(x - 7, 22, z - 7, x + 7, 28, z + 7, "hazard"), box(x - 22, 5, z - 16, x + 22, 18, z + 16, "green_rivet", up="soot"), *[box(0, 0, z + d, 96, 3, z + d + 3, "steel") for d in (-14, 11)],
+             *[drum("z", (x + d, 5, 0), 4, (z - 18, z + 18), "bright", "steel", sides=10) for d in (-14, 14)],
+             *[box(x + d, 27, 1.6, x + d + 1, 196, 2.6, "gray") for d in (-6, 5)], *[box(x - 6, y, 1.8, x + 6, y + 1.2, 2.4, "gray") for y in range(34, 196, 10)], *cabinet(48)]
+    dust = [group([box(x - 2, 18, z - 2, x + 2, 23, z + 2, "soot")], when=RUN)]
+    return rig(CATCHER, group(still), lamp(88, 96, 14), dust, *puffs((x, 20, z), 8, 3, 3, 4, tex="smoke", drift=(3, -3)))
 
 
 def top():
-    """The bell and hopper where the skips tip, and the four gas pipes that join over it."""
+    """The bell and hopper the skips tip into, down a chute from the east, and the four gas pipes that join over it."""
     up = [(X + a, Z + b) for a in (-44, 44) for b in (-36, 36)]
-    out = [drum("y", (X, 0, Z), 34, (396, 420), "cast_rivet", "graphite", sides=20), drum("y", (X, 0, Z), 22, (420, 432), "gray", sides=16), drum("y", (X, 0, Z), 36, (432, 446), "hazard", "graphite", hollow=24, sides=20)]
+    out = [drum("y", (X, 0, Z), 34, (396, 416), "cast_rivet", "graphite", sides=20), drum("y", (X, 0, Z), 22, (416, 426), "gray", sides=16), drum("y", (X, 0, Z), 30, (426, 440), "hazard", "graphite", hollow=20, sides=20)]
+    chute = ("z", 7, (240, 430, 0))
+    out += [box(128, 424, Z - 14, 240, 428, Z + 14, "graphite", turn=chute), *[box(128, 428, z, 240, 442, z + 3, "steel_rivet", turn=chute) for z in (Z - 17, Z + 14)], *[box(x, 384, z, x + 7, 424, z + 5, "steel_rivet") for x in (196, 230) for z in (Z - 14, Z + 9)]]
     for x, z in up:
-        out += [drum("y", (x, 0, z), 10, (380, 450), "bright", "gray", sides=12), drum("y", (x, 0, z), 12, (404, 408), "graphite", sides=12)]
-    return out + [drum("z", (X + 44, 452, 0), 11, (Z - 48, Z + 48), "bright", "gray", sides=12), drum("z", (X - 44, 452, 0), 11, (Z - 48, Z + 48), "bright", "gray", sides=12),
-                  drum("x", (0, 452, Z - 8), 14, (X - 44, 304), "bright", "gray", sides=14), drum("y", (304, 0, Z - 8), 14.5, (404, 464), "bright", "gray", sides=14),
-                  *[drum("x", (0, 452, Z - 8), 16, (x, x + 4), "graphite", sides=14) for x in (200, 270)]]
+        out += [drum("y", (x, 0, z), 10, (380, TOP), "bright", "gray", sides=12), drum("y", (x, 0, z), 12, (404, 408), "graphite", sides=12)]
+    far = GAS * 16 + 48
+    return out + [drum("z", (X + a, TOP, 0), 11, (Z - 48, far + 10), "bright", "gray", sides=12) for a in (-44, 44)] + [
+        drum("x", (0, TOP, far), 14, (X - 54, 240), "bright", "gray", sides=14), *[drum("x", (0, TOP, far), 16, (x, x + 4), "graphite", sides=14) for x in (110, 236)]]
 
 
 def tower():
     """Four legs that carry the galleries and the top, so the furnace itself bears nothing."""
-    legs = [(X + a, Z + b) for a in (-112, 100) for b in (-88, 76)]
+    legs = [(X + a, Z + b) for a in (-112, 100) for b in (-100, 88)]
     out = [box(x, 0, z, x + 12, 400, z + 12, "steel_rivet") for x, z in legs]
     for y in (212, 300, 388):
-        out += [box(X - 112, y, z, X + 112, y + 9, z + 10, "steel_rivet") for z in (Z - 87, Z + 77)] + [box(x, y, Z - 88, x + 10, y + 9, Z + 88, "steel_rivet") for x in (X - 111, X + 101)]
+        out += [box(X - 112, y, z, X + 112, y + 9, z + 10, "steel_rivet") for z in (Z - 99, Z + 89)] + [box(x, y, Z - 100, x + 10, y + 9, Z + 100, "steel_rivet") for x in (X - 111, X + 101)]
     # cross bracing on the two sides people see
-    for z in (Z - 84, Z + 82):
+    for z in (Z - 96, Z + 94):
         for y0, y1 in ((221, 300), (309, 388)):
             w, h = 200, y1 - y0
             deg = math.degrees(math.atan2(h, w))
@@ -108,7 +121,7 @@ def tower():
 
 def blast_ring():
     """The hot blast main feeds a ring round the hearth; short bent pipes blow from it into the fire."""
-    out = [drum("y", (X, 0, Z), 116, (BLAST - 12, BLAST + 12), "cast_rivet", "cast", hollow=98, sides=28), drum("x", (0, BLAST, MAIN), 14, (0, 24), "cast_rivet", "graphite", sides=16)]
+    out = [drum("y", (X, 0, Z), 116, (BLAST - 12, BLAST + 12), "cast_rivet", "cast", hollow=98, sides=28), drum("x", (0, BLAST, Z), 14, (0, 24), "cast_rivet", "graphite", sides=16)]
     for k in range(16):
         deg = 360 * k / 16 + 11.25
         t = ("y", deg, (X, 0, Z))
@@ -116,75 +129,77 @@ def blast_ring():
     return out
 
 
-def skip_bridge():
-    """The steep rails up the back that carry ore and coke to the top."""
-    x, y, z = SLOPE
-    t = ("z", -RISE, (x, y, z))
-    out = [box(x - FLIGHT, y - 8, z + d, x, y - 2, z + d + 4, "steel_rivet", turn=t) for d in (-14, 10)]
-    out += [box(x - FLIGHT, y - 2, z + d, x, y, z + d + 1.5, "bright", turn=t) for d in (-11, -3, 2, 10)]
-    out += [box(x - k, y - 7, z - 14, x - k + 4, y - 3, z + 14, "gray", turn=t) for k in range(20, FLIGHT, 28)]
-    # trestle, winch house at the foot and the tipping frame at the top
-    out += [box(a, 0, z + d, a + 7, h, z + d + 5, "steel_rivet") for a, h in ((292, 100), (220, 230)) for d in (-15, 10)]
-    out += [box(216, 0, 292, 280, 44, 318, "white", up="graphite"), box(226, 8, 318, 240, 34, 318.6, "gray"), box(250, 18, 318, 270, 34, 318.6, "light", glow=True)]
-    return out + [box(X - 14, 400, Z + 30, X + 14, 408, z + 14, "steel_rivet"), *[box(X + d, 408, z - 6, X + d + 5, 466, z + 2, "steel_rivet") for d in (-14, 9)], drum("z", (X, 462, 0), 12, (z - 12, z + 8), "red", "graphite", sides=16)]
-
-
-def skips():
-    """Two cars on one rope: one climbs full while the other comes down empty."""
-    x, y, z = SLOPE
-    t = ("z", -RISE, (x, y, z))
-    way = (-math.cos(math.radians(RISE)), math.sin(math.radians(RISE)), 0)
-    out = []
-    for d, keys in ((-7, [(0, 0), (2, 0), (12, 410), (14, 410), (24, 0)]), (6, [(0, 410), (2, 410), (12, 0), (14, 0), (24, 410)])):
+def skip_hoist():
+    """Steep rails that carry ore and coke to the furnace top. Bins at the foot fill two cars on one rope:
+    one climbs full while the other comes down empty."""
+    x, y, z = 204, 16, 40
+    end = (22, 444)
+    rise = math.degrees(math.atan2(end[1] - y, x - end[0]))
+    long = math.hypot(end[1] - y, x - end[0])
+    t = ("z", -rise, (x, y, z))
+    out = [box(x - long, y - 8, z + d, x, y - 2, z + d + 4, "steel_rivet", turn=t) for d in (-14, 10)]
+    out += [box(x - long, y - 2, z + d, x, y, z + d + 1.5, "bright", turn=t) for d in (-11, -3, 2, 10)]
+    out += [box(x - k, y - 7, z - 14, x - k + 4, y - 3, z + 14, "gray", turn=t) for k in range(20, int(long), 28)]
+    # the trestle: two pairs of legs with crossed bars, and the tipping frame with its rope wheels
+    out += [box(a, 0, z + d, a + 8, h, z + d + 6, "steel_rivet") for a, h in ((4, 440), (84, 262)) for d in (-20, 14)]
+    out += [box(4, h, z + d, 92, h + 6, z + d + 5, "steel_rivet") for h in (84, 170, 254) for d in (-19, 14)] + [box(a, h, z - 18, a + 6, h + 6, z + 18, "steel_rivet") for a, hs in ((5, (84, 170, 254, 340, 420)), (85, (84, 170, 254))) for h in hs]
+    for z1 in (z - 17, z + 17):
+        for h0, h1 in ((90, 170), (176, 254)):
+            mid = (48, (h0 + h1) / 2, z1)
+            half, deg = math.hypot(76, h1 - h0) / 2, math.degrees(math.atan2(h1 - h0, 76))
+            out += [box(48 - half, mid[1] - 1.6, z1 - 1.2, 48 + half, mid[1] + 1.6, z1 + 1.2, "gray", turn=("z", s * deg, mid)) for s in (1, -1)]
+    out += [box(a, 440, z + d, a + 5, 478, z + d + 4, "steel_rivet") for a in (2, 40) for d in (-20, 16)] + [box(0, 474, z - 20, 46, 478, z + 20, "green_rivet"), box(0, 430, z - 17, 26, 434, z + 17, "graphite")]
+    out += [drum("z", (34, 462, 0), 9, (z + d, z + d + 5), "red", "graphite", sides=16) for d in (-9, 4)]
+    # winch house under the bridge
+    out += [box(16, 0, 14, 80, 46, 66, "white", up="graphite"), box(24, 8, 13.4, 38, 34, 14, "gray"), box(48, 20, 13.4, 72, 36, 14, "light", glow=True), box(30, 46, 24, 66, 54, 56, "gray"), *[drum("y", (k, 0, 40), 7, (54, 56), "vent", sides=12) for k in (38, 58)]]
+    # weigh bins on legs either side of the foot, and the pit the cars rest in
+    for z0, inside in ((1, "ore"), (59, "soot")):
+        out += [box(152, 40, z0, 214, 78, z0 + 20, "green_rivet"), box(155, 74, z0 + 3, 211, 79, z0 + 17, inside), box(170, 28, z0 + 4, 196, 40, z0 + 16, "graphite"), *[box(a, 0, z0 + b, a + 5, 40, z0 + b + 5, "steel_rivet") for a in (152, 209) for b in (0, 15)]]
+    out += [box(146, 0, 22, 222, 4, 58, "stone"), box(214, 4, 22, 222, 26, 58, "hazard"), box(94, 0, 10, 150, 2, 70, "stone")]
+    way = (-math.cos(math.radians(rise)), math.sin(math.radians(rise)), 0)
+    cars, far = [], long - 48
+    for d, keys in ((-7, [(0, 0), (2, 0), (12, far), (14, far), (24, 0)]), (6, [(0, far), (2, far), (12, 0), (14, 0), (24, far)])):
         car = [box(x - 34, y + 2, z + d - 5, x - 6, y + 16, z + d + 6, "hazard", turn=t), box(x - 32, y + 15, z + d - 4, x - 8, y + 18, z + d + 5, "ore", turn=t),
                *[drum("z", (x - a, y + 2.4, 0), 2.4, (z + d - 6, z + d + 7), "graphite", turn=t, sides=8) for a in (12, 28)]]
-        out.append(group(car, slide(way, curve(24, keys, ease=True))))
-    return out
-
-
-def tapping():
-    """Iron running down the sand into the ladle while the furnace works."""
-    still = [box(130, FLOOR + 1, 20, 142, FLOOR + 3, 92, "hot", glow=True), box(96, FLOOR + 1, 20, 130, FLOOR + 3, 32, "hot", glow=True), box(94, 44, 22, 97, FLOOR + 3, 30, "hot", glow=True),
-             drum("z", (136, FLOOR + 8, 0), 6, (88, 93), "fire", glow=True, sides=10)]
-    crust = [group([box(131 + 3 * k, FLOOR + 3, 80, 134 + 3 * k, FLOOR + 3.4, 88, "dull", glow=True)], slide((0, 0, -1), curve(3, [(0, 0), (3, 56)], phase=k)), when=RUN) for k in range(3)]
-    crust += [group([box(118, FLOOR + 3, 21 + 4 * k, 126, FLOOR + 3.4, 24 + 4 * k, "dull", glow=True)], slide((-1, 0, 0), curve(2, [(0, 0), (2, 22)], phase=.7 * k)), when=RUN) for k in range(3)]
-    return [group(still, when=RUN), *crust, *puffs((136, FLOOR + 16, 84), 60, 5, 5, 7, tex="smoke", drift=(6, -10)), *puffs((X, 448, Z), 28, 4, 6, 8, tex="puff", drift=(20, 4))]
+        cars.append(group(car, slide(way, curve(24, keys, ease=True))))
+    return rig(HOIST_SIZE, group(out + cabinet(112)), lamp(140, 2, 12), cars, *puffs((20, 440, z), 16, 3, 4, 5, tex="smoke", drift=(-6, 4)))
 
 
 def blast_furnace():
     body = [drum("y", (X, 0, Z), 100, (0, 40), "stone", sides=24), *shell([(40, 100, 84), (100, 124, 88), (124, 160, 92)], "steel_rivet"),
             *shell([(160, 206, 96), (206, 244, 90), (244, 282, 82), (282, 320, 74), (320, 358, 66), (358, 396, 58)], "cast_rivet")]
-    hole = [box(122, FLOOR, 86, 150, FLOOR + 28, 96, "brick"), box(129, FLOOR + 2, 85, 143, FLOOR + 15, 86.4, "soot")]
+    # the tap hole, and the strip of floor and runner that meets the casting floor
+    hole = [box(X - 14, FLOOR, 28, X + 14, FLOOR + 28, 42, "brick"), box(X - 7, FLOOR + 2, 27, X + 7, FLOOR + 15, 28.4, "soot"), box(X - 72, FLOOR - 6, 0, X + 72, FLOOR, 44, "steel_rivet", up="stone"),
+            *[box(X + d, 0, 1, X + d + 8, FLOOR - 6, 9, "steel_rivet") for d in (-70, -30, 22, 62)], *[box(X + d, FLOOR, 0, X + d + 4, FLOOR + 6, 28, "brick") for d in (-10, 6)], box(X - 6, FLOOR, 0, X + 6, FLOOR + 1, 28, "soot"),
+            *rail_z(0, 44, X - 71, FLOOR), *rail_z(0, 44, X + 71, FLOOR)]
     # cooling water: a riser every eighth of the way round
     pipes = [box(X + 90, 206, Z - 2, X + 94, 300, Z + 2, "copper", turn=("y", 45 * k + 22, (X, 0, Z))) for k in range(8)]
-    rings = [*ring_deck(98, 206), *ring_deck(78, 294), *ring_deck(62, 384, 40)]
-    lamps = lamp(170, FLOOR, 4)
-    return rig(FURNACE, group([*body, *hole, *pipes, *rings, *casting_floor(), *ladles(), *dust_catcher(), *top(), *tower(), *blast_ring(), *skip_bridge()]), lamps, skips(), tapping())
+    rings = [*ring_deck(98, 206, 20), *ring_deck(78, 294), *ring_deck(62, 384, 40)]
+    iron = [box(X - 6, FLOOR + 1, 0, X + 6, FLOOR + 3, 28, "hot", glow=True), drum("z", (X, FLOOR + 8, 0), 6, (25, 30), "fire", glow=True, sides=10)]
+    return rig(FURNACE, group([*body, *hole, *pipes, *rings, *top(), *tower(), *blast_ring(), *cabinet(112, 12)]), lamp(X + 40, FLOOR, 6), group(iron, when=RUN),
+               *puffs((X, FLOOR + 16, 20), 60, 5, 5, 7, tex="smoke", drift=(6, -10)), *puffs((X, 440, Z), 28, 4, 6, 8, tex="puff", drift=(20, 4)))
 
 
-def hot_stoves():
-    """Three brick-filled towers that take turns heating the blast, joined by the mains front and back."""
-    z, still = 112, []
-    for k, x in enumerate((56, 168, 280)):
-        at = (x, 0, z)
-        still += [drum("y", at, 52, (0, 14), "stone", sides=22), drum("y", at, 46, (14, 262), "cast_rivet", "graphite", sides=22), drum("y", at, 49, (262, 270), "graphite", sides=22),
-                  drum("y", at, 48, (270, 290), "white", sides=22), drum("y", at, 41, (290, 303), "white", sides=20), drum("y", at, 29, (303, 312), "white", sides=18), drum("y", at, 13, (312, 319), "graphite", sides=12),
-                  *[drum("y", at, 47.4, (y, y + 4), "steel", sides=22) for y in (60, 108, 210)],
-                  # burner and valves on the front, the outlet to the hot main behind
-                  drum("z", (x, 44, 0), 12, (44, 70), "graphite", "cast", sides=14), drum("z", (x, 44, 0), 7, (34, 44), "red", "bright", sides=12), drum("y", (x, 0, 50), 7, (56, 116), "copper", sides=10),
-                  drum("z", (x, BLAST, 0), 12, (150, MAIN), "cast_rivet", sides=14), drum("z", (x, BLAST, 0), 17, (158, 163), "red", "graphite", sides=14),
-                  box(x - 1.5, 14, 64, x - .5, 262, 67, "gray"), box(x + 12, 14, 64, x + 13, 262, 67, "gray"), *[box(x - 1, y, 65, x + 12.5, y + 1.4, 66.4, "gray") for y in range(74, 262, 12)],
-                  box(x + 22, 20, 60, x + 30, 40, 74, "white"), drum("z", (x + 26, 32, 0), 3, (59, 60), "gauge", sides=10)]
-    still += [drum("x", (0, BLAST, MAIN), 14, (8, 336), "cast_rivet", "graphite", sides=16), *[drum("x", (0, BLAST, MAIN), 16, (x, x + 4), "graphite", sides=16) for x in (8, 112, 224, 326)],
-              drum("x", (0, 116, 50), 9, (0, 336), "copper", "graphite", sides=12), drum("x", (0, 16, 40), 7, (0, 336), "bright", "graphite", sides=12),
-              *[box(x - 4, 0, MAIN - 4, x + 4, BLAST - 12, MAIN + 4, "steel_rivet") for x in (12, 112, 224, 324)], *[box(x - 3, 0, 47, x + 3, 108, 53, "steel_rivet") for x in (4, 112, 224, 332)],
-              # a gallery across all three, under the domes
-              box(0, 252, 44, 336, 256, 68, "vent"), *rail(0, 336, 45, 256), *[box(x - 3, 236, 46, x + 3, 252, 68, "gray") for x in (24, 88, 136, 200, 248, 312)],
-              box(0, 0, 0, 336, 2, 32, "stone"), *cabinet(160)]
-    fires = [group([drum("z", (x, 44, 0), 5, (33, 34.4), "fire", glow=True, sides=10)], when=RUN) for x in (56, 168, 280)]
-    return rig(STOVES, group(still), lamp(182, 2, 6), fires, *[puffs((x, 318, z), 26, 3, 5, 6, tex="puff", drift=(18, 0)) for x in (56, 280)])
+def hot_stove():
+    """A brick-filled tower that heats the blast. The mains run its full width, so stoves in a row share them."""
+    x, z = 56, 108
+    at = (x, 0, z)
+    still = [drum("y", at, 52, (0, 14), "stone", sides=22), drum("y", at, 46, (14, 262), "cast_rivet", "graphite", sides=22), drum("y", at, 49, (262, 270), "graphite", sides=22),
+             drum("y", at, 48, (270, 290), "white", sides=22), drum("y", at, 41, (290, 303), "white", sides=20), drum("y", at, 29, (303, 312), "white", sides=18), drum("y", at, 13, (312, 319), "graphite", sides=12),
+             *[drum("y", at, 47.4, (y, y + 4), "steel", sides=22) for y in (60, 108, 210)],
+             # burner and valves on the front, the outlet to the hot main behind
+             drum("z", (x, 44, 0), 12, (44, 66), "graphite", "cast", sides=14), drum("z", (x, 44, 0), 7, (34, 44), "red", "bright", sides=12), drum("y", (x, 0, 50), 7, (56, 116), "copper", sides=10),
+             drum("x", (0, BLAST, MAIN), 14, (0, 112), "cast_rivet", "graphite", sides=16), *[drum("x", (0, BLAST, MAIN), 16, (a, a + 4), "graphite", sides=16) for a in (0, 108)], drum("x", (0, BLAST, MAIN), 19, (x - 3, x + 3), "red", "graphite", sides=16),
+             drum("x", (0, 116, 50), 9, (0, 112), "copper", "graphite", sides=12), drum("x", (0, 16, 40), 7, (0, 112), "bright", "graphite", sides=12),
+             *[box(a, 0, MAIN + 2, a + 8, BLAST - 12, MAIN + 10, "steel_rivet") for a in (0, 104)], *[box(a, 0, 47, a + 5, 108, 53, "steel_rivet") for a in (0, 107)],
+             box(x - 1.5, 14, 60, x - .5, 262, 63, "gray"), box(x + 12, 14, 60, x + 13, 262, 63, "gray"), *[box(x - 1, y, 61, x + 12.5, y + 1.4, 62.4, "gray") for y in range(74, 262, 12)],
+             box(x + 22, 20, 56, x + 30, 40, 72, "white"), drum("z", (x + 26, 32, 0), 3, (55, 56), "gauge", sides=10),
+             # a gallery under the dome
+             box(0, 252, 40, 112, 256, 66, "vent"), *rail(0, 112, 41, 256), *[box(a, 236, 42, a + 6, 252, 66, "gray") for a in (21, 85)], box(0, 0, 0, 112, 2, 32, "stone"), *cabinet(48)]
+    fire = group([drum("z", (x, 44, 0), 5, (33, 34.4), "fire", glow=True, sides=10)], when=RUN)
+    return rig(STOVE, group(still), lamp(74, 2, 6), fire, *puffs((x, 318, z), 26, 3, 5, 6, tex="puff", drift=(18, 0)))
 
 
-RIGS = {"works_blast_furnace": blast_furnace, "works_hot_stoves": hot_stoves}
-BLOCKS = {"works_blast_furnace": "works_blast_furnace", "works_hot_stoves": "works_hot_stoves"}
+RIGS = {"works_blast_furnace": blast_furnace, "works_skip_hoist": skip_hoist, "works_casting_house": casting_house, "works_dust_catcher": dust_catcher, "works_hot_stove": hot_stove}
+BLOCKS = {name: name for name in RIGS}
 CELLS = "shape"

@@ -52,7 +52,8 @@ def table(source, name):
 DRILL_KEYS = ("bulk_drill_t1", "bulk_drill_t2", "bulk_drill_t3",
               "bulk_furnace_t1", "bulk_furnace_t2", "bulk_furnace_t3", "bulk_furnace_casing",
               "mill_stand", "mill_furnace", "mill_cooling", "mill_coiler",
-              "works_blast_furnace", "works_hot_stoves", "works_converter", "works_slab_caster", "works_coke_ovens")
+              "works_blast_furnace", "works_skip_hoist", "works_casting_house", "works_dust_catcher", "works_hot_stove",
+              "works_converter", "works_ladle_furnace", "works_slab_caster", "works_slab_cutter", "works_coke_oven")
 DECLARED_BY_MODULE = {"essence_pot", "infusion_pedestal_center", "infusion_pedestal_side"}
 
 

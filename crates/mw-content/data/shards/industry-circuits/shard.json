@@ -1000,6 +1000,8 @@
   {"id": "base:body_panel", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:body_frame", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:body_wet", "kind": "item", "fields": {"role": "component"}},
-  {"id": "base:body_painted", "kind": "item", "fields": {"role": "component"}}
+  {"id": "base:body_painted", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:furnace_burden", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:hot_slab", "kind": "item", "fields": {"role": "component"}}
  ]
 }

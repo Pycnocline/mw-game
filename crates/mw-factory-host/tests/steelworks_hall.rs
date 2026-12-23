@@ -1,4 +1,4 @@
-//! 厂区规模的钢铁厂端到端：一座焦炉组、一座热风炉组、一座高炉、一座转炉、一台连铸机和压板线的主机架，
+//! 厂区规模的钢铁厂端到端：炼焦、热风、高炉四件、转炉、钢包炉、连铸两件和压板线的主机架，全是一件件的组件。
 //! 煤气留在厂里烧热风，出厂的是钢板、炉渣和温水。
 
 mod hall_kit;
@@ -13,12 +13,14 @@ const IN: BlockPos = BlockPos::new(1, 2, 3);
 const OXYGEN: BlockPos = BlockPos::new(1, 2, 5);
 const WATER: BlockPos = BlockPos::new(1, 2, 7);
 
-const DEVICES: [&str; 6] = [
-    "works_slab_caster",
-    "works_coke_ovens",
-    "works_converter",
-    "works_hot_stoves",
-    "works_blast_furnace",
+/// 每行挨着放，一行一组，各带自己的柜子。
+const DEVICES: [&str; 7] = [
+    "works_slab_cutter+works_ladle_furnace+plant_control+plant_power",
+    "works_slab_caster+works_converter+plant_control+plant_power",
+    "works_skip_hoist+works_blast_furnace+plant_loader+plant_control+plant_power",
+    "works_casting_house+works_dust_catcher+works_hot_stove+plant_control+plant_power",
+    "works_coke_oven+works_coke_oven+works_coke_oven+plant_loader+plant_control+plant_power",
+    "works_hot_stove+works_hot_stove+plant_control+plant_power",
     "press_t5",
 ];
 
@@ -30,7 +32,7 @@ fn build(hall: &mut Hall) -> i32 {
     let fans = (inside as u64).div_ceil(4_000) as usize;
     for (x, z) in (3..far.x)
         .step_by(3)
-        .flat_map(|x| [4, 8].map(|z| (x, z)))
+        .flat_map(|x| [4, 8, 12].map(|z| (x, z)))
         .take(fans)
     {
         hall.put(BlockPos::new(x, far.y, z), "plant_exhaust");
@@ -65,7 +67,7 @@ fn pour(hall: &mut Hall, at: BlockPos, key: &str, ml: u32) -> u32 {
     filled.unwrap_or(0)
 }
 
-/// 64 煤炼 2 批成 52 焦、3200 煤气，先烧 2000 成 4800 热风；48 矿、12 焦、4800 热风成 5760 铁水、14 渣、
+/// 64 煤炼 4 批成 52 焦、3200 煤气，三座热风炉先烧一批 2000 成 4800 热风；48 矿、12 焦、4800 热风成 5760 铁水、14 渣、
 /// 1300 煤气，加上剩下的 1200 又够烧一批热风，再炼一炉。96 矿炼 2 炉，共 11520 铁水、28 渣。
 /// 转炉一次 4800，吹 2 炉；9600 钢水浇 4 批成 96 锭；轧 4 批成 136 张钢板。
 #[test]
@@ -76,7 +78,7 @@ fn the_works_burns_its_own_gas_to_heat_the_blast() {
     hall.run(3_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert!(view.formed && view.missing.is_empty(), "{view:?}");
-    assert_eq!(view.devices, 6, "{view:?}");
+    assert_eq!(view.devices, 15, "{view:?}");
 
     let (mut coal, mut ore, mut oxygen, mut water) = (64, 96, 4_000, 9_600);
     let mut plates = 0;
