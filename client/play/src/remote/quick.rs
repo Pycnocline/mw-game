@@ -61,6 +61,8 @@ pub(crate) enum Ask {
     Copy,
     /// 蓝图或批量套配方：把这几行设置套上。
     Setup { lines: Vec<String>, tries: u8 },
+    /// 流向扳手点管线：发这条设置。
+    Arrow { spec: String, note: String },
     /// 复制蓝图：把这台的设置记进第 `index` 格。
     Read { index: u32 },
     /// 右键：放料、粘贴设置或切换面。`swept` 是按住扫过来的，做不了也不开窗。
@@ -85,6 +87,10 @@ pub(crate) fn resolve(
     match (ask, window) {
         // 这两种要改游戏里的状态，`remote_quick` 先处理掉。
         (Ask::Setup { .. } | Ask::Read { .. }, _) => {}
+        (Ask::Arrow { spec, note }, _) => {
+            cmds.push(QuickCmd::new(Kind::Configure, spec, 1));
+            notes.push(note);
+        }
         (Ask::Copy, None) => {
             if copied.take().is_some() {
                 notes.push(crate::i18n::tr("play.quick.cleared"));

@@ -8,6 +8,7 @@
 
 mod aboard;
 mod alarms;
+mod arrow_spec;
 mod blueprints;
 mod camera;
 mod camera_power;
@@ -88,6 +89,7 @@ mod window;
 mod window_codec;
 mod world_pump;
 
+pub use arrow_spec::{arrow_item, parse_arrow};
 pub use blueprints::structure_blueprints;
 pub use camera_view::camera_volume;
 pub use cargo_mark::{item_color, CargoMark};

@@ -124,6 +124,11 @@ impl FluidPipes {
             .add_chunk(chunk, self.cells.range(slab(chunk)).copied());
     }
 
+    /// 这一格是不是流体管。
+    pub fn has_cell(&self, cell: BlockPos) -> bool {
+        self.cells.contains(&cell)
+    }
+
     /// 要重建，并且重扫全部管网。
     pub fn mark_dirty(&mut self) {
         self.mark(&Scope::everything());

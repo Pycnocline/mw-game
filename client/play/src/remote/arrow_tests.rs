@@ -1,0 +1,25 @@
+//! 联机流向扳手：点管线发设置，点别的不管。
+
+use super::tests::remote;
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos};
+
+#[test]
+fn a_wrench_click_on_a_remote_pipe_names_the_facing_side() {
+    let mut game = remote();
+    let pipe = game.registry.lookup("base:pipe").unwrap();
+    let stone = game.registry.lookup("base:stone").unwrap();
+    let at = BlockPos::new(4, 3, 3);
+    let mut chunk = Chunk::default();
+    chunk.set(at.local(), pipe);
+    for step in [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]] {
+        chunk.set(at.offset(step).local(), stone);
+    }
+    game.apply_remote_chunk(ChunkPos::new(0, 0, 0), chunk);
+    let (spec, _) = game.remote_arrow(at, false).unwrap();
+    assert!(
+        mw_factory_host::parse_arrow(&spec).is_some_and(|s| s.is_some()),
+        "{spec}"
+    );
+    assert_eq!(game.remote_arrow(at, true).unwrap().0, "arrow:none");
+    assert_eq!(game.remote_arrow(at.offset([1, 0, 0]), false), None);
+}

@@ -101,3 +101,44 @@ fn cover_settings_ride_in_front_of_any_window() {
         (Vec::new(), &[7u8, 8][..])
     );
 }
+
+#[test]
+fn an_arrow_is_set_and_cleared_on_pipes_only() {
+    let reg = registry();
+    let (items, recipes) = pack_wire::build(&plan()).unwrap();
+    let mut host = FactoryHost::open(&reg, items, &recipes, 1, None, 0).expect("factory");
+    let mut chunk = Chunk::filled(AIR);
+    chunk.set(POS.local(), reg.lookup("base:pipe_t0").unwrap());
+    let snap = TerrainSnapshot {
+        log: Default::default(),
+        placements: 0,
+        chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
+    };
+    host.step(&snap, &BTreeMap::from([([0, 0, 0], 1)]), 0)
+        .unwrap();
+    let set = |host: &mut FactoryHost, pos: [i32; 3], item: &str| {
+        let intent = Intent {
+            expect_rev: None,
+            op: FactoryOp {
+                kind: Kind::Configure,
+                pos,
+                item: item.to_owned(),
+                n: 1,
+            },
+        };
+        let checked = check_in(&host.view(), &intent).map_err(drop)?;
+        let mut stage = FactoryStage::default();
+        apply_in(&host.view(), &mut stage, &checked.plan).map_err(drop)?;
+        host.commit(&stage).map(drop).map_err(drop)
+    };
+    let at = [POS.x, POS.y, POS.z];
+    set(&mut host, at, "arrow:0").unwrap();
+    assert_eq!(
+        host.state.conduits.arrows().get(POS),
+        Some(POS.offset([1, 0, 0]))
+    );
+    set(&mut host, at, "arrow:none").unwrap();
+    assert_eq!(host.state.conduits.arrows().get(POS), None);
+    assert!(set(&mut host, at, "arrow:9").is_err());
+    assert!(set(&mut host, [9, 9, 9], "arrow:0").is_err());
+}

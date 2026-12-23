@@ -38,6 +38,15 @@ impl VoxelGame {
         let Some(s) = survival else { return };
         let held = s.inv.held();
         let wrench = held.is_some_and(|h| s.items.get(h.item).key == crate::arrow_use::ARROW_ITEM);
+        // 扳手点管线设流向；管线不一定开得出窗口，单独认。
+        let sneak = input.movement.sneak;
+        if let Some((spec, note)) = self.remote_arrow(pos, sneak).filter(|_| wrench) {
+            if let Some(edits) = self.remote_edits.as_mut().filter(|_| !swept) {
+                edits.sync.quick.insert(pos, Ask::Arrow { spec, note });
+                ask.opened = Some(pos);
+            }
+            return;
+        }
         // 能不能算机器，与开窗用同一套判断；潜行时本机不给 `Use`，所以自己按方块问。
         let candidate = self
             .pick_remote_window(Some(UseAction::Use(hit.cell)))

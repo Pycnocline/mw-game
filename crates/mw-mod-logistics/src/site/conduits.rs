@@ -72,6 +72,15 @@ impl Conduits {
         changed
     }
 
+    /// 服务端用：调用方已经认定这一格是管线。`None` 取下箭头。
+    pub fn point(&mut self, cell: BlockPos, toward: Option<BlockPos>) {
+        let changed = match toward {
+            Some(toward) => self.arrows.set(cell, toward),
+            None => self.arrows.clear(cell),
+        };
+        self.note(changed, cell);
+    }
+
     /// 取下这一格的箭头，线路回到默认方向。
     pub fn clear_arrow(&mut self, cell: BlockPos) -> bool {
         let changed = self.arrows.clear(cell);

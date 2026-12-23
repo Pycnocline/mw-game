@@ -81,6 +81,9 @@ impl FactoryRead for FactoryView<'_> {
             let sites = self.state.sites.as_ref();
             return sites.is_some_and(|s| s.specimen_ready(at(pos), op));
         }
+        if let Some(toward) = crate::parse_arrow(spec) {
+            return toward.is_some() && self.state.is_conduit(at(pos));
+        }
         if let Some(key) = spec.strip_prefix(crate::SITE_SPEC) {
             let sites = self.state.sites.as_ref();
             return sites.is_some_and(|s| s.pressable(at(pos), key));
@@ -176,6 +179,11 @@ impl FactoryState {
                     let visit =
                         mw_mod_factory::frequency::Visit::logged(op).ok_or("同频日志无效")?;
                     self.frequencies.apply(visit, self.industry.items())?;
+                    done.push(1);
+                    continue;
+                }
+                if let Some(Some(toward)) = crate::parse_arrow(&op.item) {
+                    self.point_arrow(at(op.pos), toward);
                     done.push(1);
                     continue;
                 }
