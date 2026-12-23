@@ -149,6 +149,7 @@ mod hopper;
 mod host_write;
 mod husbandry;
 mod inv_query;
+mod label_codec;
 mod land;
 mod life_env;
 mod life_plan;

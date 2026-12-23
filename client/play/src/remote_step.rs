@@ -254,7 +254,7 @@ impl VoxelGame {
             #[cfg(feature = "factory")]
             tank: ask.tank,
             #[cfg(feature = "factory")]
-            label: None,
+            label: self.remote_label_request(&input, survival.as_deref(), out.target),
             vitals: self.vitals_view(),
             died: None,
             autosave_due: false,

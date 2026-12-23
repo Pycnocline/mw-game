@@ -220,6 +220,7 @@ impl FactoryHost {
         if let Err(e) = self.state.apply_stage(stage) {
             bail!("工厂差量落不下：{e}");
         }
+        self.state.flush_labels(&self.mirror);
         self.rev += 1;
         Ok(())
     }

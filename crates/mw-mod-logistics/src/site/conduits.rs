@@ -93,6 +93,19 @@ impl Conduits {
         &self.blocks
     }
 
+    /// 最小的、既没标过格子也没登记外观的标签号。
+    pub fn free_tag(&self) -> Tag {
+        let taken: std::collections::BTreeSet<Tag> = self
+            .tags
+            .entries()
+            .map(|(_, t)| t)
+            .chain(self.looks.entries().map(|(t, _)| t))
+            .collect();
+        (1..=Tag::MAX)
+            .find(|t| !taken.contains(t))
+            .unwrap_or(Tag::MAX)
+    }
+
     /// 右键吸取：光标下管线的标签。
     pub fn pick(&self, world: &World, pos: BlockPos) -> Option<Tag> {
         self.labeler(world).pick(&self.tags, pos)

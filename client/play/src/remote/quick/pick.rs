@@ -12,6 +12,16 @@ use mw_player::{FrameInput, FrameOutput, UseAction};
 use mw_world::{BlockId, BlockPos, BlockRegistry};
 
 impl VoxelGame {
+    /// 不经窗口给 `pos` 处的机器发一条设置；单机返回 `false`。
+    pub(crate) fn remote_configure(&mut self, pos: BlockPos, spec: String) -> bool {
+        let Some(edits) = self.remote_edits.as_mut() else {
+            return false;
+        };
+        let note = String::new();
+        edits.sync.quick.insert(pos, Ask::Arrow { spec, note });
+        true
+    }
+
     /// 本帧右键（或按住扫到新的一格）是不是一次快速操作：是就记下意图，并把要查询的机器写进 `ask`。
     pub(crate) fn pick_remote_quick(
         &mut self,

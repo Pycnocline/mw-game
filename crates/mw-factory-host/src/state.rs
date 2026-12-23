@@ -25,6 +25,8 @@ pub struct FactoryState {
     pub vacuum: crate::VacuumSite,
     /// 管线标签。
     pub conduits: Conduits,
+    /// 打标设置落下后等着沿管网铺开的。
+    pub(crate) pending_labels: Vec<(mw_world::BlockPos, u16, mw_logistics::tag_look::TagLook)>,
     /// 储罐。
     pub tanks: Tanks,
     /// 同频箱入口与各玩家的私人库存。
@@ -179,6 +181,7 @@ impl FactoryState {
                 industry,
                 vacuum: crate::VacuumSite::new(registry),
                 conduits,
+                pending_labels: Vec::new(),
                 tanks,
                 frequencies,
                 structures,

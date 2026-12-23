@@ -15,11 +15,7 @@ impl VoxelUi {
             Ok(p) => p,
             Err(e) => return eprintln!("标签调色板读取失败：{e}"),
         };
-        let look = game
-            .conduits()
-            .and_then(|c| c.looks().get(tag))
-            .cloned()
-            .unwrap_or_default();
+        let look = game.tag_look(tag);
         let choice = TagChoice {
             tag,
             name: look.name,
@@ -41,6 +37,9 @@ impl VoxelUi {
             icon: c.icon,
             color: c.color,
         };
+        if game.remote_label(pos, c.tag, &look) {
+            return tr_args("desk.vui.tag_sent", &[("tag", &c.tag.to_string())]);
+        }
         match game.label(c.tag, look, &LabelerAction::Network(pos)) {
             Some(Ok(0)) => tr_args("desk.vui.tag_unchanged", &[("tag", &c.tag.to_string())]),
             Some(Ok(n)) => tr_args(

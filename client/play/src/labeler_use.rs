@@ -4,6 +4,8 @@
 
 use crate::game::VoxelGame;
 use crate::survival::Survival;
+use mw_logistics::conduit::ConduitBlocks;
+use mw_logistics::tag_look::TagLook;
 use mw_player::{FrameInput, Hit};
 use mw_world::BlockPos;
 
@@ -43,18 +45,49 @@ pub(crate) fn label_request(
     }
     Some(LabelRequest {
         pos,
-        tag: free_tag(game),
+        tag: game.conduits().map_or(1, |c| c.free_tag()),
         existing: false,
     })
 }
 
-/// 最小的、既没标过格子也没登记外观的标签号。
-fn free_tag(game: &VoxelGame) -> u16 {
-    let Some(conduits) = game.conduits() else {
-        return 1;
-    };
-    let used = |t: u16| {
-        conduits.looks().get(t).is_some() || conduits.tags().entries().any(|(_, x)| x == t)
-    };
-    (1..=u16::MAX).find(|&t| !used(t)).unwrap_or(u16::MAX)
+impl VoxelGame {
+    /// 联机：按服务端下发的标签给出选择器请求。指着的不是管线或还没拿到数据时不开。
+    pub(crate) fn remote_label_request(
+        &self,
+        input: &FrameInput,
+        survival: Option<&Survival<'_>>,
+        target: Option<Hit>,
+    ) -> Option<LabelRequest> {
+        let s = survival?;
+        let held = s.inv.held()?;
+        if !input.use_pressed || s.items.get(held.item).key != LABELER_ITEM {
+            return None;
+        }
+        let c = target?.cell;
+        let pos = BlockPos::new(c.x, c.y, c.z);
+        ConduitBlocks::from_registry(&*self.registry).get(self.block(pos)?)?;
+        let labels = &self.remote_life.as_ref()?.marks.labels;
+        let found = labels.cells.iter().find(|(p, _)| *p == [c.x, c.y, c.z]);
+        let tag = found.map_or(labels.free, |&(_, t)| t);
+        (tag != 0).then_some(LabelRequest {
+            pos,
+            tag,
+            existing: found.is_some(),
+        })
+    }
+
+    /// 标签现有的外观：单机读本机工厂线，联机用服务端下发的。
+    pub fn tag_look(&self, tag: u16) -> TagLook {
+        if let Some(life) = &self.remote_life {
+            let found = life.marks.labels.looks.iter().find(|(t, _)| *t == tag);
+            return found.map(|(_, l)| l.clone()).unwrap_or_default();
+        }
+        let look = self.conduits().and_then(|c| c.looks().get(tag));
+        look.cloned().unwrap_or_default()
+    }
+
+    /// 联机：把选择器的结果发给服务端打标。单机返回 `false`，由调用方自己打。
+    pub fn remote_label(&mut self, pos: BlockPos, tag: u16, look: &TagLook) -> bool {
+        self.remote_configure(pos, mw_factory_host::label_item(tag, look))
+    }
 }

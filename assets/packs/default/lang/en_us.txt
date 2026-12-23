@@ -938,6 +938,7 @@ desk.overlay.waypoints_failed = Home and waypoints failed to load; the old save 
 desk.vui.container = Container
 desk.vui.tag_unchanged = Tag {tag} unchanged
 desk.vui.tag_applied = Tagged {n} pipe segments with tag {tag}
+desk.vui.tag_sent = Sent to the server: tag {tag}
 desk.vui.tag_unsaved = Tag not saved: {err}
 desk.vui.factory_off = Factory pack is not enabled
 desk.vui.furnace_progress = Progress

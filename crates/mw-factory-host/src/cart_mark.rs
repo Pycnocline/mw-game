@@ -109,6 +109,8 @@ pub struct WorkshopMarks {
     pub docks: Vec<crate::DockSpot>,
     /// 航线上的货船。
     pub ships: Vec<ShipMark>,
+    /// 打标器要用的附近标签。
+    pub labels: crate::LabelMarks,
 }
 
 impl FactoryState {

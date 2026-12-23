@@ -938,6 +938,7 @@ desk.overlay.waypoints_failed = 家与路标未载入，保留原档。{err}
 desk.vui.container = 容器
 desk.vui.tag_unchanged = 标签 {tag} 没有改动
 desk.vui.tag_applied = 已给 {n} 段管线打上标签 {tag}
+desk.vui.tag_sent = 已发给服务端：标签 {tag}
 desk.vui.tag_unsaved = 标签未保存：{err}
 desk.vui.factory_off = 工厂玩法包未启用
 desk.vui.furnace_progress = 进度
