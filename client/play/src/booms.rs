@@ -10,7 +10,7 @@ use std::collections::VecDeque;
 /// 最多留几条。
 const KEEP: usize = 64;
 /// 一处爆炸最多给几个分开的位置。
-pub const SAMPLES: usize = 4;
+pub const SAMPLES: usize = 24;
 
 /// 一处爆炸：这一步起爆的炸药合在一起。
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -41,7 +41,9 @@ impl Booms {
         });
         let spots = cells.len().min(SAMPLES);
         let samples = std::array::from_fn(|k| {
-            let cell = cells[(2 * k + 1) * cells.len() / (2 * SAMPLES)];
+            // 不到上限时每个都给到，多出来的空位重复最后一个。
+            let i = (2 * k + 1) * cells.len() / (2 * spots);
+            let cell = cells[i.min(cells.len() - 1)];
             std::array::from_fn(|i| cell[i] as f32 + 0.5)
         });
         self.last += 1;
@@ -105,5 +107,29 @@ impl VoxelGame {
                 self.fx.note_remote_break(at, block);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_few_charges_are_all_sampled_and_many_are_spread_out() {
+        let mut booms = Booms::default();
+        let row = |n: i32| (0..n).map(|x| [x, 0, 0]).collect::<Vec<_>>();
+        booms.record(&row(3));
+        booms.record(&row(4_800));
+        let [few, many] = [0, 1].map(|i| booms.recent[i].1);
+        let xs = |b: Boom| {
+            b.samples[..usize::from(b.spots)]
+                .iter()
+                .map(|p| p[0])
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(xs(few), [0.5, 1.5, 2.5]);
+        let many = xs(many);
+        assert_eq!(many.len(), SAMPLES);
+        assert!(many.windows(2).all(|w| w[1] - w[0] == 200.));
     }
 }

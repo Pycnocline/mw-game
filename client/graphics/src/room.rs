@@ -9,7 +9,8 @@ use wgpu::*;
 const PER_PIXEL: u64 = 136;
 /// 不随窗口变的部分：阴影图、灯影图、阳光染色图、云、环境贴图和倒影用的体素网格，
 /// 加全局光照的探针 54 MB（`mw-radiance` 的 `buffers.rs`）。关掉它也按这么多算，免得打开时才发现不够。
-const FIXED: u64 = 216 << 20;
+/// 爆炸的烟火场 42 MB（`mw-blastfx` 的 `volumes.rs`），第一次爆炸才占，同样先算进来。
+const FIXED: u64 = 258 << 20;
 /// 试占时每像素 16 字节的贴图格式。
 const TRIAL: TextureFormat = TextureFormat::Rgba32Float;
 

@@ -192,7 +192,7 @@ impl Sfx {
             .fx_events
             .iter()
             .filter_map(|e| match e {
-                mw_play::FxEvent::Boom { boom } => Some(*boom),
+                mw_play::FxEvent::Boom { boom } => Some(**boom),
                 _ => None,
             })
             .collect();

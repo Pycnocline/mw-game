@@ -104,6 +104,12 @@ impl BlastState {
         self.lit.iter().map(move |(&p, &t)| (p, left(t)))
     }
 
+    /// 同 [`Self::lit`]，但先到期的在前。只看前几根时不必翻完全部。
+    pub fn soonest(&self) -> impl Iterator<Item = (Pos, u64)> + '_ {
+        let left = |t: u64| (t * STEP_MS).saturating_sub(self.now_ms);
+        self.due.iter().map(move |&(t, p)| (p, left(t)))
+    }
+
     /// 这个位置的炸药是否正烧着引信。
     pub fn is_lit(&self, pos: Pos) -> bool {
         self.lit.contains_key(&pos)

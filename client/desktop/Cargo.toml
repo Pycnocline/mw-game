@@ -43,6 +43,7 @@ mw-command = { path = "../../crates/mw-command" }
 mw-crew = { path = "../../crates/mw-crew" }
 mw-audio = { path = "../audio" }
 mw-audio-out = { path = "../audio-out" }
+mw-blastfx = { path = "../blastfx" }
 mw-chat = { path = "../chat" }
 mw-hudlayout = { path = "../hudlayout" }
 mw-map = { path = "../../crates/mw-map" }

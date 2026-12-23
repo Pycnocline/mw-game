@@ -33,6 +33,8 @@ pub struct Accessibility {
     pub invert_pad_y: bool,
     /// 坐在载具上时镜头是否随车身倾斜。怕晕可以关掉。
     pub vehicle_tilt: bool,
+    /// 附近爆炸时镜头轻轻震动。
+    pub blast_shake: bool,
     /// 攻击 / 挖掘是否改为切换式。
     pub toggle_attack: bool,
     /// 使用 / 放置是否改为切换式。
@@ -51,6 +53,7 @@ impl Default for Accessibility {
             invert_mouse_y: false,
             invert_pad_y: false,
             vehicle_tilt: true,
+            blast_shake: true,
             toggle_attack: false,
             toggle_use: false,
             stick_deadzone: DEFAULT_STICK_DEADZONE,

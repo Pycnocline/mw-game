@@ -64,7 +64,7 @@ jobs:
       - name: 图形（含全部着色器校验）、音频输出和界面绘制测试
         working-directory: client
         run: >-
-          cargo test --locked -p mw-graphics -p mw-horizon -p mw-lab-occlusion -p mw-radiance
+          cargo test --locked -p mw-graphics -p mw-horizon -p mw-lab-occlusion -p mw-radiance -p mw-blastfx
           -p mw-audio-out -p mw-uipaint
       - name: clippy（纯底座 mw-desktop）
         working-directory: client

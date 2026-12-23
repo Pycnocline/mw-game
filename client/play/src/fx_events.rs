@@ -56,8 +56,8 @@ pub enum FxEvent {
     },
     /// 爆炸。
     Boom {
-        /// 合并后的爆炸数据。
-        boom: Boom,
+        /// 合并后的爆炸数据。里面有一串位置，装在盒子里，别的事件才不跟着变大。
+        boom: Box<Boom>,
     },
     /// 玩家进入液体。
     WaterEnter {

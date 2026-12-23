@@ -59,6 +59,25 @@ impl Play {
         [eye, forward, up]
     }
 
+    /// 推进这一帧的爆炸和粒子。爆炸另有画面时，通用粒子就不再画它。
+    pub(super) fn show_fx(&mut self, out: &mw_play::FrameOutput, dt: f32) {
+        let [eye, forward, _] = self.camera_view(out);
+        let settings = &self.vui.ui.ui.settings;
+        self.blasts
+            .update(&self.game, &out.fx_events, settings, [eye, forward], dt);
+        self.particles.skip_booms = self.blasts.active();
+        self.particles
+            .update(&mut self.gpu, &self.game, &out.fx_events, dt);
+        crate::agent::scene::record_fx_events(self.game.global_time_ms(), &out.fx_events);
+    }
+
+    /// 画面用的镜头：在 [`Self::camera_view`] 上加爆炸的震动。
+    pub(super) fn shaken_view(&self, out: &mw_play::FrameOutput) -> [glam::Vec3; 3] {
+        let [eye, forward, up] = self.camera_view(out);
+        let settings = &self.vui.ui.ui.settings;
+        [eye, self.blasts.shake(settings, forward, up), up]
+    }
+
     /// 画面里看得见自己：第三人称或指挥台。
     pub(super) fn shows_self(&self) -> bool {
         self.command.active() || self.overlay.view != mw_player::ViewMode::First

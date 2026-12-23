@@ -6,6 +6,7 @@
 mod agent;
 mod audit;
 mod bench;
+mod blast_view;
 mod block_icons;
 #[cfg(feature = "factory")]
 mod cart_cubes;

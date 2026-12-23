@@ -86,6 +86,8 @@ pub enum Field {
     InvertPadY,
     /// 镜头随载具倾斜。
     VehicleTilt,
+    /// 附近爆炸时镜头震动。
+    BlastShake,
     /// 切换式攻击 / 挖掘。
     ToggleAttack,
     /// 切换式使用 / 放置。
@@ -100,7 +102,7 @@ pub enum Field {
 pub const FPS_CAPS: [u32; 9] = [30, 60, 90, 120, 144, 165, 240, 360, 0];
 
 /// 设置字段与界面标签键（语言包里的 `settings.field.*`）。
-pub const FIELDS: [(Field, &str); 47] = [
+pub const FIELDS: [(Field, &str); 48] = [
     (Field::RenderDistance, "settings.field.render_distance"),
     (Field::DetailDistance, "settings.field.detail_distance"),
     (Field::Fov, "settings.field.fov"),
@@ -144,6 +146,7 @@ pub const FIELDS: [(Field, &str); 47] = [
     (Field::InvertMouseY, "settings.field.invert_mouse_y"),
     (Field::InvertPadY, "settings.field.invert_pad_y"),
     (Field::VehicleTilt, "settings.field.vehicle_tilt"),
+    (Field::BlastShake, "settings.field.blast_shake"),
     (Field::ToggleAttack, "settings.field.toggle_attack"),
     (Field::ToggleUse, "settings.field.toggle_use"),
     (Field::StickDeadzone, "settings.field.stick_deadzone"),

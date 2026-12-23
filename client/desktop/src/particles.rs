@@ -13,6 +13,8 @@ use mw_world::{BlockPos, BlockRegistry};
 const DIG_EVERY: f32 = 0.12;
 const BUBBLE_EVERY: f32 = 0.16;
 const CRUMB_EVERY: f32 = 0.18;
+/// 一次爆炸最多在几处冒通用的烟和碎屑。
+const PARTICLE_SPOTS: usize = 4;
 
 /// 持有桌面端粒子模拟与上传缓冲；只读世界，不写回游戏状态。
 pub struct ParticleHost {
@@ -21,6 +23,8 @@ pub struct ParticleHost {
     dig_timer: f32,
     bubble_timer: f32,
     crumb_timer: f32,
+    /// 爆炸另有画法，这里不画。
+    pub skip_booms: bool,
 }
 
 impl Default for ParticleHost {
@@ -31,6 +35,7 @@ impl Default for ParticleHost {
             dig_timer: 0.0,
             bubble_timer: 0.0,
             crumb_timer: 0.0,
+            skip_booms: false,
         }
     }
 }
@@ -84,6 +89,7 @@ impl ParticleHost {
                 FxEvent::BlockPlace { at, tile, .. } => {
                     self.sys.emit(&block_place(*at, tile.unwrap_or(0)));
                 }
+                FxEvent::Boom { .. } if self.skip_booms => {}
                 FxEvent::Boom { boom } => {
                     let scale = (1.0 + (boom.charges.max(1) as f32).log2() * 0.35).min(2.6);
                     let spots = usize::from(boom.spots).min(boom.samples.len());
@@ -91,7 +97,9 @@ impl ParticleHost {
                         self.sys.emit(&explosion_smoke(boom.at, scale));
                         self.sys.emit(&explosion_debris(boom.at, scale));
                     } else {
-                        for at in &boom.samples[..spots] {
+                        // 通用粒子有总量上限，匀着挑几处就够。
+                        let every = spots.div_ceil(PARTICLE_SPOTS);
+                        for at in boom.samples[..spots].iter().step_by(every) {
                             self.sys.emit(&explosion_smoke(*at, scale));
                             self.sys.emit(&explosion_debris(*at, scale));
                         }

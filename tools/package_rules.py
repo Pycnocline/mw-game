@@ -16,6 +16,7 @@ APPS = {
     "mw-audio": ("client/audio", set()),
     "mw-audio-out": ("client/audio-out", {"mw-audio", "rodio"}),
     "mw-autoplay": ("client/autoplay", {"glam", "mw-items", "mw-play", "mw-player", "mw-stream", "mw-world"}),
+    "mw-blastfx": ("client/blastfx", {"bytemuck", "glam", "mw-graphics", "wgpu"}),
     "mw-chat": ("client/chat", {"mw-core"}),
     "mw-console-server": ("apps/mw-console-server", {"mw-console-gateway"}),
     "mw-demo": ("apps/mw-demo", {"mw-machine", "serde", "serde_json"}),
@@ -26,6 +27,7 @@ APPS = {
         "glam",
         "mw-audio",
         "mw-audio-out",
+        "mw-blastfx",
         "mw-chat",
         "mw-command",
         "mw-console-gateway",
@@ -154,6 +156,7 @@ PACKAGES = CRATES | WIRING | APPS
 # 只允许出现在开发依赖里的边。
 TEST_ONLY = {
     "mw-android": {"tempfile"},
+    "mw-blastfx": {"egui", "mw-scene", "png"},
     "mw-desktop": {"mw-network", "mw-rehearsal", "mw-space-store", "pollster", "tempfile", "tokio", "wgpu"},
     "mw-endgame": {"mw-content", "serde_json"},
     "mw-factory-host": {"mw-content"},
@@ -194,6 +197,7 @@ CLIENT_RUNTIME = {
     "mw-agent",
     "mw-android",
     "mw-autoplay",
+    "mw-blastfx",
     "mw-desktop",
     "mw-graphics",
     "mw-horizon",

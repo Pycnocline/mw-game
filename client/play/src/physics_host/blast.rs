@@ -251,6 +251,13 @@ impl VoxelGame {
         self.dim.physics.blast.state.set_speed(cells_per_second);
     }
 
+    /// 正在烧的引信里最先到头的 `most` 根：炸药的位置和还剩几游戏毫秒。
+    /// 联机时服务端不发引信进度，总是空的。
+    pub fn fuses(&self, most: usize) -> Vec<(glam::IVec3, u64)> {
+        let soonest = self.dim.physics.blast.state.soonest();
+        soonest.take(most).map(|(p, t)| (p.into(), t)).collect()
+    }
+
     /// 还有没有点着的炸药或没传完的冲击波。
     pub fn blast_active(&self) -> bool {
         !self.dim.physics.blast.state.is_idle()

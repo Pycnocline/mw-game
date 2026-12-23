@@ -148,7 +148,9 @@ impl VoxelGame {
         let (seen, booms) = self.booms_after(self.fx.boom_seen);
         self.fx.boom_seen = seen;
         for boom in booms {
-            out.push(FxEvent::Boom { boom });
+            out.push(FxEvent::Boom {
+                boom: Box::new(boom),
+            });
         }
     }
 

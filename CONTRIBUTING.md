@@ -108,6 +108,7 @@ python3 -B -m unittest discover -s tools
 | `mw-lab-occlusion` | `mw-graphics`、`wgpu`、`bytemuck` |
 | `mw-horizon` | `mw-graphics`、`wgpu`、`bytemuck` |
 | `mw-radiance` | `mw-graphics`、`wgpu`、`bytemuck` |
+| `mw-blastfx` | `mw-graphics`、`wgpu`、`bytemuck`、`glam` |
 | `mw-lab-reconstruction` | 离屏工具，使用 `mw-graphics`、`mw-scene`、`mw-world`、`glam`、`half`、`serde_json`。桌面端仅在 `reconstruction` 下引用它 |
 | `mw-ui` | `mw-filter`、`mw-core`、`mw-items`、`mw-keymap`，仅测试可引用 `mw-sandbox` |
 | `mw-rites` | 无 |
