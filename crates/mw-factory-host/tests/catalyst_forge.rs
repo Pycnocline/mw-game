@@ -129,7 +129,7 @@ impl Site {
     }
 
     fn load(&mut self, batches: u32) {
-        for (key, n) in mw_mod_endgame_site::CATALYST_INPUTS {
+        for &(key, n) in mw_mod_endgame_site::CATALYST_SMELTS[1].inputs {
             let id = self.item(key);
             self.with(ITEM_IN, |m| {
                 assert_eq!(m.input.insert(id, n * batches), n * batches)
@@ -231,4 +231,30 @@ fn a_converge_array_shows_its_focus_and_it_climbs_with_work() {
     let mut plain = Site::open(None);
     plain.build(true);
     assert_eq!(plain.reading().focus, None);
+}
+
+/// 手算：原初合金一批吃星熔合金锭 4、六种致密核各 1、七档催化液 1,000 毫升，出 1 锭、残液 900 毫升。
+/// 六档线圈不开；换七档后开工。
+#[test]
+fn primal_alloy_needs_the_tier_seven_coil() {
+    let mut s = Site::open(None);
+    s.build(true);
+    for &(key, n) in mw_mod_endgame_site::CATALYST_SMELTS[0].inputs {
+        let id = s.item(key);
+        s.with(ITEM_IN, |m| assert_eq!(m.input.insert(id, n), n, "{key}"));
+    }
+    let fluid = s.state.industry.shop.fluid_id("catalyst_fluid_t7").unwrap();
+    s.with(FLUID_IN, |m| {
+        let mut t = m.tanks_in[0].write().unwrap();
+        assert_eq!(t.fill(fluid, 1000).unwrap(), 1000);
+    });
+    s.run(30_000);
+    assert_eq!(s.reading().batches, 0);
+    s.put([0, 1, 0], "catalyst_forge_coil_t7");
+    s.flush();
+    s.run(30_000);
+    assert_eq!(s.reading().batches, 1);
+    let ingot = s.item("primal_alloy_ingot");
+    assert_eq!(s.with(ITEM_OUT, |m| m.output.count(ingot)), 1);
+    assert_eq!(s.residue(), 900);
 }

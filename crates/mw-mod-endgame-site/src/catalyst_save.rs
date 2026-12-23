@@ -4,7 +4,7 @@ use crate::catalyst::{CatalystSite, Kept};
 use mw_world::BlockPos;
 use std::collections::BTreeMap;
 
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
 
 impl CatalystSite {
     /// 全部熔炉的存档字节，含暂时没成形的。
@@ -16,6 +16,7 @@ impl CatalystSite {
                 unit: row.unit.snapshot(),
                 settled: row.settled,
                 owed: row.owed,
+                smelt: row.smelt,
             };
             all.insert(pos, kept);
         }
@@ -27,6 +28,7 @@ impl CatalystSite {
             }
             out.extend(kept.settled.to_le_bytes());
             out.extend(kept.owed.to_le_bytes());
+            out.push(kept.smelt);
             out.extend((kept.unit.len() as u32).to_le_bytes());
             out.extend(kept.unit);
         }
@@ -57,12 +59,14 @@ impl CatalystSite {
             }
             let settled = word(take(4)?);
             let owed = word(take(4)?);
+            let smelt = take(1)?[0];
             let len = word(take(4)?) as usize;
             let unit = take(len)?.to_vec();
             let kept = Kept {
                 unit,
                 settled,
                 owed,
+                smelt,
             };
             let pos = BlockPos::new(v[0], v[1], v[2]);
             if pending.insert(pos, kept).is_some() {
@@ -79,7 +83,7 @@ impl CatalystSite {
                 if let Err(e) = row.unit.restore(&kept.unit) {
                     eprintln!("存档里 {pos:?} 的催化熔炉读不出：{e}");
                 }
-                (row.settled, row.owed) = (kept.settled, kept.owed);
+                (row.settled, row.owed, row.smelt) = (kept.settled, kept.owed, kept.smelt);
             }
         }
         drop(rows);

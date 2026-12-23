@@ -46,6 +46,7 @@ mod catalyst;
 mod catalyst_client;
 mod catalyst_row;
 mod catalyst_save;
+mod catalyst_smelts;
 mod client;
 mod drill;
 mod drill_save;
@@ -71,9 +72,8 @@ mod view;
 
 pub use bulk_furnace::{BulkFurnaceSite, BULK_FURNACE_RUNS};
 pub use catalyst::{CatalystReading, CatalystSite};
-pub use catalyst_row::{
-    CatalystIds, CatalystWait, CATALYST_FLUIDS, CATALYST_INPUTS, CATALYST_OUTPUT, CATALYST_POWER,
-};
+pub use catalyst_row::{CatalystIds, CatalystWait, CATALYST_POWER};
+pub use catalyst_smelts::{CatalystSmelt, CATALYST_SMELTS};
 pub use client::HOLD_MAX;
 pub use drill::{DrillSite, Vein, DRILL_BLOCKS, DRILL_POWER};
 pub use drill_unit::DRILL_HOLD_MAX;

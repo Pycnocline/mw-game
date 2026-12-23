@@ -64,6 +64,15 @@ pub(crate) const CATALYST_RECIPES: &[(&str, u64, crate::endgame_forge_recipes::I
         ],
     ),
     (
+        "catalyst_forge_coil_t7",
+        1,
+        &[
+            ("catalyst_forge_coil_t6", 1),
+            ("catalyst_alloy_ingot", 8),
+            ("control_board_t6", 2),
+        ],
+    ),
+    (
         "catalyst_precursor_t6",
         1,
         &[("red_crystal", 2), ("powder_sulfur", 2), ("tube_resin", 1)],

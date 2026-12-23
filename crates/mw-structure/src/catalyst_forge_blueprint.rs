@@ -3,7 +3,7 @@
 //! 控制器 `base:catalyst_forge_controller` 在原点；每个口各占一格，各开各的窗口：
 //!
 //! - 外壳 `base:catalyst_forge_shell`：四个角 `[±1,0,±1]` 与后面 `[0,0,-1]`；前面 `[0,0,1]` 敞开，控制器露出来给人右键；
-//! - 线圈 `base:catalyst_forge_coil_t6`：正上方 `[0,1,0]`；
+//! - 线圈 `base:catalyst_forge_coil_t6` 或 `_t7`：正上方 `[0,1,0]`，档位决定能炼什么；
 //! - 物品入口 `[-1,0,0]`、物品出口 `[1,0,0]`、催化液入口 `[0,-1,1]`、残液出口 `[0,-1,-1]`；
 //! - 汇聚阵列 `base:catalyst_converge_array`（可不装）：`[0,2,0]`；
 //! - 能量口（6 或 7 档）：正下方 `[0,-1,0]`，电缆从它下面接进来。
@@ -16,8 +16,10 @@ pub const CATALYST_FORGE_ID: &str = "base:catalyst_forge_small";
 pub const CATALYST_CONTROLLER: &str = "base:catalyst_forge_controller";
 /// 外壳方块。
 pub const CATALYST_SHELL: &str = "base:catalyst_forge_shell";
-/// 六档线圈。
-pub const CATALYST_COIL: &str = "base:catalyst_forge_coil_t6";
+/// 第 n 级线圈方块名（6 或 7）。
+pub fn catalyst_coil_name(n: u8) -> String {
+    format!("base:catalyst_forge_coil_t{n}")
+}
 /// 汇聚阵列。
 pub const CATALYST_ARRAY: &str = "base:catalyst_converge_array";
 /// 物品入口。
@@ -39,7 +41,6 @@ pub fn catalyst_forge_block_names() -> Vec<String> {
     let mut out: Vec<String> = [
         CATALYST_CONTROLLER,
         CATALYST_SHELL,
-        CATALYST_COIL,
         CATALYST_ARRAY,
         CATALYST_ITEM_IN,
         CATALYST_ITEM_OUT,
@@ -49,6 +50,7 @@ pub fn catalyst_forge_block_names() -> Vec<String> {
     .map(str::to_owned)
     .to_vec();
     out.extend([6, 7].map(catalyst_energy_port_name));
+    out.extend([6, 7].map(catalyst_coil_name));
     out
 }
 
@@ -69,7 +71,8 @@ pub fn catalyst_forge_blueprint_json() -> String {
         .into_iter()
         .map(|at| cell(at, &shell, None, false))
         .collect();
-    cells.push(cell([0, 1, 0], &[CATALYST_COIL.to_owned()], None, false));
+    let coils = [6, 7].map(catalyst_coil_name);
+    cells.push(cell([0, 1, 0], &coils, None, false));
     cells.push(cell([0, 2, 0], &[CATALYST_ARRAY.to_owned()], None, true));
     for (at, name, kind) in [
         ([-1, 0, 0], CATALYST_ITEM_IN, "item_in"),

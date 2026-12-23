@@ -31,6 +31,7 @@ pub(crate) struct Kept {
     pub unit: Vec<u8>,
     pub settled: u32,
     pub owed: u32,
+    pub smelt: u8,
 }
 
 /// 催化熔炉站点。
@@ -40,6 +41,7 @@ pub struct CatalystSite {
     hatches: BTreeMap<BlockId, usize>,
     energy: BTreeMap<BlockId, u8>,
     array: Option<BlockId>,
+    coils: BTreeMap<BlockId, u8>,
     tracked: BTreeSet<BlockPos>,
     pub(crate) forges: Forges,
     pub(crate) pending: BTreeMap<BlockPos, Kept>,
@@ -73,6 +75,10 @@ impl CatalystSite {
                 .filter_map(|n| Some((id(&blueprint::catalyst_energy_port_name(n))?, n)))
                 .collect(),
             array: id(blueprint::CATALYST_ARRAY),
+            coils: [6, 7]
+                .into_iter()
+                .filter_map(|n| Some((id(&blueprint::catalyst_coil_name(n))?, n)))
+                .collect(),
             tracked: BTreeSet::new(),
             forges,
             pending: BTreeMap::new(),
@@ -174,6 +180,10 @@ impl CatalystSite {
                 let block = world.block(p);
                 block.is_some() && block == self.array
             });
+            let coil = info
+                .cells
+                .iter()
+                .find_map(|&p| self.coils.get(&world.block(p)?).copied());
             let row = rows.entry(pos).or_insert_with(|| {
                 let mut row = Row::new(power.map_or(6, |(_, t)| t));
                 row.unit.set_array(array);
@@ -181,11 +191,13 @@ impl CatalystSite {
                     if let Err(e) = row.unit.restore(&kept.unit) {
                         eprintln!("存档里 {pos:?} 的催化熔炉读不出，按新建处理：{e}");
                     }
-                    (row.settled, row.owed) = (kept.settled, kept.owed);
+                    (row.settled, row.owed, row.smelt) = (kept.settled, kept.owed, kept.smelt);
                 }
                 row
             });
             row.unit.set_array(array);
+            // 区块流出时读不到线圈，保留原来的档位。
+            row.coil = coil.unwrap_or(row.coil);
             for (hatch, at) in row.hatches.iter_mut().zip(hatches) {
                 // 区块流出时读不到口方块，保留原来记下的位置。
                 if at.is_some() {
@@ -218,6 +230,7 @@ impl CatalystSite {
                         unit: row.unit.snapshot(),
                         settled: row.settled,
                         owed: row.owed,
+                        smelt: row.smelt,
                     },
                 );
             }
