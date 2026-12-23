@@ -73,6 +73,9 @@ const STATIONS: &[&str] = &[
     "ship_rudder_t4",
     "ship_dock_t4",
     "ship_outfit_t4",
+    // 港口
+    "dock_office_t4",
+    "quay_crane_t4",
     // 铝厂
     "alum_digester_t4",
     "alum_precipitator_t4",

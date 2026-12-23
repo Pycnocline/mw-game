@@ -158,6 +158,19 @@ pub fn parse_switch(item: &str) -> Option<bool> {
     }
 }
 
+/// 港口航线号的前缀：`lane:<号>`，0 是不通航，作用在调度台上。
+pub const LANE_PREFIX: &str = "lane:";
+
+/// 航线号的设置文本。
+pub fn lane_item(route: u16) -> String {
+    format!("{LANE_PREFIX}{route}")
+}
+
+/// [`lane_item`] 的逆：不是这种编码或不是数为 `None`。
+pub fn parse_lane(item: &str) -> Option<u16> {
+    item.strip_prefix(LANE_PREFIX)?.parse().ok()
+}
+
 /// 汽轮机进汽阀的前缀：`valve:<毫升/秒>`，作用在汽轮机控制器上。
 pub const VALVE_PREFIX: &str = "valve:";
 

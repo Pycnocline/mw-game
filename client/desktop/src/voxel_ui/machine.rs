@@ -20,6 +20,9 @@ use mw_world::BlockPos;
 
 impl VoxelUi {
     pub(super) fn open_machine(&mut self, game: &mut VoxelGame, pos: BlockPos) {
+        if game.is_dock(pos) {
+            return self.open_site(game, pos);
+        }
         if self.open_generator(game, pos)
             || self.open_meter(game, pos)
             || self.open_storage(game, pos)

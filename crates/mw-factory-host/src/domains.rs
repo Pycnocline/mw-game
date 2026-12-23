@@ -11,6 +11,8 @@ pub const POWERPLANTS: &str = "workshop_powerplants";
 
 /// 巨型工厂厂房域。
 pub const PLANT_HALLS: &str = "workshop_plant_halls";
+/// 港口的调度台、岸桥和航线域。
+pub const SEAPORT: &str = "workshop_seaport";
 /// 储能阵列的存量域；旧存档没有它，按没有阵列读入。
 pub const STORAGE: &str = "workshop_storage";
 

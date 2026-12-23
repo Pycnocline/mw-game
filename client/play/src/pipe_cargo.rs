@@ -3,13 +3,17 @@
 //! 只给纯整数位置和按物品名定的颜色，画成什么样由桌面客户端决定。
 
 use crate::game::VoxelGame;
-pub use mw_factory_host::{item_color, CargoMark as PipeCargo, CartMark, FaceMark, WorkshopMarks};
+pub use mw_factory_host::{
+    item_color, CargoMark as PipeCargo, CartMark, FaceMark, ShipMark, WorkshopMarks,
+};
 pub use mw_machine::{FaceMode, FACE_STEPS};
 
 /// 单机只画这么远（格）以内机器的进出面。
 const FACE_RADIUS: i32 = 24;
 /// 单机只画这么远（格）以内的搬运车，与服务端回给联机玩家的范围相同。
 const CART_RADIUS: i32 = 48;
+/// 单机只画水平这么远（格）以内的货船，与服务端相同。
+const SHIP_RADIUS: i32 = 320;
 
 impl VoxelGame {
     /// 现在管里所有在途货。联机时是最近一次服务端回来的位置；没有工厂线时为空。
@@ -41,6 +45,23 @@ impl VoxelGame {
             (None, None) => Vec::new(),
         };
         carts.into_iter().map(|m| m.after(ms)).collect()
+    }
+
+    /// 附近航线上的货船。单机读本机工厂，联机是最近一次服务端回来的。
+    pub fn ships(&self) -> Vec<ShipMark> {
+        let ms = self.since_marks();
+        let ships = match (
+            &self.remote_life,
+            self.dim.simulation.state().factory.as_ref(),
+        ) {
+            (Some(life), _) => life.marks.ships.clone(),
+            (None, Some(factory)) => {
+                let at = self.player().body.pos.floor().as_ivec3();
+                factory.ship_marks(at.to_array(), SHIP_RADIUS)
+            }
+            (None, None) => Vec::new(),
+        };
+        ships.into_iter().map(|m| m.after(ms)).collect()
     }
 
     /// 离上次更新过了多久。工厂按拍推进，两拍之间按速度往前画，货和车才走得顺。

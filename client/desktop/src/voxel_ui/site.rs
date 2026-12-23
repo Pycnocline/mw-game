@@ -5,7 +5,7 @@
 
 use super::machine::{KIND_CONFIGURE, KIND_INSERT, KIND_TAKE};
 use super::site_tone::tone;
-use super::{site_research, site_station, MachineCmd, VoxelUi};
+use super::{site_research, site_rig, site_station, MachineCmd, VoxelUi};
 use mw_play::{SitePage, SiteValue, VoxelGame};
 use mw_ui::i18n::{tr, tr_args};
 use mw_ui::UiAction;
@@ -154,7 +154,8 @@ impl VoxelUi {
                     tr_args(label, &[("item", &name), ("n", &n.to_string())])
                 }
                 None => {
-                    site_station::label(&a.key).unwrap_or_else(|| site_research::button(&a.key))
+                    let own = site_station::label(&a.key).or_else(|| site_rig::label(&a.key));
+                    own.unwrap_or_else(|| site_research::button(&a.key))
                 }
             })
             .collect();

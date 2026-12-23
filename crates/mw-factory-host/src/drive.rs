@@ -42,6 +42,7 @@ impl FactoryState {
         self.drain_compute();
         self.drain_endgame();
         out.extend(self.plant_events(world, events));
+        out.extend(self.seaport.apply(world, events));
         out.extend(
             self.industry
                 .run_pipes(world, &mut self.conduits, containers, events),
@@ -150,9 +151,11 @@ impl FactoryState {
         }
         self.sync_camera_loads();
         self.sync_site_loads();
+        self.seaport.sync_loads(&mut self.industry.shop.factory);
         let before = self.industry.now_ms();
         self.industry.advance_shop_scheduled(dt_ms, pool, phase)?;
         self.plant.advance(dt_ms);
+        self.seaport.advance(&mut self.industry, dt_ms);
         self.drain_compute();
         self.drain_endgame();
         if let Some(sites) = &mut self.sites {

@@ -87,14 +87,17 @@ impl FactoryState {
         self.plant.site.set_switch(pos, on) || own
     }
 
+    /// 物品编号的稳定键；没有这种物品为 `None`。
+    pub fn item_key(&self, id: u32) -> Option<String> {
+        let items = self.industry.items();
+        let known = (id as usize) < items.len();
+        known.then(|| items.get(mw_items::ItemId(id)).key.clone())
+    }
+
     /// 物料的稳定键与是否流体。
     pub fn res_key(&self, res: Res) -> Option<(String, bool)> {
         match res {
-            Res::Item(id) => {
-                let items = self.industry.items();
-                let known = (id as usize) < items.len();
-                known.then(|| (items.get(mw_items::ItemId(id)).key.clone(), false))
-            }
+            Res::Item(id) => Some((self.item_key(id)?, false)),
             Res::Fluid(id) => Some((self.industry.fluid_key(id)?.to_owned(), true)),
         }
     }

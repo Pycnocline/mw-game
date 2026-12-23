@@ -1534,6 +1534,42 @@
    "existing": [
     "base:hull_joined"
    ]
+  },
+  {
+   "file": "content-plants",
+   "section": "25",
+   "listed_as": "base:dock_office_t4",
+   "ids": [
+    "base:dock_office_t4"
+   ],
+   "name": "港口调度台",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "管一个泊位：设航线号，收发货物，指挥附近的岸桥",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:dock_office_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "25",
+   "listed_as": "base:quay_crane_t4",
+   "ids": [
+    "base:quay_crane_t4"
+   ],
+   "name": "岸桥",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "架在码头边，一箱一箱装船卸船；一个泊位可以多摆几台",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:quay_crane_t4"
+   ]
   }
  ]
 }

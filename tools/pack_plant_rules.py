@@ -73,6 +73,8 @@ ship_screw | hull machine orbit copper
 ship_rudder | hull control press slate
 ship_dock | hull machine crane amber
 ship_outfit | hull machine crane teal
+dock_office | hull control orbit teal
+quay_crane | hull machine crane copper
 plant_terminal_reactor | hull machine atom glow
 steel_coke_oven | hull control flame amber
 steel_blast_furnace | hull control ore amber

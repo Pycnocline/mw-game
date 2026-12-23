@@ -11693,6 +11693,17 @@
         ]
       }
     },
+    "base:dock_office_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_orbit_teal_t4",
+        "side": "tech_hull_control_orbit_teal_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "dock_office"
+    },
     "base:dock_out": {
       "faces": {
         "down": "dock_out_side",
@@ -24298,6 +24309,17 @@
         ]
       },
       "render": "cutout"
+    },
+    "base:quay_crane_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_crane_copper_t4",
+        "side": "tech_hull_machine_crane_copper_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "quay_crane"
     },
     "base:quest_observe_station": {
       "emission": 0.35,

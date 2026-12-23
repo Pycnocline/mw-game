@@ -1032,6 +1032,8 @@
   {"id": "base:hull_block", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:hull_painted", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:hull_joined", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:dock_office_t4", "kind": "block", "tier": 4, "fields": {"role": "console"}},
+  {"id": "base:quay_crane_t4", "kind": "block", "tier": 4, "fields": {"role": "quay_crane"}},
   {"id": "base:furnace_burden", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:hot_slab", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:plant_terminal_alum", "kind": "block", "fields": {"role": "terminal", "hall": "alum"}},

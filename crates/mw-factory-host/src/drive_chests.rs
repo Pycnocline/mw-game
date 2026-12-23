@@ -56,6 +56,7 @@ impl FactoryState {
         self.drain_compute();
         self.drain_endgame();
         out.extend(self.plant_events(world, device_events));
+        out.extend(self.seaport.apply(world, device_events));
         let mut chests = WithTrays {
             chests,
             sites: self.sites.as_mut(),

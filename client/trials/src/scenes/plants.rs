@@ -47,6 +47,11 @@ pub(crate) fn ship_campus(game: &mut VoxelGame) -> Result<(), String> {
     campus(game, "ship", [6, 12])
 }
 
+/// 港口：两座码头隔水相望，货轮正装着箱子开回来。进场站在岸桥西边的码头上，朝东南看得到水面和岸桥。
+pub(crate) fn port(game: &mut VoxelGame) -> Result<(), String> {
+    campus(game, "port", [-44, 12])
+}
+
 /// 搭好一整座厂区并开工，让玩家站到地面上的 `x`、`z`。
 fn campus(game: &mut VoxelGame, slug: &str, [x, z]: [i32; 2]) -> Result<(), String> {
     mw_showcase::campus::raise(game, slug)?;

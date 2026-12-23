@@ -1,7 +1,7 @@
 //! 让样板厂区运转起来：定管道方向、往供料柜放料、推进一段时间，再看成品柜里有没有货。
 //!
 //! 数据和造型写在同一份文件里：`> 起点 终点` 是一段管往哪边流，`* 坐标 物品 件数` 是开工前放的料，
-//! `! 坐标` 是收成品的柜子。没有 `!` 的厂区只是造型，不跑。
+//! `! 坐标` 是收成品的柜子，`~ 坐标 航线号` 给港口调度台设航线。没有 `!` 的厂区只是造型，不跑。
 
 use crate::ctx;
 use mw_play::{ChestStack, VoxelGame};
@@ -10,6 +10,8 @@ use mw_worldgen::FLAT_SURFACE;
 
 /// 从头道工序做到第一批成品要走多久，毫秒；留了一倍余量。
 const WARM_MS: u64 = 480_000;
+/// 等货船时每隔这么久看一眼。
+const GLANCE_MS: u64 = 1_000;
 const CHUNK: i32 = 16;
 
 /// 厂区的供料、流向和成品柜。
@@ -18,6 +20,7 @@ pub(crate) struct Flow<'a> {
     arrows: Vec<(BlockPos, BlockPos)>,
     goods: Vec<(BlockPos, &'a str, u32)>,
     product: Option<BlockPos>,
+    routes: Vec<(BlockPos, u16)>,
     /// 厂房里的设备，用来算在生产的范围。
     pub(crate) machines: Vec<BlockPos>,
     /// 各栋厂房的终端，没出货时用来说清卡在哪。
@@ -54,6 +57,10 @@ impl<'a> Flow<'a> {
                 let (at, count) = at(1).zip(count).ok_or_else(bad)?;
                 self.goods.push((at, words[4], count));
             }
+            "~" => {
+                let route = words.get(4).and_then(|v| v.parse().ok());
+                self.routes.push(at(1).zip(route).ok_or_else(bad)?);
+            }
             "!" => self.product = Some(at(1).ok_or_else(bad)?),
             _ => return Ok(false),
         }
@@ -79,6 +86,15 @@ impl<'a> Flow<'a> {
         let edge = |i: usize| all.iter().map(move |p| p[i]);
         let low = [0, 1].map(|i| edge(i).min().unwrap_or(0));
         (low, [0, 1].map(|i| edge(i).max().unwrap_or(0)))
+    }
+
+    /// 推进到有成品，返回件数。
+    fn warm_up(&self, game: &mut VoxelGame, product: BlockPos) -> Result<u32, String> {
+        if self.routes.is_empty() {
+            ctx::advance_ms(game, WARM_MS);
+            return self.made(game, product);
+        }
+        Ok(first_return(game))
     }
 
     /// 站到正中，把在生产的那片全部载入，再开工。返回做出多少件成品，只是造型的厂区返回 `None`。
@@ -118,14 +134,36 @@ impl<'a> Flow<'a> {
                 return Err(format!("{key} 只放进 {put} 件"));
             }
         }
-        ctx::advance_ms(game, WARM_MS);
-        let made = self.made(game, product)?;
+        for &(at, route) in &self.routes {
+            if !game.set_dock_route(at, route) {
+                return Err(format!("{at:?} 不是调度台"));
+            }
+        }
+        let made = self.warm_up(game, product)?;
         if made == 0 {
             let pages = self.terminals.iter().map(|&at| game.site_page_at(at));
-            let pages: Vec<_> = pages.map(|p| format!("{p:?}")).collect();
+            let docks = self.routes.iter().map(|&(at, _)| game.site_page_at(at));
+            let pages: Vec<_> = pages.chain(docks).map(|p| format!("{p:?}")).collect();
             return Err(format!("厂区开工后没有产出成品：\n{}", pages.join("\n")));
         }
         game.set_view_distance(view, 1);
         Ok(Some(made))
     }
+}
+
+/// 推进到货船从对岸装着货开回来、走了一半，返回船上的箱数；货要在对岸卸下、进过柜才装得回来。
+fn first_return(game: &mut VoxelGame) -> u32 {
+    let mut home = None;
+    for _ in 0..WARM_MS / GLANCE_MS {
+        ctx::advance_ms(game, GLANCE_MS);
+        let ships = game.ships();
+        let Some(ship) = ships.first() else {
+            continue;
+        };
+        let away = *home.get_or_insert(ship.from) != ship.from;
+        if away && ship.sailing && ship.left_ms < ship.total_ms / 2 {
+            return ship.boxes;
+        }
+    }
+    0
 }

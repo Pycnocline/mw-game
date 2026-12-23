@@ -149,6 +149,10 @@ fn source_state(g: &GeneratorView) -> (WindowState, u8) {
 impl FactoryState {
     /// 某位置机器（或发电机）的窗口内容；那里什么都没有为 `None`。`rev` 由宿主传入。
     pub fn machine_window(&self, pos: BlockPos, rev: u64) -> Option<MachineWindow> {
+        // 调度台有自己的页面，不当普通机器开窗。
+        if self.dock_view(pos).is_some() {
+            return None;
+        }
         let ind = &self.industry;
         let name = |id: u32| {
             let items = ind.items();

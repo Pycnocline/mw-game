@@ -2,7 +2,7 @@
 //!
 //! 请求为标记、32 字节票据与三个小端 `i32` 的中心方块坐标。服务端只回中心附近 [`RADIUS`] 格内、
 //! 且区块在该玩家授权范围内的货，最多 [`MAX_MARKS`] 包，离中心近的优先。没有工厂线时回空表。
-//! 回复先是机器进出面段（见 `face_codec`）和搬运车段（见 `cart_codec`），后面是货：
+//! 回复先是机器进出面段（见 `face_codec`）、搬运车段（见 `cart_codec`）和货船段（见 `ship_codec`），后面是货：
 //! `数量 u32 · 每包 [格 3×i32 · 标志 u8（1 有来向，2 有去向）· 来向 3×i32? · 去向 3×i32? ·
 //! 千分进度 u16 · 每秒千分 u16 · 件数 u16 · 颜色 u32]`，全部小端。
 
@@ -10,9 +10,10 @@ use super::cart_codec::{decode_carts, encode_carts, MAX_CARTS, MAX_CART_BYTES};
 use super::chest_query::encode_pos;
 use super::face_codec::{decode_faces, encode_faces, MAX_FACE_BYTES};
 use super::service::AuthorityService;
+use super::ship_codec::{decode_ships, encode_ships, MAX_SHIPS, MAX_SHIP_BYTES};
 use super::state::{AuthorityState, SimRequest};
 use anyhow::{bail, ensure, Context, Result};
-use mw_factory_host::{CargoMark, WorkshopMarks};
+use mw_factory_host::{CargoMark, ShipMark, WorkshopMarks};
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::oneshot;
 
@@ -21,6 +22,8 @@ pub(crate) const CARGO_REQUEST: &[u8; 4] = b"MWG1";
 pub const MAX_MARKS: usize = 1024;
 /// 只回中心各轴这么多格以内的货。
 pub const RADIUS: i32 = 48;
+/// 货船又大又远也看得见，水平这么多格以内都回。
+pub const SHIP_RADIUS: i32 = 320;
 const MAX_ENTRY: usize = 12 + 1 + 24 + 2 + 2 + 2 + 4;
 
 /// 编码为规范小端字节。
@@ -95,15 +98,20 @@ pub fn decode_marks(bytes: &[u8]) -> Result<Vec<CargoMark>> {
 pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<WorkshopMarks> {
     let mut bytes = Vec::new();
     reader
-        .take((MAX_FACE_BYTES + MAX_CART_BYTES + 4 + MAX_MARKS * MAX_ENTRY + 1) as u64)
+        .take(
+            (MAX_FACE_BYTES + MAX_CART_BYTES + MAX_SHIP_BYTES + 4 + MAX_MARKS * MAX_ENTRY + 1)
+                as u64,
+        )
         .read_to_end(&mut bytes)
         .await?;
     let (faces, rest) = decode_faces(&bytes)?;
-    let (carts, cargo) = decode_carts(rest)?;
+    let (carts, rest) = decode_carts(rest)?;
+    let (ships, cargo) = decode_ships(rest)?;
     Ok(WorkshopMarks {
         cargo: decode_marks(cargo)?,
         faces,
         carts,
+        ships,
     })
 }
 
@@ -154,10 +162,20 @@ pub(super) fn answer(
     });
     carts.sort_by_key(|m| dist(m.position().map(|v| v.floor() as i32)));
     carts.truncate(MAX_CARTS);
+    // 船现在所在的区块要在授权范围内；两头的船位不必，船总得开到看不见的地方去。
+    let mut ships = host.ship_marks(center, SHIP_RADIUS);
+    let place = |m: &ShipMark| m.pose().at.map(|v| v.floor() as i32);
+    ships.retain(|m| {
+        let chunk = super::command::chunk_of_block(&place(m));
+        st.grants.authorize(ticket, chunk).is_some()
+    });
+    ships.sort_by_key(|m| dist(place(m)));
+    ships.truncate(MAX_SHIPS);
     Ok(WorkshopMarks {
         cargo: marks,
         faces,
         carts,
+        ships,
     })
 }
 
@@ -201,6 +219,7 @@ impl AuthorityService {
         let marks = rx.await.context("authority stopped")??;
         let mut out = encode_faces(&marks.faces);
         out.extend(encode_carts(&marks.carts));
+        out.extend(encode_ships(&marks.ships));
         out.extend(encode_marks(&marks.cargo)?);
         Ok(out)
     }

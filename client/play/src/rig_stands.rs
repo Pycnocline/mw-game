@@ -18,6 +18,8 @@ mod kinds;
 mod lines;
 mod looks;
 mod rotors;
+#[cfg(feature = "factory")]
+mod ships;
 mod spectacles;
 #[cfg(feature = "factory")]
 mod told;

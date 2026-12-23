@@ -37,6 +37,21 @@ impl VoxelGame {
             .is_some_and(|f| f.powerplants.set_valve(p, ml_s))
     }
 
+    /// `p` 处是不是港口调度台。
+    pub fn is_dock(&self, p: BlockPos) -> bool {
+        let factory = self.dim.simulation.state().factory.as_ref();
+        factory.is_some_and(|f| f.dock_view(p).is_some())
+    }
+
+    /// 设 `p` 处港口调度台的航线号，0 是不通航；那里不是调度台时返回 `false`。
+    pub fn set_dock_route(&mut self, p: BlockPos, route: u16) -> bool {
+        self.dim
+            .simulation
+            .edit(mw_mod_machine::MACHINE_ID)
+            .and_then(|m| m.factory.as_mut())
+            .is_some_and(|f| f.set_dock_route(p, route))
+    }
+
     /// 开关厂房里 `p` 这台控制柜；那里不是时返回 `false`。
     pub fn set_plant_switch(&mut self, p: BlockPos, on: bool) -> bool {
         self.dim

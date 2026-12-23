@@ -28,11 +28,16 @@ pub(super) fn tone(value: &SiteValue) -> Tone {
         | "plant_output"
         | "station_steam_blocked"
         | "station_condensate_blocked"
-        | "station_output_blocked" => Tone::Blocked,
+        | "station_output_blocked"
+        | "dock_no_partner"
+        | "dock_route_taken"
+        | "dock_no_crane"
+        | "dock_no_water"
+        | "dock_yard_full" => Tone::Blocked,
         "busy" | "running" | "placed_ok" | "research_ready" => Tone::Running,
         "zone_none" | "piece_waiting" | "plant_checking" | "plant_dirty" | "plant_input"
-        | "station_no_fuel" | "station_no_water" | "station_no_steam" | "station_no_rotor"
-        | "station_no_coolant" => Tone::Waiting,
+        | "dock_no_route" | "station_no_fuel" | "station_no_water" | "station_no_steam"
+        | "station_no_rotor" | "station_no_coolant" => Tone::Waiting,
         _ => Tone::Quiet,
     }
 }

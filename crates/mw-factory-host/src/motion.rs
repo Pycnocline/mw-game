@@ -34,6 +34,9 @@ impl FactoryState {
         if self.plant_device_running(pos) == Some(true) {
             return Motion::Run;
         }
+        if let Some(lifting) = self.seaport.motion(pos) {
+            return if lifting { Motion::Run } else { Motion::Idle };
+        }
         match self.industry.shop.diagnose(pos) {
             Some(D::Running) => Motion::Run,
             Some(D::OutputBlocked(_) | D::FluidBlocked(_) | D::TankOccupied(_) | D::TierTooLow) => {
