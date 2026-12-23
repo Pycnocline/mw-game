@@ -26,7 +26,7 @@ macro_rules! grid {
 }
 
 /// 工位方块（不带 `base:`）和它要的配套。变压器自己就是电网的一段，不要配电柜。
-const STATIONS: [(&str, &[Module]); 16] = [
+const STATIONS: [(&str, &[Module]); 19] = [
     ("assembler_t5", stages!()),
     ("assembler_t6", stages!()),
     ("assembler_t7", stages!()),
@@ -46,6 +46,9 @@ const STATIONS: [(&str, &[Module]); 16] = [
     ("separator_t5", stages!("slurry_tank")),
     ("separator_t6", stages!("slurry_tank")),
     ("recycler_t5", stages!("scrap_conveyor", "scrap_sorter")),
+    ("bulk_furnace_t1", stages!("bulk_hopper", "bulk_tap")),
+    ("bulk_furnace_t2", stages!("bulk_hopper", "bulk_tap")),
+    ("bulk_furnace_t3", stages!("bulk_hopper", "bulk_tap")),
     ("transformer_t5", grid!("breaker_bay")),
     ("transformer_t6", grid!("gas_breakers")),
     ("transformer_t7", grid!("cold_station")),

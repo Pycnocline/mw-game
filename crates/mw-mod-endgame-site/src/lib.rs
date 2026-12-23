@@ -34,14 +34,11 @@
 //!
 //! 批量钻机（[`DrillSite`]，域 `workshop_bulk_drill`）放在矿根正上方按成分整批出矿，规则在 `mw-oredist::bulk_drill`。
 //!
-//! 并行熔炉（[`BulkFurnaceSite`]，域 `workshop_bulk_furnace`）成形时让控制器机器整批熔炼。
-//!
 //! 只依赖底座与规则库：`mw-oredist`、`mw-machine`、`mw-power`、`mw-world`、`mw-structure`、`mw-endgame`、`mw-endgame-grid`，
 //! 不引用宿主与别的接线模块。恒星熔炉只接了熔炼舱，见 ARCHITECTURE.md。
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
-mod bulk_furnace;
 mod catalyst;
 mod catalyst_client;
 mod catalyst_row;
@@ -70,7 +67,6 @@ mod vault_parts;
 mod vault_save;
 mod view;
 
-pub use bulk_furnace::{BulkFurnaceSite, BULK_FURNACE_RUNS};
 pub use catalyst::{CatalystReading, CatalystSite};
 pub use catalyst_row::{CatalystIds, CatalystWait, CATALYST_POWER};
 pub use catalyst_smelts::{CatalystSmelt, CATALYST_SMELTS};
@@ -105,7 +101,6 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
         "workshop_resolver",
         "workshop_bulk_drill",
         "workshop_star_forge",
-        "workshop_bulk_furnace",
         "workshop_catalyst_forge",
     ],
 };

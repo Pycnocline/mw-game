@@ -3,7 +3,6 @@ item bread
 item bulk_drill_t1
 item bulk_drill_t2
 item bulk_drill_t3
-item bulk_furnace_casing
 item bulk_furnace_t1
 item bulk_furnace_t2
 item bulk_furnace_t3
@@ -104,7 +103,6 @@ item works_slab_cutter
 recipe assembler bulk_drill_t1 1
 recipe assembler bulk_drill_t2 1
 recipe assembler bulk_drill_t3 1
-recipe assembler bulk_furnace_casing 1
 recipe assembler bulk_furnace_t1 1
 recipe assembler bulk_furnace_t2 1
 recipe assembler bulk_furnace_t3 1

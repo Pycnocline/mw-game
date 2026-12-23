@@ -1,10 +1,19 @@
-//! 并行熔炉（单机与服务端共用 `FactoryState`）：结构成形时一批吞下多份，工时与一份相同。
+//! 并行熔炉（单机与服务端共用 `FactoryState`）：炉膛段一批吞下多份，工时与一份相同；
+//! 缺加料塔、出锭段或柜子时不开工。
 
 use mw_factory_host::FactoryState;
 use mw_mod_logistics::site::Containers;
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 
-const CONTROLLER: BlockPos = BlockPos::new(8, 4, 8);
+/// 炉膛段的主格：正面底下正中。
+const HEARTH: BlockPos = BlockPos::new(10, 4, 8);
+/// 从东到西贴着炉膛摆的加料塔、出锭段，和背后的两只柜子。
+const PARTS: [(BlockPos, &str); 4] = [
+    (BlockPos::new(15, 4, 8), "bulk_hopper"),
+    (BlockPos::new(21, 4, 8), "bulk_tap"),
+    (BlockPos::new(9, 4, 14), "plant_control:south"),
+    (BlockPos::new(12, 4, 14), "plant_power:south"),
+];
 
 struct Site {
     reg: Registry,
@@ -31,7 +40,9 @@ impl Site {
         let (items, recipes) = mw_content::default_items().unwrap();
         let (state, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
         let mut world = World::new();
-        world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
+        for x in 0..2 {
+            world.insert_chunk(ChunkPos::new(x, 0, 0), Chunk::filled(AIR));
+        }
         world.drain_events();
         let chests = Containers::new(&reg, 64);
         Self {
@@ -52,52 +63,34 @@ impl Site {
         self.state.on_events(&self.world, &events, &mut self.chests);
     }
 
-    fn casings(&mut self) {
-        // 3×3×3 的方体，控制器在底层的一个角上。
-        for x in 0..=2 {
-            for y in 0..=2 {
-                for z in 0..=2 {
-                    if [x, y, z] != [0, 0, 0] {
-                        self.put(CONTROLLER.offset([x, y, z]), "bulk_furnace_casing");
-                    }
-                }
-            }
-        }
-    }
-
     fn id(&self, key: &str) -> mw_items::ItemId {
         self.state.industry.items().id(key).unwrap()
     }
 }
 
-#[test]
-fn a_formed_furnace_reports_its_tier_size_and_an_unformed_one_does_not() {
-    let mut s = Site::new();
-    s.put(CONTROLLER, "bulk_furnace_t2");
-    s.flush();
-    assert_eq!(s.state.bulk_furnaces.runs(CONTROLLER), None);
-    s.casings();
-    s.flush();
-    assert_eq!(s.state.bulk_furnaces.runs(CONTROLLER), Some(32_768));
-    s.put(CONTROLLER.offset([1, 1, 1]), "stone");
-    s.flush();
-    assert_eq!(s.state.bulk_furnaces.runs(CONTROLLER), None);
-}
-
 /// 锡矿熔锭每份 1 出 1、4 秒、不耗电。一型一批 4096 份，10000 块矿分 4096、4096、1808 三批。
 #[test]
-fn a_formed_furnace_smelts_a_whole_batch_in_one_recipe_time() {
+fn a_hearth_waits_for_its_parts_then_smelts_whole_batches() {
     let mut s = Site::new();
-    s.put(CONTROLLER, "bulk_furnace_t1");
-    s.casings();
+    s.put(HEARTH, "bulk_furnace_t1");
     s.flush();
     let (ore, ingot) = (s.id("tin_ore"), s.id("ingot_tin"));
     let industry = &mut s.state.industry;
-    industry.with_machine(CONTROLLER, |m| m.input.insert(ore.0, 10_000));
+    industry.with_machine(HEARTH, |m| m.input.insert(ore.0, 10_000));
     let out = |s: &Site| {
         let read = |m: &mw_machine::Machine| m.output.count(ingot.0);
-        s.state.industry.read_machine(CONTROLLER, read).unwrap()
+        s.state.industry.read_machine(HEARTH, read).unwrap()
     };
+    for (i, (at, name)) in PARTS.into_iter().enumerate() {
+        for _ in 0..6 {
+            s.state.advance(1000).unwrap();
+        }
+        assert_eq!(out(&s), 0, "只摆了 {i} 件配套");
+        s.put(at, name);
+        s.flush();
+    }
+    let control = s.state.plant_piece(PARTS[2].0).unwrap();
+    assert!(control.lacking.is_empty() && control.stations == 1);
     let mut seen = Vec::new();
     for _ in 0..16 {
         s.state.advance(1000).unwrap();

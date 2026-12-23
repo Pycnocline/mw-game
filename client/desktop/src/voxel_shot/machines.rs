@@ -74,7 +74,7 @@ pub(super) fn assembly(game: &mut VoxelGame) {
         let home = at.offset([x, 0, 6]);
         put(game, name, home);
         // 创造电源默认四档，五档机器再点一下升上去；更低档的接上就会烧，只看造型。
-        let top = name.ends_with("_t5");
+        let top = name.ends_with("_t5") || name.starts_with("bulk_furnace");
         put(game, "cable_t5", home.offset([0, 0, -1]));
         put(game, "creative_source", home.offset([1, 0, -1]));
         homes.push((home, top));

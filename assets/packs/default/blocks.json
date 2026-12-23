@@ -3228,12 +3228,6 @@
       "model": "faces",
       "rig": "titan_drill"
     },
-    "base:bulk_furnace_casing": {
-      "faces": {
-        "all": "tech_hull_shell_amber"
-      },
-      "model": "faces"
-    },
     "base:bulk_furnace_t1": {
       "emission": 0.35,
       "faces": {
@@ -3242,7 +3236,8 @@
         "side": "tech_hull_control_flame_amber_t1",
         "up": "tech_hull_top_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "brick_hearth"
     },
     "base:bulk_furnace_t2": {
       "emission": 0.35,
@@ -3252,7 +3247,8 @@
         "side": "tech_hull_control_flame_amber_t2",
         "up": "tech_hull_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "arc_hearth"
     },
     "base:bulk_furnace_t3": {
       "emission": 0.35,
@@ -3262,7 +3258,19 @@
         "side": "tech_hull_control_flame_amber_t3",
         "up": "tech_hull_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "plasma_hearth"
+    },
+    "base:bulk_hopper": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "bulk_hopper"
     },
     "base:bulk_packer": {
       "emission": 0.35,
@@ -3273,6 +3281,17 @@
         "up": "tech_pearl_top"
       },
       "model": "faces"
+    },
+    "base:bulk_tap": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "bulk_tap"
     },
     "base:bulk_unpacker": {
       "emission": 0.35,

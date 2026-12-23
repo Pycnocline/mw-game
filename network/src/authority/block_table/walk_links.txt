@@ -416,11 +416,12 @@ link	base:buffer_chest_t3	c00003ff
 link	base:bulk_drill_t1	3ff
 link	base:bulk_drill_t2	3ff
 link	base:bulk_drill_t3	3ff
-link	base:bulk_furnace_casing	c00003ff
-link	base:bulk_furnace_t1	c00003ff
-link	base:bulk_furnace_t2	c00003ff
-link	base:bulk_furnace_t3	c00003ff
+link	base:bulk_furnace_t1	3ff
+link	base:bulk_furnace_t2	3ff
+link	base:bulk_furnace_t3	3ff
+link	base:bulk_hopper	3ff
 link	base:bulk_packer	c00003ff
+link	base:bulk_tap	3ff
 link	base:bulk_unpacker	c00003ff
 link	base:busbar_relay_t4	c00003ff
 link	base:busbar_relay_t6	c00003ff

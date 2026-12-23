@@ -74,15 +74,10 @@ const DRILL_RECIPES: [(&str, [(&str, u64); 2]); 3] = [
         [("bulk_drill_t2", 4), ("dense_core_quartz", 1)],
     ),
 ];
-/// 三档并行熔炉控制器与机壳的物品与方块键。
-pub const BULK_FURNACE_KEYS: [&str; 4] = [
-    "bulk_furnace_t1",
-    "bulk_furnace_t2",
-    "bulk_furnace_t3",
-    "bulk_furnace_casing",
-];
+/// 三档并行熔炉炉膛段的物品与方块键；加料塔和出锭段在 `rig_stage_items`。
+pub const BULK_FURNACE_KEYS: [&str; 3] = ["bulk_furnace_t1", "bulk_furnace_t2", "bulk_furnace_t3"];
 /// 并行熔炉的暂定装配配方，每项 `(产出, 配料)`。
-const BULK_FURNACE_RECIPES: [(&str, [(&str, u64); 2]); 4] = [
+const BULK_FURNACE_RECIPES: [(&str, [(&str, u64); 2]); 3] = [
     (
         "bulk_furnace_t1",
         [("dense_core_nickel", 1), ("dense_core_zinc", 1)],
@@ -94,10 +89,6 @@ const BULK_FURNACE_RECIPES: [(&str, [(&str, u64); 2]); 4] = [
     (
         "bulk_furnace_t3",
         [("bulk_furnace_t2", 4), ("dense_core_gold", 1)],
-    ),
-    (
-        "bulk_furnace_casing",
-        [("iron_ingot", 16), ("copper_ingot", 8)],
     ),
 ];
 
@@ -195,10 +186,9 @@ pub fn endgame_recipes() -> Result<Vec<Value>, DataError> {
 /// 并行熔炉的物品行。
 pub fn bulk_furnace_item_rows() -> Vec<Value> {
     [
-        "并行熔炉一型",
-        "并行熔炉二型",
-        "并行熔炉三型",
-        "并行熔炉机壳",
+        "并行熔炉炉膛段一型",
+        "并行熔炉炉膛段二型",
+        "并行熔炉炉膛段三型",
     ]
     .iter()
     .zip(BULK_FURNACE_KEYS)

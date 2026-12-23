@@ -144,17 +144,17 @@ fn blocks_register_after_existing_ones_and_skip_known() {
     let base = reg.len();
     let first = register_extra_blocks(&mut reg, ENDGAME_GROUPS).unwrap();
     let second = register_extra_blocks(&mut reg, MAGIC_GROUPS).unwrap();
-    // 156 个终局方块，加整件放下的大型设备；后者的数量从总表数，加设备不用改这里。
+    // 155 个终局方块，加整件放下的大型设备；后者的数量从总表数，加设备不用改这里。
     let whole: Vec<_> = mw_content::whole_machines::machine_keys().collect();
-    assert_eq!((first.len(), second.len()), (156 + whole.len(), 126));
+    assert_eq!((first.len(), second.len()), (155 + whole.len(), 126));
     // 能转向的各多三个朝向：大型设备里只有终端是一格不转向的，终局方块里有致密压缩机、
-    // 燃料合成机、冷却机和三档钻机。头一次登记时带上共用的占位格（7×7×4 去掉主格自己）。
+    // 燃料合成机、冷却机、三档钻机和三型熔炉炉膛。头一次登记时带上共用的占位格（7×7×4 去掉主格自己）。
     let turning = { whole.iter() }
         .filter(|k| !k.starts_with("plant_terminal_"))
         .count();
     assert_eq!(
         reg.len(),
-        base + 156 + whole.len() + 126 + (turning + 6) * 3 + (7 * 7 * 4 - 1)
+        base + 155 + whole.len() + 126 + (turning + 9) * 3 + (7 * 7 * 4 - 1)
     );
     let blocks = extra_blocks(ENDGAME_GROUPS).unwrap();
     assert_eq!(reg.lookup(&blocks[0].id).unwrap().0 as usize, base);

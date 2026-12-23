@@ -33,13 +33,8 @@ fn the_three_endgame_cores_cost_a_hundred_million_to_ten_billion() {
             (text(&r["output"]["item"]), inputs.collect())
         })
         .collect();
-    // 钻机、并行熔炉与机壳必须能合成。
-    for key in [
-        "bulk_drill_t1",
-        "bulk_drill_t3",
-        "bulk_furnace_t1",
-        "bulk_furnace_casing",
-    ] {
+    // 钻机与并行熔炉必须能合成。
+    for key in ["bulk_drill_t1", "bulk_drill_t3", "bulk_furnace_t1"] {
         assert!(recipes.contains_key(key), "缺配方：{key}");
     }
     for (key, want) in [

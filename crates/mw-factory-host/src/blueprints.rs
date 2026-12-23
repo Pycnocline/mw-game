@@ -1,6 +1,6 @@
 //! 宿主要跟踪的多方块蓝图清单。
 
-use mw_mod_endgame_site::{BulkFurnaceSite, CatalystSite, ResolverSite, VaultSite};
+use mw_mod_endgame_site::{CatalystSite, ResolverSite, VaultSite};
 use mw_mod_powerplant::PowerPlantSite;
 use mw_mod_storage::StorageSite;
 use mw_mod_structure::kiln_blueprint_json;
@@ -19,6 +19,5 @@ pub fn structure_blueprints(registry: &Registry) -> Vec<String> {
     out.extend(VaultSite::blueprint(registry));
     out.extend(ResolverSite::blueprints(registry));
     out.extend(CatalystSite::blueprints(registry));
-    out.extend(BulkFurnaceSite::blueprint(registry));
     out
 }

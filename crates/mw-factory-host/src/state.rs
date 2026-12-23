@@ -61,8 +61,6 @@ pub struct FactoryState {
     pub catalyst_forges: mw_mod_endgame_site::CatalystSite,
     /// 批量钻机。
     pub drills: DrillSite,
-    /// 并行熔炉：成形的控制器整批熔炼。
-    pub bulk_furnaces: mw_mod_endgame_site::BulkFurnaceSite,
     /// 压板线：排成线的压板机整批压。
     pub press_lines: mw_mod_machine::PressLineSite,
     /// 不进厂房、要挨着柜子才开工的大机器。
@@ -198,7 +196,6 @@ impl FactoryState {
                 resolvers,
                 catalyst_forges,
                 drills,
-                bulk_furnaces: mw_mod_endgame_site::BulkFurnaceSite::new(registry),
                 press_lines: mw_mod_machine::PressLineSite::new(registry),
                 rigs: crate::rigs::site(registry),
                 star_forges,
