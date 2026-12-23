@@ -99,7 +99,8 @@ fn main_only_saves_never_grow_dimension_files_or_raise_the_stub() {
         "mw-world-save 2\nlayout manifest\n"
     );
     let manifest = fs::read_to_string(dir.join("save.2.manifest")).unwrap();
-    assert!(manifest.starts_with("mw-save-manifest 2\n"), "{manifest}");
+    assert!(manifest.starts_with("mw-save-manifest 4\n"), "{manifest}");
+    assert!(manifest.contains("\nalgo fast64\n"), "{manifest}");
     assert!(!manifest.contains("dim "), "{manifest}");
     let _ = fs::remove_dir_all(dir);
 }

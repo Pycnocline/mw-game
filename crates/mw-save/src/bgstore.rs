@@ -170,12 +170,15 @@ impl DirStore {
         }
     }
 
-    pub(crate) fn bg_region_bytes(&self, r: [i32; 3]) -> Result<Option<Vec<u8>>, SaveError> {
+    pub(crate) fn bg_region_entries(
+        &self,
+        r: [i32; 3],
+    ) -> Result<Option<crate::region::Entries>, SaveError> {
         self.bg
             .as_ref()
             .expect("后台写盘模式")
             .reader
-            .region_bytes(r)
+            .region_entries(r)
     }
 
     /// 最近已提交一代的代号。

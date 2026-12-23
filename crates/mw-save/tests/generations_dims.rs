@@ -72,6 +72,7 @@ fn main_only_manifest_has_no_dimension_lines() {
             "gen",
             "prev",
             "time_ms",
+            "algo",
             "meta",
             "region",
             "region",

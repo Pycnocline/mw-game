@@ -102,16 +102,16 @@ impl DirStore {
         }
     }
 
-    /// 已提交（后台模式含暂存）的区域文件字节。
-    fn dim_region_bytes(&self, d: &str, r: RegionPos) -> Result<Option<Vec<u8>>, SaveError> {
+    /// 已提交（后台模式含暂存）的区域合并条目。
+    fn dim_region_entries(&self, d: &str, r: RegionPos) -> Result<Option<Entries>, SaveError> {
         if let Some(bg) = &self.bg {
             if let Some(b) = bg.saver.staged_dim_region(d, r) {
-                return Ok(Some(b.to_vec()));
+                return region::decode(&b).map(Some);
             }
-            return bg.reader.dim_region_bytes(d, r);
+            return bg.reader.dim_region_entries(d, r);
         }
         match &self.gens {
-            Some(g) => g.store.read_region_in(d, r),
+            Some(g) => g.store.read_region_entries_in(d, r),
             None => Ok(None),
         }
     }
@@ -124,16 +124,7 @@ impl DirStore {
             .get(d)
             .is_some_and(|x| x.regions.contains_key(&r))
         {
-            let bytes = self.dim_region_bytes(d, r)?;
-            let mut entries = match bytes.map(|b| region::decode(&b)) {
-                Some(Ok(e)) => e,
-                Some(Err(e)) => {
-                    self.problems
-                        .push(format!("{d} {}：{e}", region::file_name(r)));
-                    Entries::new()
-                }
-                None => Entries::new(),
-            };
+            let mut entries = self.dim_region_entries(d, r)?.unwrap_or_default();
             let x = self.dimx.data.entry(d.to_string()).or_default();
             if let Some(staged) = x.staged.remove(&r) {
                 entries.extend(staged);
@@ -190,10 +181,10 @@ impl DirStore {
         if let Some(e) = self.dimx.data.get(d).and_then(|x| x.regions.get(&r)) {
             return Ok(Some(Cow::Borrowed(e)));
         }
-        let Some(bytes) = self.dim_region_bytes(d, r)? else {
+        let Some(entries) = self.dim_region_entries(d, r)? else {
             return Ok(None);
         };
-        Ok(Some(Cow::Owned(region::decode(&bytes)?)))
+        Ok(Some(Cow::Owned(entries)))
     }
 
     pub(crate) fn dim_read_state(&self, d: &str, name: &str) -> Result<Option<Vec<u8>>, SaveError> {

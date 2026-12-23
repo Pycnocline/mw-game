@@ -1,14 +1,13 @@
 //! 一次提交：写新文件、改名、最后写清单。清单出现之前，新一代对读档不可见。
 
+use super::commit_io::{raise_stub, write_generation, Staging};
 use super::io::SaveIo;
 use super::manifest::{FileRef, Manifest};
 use super::names::{self, is_main, valid_domain, valid_slug, Pos3, MAIN_DIM};
 use super::store::GenStore;
+use crate::checksum::ChecksumAlgo;
 use crate::error::SaveError;
-use crate::gens::{STUB, STUB_DIMS};
 use std::collections::{BTreeMap, BTreeSet};
-
-const STUB_FILE: &str = "world.txt";
 
 /// 待提交的一代。只有 [`CommitTx::commit`] 成功返回，这一代才算存在。
 ///
@@ -17,6 +16,7 @@ pub struct CommitTx<'a, Io: SaveIo> {
     store: &'a mut GenStore<Io>,
     meta: Option<Vec<u8>>,
     regions: BTreeMap<(String, Pos3), Vec<u8>>,
+    region_deltas: BTreeMap<(String, Pos3), Vec<u8>>,
     domains: BTreeMap<(String, String), Vec<u8>>,
     removed: BTreeSet<(String, String)>,
     dims: BTreeSet<String>,
@@ -29,6 +29,7 @@ impl<Io: SaveIo> GenStore<Io> {
             store: self,
             meta: None,
             regions: BTreeMap::new(),
+            region_deltas: BTreeMap::new(),
             domains: BTreeMap::new(),
             removed: BTreeSet::new(),
             dims: BTreeSet::new(),
@@ -49,14 +50,30 @@ impl<Io: SaveIo> CommitTx<'_, Io> {
         self
     }
 
-    /// 写主维度一个区域文件的完整内容。
+    /// 写主维度一个基础区域文件的完整内容（会清空该区域的旧增量补丁链）。
     pub fn put_region(&mut self, pos: Pos3, bytes: Vec<u8>) -> &mut Self {
         self.put_region_in(MAIN_DIM, pos, bytes)
     }
 
-    /// 写指定维度一个区域文件的完整内容。
+    /// 写指定维度一个基础区域文件的完整内容（会清空该区域的旧增量补丁链）。
     pub fn put_region_in(&mut self, dim: &str, pos: Pos3, bytes: Vec<u8>) -> &mut Self {
-        self.regions.insert((dim.to_string(), pos), bytes);
+        let key = (dim.to_string(), pos);
+        self.region_deltas.remove(&key);
+        self.regions.insert(key, bytes);
+        self
+    }
+
+    /// 追加主维度一个区域的增量补丁文件（须已有基础区域）。
+    pub fn put_region_delta(&mut self, pos: Pos3, bytes: Vec<u8>) -> &mut Self {
+        self.put_region_delta_in(MAIN_DIM, pos, bytes)
+    }
+
+    /// 追加指定维度一个区域的增量补丁文件（须已有基础区域）。
+    pub fn put_region_delta_in(&mut self, dim: &str, pos: Pos3, bytes: Vec<u8>) -> &mut Self {
+        let key = (dim.to_string(), pos);
+        if !self.regions.contains_key(&key) {
+            self.region_deltas.insert(key, bytes);
+        }
         self
     }
 
@@ -92,6 +109,7 @@ impl<Io: SaveIo> CommitTx<'_, Io> {
             store,
             meta,
             regions,
+            region_deltas,
             domains,
             removed,
             dims,
@@ -100,6 +118,7 @@ impl<Io: SaveIo> CommitTx<'_, Io> {
         for d in regions
             .keys()
             .map(|k| &k.0)
+            .chain(region_deltas.keys().map(|k| &k.0))
             .chain(domains.keys().map(|k| &k.0))
             .chain(&dims)
         {
@@ -117,6 +136,7 @@ impl<Io: SaveIo> CommitTx<'_, Io> {
                 gen,
                 prev: Some(m.gen),
                 time_ms,
+                algo: ChecksumAlgo::Fast64,
                 ..m.clone()
             },
             None => {
@@ -127,11 +147,14 @@ impl<Io: SaveIo> CommitTx<'_, Io> {
                     gen,
                     prev: None,
                     time_ms,
+                    algo: ChecksumAlgo::Fast64,
                     meta: FileRef::of(names::meta_name(gen), m),
                     regions: BTreeMap::new(),
+                    region_deltas: BTreeMap::new(),
                     domains: BTreeMap::new(),
                     dims: BTreeSet::new(),
                     dim_regions: BTreeMap::new(),
+                    dim_region_deltas: BTreeMap::new(),
                     dim_domains: BTreeMap::new(),
                 }
             }
@@ -153,10 +176,46 @@ impl<Io: SaveIo> CommitTx<'_, Io> {
         for ((dim, pos), bytes) in regions {
             let name = names::region_name(&dim, pos, gen);
             if is_main(&dim) {
-                st.update(&mut next.regions, pos, name, bytes)?;
+                let had_deltas = next.region_deltas.contains_key(&pos);
+                if had_deltas || !st.same(next.regions.get(&pos), &bytes)? {
+                    next.region_deltas.remove(&pos);
+                    next.regions.insert(pos, FileRef::of(name.clone(), &bytes));
+                    st.add(name, bytes);
+                }
             } else {
                 next.dims.insert(dim.clone());
-                st.update(&mut next.dim_regions, (dim, pos), name, bytes)?;
+                let key = (dim, pos);
+                let had_deltas = next.dim_region_deltas.contains_key(&key);
+                if had_deltas || !st.same(next.dim_regions.get(&key), &bytes)? {
+                    next.dim_region_deltas.remove(&key);
+                    next.dim_regions
+                        .insert(key, FileRef::of(name.clone(), &bytes));
+                    st.add(name, bytes);
+                }
+            }
+        }
+        for ((dim, pos), bytes) in region_deltas {
+            let name = names::region_delta_name(&dim, pos, gen);
+            if is_main(&dim) {
+                if !next.regions.contains_key(&pos) {
+                    return Err(bad("增量补丁缺少基础区域".into()));
+                }
+                next.region_deltas
+                    .entry(pos)
+                    .or_default()
+                    .push(FileRef::of(name.clone(), &bytes));
+                st.add(name, bytes);
+            } else {
+                let key = (dim.clone(), pos);
+                if !next.dim_regions.contains_key(&key) {
+                    return Err(bad("维度增量补丁缺少基础区域".into()));
+                }
+                next.dims.insert(dim);
+                next.dim_region_deltas
+                    .entry(key)
+                    .or_default()
+                    .push(FileRef::of(name.clone(), &bytes));
+                st.add(name, bytes);
             }
         }
         for ((dim, d), bytes) in domains {
@@ -194,77 +253,4 @@ impl<Io: SaveIo> CommitTx<'_, Io> {
         }
         Ok(gen)
     }
-}
-
-/// 一次提交里“哪些文件真的变了”的记录：与上一代字节相同的不写新文件。
-struct Staging<'a, Io: SaveIo> {
-    io: &'a Io,
-    files: Vec<(String, Vec<u8>)>,
-    changed: bool,
-}
-
-impl<Io: SaveIo> Staging<'_, Io> {
-    fn same(&self, old: Option<&FileRef>, bytes: &[u8]) -> Result<bool, SaveError> {
-        let Some(f) = old else { return Ok(false) };
-        Ok(f.len == bytes.len() as u64
-            && f.sum == FileRef::of(String::new(), bytes).sum
-            && self.io.read(&f.name)? == bytes)
-    }
-
-    fn add(&mut self, name: String, bytes: Vec<u8>) {
-        self.files.push((name, bytes));
-        self.changed = true;
-    }
-
-    fn update<K: Ord>(
-        &mut self,
-        map: &mut BTreeMap<K, FileRef>,
-        key: K,
-        name: String,
-        bytes: Vec<u8>,
-    ) -> Result<(), SaveError> {
-        if self.same(map.get(&key), &bytes)? {
-            return Ok(());
-        }
-        map.insert(key, FileRef::of(name.clone(), &bytes));
-        self.add(name, bytes);
-        Ok(())
-    }
-}
-
-/// 提交顺序：全部新文件写临时名并各自 fsync，改成最终名，同步目录；
-/// 再写清单临时文件、fsync、改名、同步目录。清单改名之后新一代才存在。
-fn write_generation(
-    io: &mut impl SaveIo,
-    files: &[(String, Vec<u8>)],
-    m: &Manifest,
-) -> Result<(), SaveError> {
-    let tmp = |n: &str| format!("{n}.tmp");
-    for (name, bytes) in files {
-        io.write_file(&tmp(name), bytes)?;
-        io.fsync_file(&tmp(name))?;
-    }
-    for (name, _) in files {
-        io.rename(&tmp(name), name)?;
-    }
-    io.fsync_dir()?;
-    let mname = names::manifest_name(m.gen);
-    io.write_file(&tmp(&mname), m.to_text().as_bytes())?;
-    io.fsync_file(&tmp(&mname))?;
-    io.rename(&tmp(&mname), &mname)?;
-    io.fsync_dir()
-}
-
-/// 清单要出现额外维度（版本 3）之前，先把 `world.txt` 桩升到版本 3 并落盘。
-/// 开发期旧程序把读不懂的清单当损坏、退回上一代再覆盖；读到版本 3 的桩会直接拒绝打开。
-/// 桩先于清单落盘：中途崩溃只会留下“版本 3 桩 + 旧清单”，新程序照常读。没有桩（纯 `GenStore`）不处理。
-fn raise_stub(io: &mut impl SaveIo) -> Result<(), SaveError> {
-    if io.len(STUB_FILE)?.is_none() || io.read(STUB_FILE)? != STUB.as_bytes() {
-        return Ok(());
-    }
-    let tmp = format!("{STUB_FILE}.tmp");
-    io.write_file(&tmp, STUB_DIMS.as_bytes())?;
-    io.fsync_file(&tmp)?;
-    io.replace(&tmp, STUB_FILE)?;
-    io.fsync_dir()
 }

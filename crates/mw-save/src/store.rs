@@ -32,6 +32,8 @@ pub struct DirStore {
     /// 读取原区域文件失败时暂存的新写入，待恢复可读后合并，避免空表覆写已有区块。
     pub(crate) staged: HashMap<RegionPos, Entries>,
     pub(crate) dirty: BTreeSet<RegionPos>,
+    /// 本批各脏区域内实际修改过的区块坐标（代文件布局用于生成轻量增量补丁）。
+    pub(crate) dirty_chunks: HashMap<RegionPos, BTreeSet<ChunkPos>>,
     /// 最近一次写入 world.txt 的内容；打开存档时为空，首次 flush 会写一次。
     pub(crate) meta_disk: Option<String>,
     pub(crate) problems: Vec<String>,
@@ -130,6 +132,7 @@ impl DirStore {
             regions: HashMap::new(),
             staged: HashMap::new(),
             dirty: BTreeSet::new(),
+            dirty_chunks: HashMap::new(),
             meta_disk: None,
             problems: Vec::new(),
             gens: None,
@@ -250,20 +253,13 @@ impl DirStore {
         match self.regions.entry(r) {
             Entry::Occupied(e) => Ok(e.into_mut()),
             Entry::Vacant(slot) if self.gens.is_some() => {
-                let bytes = self
+                let mut entries = self
                     .gens
                     .as_ref()
-                    .map(|g| g.store.read_region(r))
+                    .map(|g| g.store.read_region_entries(r))
                     .transpose()?
-                    .flatten();
-                let mut entries = match bytes.map(|b| region::decode(&b)) {
-                    Some(Ok(e)) => e,
-                    Some(Err(e)) => {
-                        self.problems.push(format!("{}：{e}", region::file_name(r)));
-                        Entries::new()
-                    }
-                    None => Entries::new(),
-                };
+                    .flatten()
+                    .unwrap_or_default();
                 if let Some(staged) = self.staged.remove(&r) {
                     entries.extend(staged);
                 }

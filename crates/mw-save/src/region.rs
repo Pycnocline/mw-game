@@ -1,5 +1,7 @@
-//! 区域文件：8×8×8 个区块一个文件，整体读写。文件头 `MWRG` + 版本，
-//! 之后是若干条 `x y z 长度 数据`，末尾 4 字节校验。
+//! 区域文件：8×8×8 个区块一个文件。
+//!
+//! - v1（旧格式，只读兼容）：`MWRG` + 版本 1 + 条目列表 + 末尾 4 字节 FNV-1a。
+//! - v2（新格式，默认写入）：见 [`crate::region_v2`]，带尾部索引目录与 64 位分块校验和。
 
 use crate::error::SaveError;
 use mw_world::ChunkPos;
@@ -7,7 +9,7 @@ use std::collections::BTreeMap;
 
 /// 区域边长（区块）。
 pub const REGION_SIZE: i32 = 8;
-const MAGIC: &[u8; 4] = b"MWRG";
+pub(crate) const MAGIC: &[u8; 4] = b"MWRG";
 const VERSION: u32 = 1;
 
 pub type RegionPos = [i32; 3];
@@ -22,13 +24,10 @@ pub fn file_name(r: RegionPos) -> String {
 }
 
 pub(crate) fn checksum(bytes: &[u8]) -> u32 {
-    let mut h: u32 = 0x811c_9dc5;
-    for &b in bytes {
-        h = (h ^ u32::from(b)).wrapping_mul(0x0100_0193);
-    }
-    h
+    crate::checksum::fnv1a_32(bytes)
 }
 
+/// 编码为旧格式 v1（供旧布局存档回归与升级测试使用）。
 pub fn encode(entries: &Entries) -> Vec<u8> {
     let mut out = Vec::new();
     out.extend_from_slice(MAGIC);
@@ -46,9 +45,28 @@ pub fn encode(entries: &Entries) -> Vec<u8> {
     out
 }
 
+/// 编码为新格式 v2 基础区域（带索引目录与 64 位分块校验和）。
+pub fn encode_v2(entries: &Entries) -> Vec<u8> {
+    crate::region_v2::encode_base(entries)
+}
+
+/// 解码区域文件，同时支持 v1（FNV-1a）与 v2（Fast64 索引目录）。
 pub fn decode(bytes: &[u8]) -> Result<Entries, SaveError> {
     let bad = |what: &str| SaveError::Corrupt(format!("区域文件：{what}"));
-    if bytes.len() < 16 || &bytes[..4] != MAGIC {
+    if bytes.len() < 8 || &bytes[..4] != MAGIC {
+        return Err(bad("文件头不对"));
+    }
+    let version = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]);
+    if version == crate::region_v2::REGION_V2_VERSION {
+        return crate::region_v2::decode_strict(bytes).map(|(e, _)| e);
+    }
+    if version > crate::region_v2::REGION_V2_VERSION {
+        return Err(SaveError::Version(version));
+    }
+    if version == 0 {
+        return Err(bad("版本无效"));
+    }
+    if bytes.len() < 16 {
         return Err(bad("文件头不对"));
     }
     let (body, tail) = bytes.split_at(bytes.len() - 4);
@@ -60,13 +78,6 @@ pub fn decode(bytes: &[u8]) -> Result<Entries, SaveError> {
             .map(|s| [s[0], s[1], s[2], s[3]])
             .ok_or_else(|| bad("提前结束"))
     };
-    let version = u32::from_le_bytes(word(4)?);
-    if version == 0 {
-        return Err(bad("版本无效"));
-    }
-    if version > VERSION {
-        return Err(SaveError::Version(version));
-    }
     let count = u32::from_le_bytes(word(8)?) as usize;
     let (mut at, mut entries) = (12, Entries::new());
     for _ in 0..count {
@@ -83,6 +94,18 @@ pub fn decode(bytes: &[u8]) -> Result<Entries, SaveError> {
     }
     if at != body.len() {
         return Err(bad("末尾有多余数据"));
+    }
+    Ok(entries)
+}
+
+/// 合并基础区域与按时间升序排列的增量补丁列表（双读 v1/v2）。
+pub fn decode_chain(base: Option<&[u8]>, deltas: &[&[u8]]) -> Result<Entries, SaveError> {
+    let mut entries = match base {
+        Some(b) => decode(b)?,
+        None => Entries::new(),
+    };
+    for d in deltas {
+        entries.extend(decode(d)?);
     }
     Ok(entries)
 }

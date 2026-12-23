@@ -4,7 +4,6 @@ use super::io::SaveIo;
 use super::manifest::{FileRef, Manifest};
 use super::names::{self, is_main, Pos3, MAIN_DIM};
 use crate::error::SaveError;
-use crate::region::checksum;
 use std::collections::BTreeSet;
 
 /// 代文件存档。读档只认完整写完的一代；写入走 [`super::CommitTx`]。
@@ -26,19 +25,25 @@ fn verify(io: &dyn SaveIo, f: &FileRef, full: bool) -> Result<Vec<u8>, SaveError
         return Ok(Vec::new());
     }
     let bytes = io.read(&f.name)?;
-    if checksum(&bytes) != f.sum {
+    if !f.matches_sum(&bytes) {
         return Err(bad("校验不符"));
     }
     Ok(bytes)
 }
 
-/// 清单自身有效，且元数据、状态域校验通过，区域文件存在且字节数相符。
+/// 清单自身有效，且元数据、状态域校验通过，区域基础文件与增量补丁存在且字节数相符。
 fn complete(io: &dyn SaveIo, m: &Manifest) -> Result<(), SaveError> {
     verify(io, &m.meta, true)?;
     for f in m.domains.values().chain(m.dim_domains.values()) {
         verify(io, f, true)?;
     }
-    for f in m.regions.values().chain(m.dim_regions.values()) {
+    for f in m
+        .regions
+        .values()
+        .chain(m.dim_regions.values())
+        .chain(m.region_deltas.values().flatten())
+        .chain(m.dim_region_deltas.values().flatten())
+    {
         verify(io, f, false)?;
     }
     Ok(())
@@ -201,14 +206,16 @@ impl<Io: SaveIo> GenStore<Io> {
         self.pinned.iter().map(|m| m.gen).min()
     }
 
-    /// 返回当前代全部区域文件引用（含主维度与额外维度）。
+    /// 返回当前代全部区域文件引用（含主维度、额外维度与全部增量补丁）。
     pub fn region_refs(&self) -> Vec<FileRef> {
         self.cur
             .as_ref()
             .map(|m| {
                 m.regions
                     .values()
+                    .chain(m.region_deltas.values().flatten())
                     .chain(m.dim_regions.values())
+                    .chain(m.dim_region_deltas.values().flatten())
                     .cloned()
                     .collect()
             })

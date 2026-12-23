@@ -5,13 +5,16 @@
 //! 第 2 步分片 A：核心机制，尚未接入 `DirStore` 与调用方。
 
 mod commit;
+mod commit_io;
 mod fault;
 mod io;
 mod legacy;
 mod manifest;
+mod manifest_check;
 mod manifest_parse;
 mod names;
 mod patrol;
+mod region_ops;
 mod store;
 
 pub use commit::CommitTx;
@@ -21,4 +24,5 @@ pub use legacy::{import_legacy, import_legacy_io, LegacyImport};
 pub use manifest::{FileRef, Manifest, MAX_VERSION as MAX_MANIFEST_VERSION};
 pub use names::{is_managed, valid_slug, Pos3, MAIN_DIM};
 pub use patrol::{PatrolHandle, PatrolState};
+pub use region_ops::RegionDeltaInfo;
 pub use store::GenStore;

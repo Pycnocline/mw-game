@@ -17,7 +17,11 @@ impl DirStore {
         tx.set_meta(out.meta.to_text().into_bytes());
         if let Some(m) = src.store.manifest() {
             for r in m.regions.keys() {
-                if let Some(b) = src.store.read_region(*r)? {
+                if m.region_deltas.contains_key(r) {
+                    if let Some(entries) = src.store.read_region_entries(*r)? {
+                        tx.put_region(*r, crate::region::encode_v2(&entries));
+                    }
+                } else if let Some(b) = src.store.read_region(*r)? {
                     tx.put_region(*r, b);
                 }
             }
@@ -31,7 +35,12 @@ impl DirStore {
                 tx.declare_dim(dim);
             }
             for (dim, r) in m.dim_regions.keys() {
-                if let Some(b) = src.store.read_region_in(dim, *r)? {
+                let key = (dim.clone(), *r);
+                if m.dim_region_deltas.contains_key(&key) {
+                    if let Some(entries) = src.store.read_region_entries_in(dim, *r)? {
+                        tx.put_region_in(dim, *r, crate::region::encode_v2(&entries));
+                    }
+                } else if let Some(b) = src.store.read_region_in(dim, *r)? {
                     tx.put_region_in(dim, *r, b);
                 }
             }

@@ -135,24 +135,39 @@ fn commit<Io: SaveIo>(store: &mut GenStore<Io>, b: &SaveBatch) -> Result<Committ
             .or_default()
             .push(i);
     }
-    let mut regions = Vec::with_capacity(by_region.len());
+    let mut bases = Vec::new();
+    let mut deltas = Vec::new();
     for (r, idx) in by_region {
-        let mut entries: Entries = match store.read_region(r)? {
-            Some(bytes) => region::decode(&bytes)?,
-            None => Entries::new(),
-        };
+        let mut patch = Entries::new();
         for i in idx {
             let (pos, _, chunk) = &b.chunks[i];
-            entries.insert(*pos, encode_chunk(chunk, &to_saved));
+            patch.insert(*pos, encode_chunk(chunk, &to_saved));
         }
-        regions.push((r, region::encode(&entries)));
+        if let Some(info) = store.region_delta_info(r) {
+            let delta_bytes = crate::region_v2::encode_delta(&patch);
+            if crate::region_v2::should_use_delta(
+                info.base_len,
+                info.delta_count,
+                info.delta_bytes,
+                delta_bytes.len(),
+            ) {
+                deltas.push((r, delta_bytes));
+                continue;
+            }
+        }
+        let mut entries: Entries = store.read_region_entries(r)?.unwrap_or_default();
+        entries.extend(patch);
+        bases.push((r, region::encode_v2(&entries)));
     }
     let mut tx = store.begin_commit();
     if let Some((_, m)) = &b.meta {
         tx.set_meta(m.to_vec());
     }
-    for (r, bytes) in regions {
+    for (r, bytes) in bases {
         tx.put_region(r, bytes);
+    }
+    for (r, bytes) in deltas {
+        tx.put_region_delta(r, bytes);
     }
     for (d, _) in &b.removed {
         tx.remove_domain(d);

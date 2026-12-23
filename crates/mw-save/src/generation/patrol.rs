@@ -6,7 +6,6 @@
 
 use super::io::{DirIo, SaveIo};
 use super::manifest::FileRef;
-use crate::region::checksum;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -53,7 +52,7 @@ fn verify_refs(dir: &Path, refs: &[FileRef], cancel: &AtomicBool) -> PatrolState
             }
         }
         match io.read(&f.name) {
-            Ok(bytes) if checksum(&bytes) == f.sum => {}
+            Ok(bytes) if f.matches_sum(&bytes) => {}
             Ok(_) => errors.push(format!("{}：巡检发现校验不符", f.name)),
             Err(e) => errors.push(format!("{}：巡检读取失败：{e}", f.name)),
         }

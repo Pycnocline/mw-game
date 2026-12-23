@@ -12,14 +12,21 @@ fn fnv(bytes: &[u8]) -> u32 {
     h
 }
 
-/// 去掉末行校验和，对改动后的正文重新签名。
+/// 去掉末行校验和，对改动后的正文重新签名（按头部版本选择 FNV-1a-32 或 Fast64）。
 fn resign(text: &str) -> String {
     let mut body = String::new();
     for l in text.lines().filter(|l| !l.starts_with("checksum")) {
         body.push_str(l);
         body.push('\n');
     }
-    format!("{body}checksum {:08x}\n", fnv(body.as_bytes()))
+    if text.starts_with("mw-save-manifest 4\n") {
+        format!(
+            "{body}checksum {:016x}\n",
+            mw_save::fast_checksum64(body.as_bytes())
+        )
+    } else {
+        format!("{body}checksum {:08x}\n", fnv(body.as_bytes()))
+    }
 }
 
 fn two_dims(s: &mut GenStore<FaultIo>, n: u8) {
@@ -46,7 +53,22 @@ fn main_only_manifest_is_byte_identical_to_single_dimension_format() {
     tx.commit(0).unwrap();
     let io = s.into_io();
     let got = String::from_utf8(io.read("save.1.manifest").unwrap()).unwrap();
-    // 期望文本按单维度格式手写，校验和由独立实现算出。
+    // 新提交默认写出 v4（algo fast64 + 16 位校验和）。
+    let want_v4_body = format!(
+        "mw-save-manifest 4\ngen 1\nprev none\ntime_ms 0\nalgo fast64\n\
+         meta world.1.txt 7 {:016x}\n\
+         region 1 2 3 r.1.2.3.1.mwr 8 {:016x}\n\
+         domain a state.a.1.mws 1 {:016x}\n",
+        mw_save::fast_checksum64(b"seed 1\n"),
+        mw_save::fast_checksum64(&[9; 8]),
+        mw_save::fast_checksum64(&[1]),
+    );
+    let want_v4 = format!(
+        "{want_v4_body}checksum {:016x}\n",
+        mw_save::fast_checksum64(want_v4_body.as_bytes())
+    );
+    assert_eq!(got, want_v4);
+    // 旧格式 v2（FNV-1a-32）仍保持逐字节双读兼容。
     let body = format!(
         "mw-save-manifest 2\ngen 1\nprev none\ntime_ms 0\n\
          meta world.1.txt 7 {:08x}\n\
@@ -56,8 +78,9 @@ fn main_only_manifest_is_byte_identical_to_single_dimension_format() {
         fnv(&[9; 8]),
         fnv(&[1]),
     );
-    let want = format!("{body}checksum {:08x}\n", fnv(body.as_bytes()));
-    assert_eq!(got, want);
+    let legacy = format!("{body}checksum {:08x}\n", fnv(body.as_bytes()));
+    let parsed = Manifest::from_text(&legacy).unwrap();
+    assert_eq!(parsed.to_legacy_text(), legacy);
 }
 
 #[test]
@@ -70,9 +93,10 @@ fn header_version_tracks_whether_extra_dimensions_exist() {
     let io = s.into_io();
     let v1 = String::from_utf8(io.read("save.1.manifest").unwrap()).unwrap();
     let v2 = String::from_utf8(io.read("save.2.manifest").unwrap()).unwrap();
-    assert!(v1.starts_with("mw-save-manifest 2\n"));
-    assert!(v2.starts_with("mw-save-manifest 3\n"));
-    // 升级后单维度的第 1 代仍可读，多维度的第 2 代也可读。
+    assert!(v1.starts_with("mw-save-manifest 4\n"));
+    assert!(!v1.contains("\ndim "));
+    assert!(v2.starts_with("mw-save-manifest 4\n"));
+    assert!(v2.contains("\ndim base-nether\n"));
     let s = GenStore::open(io).unwrap();
     assert_eq!(s.generation(), 2);
 }

@@ -19,7 +19,7 @@ impl DirStore {
         for (d, x) in &self.dimx.data {
             for r in &x.dirty {
                 if let Some(e) = x.regions.get(r) {
-                    regions.push((d.clone(), *r, region::encode(e)));
+                    regions.push((d.clone(), *r, region::encode_v2(e)));
                 }
             }
         }

@@ -50,6 +50,15 @@ pub(crate) fn region_name(dim: &str, r: Pos3, n: u64) -> String {
     format!("r.{slug}{}.{}.{}.{n}.mwr", r[0], r[1], r[2])
 }
 
+pub(crate) fn region_delta_name(dim: &str, r: Pos3, n: u64) -> String {
+    let slug = if is_main(dim) {
+        String::new()
+    } else {
+        format!("{dim}.")
+    };
+    format!("r.{slug}{}.{}.{}.{n}.mwd", r[0], r[1], r[2])
+}
+
 pub(crate) fn domain_name(dim: &str, domain: &str, n: u64) -> String {
     if is_main(dim) {
         format!("state.{domain}.{n}.mws")
@@ -85,7 +94,10 @@ pub fn is_managed(name: &str) -> bool {
     {
         return digits(n);
     }
-    if let Some(r) = base.strip_prefix("r.").and_then(|r| r.strip_suffix(".mwr")) {
+    if let Some(r) = base
+        .strip_prefix("r.")
+        .and_then(|r| r.strip_suffix(".mwr").or_else(|| r.strip_suffix(".mwd")))
+    {
         let p: Vec<&str> = r.split('.').collect();
         return match p.len() {
             4 => p[..3].iter().all(|x| int(x)) && digits(p[3]),

@@ -8,6 +8,7 @@
 //! 这样增删物品不会让旧存档错位。需要“每个方块一段”的状态用
 //! [`crate::encode_entries`]。
 
+use crate::checksum::{fast_checksum64, ChecksumAlgo};
 use crate::error::SaveError;
 use crate::region::checksum;
 use crate::store::DirStore;
@@ -15,6 +16,7 @@ use std::fs;
 use std::io::Write;
 
 const MAGIC: &[u8; 4] = b"MWST";
+const MAGIC_V2: &[u8; 4] = b"MWS2";
 
 /// 一段命名状态的存放处。域名只能用小写字母、数字、`_` 和 `-`。
 pub trait StateStore {
@@ -96,8 +98,34 @@ fn encode(bytes: &[u8]) -> Vec<u8> {
     out
 }
 
-pub(crate) fn decode(file: &[u8]) -> Result<Vec<u8>, SaveError> {
+/// 编码为带 64 位分块快速校验和的状态文件 v2（`MWS2`）。
+pub fn encode_v2(bytes: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(5 + bytes.len() + 8);
+    out.extend_from_slice(MAGIC_V2);
+    out.push(ChecksumAlgo::Fast64.id());
+    out.extend_from_slice(bytes);
+    let sum = fast_checksum64(&out);
+    out.extend_from_slice(&sum.to_le_bytes());
+    out
+}
+
+/// 解码状态文件，同时支持 v1（`MWST` + FNV-1a-32）与 v2（`MWS2` + Fast64）。
+pub fn decode(file: &[u8]) -> Result<Vec<u8>, SaveError> {
     let bad = |what: &str| SaveError::Corrupt(format!("状态文件：{what}"));
+    if file.len() >= 4 && &file[..4] == MAGIC_V2 {
+        if file.len() < 13 {
+            return Err(bad("v2 文件头不对"));
+        }
+        let (body, tail) = file.split_at(file.len() - 8);
+        let algo = body[4];
+        if algo != ChecksumAlgo::Fast64.id() {
+            return Err(SaveError::Version(u32::from(algo)));
+        }
+        if fast_checksum64(body).to_le_bytes() != tail {
+            return Err(bad("v2 校验不符"));
+        }
+        return Ok(body[5..].to_vec());
+    }
     if file.len() < 8 || &file[..4] != MAGIC {
         return Err(bad("文件头不对"));
     }

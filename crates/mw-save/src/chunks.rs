@@ -46,6 +46,7 @@ impl ChunkStore for DirStore {
             }
         }
         self.dirty.insert(r);
+        self.dirty_chunks.entry(r).or_default().insert(pos);
     }
 
     fn flush(&mut self) -> Result<(), SaveError> {
@@ -142,15 +143,31 @@ impl DirStore {
         if let Some(entries) = self.regions.get(&r) {
             return Ok(Some(Cow::Borrowed(entries)));
         }
-        let read = if self.bg.is_some() {
-            self.bg_region_bytes(r)
-        } else if self.gens.is_some() {
-            self.gen_region_bytes(r)
-        } else {
-            std::fs::read(self.dir.join(region::file_name(r)))
-                .map(Some)
-                .map_err(SaveError::Io)
-        };
+        if self.bg.is_some() {
+            return match self.bg_region_entries(r)? {
+                Some(entries) => {
+                    if entries.keys().any(|p| region::region_of(*p) != r) {
+                        return Err(SaveError::Corrupt("区块与区域文件不符".into()));
+                    }
+                    Ok(Some(Cow::Owned(entries)))
+                }
+                None => Ok(None),
+            };
+        }
+        if self.gens.is_some() {
+            return match self.gen_region_entries(r)? {
+                Some(entries) => {
+                    if entries.keys().any(|p| region::region_of(*p) != r) {
+                        return Err(SaveError::Corrupt("区块与区域文件不符".into()));
+                    }
+                    Ok(Some(Cow::Owned(entries)))
+                }
+                None => Ok(None),
+            };
+        }
+        let read = std::fs::read(self.dir.join(region::file_name(r)))
+            .map(Some)
+            .map_err(SaveError::Io);
         let bytes = match read {
             Ok(Some(bytes)) => bytes,
             Ok(None) => return Ok(None),

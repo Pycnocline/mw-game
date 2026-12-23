@@ -166,11 +166,11 @@ fn region_decode_rejects_zero_version_duplicates_and_trailing_bytes() {
         store.read_checked(pos),
         Err(SaveError::Corrupt(_))
     ));
-    let future_ver = build_region(2, &[(pos, data.clone())], &[]);
+    let future_ver = build_region(3, &[(pos, data.clone())], &[]);
     fs::write(&path, future_ver).unwrap();
     assert!(matches!(
         store.read_checked(pos),
-        Err(SaveError::Version(2))
+        Err(SaveError::Version(3))
     ));
     let dup = build_region(1, &[(pos, data.clone()), (pos, data.clone())], &[]);
     fs::write(&path, dup).unwrap();

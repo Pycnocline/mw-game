@@ -67,11 +67,25 @@ fn entries(m: &Manifest) -> Vec<(String, String, &FileRef)> {
     for (pos, f) in &m.regions {
         out.push(("地形".into(), format!("region {pos:?}"), f));
     }
+    for (pos, deltas) in &m.region_deltas {
+        for f in deltas {
+            out.push(("地形".into(), format!("region_delta {pos:?} {}", f.name), f));
+        }
+    }
     for (name, f) in &m.domains {
         out.push((owner(name).into(), format!("domain {name}"), f));
     }
     for ((dim, pos), f) in &m.dim_regions {
         out.push((format!("{dim}/地形"), format!("region {dim} {pos:?}"), f));
+    }
+    for ((dim, pos), deltas) in &m.dim_region_deltas {
+        for f in deltas {
+            out.push((
+                format!("{dim}/地形"),
+                format!("region_delta {dim} {pos:?} {}", f.name),
+                f,
+            ));
+        }
     }
     for ((dim, name), f) in &m.dim_domains {
         let part = format!("{dim}/{}", owner(name));

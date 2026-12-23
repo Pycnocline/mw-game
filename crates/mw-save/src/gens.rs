@@ -1,9 +1,8 @@
 //! `DirStore` 的代文件布局：新建、打开、提交。旧布局的存档不经过这里。
 
 use crate::error::SaveError;
-use crate::generation::{DirIo, GenStore, Pos3};
+use crate::generation::{DirIo, GenStore};
 use crate::meta::WorldMeta;
-use crate::region::{self, RegionPos};
 use crate::store::DirStore;
 use mw_world::{BlockRegistry, NameTable};
 use std::collections::{BTreeMap, BTreeSet};
@@ -37,10 +36,6 @@ pub const STUB_DIMS: &str = "mw-world-save 3\nlayout manifest\n";
 /// 文本是否是代文件布局的 `world.txt` 桩（版本 2 或版本 3）。
 pub fn is_stub(text: &str) -> bool {
     text == STUB || text == STUB_DIMS
-}
-
-fn pos3(r: RegionPos) -> Pos3 {
-    r
 }
 
 impl DirStore {
@@ -163,14 +158,6 @@ impl DirStore {
             .map(|f| f.name.clone())
     }
 
-    /// 读代文件布局下一个区域的字节（已校验）。
-    pub(crate) fn gen_region_bytes(&self, r: RegionPos) -> Result<Option<Vec<u8>>, SaveError> {
-        match &self.gens {
-            Some(g) => g.store.read_region(pos3(r)),
-            None => Ok(None),
-        }
-    }
-
     pub(crate) fn gen_read_state(&self, domain: &str) -> Result<Option<Vec<u8>>, SaveError> {
         if let Some(d) = self.dim_scope() {
             return self.dim_read_state(&d, domain);
@@ -238,42 +225,5 @@ impl DirStore {
         let mut tx = g.store.begin_commit();
         tx.set_meta(text.into_bytes());
         tx.commit(0).map(|_| ())
-    }
-
-    /// 把脏区域、缓冲的域和元数据合成一代提交。
-    pub(crate) fn gen_flush(&mut self) -> Result<(), SaveError> {
-        self.poll_patrol();
-        let dirty: Vec<RegionPos> = self.dirty.iter().copied().collect();
-        let mut regions = Vec::new();
-        for r in dirty {
-            let entries = self.ensure_region(r)?;
-            regions.push((r, region::encode(entries)));
-        }
-        let meta_text = self.meta().to_text();
-        let parts = self.dim_parts();
-        let g = self.gens.as_mut().expect("代文件布局");
-        let batch = g.batch.take();
-        let mut tx = g.store.begin_commit();
-        // 名称表可能在打开时追加了新方块名，元数据每次一起提交，保证引用它们的区域不会先于它落盘。
-        tx.set_meta(meta_text.into_bytes());
-        for (r, bytes) in regions {
-            tx.put_region(pos3(r), bytes);
-        }
-        if let Some(b) = &batch {
-            for d in &b.removed {
-                tx.remove_domain(d);
-            }
-            for (d, bytes) in &b.domains {
-                tx.put_domain(d, bytes.clone());
-            }
-        }
-        Self::dim_apply(&mut tx, &parts, batch.as_ref());
-        if let Err(e) = tx.commit(0) {
-            g.batch = batch;
-            return Err(e);
-        }
-        self.dirty.clear();
-        self.dim_flushed();
-        Ok(())
     }
 }
