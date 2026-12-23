@@ -5,12 +5,11 @@
 //! 外置工具据此连接。
 
 use crate::analyze;
+use crate::control::{unknown_reply, write_endpoint, Extension};
 use crate::hub::Telemetry;
 use crate::logs::Level;
 use crate::sysinfo::process_status;
 use serde_json::{json, Value};
-use std::collections::hash_map::RandomState;
-use std::hash::{BuildHasher, Hasher};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
@@ -24,8 +23,18 @@ fn num(req: &Value, key: &str, default: u64) -> u64 {
     req.get(key).and_then(Value::as_u64).unwrap_or(default)
 }
 
-/// 执行一条请求，返回应答。纯函数式，便于单元测试。
+const BUILTIN_COMMANDS: [&str; 14] = [
+    "ping", "info", "stats", "frames", "spans", "counters", "logs", "hitches", "threads",
+    "diagnose", "hotspots", "report", "trace", "tools",
+];
+
+/// 执行一条内置请求，返回应答。纯函数式，便于单元测试。
 pub fn handle(hub: &Telemetry, req: &Value) -> Value {
+    handle_with(hub, req, None)
+}
+
+/// 执行一条请求：先匹配内置命令，再交给扩展，最后报未知命令。
+pub fn handle_with(hub: &Telemetry, req: &Value, ext: Option<&dyn Extension>) -> Value {
     let last = num(req, "last", 600) as usize;
     let cmd = req.get("cmd").and_then(Value::as_str).unwrap_or("");
     match cmd {
@@ -97,8 +106,13 @@ pub fn handle(hub: &Telemetry, req: &Value) -> Value {
         "hotspots" => hotspots(hub, req),
         "report" => report(hub),
         "trace" => save_trace(&trace_dir(), &hub.system().extra),
-        _ => json!({"ok": false, "error": format!("未知命令 {cmd:?}"),
-            "commands": ["ping","info","stats","frames","spans","counters","logs","hitches","threads","diagnose","hotspots","report","trace"]}),
+        "tools" => json!({"ok": true, "tools": ext.map_or_else(|| json!([]), Extension::tools)}),
+        _ => {
+            if let Some(reply) = ext.and_then(|e| e.handle(req)) {
+                return reply;
+            }
+            unknown_reply(cmd, &BUILTIN_COMMANDS, ext)
+        }
     }
 }
 
@@ -175,28 +189,24 @@ pub struct Probe {
 }
 
 impl Probe {
-    /// 在 127.0.0.1 上监听（`port` 为 0 则自动选），并写出发现文件。
+    /// 在 127.0.0.1 上监听（`port` 为 0 则自动选），并写出只读发现文件。
     pub fn start(hub: Telemetry, port: u16, dir: &Path) -> std::io::Result<Self> {
+        Self::start_with(hub, port, dir, None, "unknown", false)
+    }
+
+    /// 在 127.0.0.1 上监听并可选挂接扩展命令，写出含 `kind`、`pid`、`control` 的发现文件。
+    pub fn start_with(
+        hub: Telemetry,
+        port: u16,
+        dir: &Path,
+        ext: Option<Arc<dyn Extension>>,
+        kind: &str,
+        control: bool,
+    ) -> std::io::Result<Self> {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port))?;
         listener.set_nonblocking(true)?;
         let addr = listener.local_addr()?;
-        let mut h = RandomState::new().build_hasher();
-        h.write_u128(
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map_or(0, |d| d.as_nanos()),
-        );
-        h.write_u32(std::process::id());
-        let token = format!("{:016x}", h.finish());
-        std::fs::create_dir_all(dir)?;
-        let file = dir.join("endpoint.json");
-        let body = json!({"addr": addr.to_string(), "token": token, "pid": std::process::id()});
-        std::fs::write(&file, serde_json::to_vec_pretty(&body)?)?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600))?;
-        }
+        let (file, token) = write_endpoint(dir, addr, kind, control)?;
         let stop = Arc::new(AtomicBool::new(false));
         let flag = stop.clone();
         std::thread::Builder::new()
@@ -205,10 +215,11 @@ impl Probe {
                 while !flag.load(Ordering::Relaxed) {
                     match listener.accept() {
                         Ok((conn, _)) => {
-                            let (hub, token, flag) = (hub.clone(), token.clone(), flag.clone());
+                            let (hub, token, flag, ext) =
+                                (hub.clone(), token.clone(), flag.clone(), ext.clone());
                             let _ = std::thread::Builder::new()
                                 .name("mw-probe-conn".into())
-                                .spawn(move || serve(conn, &hub, &token, &flag));
+                                .spawn(move || serve(conn, &hub, &token, &flag, ext.as_deref()));
                         }
                         Err(_) => std::thread::sleep(Duration::from_millis(50)),
                     }
@@ -225,7 +236,13 @@ impl Drop for Probe {
     }
 }
 
-fn serve(conn: TcpStream, hub: &Telemetry, token: &str, stop: &AtomicBool) {
+fn serve(
+    conn: TcpStream,
+    hub: &Telemetry,
+    token: &str,
+    stop: &AtomicBool,
+    ext: Option<&dyn Extension>,
+) {
     let _ = conn.set_nonblocking(false);
     let _ = conn.set_read_timeout(Some(Duration::from_millis(500)));
     let Ok(mut out) = conn.try_clone() else {
@@ -256,7 +273,9 @@ fn serve(conn: TcpStream, hub: &Telemetry, token: &str, stop: &AtomicBool) {
         let parsed = serde_json::from_str::<Value>(line.trim());
         line.clear();
         let reply = match parsed {
-            Ok(req) if req.get("token").and_then(Value::as_str) == Some(token) => handle(hub, &req),
+            Ok(req) if req.get("token").and_then(Value::as_str) == Some(token) => {
+                handle_with(hub, &req, ext)
+            }
             Ok(_) => json!({"ok": false, "error": "令牌错误"}),
             Err(e) => json!({"ok": false, "error": format!("请求不是合法 JSON：{e}")}),
         };

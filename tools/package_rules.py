@@ -8,6 +8,10 @@ from wiring_rules import WIRING
 
 # 应用与客户端：目录、运行时直接依赖。
 APPS = {
+    "mw-agent": ("client/agent", {
+        "glam", "mw-chat", "mw-items", "mw-play", "mw-player", "mw-scene", "mw-stream",
+        "mw-telemetry", "mw-trials", "mw-world", "mw-worldgen", "serde_json",
+    }),
     "mw-android": ("client/android", {"jni", "mw-desktop", "tar", "winit"}),
     "mw-audio": ("client/audio", set()),
     "mw-audio-out": ("client/audio-out", {"mw-audio", "rodio"}),
@@ -187,6 +191,7 @@ TEST_ONLY = {
 }
 
 CLIENT_RUNTIME = {
+    "mw-agent",
     "mw-android",
     "mw-autoplay",
     "mw-desktop",

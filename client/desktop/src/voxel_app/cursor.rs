@@ -28,7 +28,7 @@ pub(super) fn should_capture_cursor(ctx: &CursorContext) -> bool {
 
 /// 鼠标捕获同步需要跨帧保留的状态。
 #[derive(Clone, Copy, Debug)]
-pub(super) struct CursorState {
+pub(crate) struct CursorState {
     focused: bool,
     last_want: bool,
     drop_first_motion: bool,
@@ -49,7 +49,7 @@ impl CursorState {
     }
 
     /// 更新窗口焦点；重获焦点时重置捕获重试预算，失焦时清零重试与首帧抑制。
-    pub(super) fn note_focus(&mut self, focused: bool) {
+    pub(crate) fn note_focus(&mut self, focused: bool) {
         self.focused = focused;
         if focused {
             self.retry_left = MAX_GRAB_RETRIES;
@@ -130,7 +130,7 @@ impl Play {
     }
 
     /// 统一同步光标捕获状态：所有进局、关界面、焦点变化、死亡/重生和每帧更新都走这里。
-    pub(super) fn sync_cursor(&mut self) {
+    pub(crate) fn sync_cursor(&mut self) {
         let want = should_capture_cursor(&self.cursor_context());
         let was_locked = self.locked;
         // 触屏只维护逻辑锁定状态，不主动发起桌面 OS 捕获；

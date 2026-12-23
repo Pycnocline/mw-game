@@ -65,11 +65,14 @@ impl App {
             if pacer.hidden() {
                 due = pacer.tick_due(Instant::now());
                 flow = ControlFlow::WaitUntil(pacer.next_tick());
-            } else if pacer.background() {
-                flow = ControlFlow::WaitUntil(Instant::now() + Duration::from_millis(100));
+            } else if pacer.background() || crate::agent::active() {
+                flow = ControlFlow::WaitUntil(Instant::now() + Duration::from_millis(50));
             }
         }
         events.set_control_flow(flow);
+        if crate::agent::active() {
+            self.pump_agent(events);
+        }
         if let (true, Some(Scene::Play(play))) = (due, &mut self.scene) {
             if let Err(e) = play.background_tick(events) {
                 self.fail(events, e);

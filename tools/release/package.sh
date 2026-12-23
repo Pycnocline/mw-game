@@ -15,6 +15,7 @@ if [[ "$RUNNER_OS" == Windows ]]; then
     cp "$EXE" "$d/mw-game.exe"
     cp "$SRV" "$d/mw-network.exe"
     if [[ -n "${INSPECTOR:-}" ]]; then cp "$INSPECTOR" "$d/mw-inspector.exe"; fi
+    if [[ -n "${AGENT:-}" ]]; then cp "$AGENT" "$d/mw-agent.exe"; fi
     7z a -tzip "$d.zip" "./$d" > /dev/null
     echo "asset=$d.zip" >> "$MW_OUTPUT"
 else
@@ -25,6 +26,10 @@ else
     if [[ -n "${INSPECTOR:-}" ]]; then
         cp "$INSPECTOR" "$d/mw-inspector"
         chmod +x "$d/mw-inspector"
+    fi
+    if [[ -n "${AGENT:-}" ]]; then
+        cp "$AGENT" "$d/mw-agent"
+        chmod +x "$d/mw-agent"
     fi
     if [[ "$RUNNER_OS" == macOS ]]; then
         ditto -c -k --keepParent "$d" "$d.zip"

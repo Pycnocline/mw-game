@@ -89,4 +89,49 @@ impl TitleScene {
             PadRoute::Gameplay => Vec::new(),
         }
     }
+
+    /// 获取标题窗口引用。
+    pub(in crate::voxel_app) fn window(&self) -> &winit::window::Window {
+        &self.shell.window
+    }
+
+    /// 取走标题界面本帧 egui 输入并追加代理合成事件。
+    pub(super) fn take_egui_input(&mut self) -> egui::RawInput {
+        let mut raw = self.shell.gui.take_egui_input(&self.shell.window);
+        raw.events.extend(crate::agent::take_egui_events());
+        raw
+    }
+
+    /// 绘制标题界面绘制命令并更新代理界面快照。
+    pub(super) fn paint_list(&self, c: &egui::Context, list: &mw_ui::DrawList, scale: f32) {
+        crate::agent::set_ui_snapshot(list, scale);
+        let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-title"));
+        mw_uipaint::paint(
+            &c.layer_painter(layer),
+            list,
+            scale,
+            egui::Vec2::ZERO,
+            &mw_uipaint::FlatIcons,
+        );
+    }
+
+    /// 提交标题帧绘制，并顺带执行与回收代理截图。
+    pub(super) fn draw_frame(
+        &mut self,
+        frame: &mw_scene::scene::Frame,
+        ctx: &egui::Context,
+        full: egui::FullOutput,
+    ) -> Result<(), String> {
+        let shot = crate::agent::take_shot_for_draw();
+        let pre = shot.as_deref().map(crate::agent::stamp_shot);
+        let draw_res = self.shell.gpu.draw(frame, ctx, full, shot.as_deref());
+        for (path, result) in self.shell.gpu.take_shots() {
+            let _ = crate::agent::finish_shot(&path, &result);
+        }
+        if let (Some(path), Some(pre)) = (shot.as_deref(), pre.as_ref()) {
+            crate::agent::after_shot_draw(path, pre, &draw_res);
+        }
+        crate::agent::poll_shot_timeout();
+        draw_res
+    }
 }

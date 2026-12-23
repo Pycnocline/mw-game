@@ -1,12 +1,13 @@
-# 开发者工具与 MCP 接口
+# 开发者工具、MCP 接口与 AI 代理测试
 
-让开发者和 AI 在游戏运行时动态观察性能、日志和硬件环境。分三层，依赖单向：
+让开发者和 AI 在游戏运行时动态观察性能、日志和硬件环境，或通过代理控制接口执行整局功能测试。分三层外加可选代理控制层，依赖单向：
 
 | 层 | 位置 | 职责 |
 | --- | --- | --- |
-| 遥测库 | `crates/mw-telemetry` | 帧时间环、分段耗时、计数器与量表、日志环、系统与显卡参数、卡顿检测与诊断、只读探针。不依赖任何项目模块、窗口或图形库 |
-| 游戏接线 | `client/desktop/src/probe.rs` | `--probe` 启动时创建遥测中枢、开放探针、把渲染器的显卡参数交给它，主循环按分段计时，退出时写报告 |
-| MCP 服务 | `apps/mw-mcp` | 标准输入输出上的 JSON-RPC，把工具调用转成探针请求。只认识探针协议，不认识游戏内部 |
+| 遥测库 | `crates/mw-telemetry` | 帧时间环、分段耗时、计数器与量表、日志环、系统与显卡参数、卡顿检测与诊断、只读探针与 `control` 扩展接口（`Extension`、`Mailbox`）。不依赖任何项目模块、窗口或图形库 |
+| 游戏接线 | `client/desktop/src/probe.rs` | `--probe` 启动时创建遥测中枢、开放只读探针、把渲染器的显卡参数交给它，主循环按分段计时，退出时写报告 |
+| 代理控制层（可选） | `client/desktop/src/agent/`、`client/agent` | 桌面 `--agent`（或 `MW_AGENT=1`）与无头 `mw-agent` 通过 `Probe::start_with` 登记 `agent.*` 命令，由主循环每帧或每轮经 `Mailbox::drain` 执行；未开启时探针仍保持只读 |
+| MCP 服务 | `apps/mw-mcp` | 标准输入输出上的 JSON-RPC，把遥测查询与动态 `agent.*` 命令映射为 MCP 工具，并管理 `mw-agent` 与桌面代理子进程生命周期。只认识探针协议，不认识游戏内部 |
 
 ## 记录的参数
 
@@ -121,7 +122,7 @@ cargo run --release --locked -p mw-save --example save_report -- 存档目录 [�
 
 ### 登记 MCP 服务
 
-滚动测试版压缩包里自带 `mw-mcp`（Windows 为 `mw-mcp.exe`）。它是标准输入输出的 MCP 服务，由 AI 客户端按需拉起，所以先启动游戏（带 `--probe`），再在客户端里登记。把路径换成你解压后的实际位置。
+滚动测试版压缩包里自带 `mw-mcp`（Windows 为 `mw-mcp.exe`）与无头代理宿主 `mw-agent`（Windows 为 `mw-agent.exe`）。`mw-mcp` 是标准输入输出的 MCP 服务，由 AI 客户端按需拉起；做性能分析时先启动游戏（带 `--probe`），做功能测试时可直接由 `mw-mcp` 调用 `mw_launch` 启动无头或桌面代理实例。把路径换成你解压后的实际位置。
 
 命令行类客户端一般提供“添加 MCP 服务”的子命令，写法是名称加启动命令：
 
@@ -139,13 +140,43 @@ cargo run --release --locked -p mw-save --example save_report -- 存档目录 [�
 }
 ```
 
-从源码构建时用 `cargo build --release -p mw-mcp`，可执行文件在 `target/release/mw-mcp`。登记后对 AI 说“用 mw 工具看看游戏卡不卡”即可，它会依次调用 `mw_status`、`mw_info`、`mw_diagnose`。
+从源码构建时用 `cargo build --release -p mw-mcp`（可执行文件在 `target/release/mw-mcp`）；如需无头代理宿主或桌面端，在 `client` 工作区构建 `mw-agent` 与 `mw-game`。
 
-环境变量：`MW_PROBE=1` 等同 `--probe`（从启动脚本或标题菜单入口启动时用它）；`MW_PROBE_PORT` 固定端口；`MW_PROBE_DIR` 改发现文件目录；`MW_PROBE_ADDR` 与 `MW_PROBE_TOKEN` 让 `mw-mcp` 直连指定地址。
+`mw_launch` 按以下顺序查找可执行文件：
+1. 环境变量 `MW_AGENT_BIN`（无头）或 `MW_GAME_BIN`（桌面）；
+2. 与 `mw-mcp` 同目录的 `mw-agent` / `mw-game`；
+3. 当前工作目录下的 `client/target/release`、`client/target/debug`。
+
+登记后：
+- 性能分析：对 AI 说“用 mw 工具看看游戏卡不卡”，它会依次调用 `mw_status`、`mw_info`、`mw_diagnose`，需要时再用 `mw_hitches`、`mw_spans`、`mw_trace` 深挖。
+- 整局功能测试：对 AI 说“用 mw_launch 启动超平坦试玩并测试挖掘、背包和截图”，示例流程：
+  1. 调用 `mw_launch`（如 `{"target":"headless","trial":"superflat"}` 或 `{"target":"desktop"}`）。`mw-mcp` 会为实例创建独立的临时探针目录（`mw-probe/agent-<pid>-<n>`），经 `MW_PROBE_DIR` 传入并最多等待 90 秒直到 `endpoint.json` 就绪，随后发出 `notifications/tools/list_changed`。
+  2. 重新获取工具清单，此时出现宿主登记的 `mw_agent_*` 动态工具（命名规则：点号换下划线并加 `mw_` 前缀，如 `agent.state` → `mw_agent_state`）。
+  3. 依次调用 `mw_agent_state`、`mw_agent_act` / `mw_agent_wait`、`mw_agent_inventory`、`mw_agent_command`、`mw_agent_interact` 等核对行为；桌面端调用 `mw_agent_screenshot` 时会自动把 PNG 转成 Base64 `image` 内容返回。
+  4. 多实例可用 `mw_targets` 查看并用 `mw_select` 切换当前目标；结束时调用 `mw_stop`（先发 `agent.quit` 请求存档退出，等待片刻后再强制结束）。`mw-mcp` 退出时也会清理自己拉起的子进程。
+
+环境变量：`MW_PROBE=1` 等同 `--probe`（从启动脚本或标题菜单入口启动时用它）；`MW_AGENT=1` 等同 `--agent`（仅桌面端，隐含探针）；`MW_PROBE_PORT` 固定端口；`MW_PROBE_DIR` 改发现文件目录；`MW_PROBE_ADDR` 与 `MW_PROBE_TOKEN` 让 `mw-mcp` 直连指定地址；`MW_AGENT_BIN` 与 `MW_GAME_BIN` 指定 `mw_launch` 使用的可执行文件路径。
 
 ## 工具
 
-`mw_status`、`mw_info`（硬件与软件参数）、`mw_frame_stats`（FPS、1% 低帧、p50/p95/p99）、`mw_frames`（逐帧）、`mw_spans`（分段占比）、`mw_hitches`（卡顿帧与最慢分段）、`mw_threads`（逐线程 CPU）、`mw_counters`、`mw_logs`（按序号增量、级别、关键字）、`mw_hotspots`（tick 热点，见下）、`mw_diagnose`（自动结论）、`mw_report`（整份报告）、`mw_read_report`（读退出时写出的 `last-report.json`，游戏关闭后仍可分析）。
+静态遥测工具（均带 `title` 与 `annotations`）：`mw_status`、`mw_info`（硬件与软件参数）、`mw_frame_stats`（FPS、1% 低帧、p50/p95/p99）、`mw_frames`（逐帧）、`mw_spans`（分段占比）、`mw_hitches`（卡顿帧与最慢分段）、`mw_threads`（逐线程 CPU，支持 Linux、Windows、macOS）、`mw_counters`、`mw_logs`（按序号增量、级别、关键字）、`mw_hotspots`（tick 热点，见下）、`mw_diagnose`（自动结论）、`mw_report`（整份报告）、`mw_trace`（将最近几秒时间线存成 `.mwtrace` 文件并返回路径）、`mw_read_report`（读退出时写出的 `last-report.json`，游戏关闭后仍可分析）。
+
+生命周期工具：`mw_launch`（拉起 `headless`、`desktop` 或 `server` 独立服务端；`headless` 支持 `flat: true`，`desktop` 支持 `save_dir`/`tier`/`compat`/`metal`/`env`，`server` 支持 `world`/`port`/`invite`/`admin`/`view`/`env`）、`mw_targets`（列出托管实例与默认目录实例）、`mw_select`（按探针目录切换当前目标）、`mw_stop`（先发 `agent.quit` 或写 `stop` 文件再收尾）、`mw_batch`（一次顺序执行最多 64 步 MCP 工具，支持 `stop_on_error`）。
+
+代理工具由目标宿主在 `tools` 应答里动态上报，并映射为 `mw_agent_*`：
+
+- 共用（无头与桌面）：`agent.state`（含体征/饱食度/饱和度/进食/氧气/游泳/熔岩/疾跑/潜行/准星生物等扩展字段）、`agent.inventory`（含副手、饰品、背部、升级槽与光标）、`agent.look`、`agent.act`（支持 `pick` 中键选取）、`agent.wait`、`agent.blocks`、`agent.find`、`agent.command`（无头补齐 `/kill`、`/diet`、`/gravity`、`/spawnpoint`、`/cheats`；桌面联机走远程命令提交）、`agent.action`、`agent.interact`、`agent.window`、`agent.window_click`、`agent.events`（记录离散 `fx` 表现事件）、`agent.save`、`agent.quit`、`agent.actors`（活跃生物与死亡残影）、`agent.drops`（地面掉落物）、`agent.spawn_actor`（单机生成生物）、`agent.set_blocks`（单机批量放置最多 512 格）、`agent.trials`（列出全部内置试玩场景）。
+- 仅无头：`agent.world`（新建/切换世界，支持 `flat`）、`agent.goto`（沿地面寻路到目标格）。
+- 仅桌面：`agent.key`、`agent.mouse`、`agent.text`、`agent.screenshot`（PNG 自动转为 MCP `image` 内容返回）、`agent.ui`、`agent.frames`。
+
+环境变量补充：`MW_SERVER_BIN` 可指定 `mw_launch server` 使用的 `mw-network` 可执行文件路径。
+
+动态代理工具（目标在线且开启控制扩展时出现在 `tools/list`）：
+- 共用：`mw_agent_state`、`mw_agent_inventory`、`mw_agent_look`、`mw_agent_act`、`mw_agent_wait`、`mw_agent_blocks`、`mw_agent_find`、`mw_agent_command`、`mw_agent_action`、`mw_agent_interact`、`mw_agent_window`、`mw_agent_window_click`、`mw_agent_events`、`mw_agent_save`、`mw_agent_quit`。
+- 仅桌面：`mw_agent_key`、`mw_agent_mouse`、`mw_agent_text`、`mw_agent_screenshot`（额外返回 `image` 内容）、`mw_agent_ui`、`mw_agent_frames`。
+- 仅无头：`mw_agent_world`，可选 `mw_agent_goto`。
+
+无头宿主 `mw-agent` 只在收到 `act`、`wait`、`goto` 时按固定步长 0.05 秒推进游戏时间，相同命令序列得到一致的工业状态；也支持 `--script 文件.jsonl` 逐行回放而不开探针。
 
 ## 在代码里埋点
 
@@ -158,7 +189,9 @@ hub.log(Level::Warn, "stream", "区块加载超时");
 
 ## 安全与限制
 
-- 探针只读，没有任何修改游戏状态的命令；只绑定回环地址，请求必须带令牌。
+- 只读探针仍严格只读：仅 `--probe` 或 `MW_PROBE=1` 时不挂接控制扩展，没有任何修改游戏状态的命令；只有显式传入 `--agent`（或 `MW_AGENT=1`）或运行无头 `mw-agent` 时才开放 `agent.*` 控制命令，`endpoint.json` 会以 `"control": true` 标明。
+- 探针只绑定回环地址（`127.0.0.1`），所有请求必须带发现文件里的令牌（Unix 上权限 `0600`）。
+- 仅在受信任的本机测试环境开启 `--agent`，因为代理命令可以执行聊天命令、读写存档和结束进程。
 - 日志和帧环是有界的，满后丢弃最旧的。`mw_logs` 的 `dropped` 说明丢了多少。
 - GPU 耗时（`gpu.frame_ms`，晚两三帧）需要显卡支持时间戳查询，不支持时诊断会说明。逐线程 CPU 采样支持 Linux、Windows、macOS（Windows 与 macOS 用手写系统调用声明，未在真机跑过，靠 CI 的三平台构建与单测验证）。诊断会提示“不在任何分段内”的时间。
 

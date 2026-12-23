@@ -1,0 +1,28 @@
+[package]
+name = "mw-agent"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.92"
+publish.workspace = true
+
+[lib]
+name = "mw_agent"
+path = "src/lib.rs"
+
+[[bin]]
+name = "mw-agent"
+path = "src/main.rs"
+
+[dependencies]
+glam.workspace = true
+mw-chat = { path = "../chat" }
+mw-items = { path = "../../crates/mw-items" }
+mw-play = { path = "../play" }
+mw-player = { path = "../../crates/mw-player" }
+mw-scene.workspace = true
+mw-stream = { path = "../stream" }
+mw-telemetry = { path = "../../crates/mw-telemetry" }
+mw-trials = { path = "../trials" }
+mw-world = { path = "../../crates/mw-world" }
+mw-worldgen = { path = "../../crates/mw-worldgen" }
+serde_json.workspace = true

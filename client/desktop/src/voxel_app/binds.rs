@@ -8,7 +8,7 @@ mod state;
 pub use state::InputState;
 
 /// 动作原本认的键。攻击和使用没有键盘原键，由鼠标路径处理。
-pub(super) fn canonical(a: Action) -> Option<KeyCode> {
+pub(crate) fn canonical(a: Action) -> Option<KeyCode> {
     const DIGITS: [KeyCode; 9] = [
         KeyCode::Digit1,
         KeyCode::Digit2,

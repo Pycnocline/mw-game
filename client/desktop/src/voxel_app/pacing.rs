@@ -67,6 +67,7 @@ impl Play {
     /// 本帧交给界面库的输入。刚被叠加界面用掉的按键和文字不再往下传。
     pub(super) fn egui_input(&mut self) -> egui::RawInput {
         let mut raw = self.gui.take_egui_input(&self.window);
+        raw.events.extend(crate::agent::take_egui_events());
         if self.overlay.take_swallow() | self.command.take_swallow() {
             raw.events.retain(|e| {
                 !matches!(

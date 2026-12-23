@@ -1722,6 +1722,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-agent"
+version = "0.2.0"
+dependencies = [
+ "glam 0.29.3",
+ "mw-chat",
+ "mw-items",
+ "mw-play",
+ "mw-player",
+ "mw-scene",
+ "mw-stream",
+ "mw-telemetry",
+ "mw-trials",
+ "mw-world",
+ "mw-worldgen",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-android"
 version = "0.2.0"
 dependencies = [

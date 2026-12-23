@@ -15,7 +15,11 @@ set -eu
 echo "${PWD##*/} ${RUSTFLAGS:-none} $*" >> "$CALLS"
 [[ "$1" == build ]] || exit 0
 case "${PWD##*/}" in
-    client) name=mw-game; dst=target; [[ "$*" != *mw-inspector* ]] || name=mw-inspector ;;
+    client)
+        name=mw-game; dst=target
+        [[ "$*" != *mw-inspector* ]] || name=mw-inspector
+        [[ "$*" != *mw-agent* ]] || name=mw-agent
+        ;;
     network) name=mw-network; dst=target ;;
     *) name=mw-mcp; dst=network/target ;;
 esac
@@ -66,7 +70,7 @@ class NativeRelease(unittest.TestCase):
         self.assertEqual(result.returncode, expect, result.stderr)
 
     def test_isolation_and_linux_archive(self):
-        for step in ["test", "client", "inspector", "server", "mcp"]:
+        for step in ["test", "client", "inspector", "agent", "server", "mcp"]:
             self.execute("native", step)
         calls = (self.root / "commands").read_text()
         self.assertIn("fmt --all -- --check", calls)
@@ -82,7 +86,7 @@ class NativeRelease(unittest.TestCase):
             (self.root / f).write_text("fixture")
         self.execute("package", "bundle", "README.txt", "build test")
         with tarfile.open(self.root / "bundle.tar.gz") as archive:
-            for name in ["mw-game", "mw-network", "mw-mcp", "mw-inspector"]:
+            for name in ["mw-game", "mw-network", "mw-mcp", "mw-inspector", "mw-agent"]:
                 self.assertTrue(archive.getmember(f"bundle/{name}").mode & 0o111)
             self.assertEqual(archive.extractfile("bundle/BUILD.txt").read(), b"build test\n")
             for name in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json",

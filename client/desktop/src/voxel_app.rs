@@ -12,7 +12,7 @@ use winit::{event_loop::ActiveEventLoop, keyboard::KeyCode as Key, window::Windo
 mod auto_scale;
 mod backdrop;
 mod background;
-mod binds;
+pub(crate) mod binds;
 mod command;
 mod cursor;
 mod dash;
@@ -53,13 +53,13 @@ mod touch;
 mod trial;
 mod ui_actions;
 
-struct Play {
-    window: Arc<Window>,
+pub(crate) struct Play {
+    pub(crate) window: Arc<Window>,
     gui: egui_winit::State,
     gpu: Renderer,
     world: Option<PathBuf>,
-    game: VoxelGame,
-    vui: VoxelUi,
+    pub(crate) game: VoxelGame,
+    pub(crate) vui: VoxelUi,
     notices: mw_ui::NoticeQueue,
     keys: HashSet<Key>,
     last: Instant,
@@ -69,11 +69,11 @@ struct Play {
     shaders: shaders::Shaders,
     generation: framegen::Control,
     weather: view::WeatherView,
-    particles: crate::particles::ParticleHost,
+    pub(crate) particles: crate::particles::ParticleHost,
     moving: crate::moving::Moving,
     hand: crate::hand::Hand,
     start: Instant,
-    locked: bool,
+    pub(crate) locked: bool,
     mouse: Vec2,
     scroll: i32,
     slot: Option<usize>,
@@ -84,8 +84,8 @@ struct Play {
     using: bool,
     use_pressed: bool,
     holding: String,
-    overlay: Overlay,
-    cursor_state: cursor::CursorState,
+    pub(crate) overlay: Overlay,
+    pub(crate) cursor_state: cursor::CursorState,
     ime: bool,
     sprint_tap: bool,
     /// 准星指着的东西，交互菜单用。
@@ -108,12 +108,12 @@ struct Play {
     touch: touch::Touch,
     pad_ui: Vec<mw_ui::UiEvent>,
     peers: players::Peers,
-    net: Option<mw_net::NetSession>,
+    pub(crate) net: Option<mw_net::NetSession>,
     remote_inv: remote_inv::RemoteInv,
     last_loaded_sync: Instant,
     thread_auto: bool,
     ready: Option<snapshot::Snapshot>,
-    immediate: bool,
+    pub(crate) immediate: bool,
     /// 指挥台俯视视角。
     command: command::Command,
 }
@@ -164,6 +164,7 @@ impl Play {
         self.on_life(&out, dt);
         self.particles
             .update(&mut self.gpu, &self.game, &out.fx_events, dt);
+        crate::agent::scene::record_fx_events(self.game.global_time_ms(), &out.fx_events);
         self.holding = out.holding.clone();
         self.notices.extend(out.notices.drain(..), now);
         self.show_save_notices(std::mem::take(&mut out.save_notices));
@@ -237,20 +238,33 @@ impl Play {
         self.forward_remote_inventory(dt);
         let deferred =
             defer && self.may_defer() && !out.vitals.dead && self.display.same_target(out.target);
+        let mut agent_shot = None;
         if deferred {
             self.ready = Some(snapshot::Snapshot { frame, marks, full });
         } else {
             let shot = self.shot_path();
+            let pre = shot.as_deref().map(crate::agent::stamp_shot);
             let frame = Frame {
                 moving: &marks,
                 ..frame
             };
-            timed("render", || {
+            let draw_res = timed("render", || {
                 self.gpu.draw(&frame, &ctx, full, shot.as_deref())
-            })?;
+            });
+            if let Err(ref e) = draw_res {
+                if let (Some(path), Some(pre)) = (shot.as_deref(), pre.as_ref()) {
+                    crate::agent::after_shot_draw(path, pre, &Err(e.clone()));
+                }
+            }
+            draw_res?;
+            agent_shot = shot.zip(pre);
             self.export_gpu();
         }
         self.report_shots();
+        if let Some((path, pre)) = agent_shot {
+            crate::agent::after_shot_draw(&path, &pre, &Ok(()));
+        }
+        crate::agent::poll_shot_timeout();
         let traffic = self.net.as_ref().and_then(mw_net::NetSession::traffic);
         crate::probe::gauges(stats.loaded, stats.live_meshes, &self.gpu, traffic);
         let priming = deferred && !displayed;

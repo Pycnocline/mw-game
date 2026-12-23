@@ -37,6 +37,7 @@ impl Play {
             };
             let msg = save_message(&notice);
             crate::diag::log(level, "voxel_app", &msg);
+            crate::agent::record_event(self.game.global_time_ms(), "save", msg.clone());
             eprintln!("{msg}");
             self.push_notice(msg);
         }
@@ -53,7 +54,7 @@ impl Play {
     }
 
     /// 保存世界、玩家背包与叠加状态；任一失败均推送进 HUD 通知队列。
-    pub(super) fn save(&mut self) {
+    pub(crate) fn save(&mut self) {
         self.save_snapshot(true);
     }
 
@@ -92,7 +93,7 @@ impl Play {
     }
 
     /// 正常退出世界时存档并尽力创建一次滚动备份，失败写入日志与 HUD 队列，不阻塞退出。
-    pub(super) fn save_on_exit(&mut self) {
+    pub(crate) fn save_on_exit(&mut self) {
         if let Some(session) = &self.net {
             session.disconnect();
             return;

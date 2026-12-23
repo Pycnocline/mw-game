@@ -950,6 +950,7 @@ desk.mode.unknown_mode = 未知的游戏模式
 desk.main.pack_problem = 材质包有问题：{problem}
 desk.main.world_timeout = 体素世界没有按时生成：网格 {meshes} 个
 desk.main.snapshot_path_missing = 请指定截图路径
+desk.agent.left_to_menu = 游戏局已切换回菜单，任务已取消
 # --- storage.rs ---
 desk.save.failed = 存档失败：{error}
 desk.save.backup_failed = 自动备份失败：{error}

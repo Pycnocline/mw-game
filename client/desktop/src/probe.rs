@@ -184,9 +184,18 @@ impl Dev {
             .ok()
             .and_then(|v| v.parse().ok())
             .unwrap_or(0);
-        let probe = Probe::start(hub.clone(), port, &mw_telemetry::probe::default_dir())
-            .map_err(|e| eprintln!("探针启动失败：{e}"))
-            .ok();
+        let ext = crate::agent::extension();
+        let control = ext.is_some();
+        let probe = Probe::start_with(
+            hub.clone(),
+            port,
+            &mw_telemetry::probe::default_dir(),
+            ext,
+            "desktop",
+            control,
+        )
+        .map_err(|e| eprintln!("探针启动失败：{e}"))
+        .ok();
         if let Some(p) = &probe {
             hub.log(Level::Info, "probe", &format!("探针监听 {}", p.addr));
         }

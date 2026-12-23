@@ -1,6 +1,9 @@
+//! `mw-mcp` 标准输入输出入口。
+
 use std::io::{BufRead, Write};
 
 fn main() {
+    let mut server = mw_mcp::rpc::Server::new();
     let stdin = std::io::stdin();
     let mut out = std::io::stdout().lock();
     for line in stdin.lock().lines() {
@@ -8,10 +11,12 @@ fn main() {
         if line.trim().is_empty() {
             continue;
         }
-        if let Some(reply) = mw_mcp::rpc::handle_line(&line) {
+        for reply in server.handle_line(&line) {
             if writeln!(out, "{reply}").and_then(|_| out.flush()).is_err() {
-                break;
+                server.manager.shutdown_all();
+                return;
             }
         }
     }
+    server.manager.shutdown_all();
 }

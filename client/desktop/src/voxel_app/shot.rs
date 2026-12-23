@@ -11,6 +11,9 @@ impl Play {
         if let Some(path) = self.overlay.gpu_export.take_shot() {
             return Some(path);
         }
+        if let Some(path) = crate::agent::take_shot_for_draw() {
+            return Some(path);
+        }
         if !std::mem::take(&mut self.shot) {
             return None;
         }
@@ -71,6 +74,9 @@ impl Play {
     /// 失败只在聊天栏说一句，游戏照常。
     pub(super) fn report_shots(&mut self) {
         for (path, result) in self.gpu.take_shots() {
+            if crate::agent::finish_shot(&path, &result) {
+                continue;
+            }
             match result {
                 Ok(()) => {
                     let text = mw_ui::i18n::tr_args(

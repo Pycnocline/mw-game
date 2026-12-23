@@ -27,7 +27,7 @@ impl Play {
     }
 
     /// 远端模式（`self.net.is_some()`）下处理聊天框提交内容。
-    pub(super) fn submit_remote(&mut self, what: Submitted) {
+    pub(crate) fn submit_remote(&mut self, what: Submitted) {
         let Some(session) = self.net.as_ref() else {
             return;
         };

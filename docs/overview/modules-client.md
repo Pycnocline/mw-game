@@ -93,7 +93,7 @@ flowchart TB
 
 ## mw-desktop　窗口与入口（`client/desktop`）
 
-- **做什么**：唯一的可执行入口 `mw-game`：窗口循环（winit）、标题主菜单、世界管理与自动备份、设置（含音频六通道、可达性、手柄改键）、联机连接表单与在线玩家列表、材质包加载、生物与环境渲染、`overlay`（HUD、聊天、地图、命令执行）、`gameui`（背包、熔炉与机器界面）、`sfx`、`probe`（遥测）、滚动日志与崩溃诊断、`--snapshot` 离屏截图、`--smoke` 无图形烟雾测试。
+- **做什么**：唯一的可执行入口 `mw-game`：窗口循环（winit）、标题主菜单、世界管理与自动备份、设置（含音频六通道、可达性、手柄改键）、联机连接表单与在线玩家列表、材质包加载、生物与环境渲染、`overlay`（HUD、聊天、地图、命令执行）、`gameui`（背包、熔炉与机器界面）、`sfx`、`probe`（遥测）、`agent`（`--agent` / `MW_AGENT=1` 代理控制：经 `mw-telemetry` 扩展邮箱在主线程处理查询、跨帧动作、合成键鼠与 PNG 截图）、滚动日志与崩溃诊断、`--snapshot` 离屏截图、`--smoke` 无图形烟雾测试。
 - **编译期特性**：`default = ["factory", "vault", "farm", "husbandry", "combat", "claims", "gamepad"]`；`claims` 额外引入 `mw-mod-claims`、`mw-runtime`、`mw-save`，`gamepad` 引入 `gilrs` 手柄后端。
 - **依赖 / 被依赖**：汇总上面所有客户端包加 `mw-ui`、`mw-items`、`mw-telemetry`、可选 `mw-machine-ui` / `mw-mod-claims` / `mw-runtime` / `mw-save`。
 - **负责方**：本方。**完成度**：G0–G4 默认装配验收完成；联机界面与最小闭环已接线，桌面稳定性与加载性能持续优化。
@@ -114,4 +114,5 @@ flowchart TB
 - **mw-simulator**（`apps/`）：M0 命令行回放器。`cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json` 末行应为 `PASS 9 cases, 57 checkpoints, 3 schedules`；另有 `--at` 查询与 `--bench`。
 - **mw-demo**（`apps/` 与 `demo/`）：浏览器原型。同一个 `mw-machine::orders` 编成 WebAssembly，由 `demo/*.js` 渲染；`python3 -B demo/build.py` 构建。
 - **mw-telemetry**（`crates/mw-telemetry`）：运行时遥测（帧时间环、分段耗时、计数器、日志环、系统与显卡参数、卡顿检测、只读探针），并新增滚动日志文件、分级过滤与脱敏崩溃报告原语（#978 / #986 / #998）；被 `mw-runtime`、`mw-desktop`、`mw-headless`、`mw-mcp` 使用。**mw-mcp**（`apps/`）把探针转成 MCP 工具，见 `docs/guides/devtools.md`。
+- **mw-agent**（`client/agent`）：无窗口代理宿主，不开窗口与图形设备，复用 `mw-play`、`mw-trials`、`mw-chat` 与 `mw-telemetry` 控制扩展按固定 0.05 秒步长驱动整局游戏。支持探针常驻模式和 `--script FILE.jsonl` 回放模式；仅在 `agent.act`、`agent.wait` 与 `agent.goto` 时推进游戏时间，确保相同命令序列产生一致的工业状态与背包结果。
 - **web/**：网页控制台前端，静态页面，无构建步骤；已接通 `mw-headless --console` 本机只读年表与库存查询接口（`GET /api/chronicle`、`POST /api/query`）及 `--bridge-dir` 目录投递；早期 `mock/views.json` 仍用于 `?preview=1` 静态预览。`mw-console`、`mw-console-alerts`、`mw-console-auth`、`mw-console-series`、`mw-board` 这 5 个规则包目前仍无宿主依赖。

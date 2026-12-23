@@ -249,6 +249,7 @@ impl GameUi {
             let survival = self.host.mode() != Mode::Creative;
             mw_ui::hud::draw(&data, self.host.inv(), size, survival, &mut self.list);
         }
+        crate::agent::set_ui_snapshot(&self.list, scale);
         let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-ui"));
         self.painted.paint(
             &ctx.layer_painter(layer),

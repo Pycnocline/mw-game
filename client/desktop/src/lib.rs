@@ -3,6 +3,7 @@
 //! 各平台的入口包只负责启动它。桌面入口（`main.rs`）调 [`main`]，由命令行参数选功能；
 //! 手机入口自己建好窗口循环，准备好资源和存档目录后调 [`play`]。
 
+mod agent;
 mod audit;
 mod bench;
 mod block_icons;
@@ -165,7 +166,9 @@ fn run() -> Result<(), String> {
         return voxel_shot::run(Path::new(path), has("--compat"), tier, snapshot_time());
     }
     {
-        probe::init(probe::enabled(&args));
+        let agent_on = agent::enabled(&args);
+        agent::init(agent_on);
+        probe::init(agent_on || probe::enabled(&args));
         let windows = winit::event_loop::EventLoop::new().map_err(|e| e.to_string())?;
         voxel_app::run(windows, has("--compat"), tier)
     }

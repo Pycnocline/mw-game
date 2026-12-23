@@ -56,7 +56,6 @@ impl ParticleHost {
     }
 
     /// 当前活动粒子数量。
-    #[cfg(test)]
     pub fn active_count(&self) -> usize {
         self.sys.active_count()
     }

@@ -950,6 +950,7 @@ desk.mode.unknown_mode = Unknown game mode
 desk.main.pack_problem = Problem with the texture pack: {problem}
 desk.main.world_timeout = The voxel world was not generated in time: {meshes} meshes
 desk.main.snapshot_path_missing = Please specify a screenshot path
+desk.agent.left_to_menu = Game left to menu; task cancelled
 # --- storage.rs ---
 desk.save.failed = Save failed: {error}
 desk.save.backup_failed = Auto-backup failed: {error}

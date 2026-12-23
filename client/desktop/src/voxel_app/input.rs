@@ -33,17 +33,28 @@ impl Play {
         let PhysicalKey::Code(raw) = event.physical_key else {
             return;
         };
-        self.pad.notify_keyboard_mouse();
         let down = event.state == ElementState::Pressed;
+        self.keyboard_parts(raw, event.text.as_deref(), event.repeat, down);
+    }
+
+    /// 键盘事件核心路径（真实按键与代理合成按键共用）。
+    pub(crate) fn keyboard_parts(
+        &mut self,
+        raw: Key,
+        text: Option<&str>,
+        repeat: bool,
+        down: bool,
+    ) {
+        self.pad.notify_keyboard_mouse();
         self.input.track(raw, down);
-        if self.command_key(raw, down, event.repeat) {
+        if self.command_key(raw, down, repeat) {
             return;
         }
         let chord = self.input.chord(raw);
         let window = self.vui.ui.open();
         // 按键设置页等新键时，这个键只用来改键（Esc 留给界面取消）。
         if self.vui.ui.ui.listening_key() && raw != Key::Escape {
-            if let Some(name) = self.input.capture(raw, down).filter(|_| !event.repeat) {
+            if let Some(name) = self.input.capture(raw, down).filter(|_| !repeat) {
                 self.vui.ui.ui.bind_key(&name);
                 self.save_settings_now();
             }
@@ -52,7 +63,7 @@ impl Play {
         let keys = &self.vui.ui.ui.settings.keys;
         // 全屏切换任何时候都认，聊天框开着也一样。
         if super::binds::translate(keys, raw, &chord, window) == Some(Key::F11) {
-            if down && !event.repeat {
+            if down && !repeat {
                 self.toggle_fullscreen();
             }
             return;
@@ -60,7 +71,7 @@ impl Play {
         // 聊天框开着时键盘只属于输入：不经过改键翻译，输入法组字期间的编辑键留给输入法。
         if self.overlay.chat.is_open() {
             if !(self.preedit && is_edit_key(raw)) {
-                self.press_key(raw, event.text.as_deref(), event.repeat, down);
+                self.press_key(raw, text, repeat, down);
             }
             return;
         }
@@ -69,12 +80,12 @@ impl Play {
             return;
         }
         if let Some(a) = super::binds::pointer_action(keys, &chord, window) {
-            if !event.repeat {
+            if !repeat {
                 self.pointer_button(a, down);
             }
             return;
         }
-        if !event.repeat && self.extension_key(&chord, down) {
+        if !repeat && self.extension_key(&chord, down) {
             return;
         }
         let released = if down { None } else { self.input.release(raw) };
@@ -86,11 +97,11 @@ impl Play {
         if down {
             self.input.press(raw, k);
         }
-        self.press_key(k, event.text.as_deref(), event.repeat, down);
+        self.press_key(k, text, repeat, down);
     }
 
     /// 输入法事件：提交的文字进聊天框，并记录是否正在组字。
-    pub(super) fn ime_event(&mut self, ime: winit::event::Ime) {
+    pub(crate) fn ime_event(&mut self, ime: winit::event::Ime) {
         use winit::event::Ime;
         match ime {
             Ime::Commit(text) => {
@@ -104,7 +115,7 @@ impl Play {
     }
 
     /// 鼠标按下或松开：界面开着交给界面，否则按绑定当攻击、使用或别的动作。
-    pub(super) fn mouse_button(&mut self, button: MouseButton, down: bool) {
+    pub(crate) fn mouse_button(&mut self, button: MouseButton, down: bool) {
         self.pad.notify_keyboard_mouse();
         if button == MouseButton::Left {
             self.left_down = down;
@@ -217,7 +228,7 @@ impl Play {
         }
     }
 
-    pub(super) fn cursor_moved(&mut self, pos: PhysicalPosition<f64>) {
+    pub(crate) fn cursor_moved(&mut self, pos: PhysicalPosition<f64>) {
         let k = self.window.scale_factor() as f32;
         let now = (pos.x as f32 / k, pos.y as f32 / k);
         let (dx, dy) = (now.0 - self.cursor.0, now.1 - self.cursor.1);

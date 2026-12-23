@@ -11,6 +11,7 @@ impl Play {
     }
 
     pub(super) fn push_notice_for(&mut self, msg: String, duration: Duration) {
+        crate::agent::record_event(self.game.global_time_ms(), "notice", msg.clone());
         self.notices.push_for(msg, duration, Instant::now());
     }
 
@@ -32,6 +33,7 @@ impl Play {
             self.overlay.on_archive_mark(&name, at);
         }
         if let Some(death) = out.died.as_ref() {
+            crate::agent::record_event(self.game.global_time_ms(), "death", format!("{death:?}"));
             self.vui.ui.close_for_death();
             self.overlay.on_death(death);
             self.sync_cursor();

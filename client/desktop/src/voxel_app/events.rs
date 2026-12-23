@@ -54,19 +54,21 @@ impl Play {
             WindowEvent::MouseInput { button, state, .. } => {
                 self.mouse_button(button, state == ElementState::Pressed)
             }
-            WindowEvent::MouseWheel { delta, .. } if self.overlay.map.open => {
-                let y = command::wheel_up(delta);
-                self.overlay.map.zoom(y.signum() as i32);
-            }
-            WindowEvent::MouseWheel { delta, .. } if self.command.active() => {
-                self.command_wheel(delta)
-            }
-            WindowEvent::MouseWheel { delta, .. } if self.locked => {
-                let y = command::wheel_up(delta);
-                self.scroll -= y.signum() as i32;
-            }
+            WindowEvent::MouseWheel { delta, .. } => self.mouse_wheel(delta),
             _ => {}
         }
         Ok(())
+    }
+
+    pub(crate) fn mouse_wheel(&mut self, delta: winit::event::MouseScrollDelta) {
+        if self.overlay.map.open {
+            let y = command::wheel_up(delta);
+            self.overlay.map.zoom(y.signum() as i32);
+        } else if self.command.active() {
+            self.command_wheel(delta);
+        } else if self.locked {
+            let y = command::wheel_up(delta);
+            self.scroll -= y.signum() as i32;
+        }
     }
 }

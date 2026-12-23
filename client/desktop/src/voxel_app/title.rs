@@ -15,7 +15,7 @@ use crate::storage;
 use glam::Vec3;
 use mw_scene::scene::Frame;
 use mw_ui::{DrawList, Title, TitleAction};
-use mw_uipaint::{paint, FlatIcons, Translator};
+use mw_uipaint::Translator;
 use std::time::Instant;
 use winit::{event::WindowEvent, event_loop::ActiveEventLoop};
 
@@ -141,7 +141,7 @@ impl TitleScene {
             return Ok(Some(Launch::Trial(id)));
         }
         let ctx = self.shell.gui.egui_ctx().clone();
-        let raw = self.shell.gui.take_egui_input(&self.shell.window);
+        let raw = self.take_egui_input();
         let mut pad_events = self.poll_pad_events();
         let mut launch = None;
         let mut list = DrawList::default();
@@ -236,14 +236,7 @@ impl TitleScene {
                 self.shell.window.set_ime_allowed(keyboard);
             }
             self.title.draw(&mut list);
-            let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-title"));
-            paint(
-                &c.layer_painter(layer),
-                &list,
-                scale,
-                egui::Vec2::ZERO,
-                &FlatIcons,
-            );
+            self.paint_list(c, &list, scale);
             if let Some(n) = &self.notice {
                 egui::Area::new("title-notice".into())
                     .anchor(egui::Align2::CENTER_BOTTOM, egui::vec2(0., -16.))
@@ -280,7 +273,7 @@ impl TitleScene {
             fov: 0.,
             far: 0.,
         };
-        self.shell.gpu.draw(&frame, &ctx, full, None)?;
+        self.draw_frame(&frame, &ctx, full)?;
         // 标题界面前台照旧不限帧，只在失焦时降下来。
         self.shell.pacer.wait(0);
         self.shell.window.request_redraw();
