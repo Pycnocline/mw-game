@@ -77,11 +77,12 @@ impl VoxelUi {
     }
 
     /// 每帧刷新开着的窗口；砂床没了就关掉。
-    pub(super) fn refresh_casting(&mut self, game: &VoxelGame) {
+    pub(super) fn refresh_casting(&mut self, game: &mut VoxelGame) {
         let Some(open) = self.casting.take() else {
             return;
         };
         if !self.ui.ui.casting_open() {
+            game.close_casting(open.at);
             return;
         }
         if !game.is_casting_bed(open.at) {

@@ -1,10 +1,10 @@
 //! 服务端的舀水倒水：规则在 `mw_sandbox::bucket`，与单机同一份。这里核对手持、瞄准与目标格。
 
-use super::block_table::reference;
-use super::exec_act::Planned;
-use super::exec_throw::SpawnView;
-use super::exec_xp::neighbor;
-use super::state::AuthorityState;
+use crate::authority::block_table::reference;
+use crate::authority::exec_act::Planned;
+use crate::authority::exec_throw::SpawnView;
+use crate::authority::exec_xp::neighbor;
+use crate::authority::state::AuthorityState;
 use anyhow::{anyhow, bail, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
 use mw_actions::reach::{check_aim, Sight};
@@ -17,7 +17,7 @@ use mw_session::PlayerId;
 use mw_world::{BlockRegistry, ChunkPos, CHUNK_SIZE};
 
 /// 主手拿桶右键时给出舀取或倒出的计划；没拿桶、或这一下舀不起倒不出返回 `None`。
-pub(super) fn plan_use(
+pub(in crate::authority) fn plan_use(
     st: &AuthorityState,
     views: &BaseViews<'_>,
     player: PlayerId,

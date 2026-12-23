@@ -30,6 +30,8 @@ pub(super) const VOYAGE: u64 = u64::MAX - 10;
 pub(super) const LEAVES: u64 = u64::MAX - 11;
 /// 畜牧散养家禽产蛋掉落。
 pub(super) const HUSBANDRY: u64 = u64::MAX - 12;
+/// 砂床的改动与浇铸。
+pub(super) const CASTING: u64 = u64::MAX - 13;
 
 #[cfg(test)]
 mod tests {
@@ -49,6 +51,7 @@ mod tests {
             super::VOYAGE,
             super::LEAVES,
             super::HUSBANDRY,
+            super::CASTING,
         ];
         let unique: std::collections::BTreeSet<u64> = all.into_iter().collect();
         assert_eq!(unique.len(), all.len());

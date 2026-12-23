@@ -108,6 +108,15 @@ pub(super) fn answer(
     .context("machine access denied")?;
     let locks = &st.chests.containers.locks;
     anyhow::ensure!(locks.allows(pos, player.0), "容器已上锁");
+    // 砂床窗口借机器查询走一趟。
+    if let Some(data) =
+        super::hand_use::casting::window(st, pos).filter(|_| in_reach(st, player, pos))
+    {
+        return Ok(MachineSnapshot {
+            revision: st.factory.as_ref().map_or(0, |h| h.rev()),
+            data: Some(data),
+        });
+    }
     Ok(match &st.factory {
         Some(host) => MachineSnapshot {
             revision: host.rev(),

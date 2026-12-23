@@ -1,6 +1,6 @@
 //! 服务端给抽屉柜装加深件：容量规则在 `mw_mod_containers::deepen`，与单机同一份。
 
-use super::exec_act::Planned;
+use crate::authority::exec_act::Planned;
 use anyhow::{anyhow, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
 use mw_actions::reach::{check_aim, Sight};
@@ -12,7 +12,7 @@ use mw_session::PlayerId;
 use mw_world::{ChunkPos, CHUNK_SIZE};
 
 /// 主手拿加深件点抽屉柜时给出计划；不是这种情形、装满了或没有开锁权返回 `None`。
-pub(super) fn plan_use(
+pub(in crate::authority) fn plan_use(
     block_names: &[String],
     views: &BaseViews<'_>,
     player: PlayerId,

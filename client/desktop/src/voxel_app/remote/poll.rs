@@ -128,7 +128,10 @@ impl Play {
                 SessionEvent::PipeCargo(marks) => self.game.set_remote_marks(marks),
                 #[cfg(feature = "factory")]
                 SessionEvent::MachineContents { pos, data, .. } => {
-                    self.on_machine_contents(pos, data)
+                    let bytes = data.as_deref().unwrap_or_default();
+                    if !self.game.apply_remote_casting(pos, bytes) {
+                        self.on_machine_contents(pos, data)
+                    }
                 }
                 #[cfg(feature = "factory")]
                 SessionEvent::MachineQueryFailed { pos, error } => {

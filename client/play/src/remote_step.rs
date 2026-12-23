@@ -128,6 +128,8 @@ impl VoxelGame {
         #[cfg(feature = "factory")]
         let used = used || self.pick_remote_card(out.action, survival.as_deref());
         let used = used || self.pick_remote_kit(out.action, survival.as_deref());
+        #[cfg(feature = "factory")]
+        let used = used || self.pick_remote_casting(out.action);
         let used =
             used || self.pick_remote_tool(input.use_pressed, out.target, survival.as_deref());
         let used =

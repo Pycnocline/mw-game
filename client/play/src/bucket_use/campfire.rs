@@ -1,7 +1,7 @@
 //! 火焰认矿的单机接线：拿矿石或泥土右键篝火，火按矿变色，过一会儿变回来。
 //!
 //! 规则在 `mw_sandbox::campfire`。变色只用游戏时间；存档、换维度和走远前都先变回平常的火，
-//! 所以世界里不会留下染了色的篝火。联机版的接线在服务端 `authority/campfire.rs`。
+//! 所以世界里不会留下染了色的篝火。联机版的接线在服务端 `authority/hand_use/campfire.rs`。
 
 use crate::game::VoxelGame;
 use crate::output::FrameOutput;

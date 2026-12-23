@@ -159,6 +159,8 @@ fn redo(
             st.wildlife.village = super::wildlife::village::Village::decode(&d.stage)?;
         } else if d.name == ENV_JOURNAL_DOMAIN {
             super::life_env::redo_environment(st, &d.stage, d.post_rev)?;
+        } else if d.name == super::hand_use::casting::DOMAIN {
+            super::hand_use::casting::redo(st, &d.stage, d.post_rev)?;
         } else if d.name == super::voyage_ledger::DOMAIN {
             super::voyage_ledger::redo(st, &d.stage, d.post_rev)?;
         } else if split_qualified(&d.name)?.0 == CONTAINERS_ID {

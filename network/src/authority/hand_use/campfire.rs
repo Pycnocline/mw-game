@@ -2,11 +2,11 @@
 //!
 //! 变色按游戏时间推进；撒火的人走远、换维度，或写存档之前，篝火先变回平常的颜色。
 
-use super::exec_act::Planned;
-use super::fishing::Used;
-use super::state::AuthorityState;
-use super::terrain::{bulk::group, TerrainSnapshot, TERRAIN_ID};
-use super::CommandReceipt;
+use crate::authority::exec_act::Planned;
+use crate::authority::fishing::Used;
+use crate::authority::state::AuthorityState;
+use crate::authority::terrain::{bulk::group, TerrainSnapshot, TERRAIN_ID};
+use crate::authority::CommandReceipt;
 use anyhow::{anyhow, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
 use mw_actions::reach::{check_aim, Sight};
@@ -36,7 +36,7 @@ struct Burning {
 
 /// 全部正在变色的篝火。
 #[derive(Default)]
-pub(super) struct Campfires(Vec<Burning>);
+pub(in crate::authority) struct Campfires(Vec<Burning>);
 
 fn note(flame: Flame, soil: bool) -> &'static str {
     match (flame.ore_item, soil) {
@@ -54,7 +54,7 @@ fn note(flame: Flame, soil: bool) -> &'static str {
 }
 
 /// 手持矿石或散土点篝火时接手；不是这种情形返回 `None`。
-pub(super) fn plan_use(
+pub(in crate::authority) fn plan_use(
     st: &mut AuthorityState,
     views: &BaseViews<'_>,
     player: PlayerId,
@@ -148,7 +148,7 @@ pub(super) fn plan_use(
     }))))
 }
 
-fn terrain(st: &AuthorityState) -> Result<&TerrainSnapshot> {
+pub(in crate::authority) fn terrain(st: &AuthorityState) -> Result<&TerrainSnapshot> {
     let (_, snapshot) = st
         .world
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
@@ -156,7 +156,7 @@ fn terrain(st: &AuthorityState) -> Result<&TerrainSnapshot> {
     Ok(snapshot)
 }
 
-fn block_at(snap: &TerrainSnapshot, at: [i32; 3]) -> Option<BlockId> {
+pub(in crate::authority) fn block_at(snap: &TerrainSnapshot, at: [i32; 3]) -> Option<BlockId> {
     let chunk = at.map(|v| v.div_euclid(CHUNK_SIZE));
     let local = at.map(|v| v.rem_euclid(CHUNK_SIZE) as u8);
     let chunk = snap
@@ -209,7 +209,7 @@ impl AuthorityState {
     }
 
     /// 推进变色的篝火：颜色到时换下一种，全部烧完变回来。
-    pub(super) fn step_campfires(&mut self) -> Result<()> {
+    pub(in crate::authority) fn step_campfires(&mut self) -> Result<()> {
         let now = self.world.now_ms();
         for mut b in std::mem::take(&mut self.campfires.0) {
             let near = self.tending(b.by, &b.dim, b.at);
@@ -231,7 +231,7 @@ impl AuthorityState {
     }
 
     /// 全部篝火立刻变回平常的颜色。写存档前调用。
-    pub(super) fn settle_campfires(&mut self) -> Result<()> {
+    pub(in crate::authority) fn settle_campfires(&mut self) -> Result<()> {
         for b in std::mem::take(&mut self.campfires.0) {
             self.in_dim(&b.dim.clone(), |st| st.recolor(b.at, CAMPFIRE))??;
         }

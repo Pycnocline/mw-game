@@ -9,11 +9,13 @@ mod grid;
 mod layout;
 mod pour;
 mod save;
+mod wire;
 
 pub use grid::{Cell, Cut, H, SPOUT, W};
 pub use layout::{Layout, Mold, COPPER, LAYOUTS, MAX_TIN, TIN};
 pub use pour::{pour, reach, tin_permille, Alloy, Flow, Pour, Stop};
 pub use save::{Beds, DOMAIN};
+pub use wire::{bed_text, parse_bed, read_window, window, WINDOW};
 
 /// 一张砂床：选了哪套铸模、放几份锡、挖了哪些槽。
 #[derive(Debug, Clone, PartialEq, Eq)]

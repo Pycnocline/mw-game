@@ -149,6 +149,13 @@ pub enum RemoteCmd {
         /// 被点击的吸物箱坐标。
         pos: [i32; 3],
     },
+    /// 把整张砂床交给服务端（`mw_casting::bed_text`）；`pour` 为真时接着浇一炉。
+    Casting {
+        /// 砂床文本。
+        text: String,
+        /// 是否浇铸。
+        pour: bool,
+    },
     /// 手持工具对方块使用。服务端重新校验主手和目标。
     ToolUse {
         /// 被点击的方块坐标。

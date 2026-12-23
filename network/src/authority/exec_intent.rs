@@ -52,6 +52,9 @@ fn apply(
         bail!("not an intent command");
     };
     st.ensure_player(player, ticket, now)?;
+    if system == super::hand_use::casting::SYSTEM {
+        return super::hand_use::casting::apply(st, player, verb, arg, now);
+    }
     let core = st
         .players
         .state

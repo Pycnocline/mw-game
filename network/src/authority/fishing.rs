@@ -86,17 +86,20 @@ pub(super) fn hook(
     (pos, face): ([i32; 3], u8),
     expect_rev: u64,
 ) -> Result<Option<Used>> {
-    if let Some(p) = super::bucket::plan_use(st, views, player, (pos, face), expect_rev)? {
+    if let Some(p) = super::hand_use::bucket::plan_use(st, views, player, (pos, face), expect_rev)?
+    {
         return Ok(Some(Used::Commit(Box::new(p))));
     }
     if let Some(used) = super::ruin_sense::plan_use(st, views, player, pos)? {
         return Ok(Some(used));
     }
-    if let Some(used) = super::campfire::plan_use(st, views, player, pos)? {
+    if let Some(used) = super::hand_use::campfire::plan_use(st, views, player, pos)? {
         return Ok(Some(used));
     }
     let creative = st.creative(player);
-    if let Some(p) = super::drawer::plan_use(&st.block_names, views, player, creative, pos)? {
+    if let Some(p) =
+        super::hand_use::drawer::plan_use(&st.block_names, views, player, creative, pos)?
+    {
         return Ok(Some(Used::Commit(Box::new(p))));
     }
     if let Some(used) = super::vault_tools::plan_use(st, views, player, pos)? {

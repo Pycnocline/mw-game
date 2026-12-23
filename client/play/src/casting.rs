@@ -1,7 +1,7 @@
 //! 砂床的单机接线：右键打开砂床，挖槽，用背包里的铜锭和锡矿浇一炉。规则在 `mw-casting`。
 //!
 //! 砂床按维度各存一份；手艺跟着玩家走，换维度时一起带过去。砂床旁边要有篝火才化得开铜。
-//! 联机版还没接，联机时右键砂床没有反应。
+//! 联机时的接线在 `remote/casting.rs`，料和铸件由服务端办。
 
 use crate::game::VoxelGame;
 use crate::saving::Saving;
@@ -167,6 +167,11 @@ impl VoxelGame {
         }
         let bed = self.casting_bed(at);
         let out = self.dim.casting.pour(key(at));
+        // 联机时料和铸件由服务端办，本机只照同一套规则播结果。
+        if self.is_remote_casting() {
+            self.send_casting(at, true);
+            return Ok(out);
+        }
         if !out.done() {
             return Ok(out);
         }
