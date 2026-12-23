@@ -119,6 +119,9 @@ impl Plot {
             Some(Block::Nutrient { need, have }) => {
                 e.u8(4).u32(*need).u32(*have);
             }
+            Some(Block::Dark) => {
+                e.u8(5);
+            }
         }
     }
     pub fn decode(d: &mut Dec) -> Result<Self, String> {
@@ -133,6 +136,7 @@ impl Plot {
                 need: d.u32()?,
                 have: d.u32()?,
             }),
+            5 => Some(Block::Dark),
             _ => return Err("invalid plot block".into()),
         };
         if blocked.is_some() && growth.phase != Phase::Start {

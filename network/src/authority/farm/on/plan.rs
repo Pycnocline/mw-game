@@ -2,6 +2,7 @@
 //! 钩子在核对阶段只改宿主的草稿，提交成功后才由 [`settle`] 换入，失败则丢弃。
 
 use super::grid::ServerGrid;
+use super::plant_plan;
 use super::FarmServer;
 use crate::authority::command::AuthorityCommand;
 use crate::authority::exec_act::Planned;
@@ -11,20 +12,11 @@ use anyhow::{anyhow, bail, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
 use mw_actions::reach::{check_aim, Sight};
 use mw_actions::Outcome;
-use mw_mod_farm::host::{crop_stage_of, sapling_blocks, stage_block_name, use_kind, Env, UseKind};
-use mw_mod_farm::host::{COMPOST, FARMLAND_BLOCK, PRODUCE_WHEAT, SEED_WHEAT};
+use mw_mod_farm::host::{crop_stage_of, stage_block_name, use_kind, Env, UseKind, SEED_WHEAT};
 use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerStage};
 use mw_runtime::action::{Domain, Ledger, ResKey};
 use mw_session::PlayerId;
 use mw_world::{BlockId, BlockPos, ChunkPos, AIR, CHUNK_SIZE};
-
-fn is_plant(views: &BaseViews<'_>, names: &[String], pos: [i32; 3]) -> bool {
-    let name = views
-        .terrain
-        .block(pos)
-        .and_then(|b| names.get(b.0 as usize));
-    name.is_some_and(|n| crop_stage_of(n).is_some() || sapling_blocks().any(|s| s == n))
-}
 
 /// 命令开始前清掉上一次遗留的草稿。
 pub(in crate::authority) fn begin(st: &mut AuthorityState) {
@@ -49,7 +41,7 @@ pub(in crate::authority) fn peek_break(
         return None;
     };
     let name = block_name(st, pos)?;
-    (name == FARMLAND_BLOCK || crop_stage_of(&name).is_some()).then_some(Broken { pos, name })
+    plant_plan::is_tracked_break(&name).then_some(Broken { pos, name })
 }
 
 fn block_name(st: &AuthorityState, pos: [i32; 3]) -> Option<String> {
@@ -69,11 +61,15 @@ pub(super) fn block_name_in(
     names.get(chunk.get(local).0 as usize).cloned()
 }
 
-fn bp(pos: [i32; 3]) -> BlockPos {
+pub(super) fn bp(pos: [i32; 3]) -> BlockPos {
     BlockPos::new(pos[0], pos[1], pos[2])
 }
 
-fn player_stage(views: &BaseViews<'_>, player: PlayerId, ops: Vec<Op>) -> Result<PlayerStage> {
+pub(super) fn player_stage(
+    views: &BaseViews<'_>,
+    player: PlayerId,
+    ops: Vec<Op>,
+) -> Result<PlayerStage> {
     let mut stage = PlayerStage::default();
     for op in ops {
         let intent = Intent {
@@ -123,7 +119,7 @@ pub(in crate::authority) fn plan_use(
         if p == pos {
             views.terrain.selectable(p)
         } else {
-            views.terrain.solid(p) && !is_plant(views, &st.block_names, p)
+            views.terrain.solid(p) && !plant_plan::is_plant(views, &st.block_names, p)
         }
     };
     check_aim(eye, pos, Sight::Block, &blocks_sight).map_err(|r| anyhow!("rejected: {r:?}"))?;
@@ -144,6 +140,8 @@ pub(in crate::authority) fn plan_use(
     let grid = ServerGrid {
         terrain: snap,
         water: &farm.water,
+        opaque: &farm.opaque,
+        emission: &farm.emission,
     };
     let view = st.wildlife.environment().view(&farm.weather);
     let env = Env {
@@ -152,9 +150,8 @@ pub(in crate::authority) fn plan_use(
         view: &view,
     };
     let mut stages = BaseStages::default();
-    let set = |stages: &mut BaseStages, at: [i32; 3], block: u32| {
-        stages.terrain.set(at, BlockId(block));
-    };
+    let set =
+        |stages: &mut BaseStages, at: [i32; 3], block: u32| stages.terrain.set(at, BlockId(block));
     let key = |name: &str| ResKey::plain(name.to_owned());
     match kind {
         UseKind::Till => {
@@ -185,64 +182,23 @@ pub(in crate::authority) fn plan_use(
             let id = farm.ids[usize::from(stage.unwrap_or(1).clamp(1, 4))];
             set(&mut stages, above, id);
         }
-        UseKind::PlantSapling(sapling) => {
-            let above = [pos[0], pos[1] + 1, pos[2]];
-            if views.terrain.block(above) != Some(AIR) {
-                bail!("target not free");
-            }
-            let block = st.block_names.iter().position(|n| n == sapling);
-            let block = block.context("sapling block missing")?;
-            let item = sapling.strip_prefix("base:").unwrap_or(sapling);
-            let ops = if creative {
-                Vec::new()
-            } else {
-                vec![Op::Take {
-                    key: key(item),
-                    count: 1,
-                }]
+        other => {
+            let ctx = plant_plan::PlantCtx {
+                views,
+                block_names: &st.block_names,
+                stages: &mut stages,
+                draft: &mut draft,
+                grid: &grid,
+                env,
+                player,
+                creative,
+                pos,
+                name: &name,
+                now,
             };
-            stages.player = player_stage(views, player, ops)?;
-            draft.plant_sapling(bp(above), now);
-            set(&mut stages, above, block as u32);
-        }
-        UseKind::Feed => {
-            let down = if crop_stage_of(&name).is_some() { 1 } else { 0 };
-            let ground = bp([pos[0], pos[1] - down, pos[2]]);
-            draft.refresh(&grid, env, ground, now);
-            if !draft.feed(ground, now) {
+            if !plant_plan::apply_plant_use(ctx, other, farm.ids[1])? {
                 return Ok(None);
             }
-            let ops = if creative {
-                Vec::new()
-            } else {
-                vec![Op::Take {
-                    key: key(COMPOST),
-                    count: 1,
-                }]
-            };
-            stages.player = player_stage(views, player, ops)?;
-        }
-        UseKind::Harvest => {
-            let below = [pos[0], pos[1] - 1, pos[2]];
-            if draft.cell(bp(below)).is_none_or(|c| c.state.is_none()) {
-                return Ok(None);
-            }
-            draft.refresh(&grid, env, bp(below), now);
-            let Some(count) = draft.harvest(bp(below), now) else {
-                return Ok(None);
-            };
-            let ops = vec![
-                Op::Give {
-                    key: key(PRODUCE_WHEAT),
-                    count,
-                },
-                Op::Give {
-                    key: key(SEED_WHEAT),
-                    count: 1,
-                },
-            ];
-            stages.player = player_stage(views, player, ops)?;
-            set(&mut stages, pos, farm.ids[1]);
         }
     }
     farm.pending = Some(draft);
@@ -272,6 +228,9 @@ pub(in crate::authority) fn settle(st: &mut AuthorityState, broken: Option<Broke
     };
     if let Some(stage) = crop_stage_of(&name) {
         farm.host.break_crop(bp(pos), stage, now);
+        return;
+    }
+    if plant_plan::remove_plant(&mut farm.host, bp(pos), &name) {
         return;
     }
     if farm.host.break_farmland(bp(pos), now) == Some(true) {

@@ -11,6 +11,7 @@
 
 mod grid;
 pub(in crate::authority) mod plan;
+mod plant_plan;
 mod specs;
 mod step;
 
@@ -34,6 +35,10 @@ pub(in crate::authority) struct FarmServer {
     seed: i64,
     /// 按存档方块编号：是不是水。
     water: Vec<bool>,
+    /// 按存档方块编号：是否不透明（遮挡露天光照）。
+    opaque: Vec<bool>,
+    /// 按存档方块编号：发光等级（0~15）。
+    emission: Vec<u8>,
     /// 耕地与阶段 1 到 4 的存档方块编号。
     ids: [u32; 5],
     last_ms: u64,
@@ -106,6 +111,8 @@ impl FarmServer {
             weather: WeatherRegistry::new(),
             seed,
             water: grid::water_table(block_names)?,
+            opaque: grid::opaque_table(block_names)?,
+            emission: grid::emission_table(block_names)?,
             ids,
             last_ms: now,
             seen: BTreeSet::new(),

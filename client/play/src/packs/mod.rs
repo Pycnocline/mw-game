@@ -10,6 +10,8 @@ mod farm_data;
 #[cfg(feature = "farm")]
 mod farm_ops;
 #[cfg(feature = "farm")]
+mod farm_plants;
+#[cfg(feature = "farm")]
 mod farm_save;
 #[cfg(feature = "farm")]
 mod farm_site;

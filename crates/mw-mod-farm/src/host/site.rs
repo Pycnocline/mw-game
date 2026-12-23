@@ -3,6 +3,7 @@
 
 use super::data::climate_at;
 use crate::{FarmSite, Pos};
+use mw_crops::plant::{jitter_percent, pos_subject, PURPOSE_CROP_PACING};
 use mw_genome::Climate;
 use mw_world::environment::{natural_span, EnvironmentView, WeatherRegistry};
 use mw_world::BlockPos;
@@ -25,6 +26,7 @@ pub struct Readings {
     weather: WeatherRegistry,
     view: Option<EnvironmentView>,
     beds: BTreeMap<Pos, Reading>,
+    lit: BTreeMap<Pos, bool>,
     fixed_climate: Option<Climate>,
 }
 
@@ -56,6 +58,7 @@ impl SharedSite {
             weather: WeatherRegistry::new(),
             view: None,
             beds: BTreeMap::new(),
+            lit: BTreeMap::new(),
             fixed_climate: None,
         })))
     }
@@ -85,13 +88,22 @@ impl SharedSite {
     pub fn fix_climate(&self, climate: Climate) {
         self.lock().fixed_climate = Some(climate);
     }
+    /// 记录一块地本步的光照读数。
+    pub fn set_lit(&self, pos: BlockPos, lit: bool) {
+        self.lock().lit.insert(pos_of(pos), lit);
+    }
     /// 忘掉一块地的读数。
     pub fn forget(&self, pos: BlockPos) {
-        self.lock().beds.remove(&pos_of(pos));
+        let mut r = self.lock();
+        let key = pos_of(pos);
+        r.beds.remove(&key);
+        r.lit.remove(&key);
     }
     /// 清空全部地块读数。
     pub fn clear(&self) {
-        self.lock().beds.clear();
+        let mut r = self.lock();
+        r.beds.clear();
+        r.lit.clear();
     }
 }
 
@@ -125,6 +137,30 @@ impl FarmSite for SharedSite {
         r.view.as_ref().map_or((false, u64::MAX), |v| {
             rain_window(&r.weather, r.seed, v, at)
         })
+    }
+    fn lit(&self, pos: Pos) -> bool {
+        let r = self.lock();
+        if r.fixed_climate.is_some() {
+            return true;
+        }
+        r.lit.get(&pos).copied().unwrap_or(true)
+    }
+    fn stage_pacing(&self, pos: Pos, stage: u8, at: u64) -> u32 {
+        let seed = {
+            let r = self.lock();
+            if r.fixed_climate.is_some() {
+                return 100;
+            }
+            r.seed
+        };
+        jitter_percent(
+            seed as u64,
+            pos_subject(pos.x, pos.y, pos.z),
+            (u64::from(stage) << 32) ^ at,
+            PURPOSE_CROP_PACING,
+            75,
+            125,
+        )
     }
 }
 

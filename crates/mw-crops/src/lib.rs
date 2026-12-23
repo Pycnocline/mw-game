@@ -19,6 +19,7 @@ mod codec;
 mod cross;
 mod greenhouse;
 mod growth;
+pub mod plant;
 mod plot;
 mod table;
 mod traits;
@@ -26,6 +27,7 @@ mod wild;
 
 pub use cross::*;
 pub use greenhouse::*;
+pub use plant::*;
 pub use plot::*;
 pub use table::*;
 pub use traits::*;

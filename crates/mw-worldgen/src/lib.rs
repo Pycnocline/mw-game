@@ -43,6 +43,7 @@ pub mod stages;
 mod strata;
 pub mod support;
 pub mod terrain;
+pub mod tree_growth;
 pub mod tree_shapes;
 pub mod trees;
 pub mod versioning;

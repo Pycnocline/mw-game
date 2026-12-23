@@ -48,14 +48,19 @@ impl Field {
         self.farm.save()
     }
     pub fn saved(&self) -> Vec<u8> {
-        encode(&self.farm, &self.cache(), &Default::default())
+        encode(
+            &self.farm,
+            &self.cache(),
+            &Default::default(),
+            &Default::default(),
+        )
     }
     pub fn cache(&self) -> WaterCache {
         self.water.map(|w| (POS, w)).into_iter().collect()
     }
     /// 存档再读回，读回的地块要等下次采样才就绪。
     pub fn reload(self) -> Self {
-        let (farm, cache, _) = decode(&self.saved(), &empty_farm(&self.site)).unwrap();
+        let (farm, cache, _, _) = decode(&self.saved(), &empty_farm(&self.site)).unwrap();
         Self {
             farm,
             site: self.site,

@@ -3,15 +3,18 @@
 
 use super::book::WaterBook;
 use super::data::{cell_arg, PRODUCE_WHEAT, WHEAT_CROP_JSON};
+use super::light::{has_adjacent_water, has_growth_light};
 use super::sapling::Saplings;
 use super::save::{decode, encode};
-use super::site::{block_of, pos_of, SharedSite};
+use super::site::{block_of, pos_of, rain_window, SharedSite};
 use super::water::{source_changed, water_changes, Grid, WaterChanges};
+use super::wild_plant::WildPlants;
 use crate::{CellView, FarmModule, FarmSystem, Pos};
 use mw_crops::CropTable;
 use mw_runtime::local::Interval;
 use mw_world::environment::{EnvironmentView, WeatherRegistry};
-use mw_world::{BlockPos, ChunkPos, WorldEvent};
+use mw_world::{BlockPos, ChunkPos, Precipitation, WorldEvent};
+use mw_worldgen::water_tone::precipitation_at;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 一次步进或交互时宿主给出的环境读数。
@@ -25,7 +28,7 @@ pub struct Env<'a> {
     pub view: &'a EnvironmentView,
 }
 
-/// 拆除作物方块的掉落。
+/// 拆除或收获作物方块的掉落。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CropDrops {
     /// 小麦件数。
@@ -47,23 +50,34 @@ pub struct Stepped {
     pub ran: bool,
     /// 阶段变化或重采样过的植株位置，宿主按当前阶段同步作物方块。
     pub sync: Vec<(BlockPos, u8)>,
-    /// 到期的树苗位置，宿主核对后长成树。
-    pub grow: Vec<BlockPos>,
+    /// 到期的树苗位置与种植时刻（作为树形变化盐值），宿主核对后长成树。
+    pub grow: Vec<(BlockPos, u64)>,
+    /// 到期的自然植物根部位置，宿主调用 [`FarmHost::wild_step`] 核对并生长。
+    pub wild_grow: Vec<BlockPos>,
 }
 
 /// 农耕宿主：模块状态、现场读数与水源缓存放在一起，交互前可整体克隆成草稿。
 #[derive(Clone)]
 pub struct FarmHost {
-    farm: FarmSystem,
+    pub(super) farm: FarmSystem,
     site: SharedSite,
     book: WaterBook,
     pub(super) saplings: Saplings,
+    pub(super) wild_plants: WildPlants,
 }
 
 impl Default for FarmHost {
     fn default() -> Self {
         Self::new()
     }
+}
+
+fn is_raining_at(env: Env<'_>, pos: BlockPos, now: u64) -> bool {
+    let kind = precipitation_at(env.seed, i64::from(pos.x), i64::from(pos.z));
+    if kind.at_height(pos.y) != Precipitation::Rain {
+        return false;
+    }
+    rain_window(env.weather, env.seed, env.view, now).0
 }
 
 impl FarmHost {
@@ -75,6 +89,7 @@ impl FarmHost {
             site,
             book: WaterBook::default(),
             saplings: Saplings::default(),
+            wild_plants: WildPlants::default(),
         }
     }
 
@@ -82,14 +97,16 @@ impl FarmHost {
     pub fn load(&mut self, bytes: Option<&[u8]>) -> Result<(), String> {
         self.book = WaterBook::default();
         self.saplings = Saplings::default();
+        self.wild_plants = WildPlants::default();
         self.site.clear();
         let fresh = empty_farm(&self.site);
         let Some(bytes) = bytes else {
             self.farm = fresh;
             return Ok(());
         };
-        let (farm, cache, saplings) = decode(bytes, &fresh)?;
+        let (farm, cache, saplings, wild_plants) = decode(bytes, &fresh)?;
         self.saplings = saplings;
+        self.wild_plants = wild_plants;
         self.farm = farm;
         self.book.cache = cache;
         for pos in self.farm.cells() {
@@ -100,7 +117,12 @@ impl FarmHost {
 
     /// `farm_plots` 域的字节。
     pub fn save(&self) -> Vec<u8> {
-        encode(&self.farm, &self.book.cache, &self.saplings)
+        encode(
+            &self.farm,
+            &self.book.cache,
+            &self.saplings,
+            &self.wild_plants,
+        )
     }
 
     /// 某格的耕地视图，不推进时间。
@@ -108,14 +130,9 @@ impl FarmHost {
         self.farm.cell_at(pos_of(pos))
     }
 
-    /// 是否既没有耕地也没有树苗。
+    /// 是否既没有耕地，也没有树苗或自然植物。
     pub fn is_empty(&self) -> bool {
-        self.farm.cells().is_empty() && self.saplings.0.is_empty()
-    }
-
-    /// 记下种在 `pos` 的树苗；长成时被挡住的也用它推迟。
-    pub fn plant_sapling(&mut self, pos: BlockPos, now: u64) {
-        self.saplings.plant(pos, now);
+        self.farm.cells().is_empty() && self.saplings.0.is_empty() && self.wild_plants.0.is_empty()
     }
 
     /// 标记区块的灌溉范围可能变了（区块载入、水的增减）。
@@ -123,11 +140,11 @@ impl FarmHost {
         self.book.dirty.insert(chunk);
     }
 
-    fn run(&mut self, now: u64, line: String) -> bool {
+    pub(super) fn run(&mut self, now: u64, line: String) -> bool {
         self.farm.run(now, &line).is_ok()
     }
 
-    /// 一帧推进：先给每块地换读数，再让模块按读数结算，最后列出要同步的作物方块。
+    /// 一帧推进：采样水源与光照、推进农田/树苗，并列出到期自然植物。
     pub fn step(
         &mut self,
         grid: &dyn Grid,
@@ -150,6 +167,10 @@ impl FarmHost {
             if wanted && self.book.sample(grid, &self.site, at, time, changes) && refresh {
                 synced.insert(pos);
             }
+            let crop_pos = at.offset([0, 1, 0]);
+            if wanted && grid.chunk(crop_pos.chunk()).is_some() {
+                self.site.set_lit(at, has_growth_light(grid, crop_pos));
+            }
         }
         self.farm.advance(time.to);
         self.site.settle();
@@ -161,17 +182,23 @@ impl FarmHost {
             .map(|(pos, stage)| (block_of(pos), stage))
             .collect();
         self.book.dirty.clear();
-        let grow = self
-            .saplings
-            .take_due(time.to, |p| grid.chunk(p.chunk()).is_some());
+        let grow = self.saplings.step_all(time.to, env.seed, grid, |p| {
+            is_raining_at(env, p, time.to)
+                || has_adjacent_water(grid, p)
+                || has_adjacent_water(grid, p.offset([0, -1, 0]))
+        });
+        let wild_grow = self
+            .wild_plants
+            .due_positions(time.to, |p| grid.chunk(p.chunk()).is_some());
         Stepped {
             ran: true,
             sync,
             grow,
+            wild_grow,
         }
     }
 
-    /// 交互前把该格追到此刻：以空变更重采水源，再推进模块。返回 `(就绪, 该格已开始的阶段)`。
+    /// 交互前把该格追到此刻：以空变更重采水源与光照，再推进模块。返回 `(就绪, 该格已开始的阶段)`。
     pub fn refresh(
         &mut self,
         grid: &dyn Grid,
@@ -184,6 +211,10 @@ impl FarmHost {
         let ready = self
             .book
             .sample(grid, &self.site, pos, time, Some(&WaterChanges::new()));
+        let crop_pos = pos.offset([0, 1, 0]);
+        if grid.chunk(crop_pos.chunk()).is_some() {
+            self.site.set_lit(pos, has_growth_light(grid, crop_pos));
+        }
         self.farm.advance(now);
         self.site.settle();
         let stage = ready

@@ -5,9 +5,10 @@ use crate::look_extra::LookLine;
 use crate::packs::farm_data::{
     ClientGrid, CROP_STAGE_BLOCKS, FARMLAND_BLOCK, PRODUCE_WHEAT, SEED_WHEAT,
 };
+use crate::packs::farm_plants::step_plants;
 use crate::PackContext;
 use mw_crops::{Block as CropBlock, PlotState};
-use mw_mod_farm::host::{grow_edits, sapling_blocks, Env, FarmHost};
+use mw_mod_farm::host::{Env, FarmHost};
 use mw_mod_farm::CellView;
 #[cfg(test)]
 use mw_mod_terrain::TerrainState;
@@ -74,37 +75,9 @@ pub(crate) fn step_frame(
             edits.push(edit);
         }
     }
-    for pos in stepped.grow {
-        edits.extend(sapling_growth_edits(host, ctx, pos));
-    }
+    step_plants(host, ctx, stepped.grow, stepped.wild_grow, &mut edits);
     ctx.commit_blocks(&edits);
     stepped.ran
-}
-
-/// 计算到期树苗长成树所需的写入；已经不是树苗的忽略，树干被挡住的过一阵再试。
-fn sapling_growth_edits(
-    host: &mut FarmHost,
-    ctx: &mut PackContext<'_>,
-    pos: BlockPos,
-) -> Vec<(BlockPos, BlockId)> {
-    let name_at = |p: BlockPos| {
-        let id = ctx.world.block(p)?;
-        Some(ctx.registry.def(id)?.name.clone())
-    };
-    let Some(name) = name_at(pos).filter(|n| sapling_blocks().any(|s| s == n)) else {
-        return Vec::new();
-    };
-    let Some(edits) = grow_edits(ctx.seed, pos, &name, &name_at) else {
-        host.plant_sapling(pos, ctx.now_ms);
-        return Vec::new();
-    };
-    edits
-        .into_iter()
-        .filter_map(|(at, block)| {
-            let id = ctx.registry.lookup(block)?;
-            (ctx.world.block(at).is_some() && ctx.world.may_edit(at)).then_some((at, id))
-        })
-        .collect()
 }
 
 /// 交互前把该格追到此刻。返回该格是否就绪。
@@ -129,12 +102,12 @@ pub(crate) fn harvest_cell(
     farm_pos: BlockPos,
 ) -> bool {
     refresh_cell(host, ctx, farm_pos);
-    let Some(count) = host.harvest(farm_pos, ctx.now_ms) else {
+    let Some(drops) = host.harvest_with_drops(farm_pos, ctx.seed, ctx.now_ms) else {
         return false;
     };
     let above = farm_pos.offset([0, 1, 0]);
-    let _ = ctx.drop_by_key(above, PRODUCE_WHEAT, count);
-    let _ = ctx.drop_by_key(above, SEED_WHEAT, 1);
+    let _ = ctx.drop_by_key(above, PRODUCE_WHEAT, drops.produce);
+    let _ = ctx.drop_by_key(above, SEED_WHEAT, drops.seeds);
     if let Some(s1) = ctx.registry.lookup(CROP_STAGE_BLOCKS[0]) {
         ctx.commit_block(above, s1);
     }
@@ -156,6 +129,7 @@ pub(crate) fn format_look(cell: &CellView, block_id: &str) -> Vec<LookLine> {
                 crate::i18n::tr_args("play.farm.wheat_stage", &[("stage", &stage_s)])
             }
             PlotState::Blocked(CropBlock::Dry) => crate::i18n::tr("play.farm.wheat_dry"),
+            PlotState::Blocked(CropBlock::Dark) => crate::i18n::tr("play.farm.wheat_dark"),
             PlotState::Blocked(CropBlock::Climate(_)) => crate::i18n::tr("play.farm.wheat_climate"),
             PlotState::Blocked(CropBlock::Nutrient { .. }) => {
                 crate::i18n::tr("play.farm.wheat_nutrient")

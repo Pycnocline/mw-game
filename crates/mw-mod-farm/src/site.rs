@@ -57,4 +57,12 @@ pub trait FarmSite: Send + Sync + 'static {
     /// 从 `at` 毫秒起该位置是否淋到足量降雨，以及该答案持续到的最后一毫秒（含）。
     /// 干燥地区和降雪地区不算。
     fn raining(&self, pos: Pos, at: u64) -> (bool, u64);
+    /// 该位置是否有足够光照支持植物生长。默认总是透光。
+    fn lit(&self, _pos: Pos) -> bool {
+        true
+    }
+    /// 作物从 `at` 毫秒开始第 `stage` 阶段的耗时百分比。默认 100（无随机抖动）。
+    fn stage_pacing(&self, _pos: Pos, _stage: u8, _at: u64) -> u32 {
+        100
+    }
 }

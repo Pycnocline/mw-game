@@ -7,6 +7,7 @@ use crate::generator::{GenCtx, Stage};
 use crate::hash::{below, hash2};
 use crate::land::Species;
 use crate::terrain::SEA_LEVEL;
+pub use crate::tree_growth::planted_cells_varied;
 pub use crate::tree_shapes::Shape;
 use crate::tree_shapes::{species, REACH};
 use mw_world::BlockId;
@@ -213,7 +214,7 @@ fn hang_vines(ctx: &GenCtx, chunk: &mut dyn ChunkAccess, t: &Tree) {
 }
 
 /// 离树干（一格或两格见方）的距离削成圆冠后，(dx, dz) 是否在这层里。
-fn covers(w: i64, r: i64, dx: i64, dz: i64) -> bool {
+pub(crate) fn covers(w: i64, r: i64, dx: i64, dz: i64) -> bool {
     let ex = (-dx).max(dx - (w - 1)).max(0);
     let ez = (-dz).max(dz - (w - 1)).max(0);
     r < 2 || ex * ex + ez * ez <= r * r + r / 2

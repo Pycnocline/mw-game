@@ -146,6 +146,12 @@ impl VoxelGame {
             let (own, held) = (survival.as_deref_mut(), (held, hand));
             placed = self.join_line(&mut out.action, out.target, held, own, fx.notices);
         }
+        #[cfg(feature = "farm")]
+        let used_actor = used_actor
+            || (placed.is_none() && {
+                let mut io = fx.io(survival.as_deref_mut());
+                self.try_plant_on_place(&input, out.action, out.target, &mut io)
+            });
         if !used_actor && placed.is_none() {
             placed = self.place_block(
                 out.action,

@@ -30,7 +30,12 @@ pub enum Block {
     Substrate(String),
     Climate(Vec<EnvMiss>),
     Dry,
-    Nutrient { need: u32, have: u32 },
+    Nutrient {
+        need: u32,
+        have: u32,
+    },
+    /// 光照不足。
+    Dark,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PlotEvent {
@@ -96,14 +101,18 @@ impl Plot {
         self.growth.acc.rem
     }
 
-    fn start(
+    fn start_with(
         &mut self,
         at: u64,
         def: &CropDef,
         soil: &mut Soil,
         env: &PlotEnv,
-        pacing: u32,
+        lit: bool,
+        pacing: impl FnOnce(u8, u64) -> u32,
     ) -> Result<(), Block> {
+        if !lit {
+            return Err(Block::Dark);
+        }
         let g = &mut self.growth;
         if g.stage == 1 {
             if let Some(id) = &def.substrate {
@@ -123,8 +132,9 @@ impl Plot {
                 have: soil.nutrient,
             });
         }
+        let pct = pacing(g.stage, at);
         soil.nutrient -= need;
-        g.begin(def, at, pacing);
+        g.begin(def, at, pct);
         self.blocked = None;
         Ok(())
     }
@@ -138,14 +148,16 @@ impl Plot {
         }
     }
 
-    pub fn advance_to(
+    #[allow(clippy::too_many_arguments)]
+    fn step_to(
         &mut self,
         now_ms: u64,
         t: &CropTable,
         soil: &mut Soil,
         env: &PlotEnv,
-        pacing_percent: u32,
+        lit: bool,
         auto_harvest: bool,
+        mut pacing: impl FnMut(u8, u64) -> u32,
     ) -> Vec<PlotEvent> {
         let mut events = Vec::new();
         let def = &t.defs[self.growth.crop as usize];
@@ -159,7 +171,7 @@ impl Plot {
                 }
                 events.push(self.reap(def, at_ms));
             }
-            if let Err(why) = self.start(at_ms, def, soil, env, pacing_percent) {
+            if let Err(why) = self.start_with(at_ms, def, soil, env, lit, &mut pacing) {
                 if self.blocked.as_ref() != Some(&why) {
                     events.push(PlotEvent::Blocked {
                         at_ms,
@@ -174,6 +186,20 @@ impl Plot {
         events
     }
 
+    pub fn advance_to(
+        &mut self,
+        now_ms: u64,
+        t: &CropTable,
+        soil: &mut Soil,
+        env: &PlotEnv,
+        pacing_percent: u32,
+        auto_harvest: bool,
+    ) -> Vec<PlotEvent> {
+        self.step_to(now_ms, t, soil, env, true, auto_harvest, |_, _| {
+            pacing_percent
+        })
+    }
+
     /// 手动收获的地块按雨水窗口追赶。回调返回该时刻是否有足量降雨以及
     /// 本次天气仍有效的最后一毫秒。固定灌溉、土壤和气候在本段内不变。
     pub fn advance_with_rain(
@@ -183,25 +209,50 @@ impl Plot {
         soil: &mut Soil,
         env: &PlotEnv<'_>,
         pacing_percent: u32,
-        mut rain: impl FnMut(u64) -> (bool, u64),
+        rain: impl FnMut(u64) -> (bool, u64),
     ) {
+        self.advance_field(now_ms, t, soil, env, true, rain, |_, _| pacing_percent);
+    }
+
+    /// 手动收获地块按光照、雨水窗口和逐阶段随机节奏追赶。
+    ///
+    /// 每个阶段真正开长前先检查 `lit`（不足则阻塞为 [`Block::Dark`] 且不扣养分），
+    /// 并调用 `pacing(stage, at_ms)` 获取该阶段耗时百分比（夹紧为 `>= 1`）。
+    /// 处于生长中但尚未到期时，即使 `!lit` 也不会强行回退当前阶段。
+    #[allow(clippy::too_many_arguments)]
+    pub fn advance_field(
+        &mut self,
+        now_ms: u64,
+        t: &CropTable,
+        soil: &mut Soil,
+        env: &PlotEnv<'_>,
+        lit: bool,
+        mut rain: impl FnMut(u64) -> (bool, u64),
+        mut pacing: impl FnMut(u8, u64) -> u32,
+    ) -> Vec<PlotEvent> {
+        let mut events = Vec::new();
         let irrigated = env.watered;
         let mut at = self.growth.at;
         while at <= now_ms && !matches!(self.growth.phase, Phase::Ripe | Phase::Beyond) {
-            let (wet, end) = if irrigated { (true, now_ms) } else { rain(at) };
+            let (wet, end) = if !lit || irrigated {
+                (irrigated, now_ms)
+            } else {
+                rain(at)
+            };
             let env = PlotEnv {
                 watered: wet,
                 ..*env
             };
             let through = end.clamp(at, now_ms);
+            let mut pace = |stage, at_ms| pacing(stage, at_ms).max(1);
             // 已阻塞的地块按传入时刻重试，必须在窗口第一毫秒就能重新开长。
             if self.blocked.is_some() {
-                self.advance_to(at, t, soil, &env, pacing_percent, false);
+                events.extend(self.step_to(at, t, soil, &env, lit, false, &mut pace));
             }
             if self.blocked.is_none() {
-                self.advance_to(through, t, soil, &env, pacing_percent, false);
+                events.extend(self.step_to(through, t, soil, &env, lit, false, &mut pace));
             }
-            // 沿用存档中的待检查时刻。换帧或重载都无需重放已确认的旱期。
+            // 沿用存档中的待检查时刻。换帧或重载都无需重放已确认的旱期或暗期。
             if self.blocked.is_some() {
                 self.growth.at = through;
             }
@@ -210,6 +261,7 @@ impl Plot {
             }
             at = (through + 1).max(self.growth.at);
         }
+        events
     }
 
     pub fn harvest(
@@ -226,7 +278,9 @@ impl Plot {
         let def = &t.defs[self.growth.crop as usize];
         let event = self.reap(def, now_ms);
         self.growth.at = now_ms;
-        self.blocked = self.start(now_ms, def, soil, env, pacing_percent).err();
+        self.blocked = self
+            .start_with(now_ms, def, soil, env, true, |_, _| pacing_percent)
+            .err();
         Some(event)
     }
 }

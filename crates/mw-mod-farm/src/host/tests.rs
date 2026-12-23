@@ -67,8 +67,9 @@ fn classifies_by_block_and_held_item() {
 
 #[test]
 fn update_frequency_does_not_change_the_saved_bytes() {
-    let once = run(&[40_000]);
-    let sliced = run(&[50, 1_000, 1_001, 9_999, 20_000, 33_333, 40_000]);
+    // 正常游戏每阶段有 75%..=125% 随机抖动，WILD_TRAITS 4 阶段理论最大约 9091 * 4 * 1.25 = 45_456 ms，取 50_000 ms 确保成熟。
+    let once = run(&[50_000]);
+    let sliced = run(&[50, 1_000, 1_001, 9_999, 20_000, 33_333, 50_000]);
     assert_eq!(once.save(), sliced.save());
     let cell = once.cell(POS).unwrap();
     assert_eq!(cell.state, Some(PlotState::Mature));
@@ -76,14 +77,14 @@ fn update_frequency_does_not_change_the_saved_bytes() {
 
 #[test]
 fn harvest_and_break_follow_the_single_player_numbers() {
-    let mut host = run(&[40_000]);
-    assert!(host.harvest(POS, 40_000).is_some_and(|n| n >= 1));
+    let mut host = run(&[50_000]);
+    assert!(host.harvest(POS, 50_000).is_some_and(|n| n >= 1));
     assert!(
         host.cell(POS).is_some_and(|c| c.state.is_some()),
         "收获后作物重新开始生长"
     );
-    let mut ripe = run(&[40_000]);
-    let drops = ripe.break_crop(POS.offset([0, 1, 0]), 4, 40_000);
+    let mut ripe = run(&[50_000]);
+    let drops = ripe.break_crop(POS.offset([0, 1, 0]), 4, 50_000);
     assert_eq!(
         drops,
         CropDrops {

@@ -13,6 +13,14 @@ pub trait Grid {
     fn chunk(&self, pos: ChunkPos) -> Option<&Chunk>;
     /// 该方块编号是否是水（不含岩浆）。
     fn is_water(&self, block: BlockId) -> bool;
+    /// 该方块编号是否不透明（遮挡露天光照）。默认透明，兼容既有实现。
+    fn is_opaque(&self, _block: BlockId) -> bool {
+        false
+    }
+    /// 该方块编号的发光等级（0~15）。默认不发光，兼容既有实现。
+    fn light_emission(&self, _block: BlockId) -> u8 {
+        0
+    }
 }
 
 // 灌溉范围为 9 × 3 × 9，任一轴最多跨两个相邻区块。

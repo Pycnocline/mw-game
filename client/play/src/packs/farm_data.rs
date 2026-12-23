@@ -27,6 +27,12 @@ impl mw_mod_farm::host::Grid for ClientGrid<'_> {
     fn is_water(&self, block: BlockId) -> bool {
         self.registry.fluid_class(block) == Some(mw_world::FluidClass::Water)
     }
+    fn is_opaque(&self, block: BlockId) -> bool {
+        self.registry.def(block).is_some_and(|d| d.opaque)
+    }
+    fn light_emission(&self, block: BlockId) -> u8 {
+        self.registry.def(block).map_or(0, |d| d.emission)
+    }
 }
 
 #[cfg(test)]

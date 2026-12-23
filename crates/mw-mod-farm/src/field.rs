@@ -100,15 +100,22 @@ impl FarmSystem {
             };
             // 灌溉与降雨按各自的有效区间合并成一串半开窗口，窗口内状态恒定。
             env.watered = false;
-            bed.plot
-                .advance_with_rain(now, &self.crops, &mut bed.soil, &env, 100, |at| {
+            bed.plot.advance_field(
+                now,
+                &self.crops,
+                &mut bed.soil,
+                &env,
+                site.lit(pos),
+                |at| {
                     let (irrigated, until) = site.irrigated(pos, at);
                     if irrigated {
                         return (true, until);
                     }
                     let (rain, end) = site.raining(pos, at);
                     (rain, end.min(until))
-                });
+                },
+                |stage, at| site.stage_pacing(pos, stage, at),
+            );
         }
     }
     pub(super) fn cross(&mut self, now: u64) {
@@ -172,5 +179,17 @@ impl FarmSystem {
         } else {
             Ok(())
         }
+    }
+    pub(super) fn boost_plot(
+        &mut self,
+        pos: Pos,
+        now: u64,
+        advance_stage: bool,
+    ) -> mw_crops::CompostResult {
+        let Some(bed) = self.plots.get_mut(&pos) else {
+            return mw_crops::CompostResult::NotApplicable;
+        };
+        bed.plot
+            .apply_compost_boost(now, &self.crops, advance_stage)
     }
 }

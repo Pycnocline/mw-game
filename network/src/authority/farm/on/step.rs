@@ -4,10 +4,13 @@ use super::grid::ServerGrid;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
-use mw_mod_farm::host::{crop_stage_of, grow_edits, sapling_blocks, Env};
+use mw_mod_farm::host::{
+    crop_stage_of, grow_edits_varied, has_water_within, is_sapling_block, rain_window, Env,
+};
 use mw_runtime::local::Interval;
 use mw_runtime::RawCmd;
-use mw_world::{BlockPos, ChunkPos, WorldEvent, CHUNK_SIZE};
+use mw_world::{BlockPos, ChunkPos, Precipitation, WorldEvent, CHUNK_SIZE};
+use mw_worldgen::water_tone::precipitation_at;
 use std::collections::BTreeSet;
 
 /// 农耕写地形用的写者编号，不与玩家、管理命令和物理的写者相撞。
@@ -16,6 +19,14 @@ const WRITER: u64 = crate::authority::writers::FARM;
 fn chunk_of(pos: [i32; 3]) -> ChunkPos {
     let [x, y, z] = pos.map(|v| v.div_euclid(CHUNK_SIZE));
     ChunkPos::new(x, y, z)
+}
+
+fn is_raining_at(env: Env<'_>, pos: BlockPos, now: u64) -> bool {
+    let kind = precipitation_at(env.seed, i64::from(pos.x), i64::from(pos.z));
+    if kind.at_height(pos.y) != Precipitation::Rain {
+        return false;
+    }
+    rain_window(env.weather, env.seed, env.view, now).0
 }
 
 impl AuthorityState {
@@ -48,9 +59,13 @@ impl AuthorityState {
         }
         farm.revs.clone_from(&self.chunk_revs);
         farm.seen = present;
+        let (host, water, opaque, emission) =
+            (&mut farm.host, &farm.water, &farm.opaque, &farm.emission);
         let grid = ServerGrid {
             terrain: snap,
-            water: &farm.water,
+            water,
+            opaque,
+            emission,
         };
         let view = self.wildlife.environment().view(&farm.weather);
         let env = Env {
@@ -63,7 +78,7 @@ impl AuthorityState {
             to: now.max(farm.last_ms),
         };
         let env_seed = farm.seed;
-        let stepped = farm.host.step(&grid, env, &events, time);
+        let stepped = host.step(&grid, env, &events, time);
         farm.last_ms = time.to;
         // 只改仍是作物方块且阶段不同的格子，作物被别的方块替换后迟到的阶段不能盖掉它。
         let mut edits = Vec::new();
@@ -76,19 +91,26 @@ impl AuthorityState {
             }
         }
         let now = time.to;
-        for pos in stepped.grow {
-            let name_at =
-                |p: BlockPos| super::plan::block_name_in(snap, &self.block_names, [p.x, p.y, p.z]);
-            let here = name_at(pos);
-            let Some(name) = here.filter(|n| sapling_blocks().any(|s| s == n)) else {
+        let name_at =
+            |p: BlockPos| super::plan::block_name_in(snap, &self.block_names, [p.x, p.y, p.z]);
+        for (pos, salt) in stepped.grow {
+            let Some(name) = name_at(pos).filter(|n| is_sapling_block(n)) else {
                 continue;
             };
-            match grow_edits(env_seed, pos, &name, &name_at) {
+            match grow_edits_varied(env_seed, salt, pos, &name, &name_at) {
                 Some(tree) => edits.extend(
                     tree.into_iter()
                         .map(|(p, block)| ([p.x, p.y, p.z], block.to_owned())),
                 ),
-                None => farm.host.plant_sapling(pos, now),
+                None => host.defer_sapling(pos, now, env_seed, salt),
+            }
+        }
+        for pos in stepped.wild_grow {
+            let wet = is_raining_at(env, pos, now)
+                || has_water_within(&grid, pos, 1)
+                || has_water_within(&grid, pos.offset([0, -1, 0]), 1);
+            if let Some((at, block)) = host.wild_step(pos, now, env_seed, wet, &name_at) {
+                edits.push(([at.x, at.y, at.z], block.to_owned()));
             }
         }
         self.farm_write(&edits)

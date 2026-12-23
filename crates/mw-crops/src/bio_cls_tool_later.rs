@@ -88,6 +88,8 @@ pub enum StallCause {
         /// 库存。
         have: u32,
     },
+    /// 光照不足。
+    Dark,
 }
 
 /// 探针读数。
@@ -121,6 +123,7 @@ pub fn probe(
             need: *need,
             have: *have,
         },
+        Block::Dark => StallCause::Dark,
     });
     ProbeReading {
         nutrient,

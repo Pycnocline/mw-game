@@ -8,6 +8,10 @@ use crate::packs::farm_data::{
     CROP_STAGE_BLOCKS, FARMLAND_BLOCK, FARM_PACK_ID, FARM_PLOTS_DOMAIN, PRODUCE_WHEAT, SEED_WHEAT,
 };
 use crate::packs::farm_ops::{crop_stage_of, format_look, harvest_cell, refresh_cell, step_frame};
+use crate::packs::farm_plants::{
+    handle_feed_sapling, handle_feed_wild, handle_plant_sapling, handle_plant_wild, look_plant,
+    on_break_plant,
+};
 use glam::IVec3;
 use mw_items::{Catalog, DataError, ItemRegistry};
 use mw_mod_farm::host::{use_kind, FarmHost, UseKind};
@@ -138,33 +142,25 @@ impl GameplayPack for FarmPack {
                 InteractionOutcome::Ignored
             }
             Some(UseKind::PlantSapling(sapling)) => {
-                let above = pos.offset([0, 1, 0]);
-                let Some(block) = ctx.registry.lookup(sapling) else {
-                    return InteractionOutcome::Ignored;
-                };
-                if ctx.world.block(above) != Some(AIR)
-                    || !ctx.world.may_edit(above)
-                    || !ctx.consume_held(1)
-                {
-                    return InteractionOutcome::Ignored;
-                }
-                ctx.commit_block(above, block);
-                self.host.plant_sapling(above, ctx.now_ms);
-                InteractionOutcome::Consumed
+                handle_plant_sapling(&mut self.host, pos, sapling, ctx)
             }
+            Some(UseKind::PlantWild(kind)) => handle_plant_wild(&mut self.host, kind, pos, ctx),
             Some(UseKind::Feed) => {
                 let farm_pos = match crop_stage_of(&name) {
                     Some(_) => pos.offset([0, -1, 0]),
                     None => pos,
                 };
                 refresh_cell(&mut self.host, ctx, farm_pos);
-                if !self.host.feed(farm_pos, ctx.now_ms) {
+                let (used, _) = self.host.feed_seeded(farm_pos, ctx.now_ms, ctx.seed);
+                if !used {
                     return InteractionOutcome::Ignored;
                 }
                 ctx.consume_held(1);
                 refresh_cell(&mut self.host, ctx, farm_pos);
                 InteractionOutcome::Consumed
             }
+            Some(UseKind::FeedSapling) => handle_feed_sapling(&mut self.host, pos, ctx),
+            Some(UseKind::FeedWild) => handle_feed_wild(&mut self.host, pos, ctx),
             None => InteractionOutcome::Ignored,
         }
     }
@@ -200,7 +196,7 @@ impl GameplayPack for FarmPack {
             let _ = ctx.drop_by_key(pos, "dirt", 1);
             return InteractionOutcome::Consumed;
         }
-        InteractionOutcome::Ignored
+        on_break_plant(&mut self.host, pos, &name)
     }
 
     fn look_block(
@@ -216,7 +212,7 @@ impl GameplayPack for FarmPack {
         } else if crop_stage_of(block_id).is_some() {
             pos.offset([0, -1, 0])
         } else {
-            return Vec::new();
+            return look_plant(&self.host, pos, block_id);
         };
         self.host
             .cell(cell_pos)

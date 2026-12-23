@@ -183,6 +183,19 @@ impl Rig {
         Ok(view.scene().chunk.get(LocalPos::new(at.0, at.1, at.2)))
     }
 
+    pub async fn drop_sum(&self, item: &str) -> Result<u32> {
+        let (_, _, view) = self
+            .client
+            .fetch_scene(Mode::Tcp, self.next(), POS, None, &self.blocks, None)
+            .await?;
+        let full = format!("base:{item}");
+        Ok(view
+            .drops()
+            .filter(|d| d.item == item || d.item == full)
+            .map(|d| d.count)
+            .sum())
+    }
+
     pub fn tick(&self, n: u32) -> Result<()> {
         (0..n).try_for_each(|_| self.auth.tick())
     }
