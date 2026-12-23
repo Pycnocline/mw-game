@@ -23,6 +23,7 @@ mod craft;
 mod damage;
 mod deck;
 mod deck_solve;
+mod dense;
 mod drive;
 mod grid;
 mod roster;

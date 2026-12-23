@@ -1,8 +1,9 @@
 //! 一辆载具：格子、求解器里的刚体，以及从格子算出来的缓存。
 use crate::cell::Cell3;
+use crate::dense::Dense;
 use crate::drive::{Controls, Works};
 use crate::grid::{mid, Grid};
-use crate::seal::rooms;
+use crate::seal::rooms_in;
 use crate::skin::{faces, holds, point, Face, Hold};
 use crate::terrain::SIDE;
 use crate::tune::Tune;
@@ -110,8 +111,11 @@ impl Craft {
         self.center = point(m.center);
         self.works = Works::read(&self.grid, self.center);
         self.wheels = wheel::read(&self.grid, &self.wheels, tune.travel);
-        let rooms = rooms(&self.grid);
-        self.faces = faces(&self.grid, &rooms);
+        let Some(dense) = Dense::new(&self.grid) else {
+            return;
+        };
+        let rooms = rooms_in(&dense);
+        self.faces = faces(&self.grid, &dense, &rooms);
         let old = std::mem::replace(&mut self.holds, holds(&rooms));
         for h in &mut self.holds {
             if let Some(o) = old.iter().find(|o| o.lip == h.lip && h.lip.is_some()) {

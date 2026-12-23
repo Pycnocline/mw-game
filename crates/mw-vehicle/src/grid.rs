@@ -1,5 +1,6 @@
 //! 载具的格子：增删、相连判定和质量分布。
 use crate::cell::{Cell, Cell3, Part, DIRS};
+use crate::dense::Dense;
 use std::collections::BTreeMap;
 
 /// 一套静止格子。遍历顺序固定，结果不随插入先后变化。
@@ -148,6 +149,44 @@ impl Grid {
             center: g.map(|v| v as f32),
             inertia: t.map(|v| v as f32),
         })
+    }
+
+    /// 是否连成一整块，规则同 [`Grid::split`]。比拆开快得多，改一格后先问它。
+    #[must_use]
+    pub fn is_whole(&self) -> bool {
+        let Some(dense) = Dense::new(self) else {
+            return true;
+        };
+        let near = dense.strides();
+        let edges = EDGES.map(|d| dense.stride(d));
+        let mut seen = vec![false; dense.len()];
+        let Some(first) = self.cells.keys().next().map(|&c| dense.slot(c)) else {
+            return true;
+        };
+        seen[first] = true;
+        let (mut todo, mut count) = (vec![first], 1);
+        while let Some(i) = todo.pop() {
+            let mut reach = |j: usize| {
+                if !seen[j] {
+                    seen[j] = true;
+                    count += 1;
+                    todo.push(j);
+                }
+            };
+            for j in near.map(|d| i.wrapping_add_signed(d)) {
+                if dense.full(j) {
+                    reach(j);
+                }
+            }
+            if dense.cloth(i) {
+                for j in edges.map(|d| i.wrapping_add_signed(d)) {
+                    if dense.cloth(j) {
+                        reach(j);
+                    }
+                }
+            }
+        }
+        count == self.len()
     }
 
     /// 按相连拆成几块：面贴着就算连着，气囊布之间棱贴着也算，斜着铺的气囊才不会散架。

@@ -92,7 +92,7 @@ impl World {
     fn add_with(&mut self, grid: Grid, pose: &Pose, loose: bool) -> Result<CraftId, Refuse> {
         check_grid(&grid)?;
         check_pose(pose)?;
-        if grid.split().len() > 1 {
+        if !grid.is_whole() {
             return Err(Refuse::Apart);
         }
         Ok(self.insert(grid, pose, loose))
@@ -213,6 +213,14 @@ impl World {
         let pose = self.pose_of(craft);
         let b = &self.bodies[craft.body];
         let (at, turn) = (b.translation(), *b.rotation());
+        if craft.grid.is_whole() && craft.grid.is_body() {
+            if let Some(craft) = self.crafts.get_mut(&id) {
+                craft.refresh(&self.tune);
+            }
+            self.attach(id);
+            self.place(id, &pose);
+            return;
+        }
         // 没有实心方块的碎块（单个车轮、螺旋桨）撑不起一个刚体，当作掉落。
         let (whole, loose): (Vec<Grid>, Vec<Grid>) =
             craft.grid.split().into_iter().partition(Grid::is_body);

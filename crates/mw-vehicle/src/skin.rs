@@ -1,6 +1,7 @@
 //! 外表面受的阻力和舱室提供的浮力。
 use crate::body::Frame;
 use crate::cell::{Cell3, Part, DIRS};
+use crate::dense::Dense;
 use crate::grid::{mid, step, Grid};
 use crate::seal::Room;
 use crate::tune::Tune;
@@ -35,14 +36,18 @@ fn center(c: Cell3) -> Vector {
 }
 
 /// 外表面。舱室里的面不算，那里的空气和水跟着船走。
-pub(crate) fn faces(grid: &Grid, rooms: &[Room]) -> Vec<Face> {
-    let inside: std::collections::BTreeSet<Cell3> =
-        rooms.iter().flat_map(|r| r.cells.iter().copied()).collect();
+pub(crate) fn faces(grid: &Grid, dense: &Dense, rooms: &[Room]) -> Vec<Face> {
+    let mut inside = vec![false; dense.len()];
+    for &c in rooms.iter().flat_map(|r| &r.cells) {
+        inside[dense.slot(c)] = true;
+    }
+    let strides = dense.strides();
     let mut out = Vec::new();
     for (c, cell) in grid.iter().filter(|(_, cell)| cell.solid) {
+        let own = dense.slot(c);
         for (i, d) in DIRS.iter().enumerate() {
-            let n = step(c, *d);
-            if grid.get(n).is_some_and(|c| c.solid) || inside.contains(&n) {
+            let n = own.wrapping_add_signed(strides[i]);
+            if dense.solid(n) || inside[n] {
                 continue;
             }
             let dir = Vector::new(d[0] as f32, d[1] as f32, d[2] as f32);
@@ -52,7 +57,7 @@ pub(crate) fn faces(grid: &Grid, rooms: &[Room]) -> Vec<Face> {
                 area: if thin(cell.part, i) {
                     0.08
                 } else {
-                    shade(grid, n, *d)
+                    shade(dense, step(c, *d), *d)
                 },
             });
         }
@@ -70,10 +75,13 @@ fn thin(part: Part, dir: usize) -> bool {
 }
 
 /// 前面几格内有东西挡着，迎风就小得多。
-fn shade(grid: &Grid, mut at: Cell3, d: Cell3) -> f32 {
+fn shade(dense: &Dense, mut at: Cell3, d: Cell3) -> f32 {
     for _ in 0..5 {
         at = step(at, d);
-        if grid.get(at).is_some_and(|c| c.solid) {
+        if !dense.inside(at) {
+            break;
+        }
+        if dense.solid(dense.slot(at)) {
             return 0.15;
         }
     }
