@@ -215,7 +215,7 @@ fn allowed_specs_and_suggest_for_filter_privileged_commands() {
     let non_priv: Vec<&str> = spec::allowed_specs(false).map(|s| s.name).collect();
     assert_eq!(spec::allowed_specs(true).count(), SPECS.len());
     assert_eq!(non_priv.len(), 13);
-    let priv_cmds = "gamemode tp time weather give clear fly speed kill heal spawnpoint";
+    let priv_cmds = "gamemode tp time weather give clear fly speed gravity kill heal spawnpoint";
     for name in priv_cmds.split_ascii_whitespace() {
         assert!(!non_priv.contains(&name), "{name} should be privileged");
     }
@@ -225,11 +225,14 @@ fn allowed_specs_and_suggest_for_filter_privileged_commands() {
         assert!(non_priv.contains(&name), "{name} should be non-privileged");
     }
     assert!(spec::suggest_for("/g", false).is_empty());
-    assert_eq!(spec::suggest_for("/g", true), vec!["/gamemode", "/give"]);
+    assert_eq!(
+        spec::suggest_for("/g", true),
+        vec!["/gamemode", "/give", "/gravity"]
+    );
     assert!(spec::suggest_for("/help g", false).is_empty());
     assert_eq!(
         spec::suggest_for("/help g", true),
-        vec!["/help gamemode", "/help give"]
+        vec!["/help gamemode", "/help give", "/help gravity"]
     );
     assert_eq!(spec::suggest_for("/tp ", false), vec!["/tp @s"]);
     assert_eq!(spec::suggest_for("/teleport @", true), vec!["/teleport @s"]);

@@ -102,6 +102,13 @@ pub const SPECS: &[Spec] = &[
         privileged: true,
     },
     Spec {
+        name: "gravity",
+        aliases: &[],
+        usage: "/gravity [20|32]",
+        help: "chat.cmd.gravity.help",
+        privileged: true,
+    },
+    Spec {
         name: "tntspeed",
         aliases: &[],
         usage: "/tntspeed <1 to 200>",

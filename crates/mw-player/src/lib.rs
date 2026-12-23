@@ -12,6 +12,7 @@ pub mod collide;
 pub mod config;
 pub mod cruise;
 pub mod flight;
+mod gravity;
 pub mod hotbar;
 mod inertia;
 pub mod input;

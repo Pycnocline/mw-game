@@ -16,6 +16,7 @@ const LINES: &[(&str, bool)] = &[
     ("/clear", true),
     ("/fly", true),
     ("/speed 2", true),
+    ("/gravity 32", true),
     ("/pos", false),
     ("/seed", false),
     ("/cheats on", false),

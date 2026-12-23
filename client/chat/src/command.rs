@@ -93,6 +93,8 @@ pub enum Command {
     Fly(Option<bool>),
     /// 移动速度倍率。
     Speed(f32),
+    /// 重力手感：`Some(true)` 是旧的 32，`Some(false)` 是现行的 20，`None` 为切换。
+    Gravity(Option<bool>),
     /// 连锁爆炸每秒往外传多少格。
     TntSpeed(u16),
     Pos,
@@ -154,6 +156,7 @@ impl Command {
             Self::SetBlock { .. } => "setblock",
             Self::Fly(_) => "fly",
             Self::Speed(_) => "speed",
+            Self::Gravity(_) => "gravity",
             Self::TntSpeed(_) => "tntspeed",
             Self::Pos => "pos",
             Self::Seed => "seed",
@@ -171,6 +174,16 @@ impl Command {
             Self::Ring(_) => "ring",
             Self::Vehicle(_) => "vehicle",
             Self::Edit(_) => "edit",
+        }
+    }
+
+    /// `/gravity` 的参数：空为切换，`32` 是旧手感，`20` 是现行。
+    pub(crate) fn gravity(args: &[&str]) -> Option<Self> {
+        match args {
+            [] => Some(Self::Gravity(None)),
+            ["20"] => Some(Self::Gravity(Some(false))),
+            ["32"] => Some(Self::Gravity(Some(true))),
+            _ => None,
         }
     }
 

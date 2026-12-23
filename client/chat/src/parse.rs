@@ -228,6 +228,7 @@ pub fn parse(line: &str) -> Result<Command, String> {
             },
             _ => Err(bad()),
         },
+        "gravity" => Command::gravity(&args).ok_or_else(bad),
         "tntspeed" => match args.as_slice() {
             [v] => match v.parse::<u16>() {
                 Ok(n @ 1..=200) => Ok(Command::TntSpeed(n)),

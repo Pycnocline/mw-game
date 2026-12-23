@@ -114,3 +114,14 @@ fn hunger_bar_draws_more_than_none() {
     let with_eating = super::tests::frame_with2(&o, &ctx, Some(v), Some(eating));
     assert!(with_eating > with, "进食中应额外绘制进度条");
 }
+
+#[test]
+fn gravity_command_switches_feel_behind_cheats() {
+    let (mut o, mut g, mut u) = rig();
+    assert!(say(&mut o, &mut g, &mut u, "/gravity 32").contains("/cheats on"));
+    say(&mut o, &mut g, &mut u, "/cheats on");
+    assert!(say(&mut o, &mut g, &mut u, "/gravity").contains("32"));
+    assert!(say(&mut o, &mut g, &mut u, "/gravity").contains("20"));
+    assert!(say(&mut o, &mut g, &mut u, "/gravity 32").contains("32"));
+    assert!(say(&mut o, &mut g, &mut u, "/gravity 20").contains("20"));
+}

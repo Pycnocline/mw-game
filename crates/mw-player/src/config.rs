@@ -230,11 +230,8 @@ impl PlayerConfig {
                 kinetic_friction: 0.90,
                 restitution: 0.0,
             },
-            _ => MaterialDef {
-                static_friction: 0.98,
-                kinetic_friction: 0.98,
-                restitution: 0.0,
-            },
+            // 普通地面和鞋底同一种材质，换重力手感时一起跟着换。
+            _ => self.player_material,
         }
     }
 
