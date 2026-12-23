@@ -42,8 +42,15 @@ fn gamemode_give_clear_and_fly_follow_the_mode() {
     assert!(say(&mut o, &mut g, &mut u, "/give stone 2").contains("已给你"));
     say(&mut o, &mut g, &mut u, "/clear");
     assert!(say(&mut o, &mut g, &mut u, "/fly on").contains("开启"));
+    assert!(g.player().body.can_fly && g.flying());
+    assert!(say(&mut o, &mut g, &mut u, "/fly off").contains("关闭"));
+    assert!(
+        g.player().body.can_fly && !g.flying(),
+        "/fly off 后应保留飞行权限"
+    );
+    assert!(say(&mut o, &mut g, &mut u, "/fly on").contains("开启"));
     say(&mut o, &mut g, &mut u, "/cheats off");
-    assert!(!g.flying(), "关掉作弊时生存模式的飞行结束");
+    assert!(!g.player().body.can_fly && !g.flying(), "关作弊回收飞行");
     assert!(say(&mut o, &mut g, &mut u, "/gamemode creative").contains("/cheats on"));
     assert_eq!(u.mode(), Mode::Survival, "生存无作弊时不能自己切到创造");
     say(&mut o, &mut g, &mut u, "/cheats on");
