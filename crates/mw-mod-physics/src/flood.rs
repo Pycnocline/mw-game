@@ -8,7 +8,7 @@ use crate::cells::{arr, bp, Cells, Pos};
 use crate::{FLOOD_BUDGET, FLOOD_DELAY_STEPS};
 use mw_runtime::{Reader, Writer};
 use mw_world::fluid::replaceable;
-use mw_world::{BlockId, BlockPos, BlockRegistry, FluidInfo};
+use mw_world::{coord, BlockId, BlockPos, BlockRegistry, Coord, FluidInfo};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 /// 相连的源达到这么多格才算大水体；桶里倒出的水池到不了。
@@ -29,16 +29,16 @@ const ALL6: [[i32; 3]; 6] = [
 /// 待灌的格子，键为 `(y, x, z)`，低处先灌。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Flood {
-    open: BTreeSet<(i32, i32, i32)>,
+    open: BTreeSet<(Coord, Coord, Coord)>,
     kind: u8,
     /// 水面高度，灌到这一层为止。
-    top: i32,
+    top: Coord,
     left: u32,
     /// 从这个流体步起开始灌。
     start: u64,
 }
 
-fn key(p: BlockPos) -> (i32, i32, i32) {
+fn key(p: BlockPos) -> (Coord, Coord, Coord) {
     (p.y, p.x, p.z)
 }
 
@@ -93,7 +93,7 @@ impl Flood {
         self.open.retain(|&(y, x, z)| keep([x, y, z]));
     }
 
-    pub(crate) fn seed(&mut self, cells: &Cells, removed: &[Pos], ceiling: i32, now: u64) {
+    pub(crate) fn seed(&mut self, cells: &Cells, removed: &[Pos], ceiling: Coord, now: u64) {
         let reg = cells.reg();
         let mut seen = BTreeMap::new();
         let mut found = false;
@@ -123,7 +123,7 @@ impl Flood {
                     surface = surface.offset([0, 1, 0]);
                 }
                 if self.open.is_empty() {
-                    (self.kind, self.top, self.left) = (kind, i32::MIN, LIMIT);
+                    (self.kind, self.top, self.left) = (kind, Coord::MIN, LIMIT);
                 }
                 self.top = self.top.max(surface.y.min(ceiling));
                 found = true;
@@ -162,7 +162,7 @@ impl Flood {
                     break None;
                 };
                 if active.is_none_or(|set| {
-                    set.contains(&[x, y, z].map(|c| c.div_euclid(mw_world::CHUNK_SIZE)))
+                    set.contains(&[x, y, z].map(|c| c.div_euclid(coord(mw_world::CHUNK_SIZE))))
                 }) {
                     break Some(entry);
                 }
@@ -203,17 +203,20 @@ impl Flood {
         if self.open.is_empty() {
             return;
         }
-        w.u8(self.kind).i32(self.top).u32(self.left).u64(self.start);
+        w.u8(self.kind)
+            .coord(self.top)
+            .u32(self.left)
+            .u64(self.start);
         w.u32(self.open.len() as u32);
         for &(y, x, z) in &self.open {
-            w.i32(x).i32(y).i32(z);
+            w.coords([x, y, z]);
         }
     }
 
     pub(crate) fn decode_with_kind(kind: u8, r: &mut Reader) -> Result<Self, String> {
         let mut flood = Self {
             kind,
-            top: r.i32()?,
+            top: r.coord()?,
             left: r.u32()?,
             start: r.u64()?,
             open: BTreeSet::new(),
@@ -221,7 +224,7 @@ impl Flood {
         let n = r.u32()?;
         let mut prev = None;
         for _ in 0..n {
-            let p = bp([r.i32()?, r.i32()?, r.i32()?]);
+            let p = bp(r.coords()?);
             if prev.is_some_and(|q| q >= key(p)) {
                 return Err("待灌水格未严格升序".into());
             }

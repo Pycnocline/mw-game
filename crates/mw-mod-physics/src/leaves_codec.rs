@@ -10,7 +10,7 @@ pub(crate) const LEAVES_TAG: u8 = 0xFE;
 pub(crate) const PLACED_TAG: u8 = 0xFD;
 
 fn ordered(prev: &mut Option<Pos>, r: &mut Reader) -> Result<Pos, String> {
-    let p = [r.i32()?, r.i32()?, r.i32()?];
+    let p = r.coords()?;
     if prev.is_some_and(|q| q >= p) {
         return Err("树叶格未严格升序".into());
     }
@@ -23,17 +23,13 @@ impl LeafQueue {
         if !self.entries.is_empty() {
             w.u8(LEAVES_TAG).u32(self.entries.len() as u32);
             for (p, e) in &self.entries {
-                w.i32(p[0])
-                    .i32(p[1])
-                    .i32(p[2])
-                    .u64(e.due_step)
-                    .u8(u8::from(e.scheduled));
+                w.coords(*p).u64(e.due_step).u8(u8::from(e.scheduled));
             }
         }
         if !self.placed.is_empty() {
             w.u8(PLACED_TAG).u32(self.placed.len() as u32);
             for p in &self.placed {
-                w.i32(p[0]).i32(p[1]).i32(p[2]);
+                w.coords(*p);
             }
         }
     }

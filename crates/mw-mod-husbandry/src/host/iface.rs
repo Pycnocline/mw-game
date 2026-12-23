@@ -1,7 +1,9 @@
 //! 牧场对宿主的唯一依赖：世界坐标与生物位置属于外部输入，由宿主经此接口提供。
 
+use mw_runtime::Coord;
+
 /// 饲槽的方块坐标。
-pub type PenPos = [i32; 3];
+pub type PenPos = [Coord; 3];
 
 /// 尚未归属任何畜栏的生物。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -11,7 +13,7 @@ pub struct Stray {
     /// 物种稳定名称，如 `base:animal_dairy`。
     pub species: String,
     /// 位置，毫米。
-    pub pos_mm: [i32; 3],
+    pub pos_mm: [Coord; 3],
 }
 
 /// 牧场关心的方块类别。
@@ -36,7 +38,7 @@ pub trait PastureHost {
     /// 当前活动的、未被牧场之外归属的生物。已绑定的编号由牧场自行排除。
     fn strays(&self) -> Vec<Stray>;
     /// 生成一只新生物，成功返回编号。
-    fn spawn(&mut self, species: &str, pos_mm: [i32; 3]) -> Option<u64>;
+    fn spawn(&mut self, species: &str, pos_mm: [Coord; 3]) -> Option<u64>;
     /// 在 `at` 处掉落物品。
     fn drop_item(&mut self, at: PenPos, item: &str, n: u32);
     /// 是否立即把产出掉落到饲槽上方。否则暂存在畜栏，等玩家取走。

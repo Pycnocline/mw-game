@@ -3,6 +3,7 @@
 use crate::save::{load_combined, save_combined};
 use crate::{commit, ActorEvent, ActorsStage, ActorsState, ACTORS_ID};
 use mw_runtime::action::Stage as _;
+use mw_runtime::Coord;
 use mw_runtime::{Context, System, Wake};
 
 /// 单个活跃生物的只读发布切片。
@@ -13,7 +14,7 @@ pub struct ActorSlice {
     /// 种类槽位，对应 [`ActorsSnapshot::kinds`]。
     pub kind: u32,
     /// 位置（毫米）。
-    pub pos_mm: [i32; 3],
+    pub pos_mm: [Coord; 3],
     /// 线速度（毫米/秒）。
     pub vel_mm_s: [i32; 3],
     /// 朝向（毫度）。

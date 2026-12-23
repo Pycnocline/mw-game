@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::PhysicsState;
+use mw_world::coord;
 use std::collections::BTreeMap;
 
 /// 按坐标决定内容的杂乱场景：水、沙、花散在石头与空气之间。
@@ -19,7 +20,7 @@ fn scene() -> Host {
                     10..=50 => STONE,
                     _ => AIR,
                 };
-                h.put([x, y, z], block);
+                h.put([coord(x), coord(y), coord(z)], block);
             }
         }
     }

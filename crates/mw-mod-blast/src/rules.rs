@@ -2,6 +2,7 @@
 
 use crate::cell::classify;
 use crate::{Blown, Cell, CellKind, Pos, Spoils};
+use mw_runtime::coord;
 use mw_world::{BlockId, BlockRegistry};
 
 /// 一张方块表的爆炸规则，按方块编号查。
@@ -77,7 +78,7 @@ impl Rules {
             };
             let half = self.half[id.0 as usize];
             if half != 0 {
-                let other = [p[0], p[1] + i32::from(half), p[2]];
+                let other = [p[0], p[1] + coord(i32::from(half)), p[2]];
                 // 另一半所在的区块没加载：整扇留着，不留半扇门。
                 let Some(pair) = block(other) else {
                     continue;

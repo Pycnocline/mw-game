@@ -4,6 +4,7 @@
 //! `u32 流体条数`＋各条 `u64 到期流体刻, i32 x, i32 y, i32 z`，按（到期刻, x, y, z）严格升序；
 //! `u32 重力条数`＋各条 `i32 x, i32 y, i32 z`，再是同样格式的支撑条目，均按（y, x, z）严格升序。
 //! 有待灌的水时末尾再接一段，见 `flood.rs`；没有则不写。
+//! 坐标按 `mw_coord` 的格式写：默认是 `i32`，开 `wide` 是 64 位。
 //! 欠时不单独存：流体欠时为现时毫秒减 50 倍流体步数，下落欠时同理。
 
 use crate::cells::Pos;
@@ -12,17 +13,18 @@ use crate::flood::Flood;
 use crate::leaves_codec::{LEAVES_TAG, PLACED_TAG};
 use crate::{PhysicsState, FALL_STEP_MS, FLUID_STEP_MS};
 use mw_runtime::{Reader, Writer};
+use mw_world::Coord;
 use std::collections::BTreeSet;
 
 /// 状态域版本号。
 pub const STATE_VERSION: u32 = 1;
 
 fn put(w: &mut Writer, p: Pos) {
-    w.i32(p[0]).i32(p[1]).i32(p[2]);
+    w.coords(p);
 }
 
 fn get(r: &mut Reader) -> Result<Pos, String> {
-    Ok([r.i32()?, r.i32()?, r.i32()?])
+    r.coords()
 }
 
 /// 编码为 v1 字节，同一状态编码结果相同。
@@ -45,7 +47,7 @@ pub fn encode_v1(s: &PhysicsState) -> Vec<u8> {
     w.finish()
 }
 
-fn read_keys(r: &mut Reader) -> Result<BTreeSet<(i32, i32, i32)>, String> {
+fn read_keys(r: &mut Reader) -> Result<BTreeSet<(Coord, Coord, Coord)>, String> {
     let n = r.u32()?;
     let mut out = BTreeSet::new();
     let mut prev = None;

@@ -1,10 +1,10 @@
 //! 宿主的只读视图，以及推进期间叠在视图之上的暂存格子。
 
-use mw_world::{BlockId, BlockPos, BlockRegistry, CHUNK_SIZE, CHUNK_VOLUME};
+use mw_world::{coord, BlockId, BlockPos, BlockRegistry, Coord, CHUNK_SIZE, CHUNK_VOLUME};
 use std::collections::BTreeMap;
 
 /// 方块世界坐标，与地形域的 `BlockPos` 相同。
-pub type Pos = [i32; 3];
+pub type Pos = [Coord; 3];
 
 /// 物理读到的世界。服务端取自快照，单机取自借用的世界。
 pub trait PhysicsRead {
@@ -23,10 +23,14 @@ pub trait PhysicsRead {
     ///
     /// 默认逐格调用 [`Self::block`]；宿主能直接拿到区块时应当覆盖，省去每格查一次区块表。
     fn each_block(&self, chunk: Pos, f: &mut dyn FnMut(usize, BlockId)) {
-        let o = chunk.map(|c| c * CHUNK_SIZE);
+        let o = chunk.map(|c| c * coord(CHUNK_SIZE));
         for i in 0..CHUNK_VOLUME {
             let n = i as i32;
-            let p = [o[0] + (n & 15), o[1] + (n >> 8), o[2] + ((n >> 4) & 15)];
+            let p = [
+                o[0] + coord(n & 15),
+                o[1] + coord(n >> 8),
+                o[2] + coord((n >> 4) & 15),
+            ];
             if let Some(b) = self.block(p) {
                 f(i, b);
             }
@@ -78,8 +82,9 @@ impl<'a> Cells<'a> {
     }
 
     fn proposed_in(&self, chunk: Pos) -> impl Iterator<Item = (Pos, BlockId)> + '_ {
-        let low = chunk[0] * CHUNK_SIZE;
-        let slab = [low, i32::MIN, i32::MIN]..=[low + CHUNK_SIZE - 1, i32::MAX, i32::MAX];
+        let low = chunk[0] * coord(CHUNK_SIZE);
+        let slab =
+            [low, Coord::MIN, Coord::MIN]..=[low + coord(CHUNK_SIZE - 1), Coord::MAX, Coord::MAX];
         self.over
             .range(slab)
             .filter(move |(p, _)| p[1] >> 4 == chunk[1] && p[2] >> 4 == chunk[2])
@@ -91,10 +96,14 @@ impl<'a> Cells<'a> {
         if self.over.is_empty() {
             return self.view.each_block(chunk, f);
         }
-        let o = chunk.map(|c| c * CHUNK_SIZE);
+        let o = chunk.map(|c| c * coord(CHUNK_SIZE));
         self.view.each_block(chunk, &mut |i, b| {
             let n = i as i32;
-            let p = [o[0] + (n & 15), o[1] + (n >> 8), o[2] + ((n >> 4) & 15)];
+            let p = [
+                o[0] + coord(n & 15),
+                o[1] + coord(n >> 8),
+                o[2] + coord((n >> 4) & 15),
+            ];
             f(i, self.over.get(&p).copied().unwrap_or(b));
         });
     }

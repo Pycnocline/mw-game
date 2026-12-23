@@ -1,4 +1,5 @@
 //! 牧场编码：v2 段（唯一写编码器）与单机旧域 `husbandry_pens` v1 的读取器。
+use crate::coords;
 use crate::host::PenPos;
 use crate::pasture::{species_index, Pasture, PenEntry, PASTURE_SPECIES};
 use mw_genome::{Dec, Enc};
@@ -57,7 +58,7 @@ fn write_entry(e: &mut Enc, entry: &PenEntry) {
 }
 fn read_pens(d: &mut Dec<'_>, p: &mut Pasture, max_species: usize) -> Result<(), String> {
     for _ in 0..d.u32()? {
-        let pos: PenPos = [d.u32()? as i32, d.u32()? as i32, d.u32()? as i32];
+        let pos: PenPos = [coords::take(d)?, coords::take(d)?, coords::take(d)?];
         if p.pens.insert(pos, read_entry(d, max_species)?).is_some() {
             return Err(format!("畜栏坐标重复 {pos:?}"));
         }
@@ -74,7 +75,9 @@ impl Pasture {
         }
         e.u32(self.pens.len() as u32);
         for (pos, entry) in &self.pens {
-            e.u32(pos[0] as u32).u32(pos[1] as u32).u32(pos[2] as u32);
+            for &v in pos {
+                coords::put(e, v);
+            }
             write_entry(e, entry);
         }
     }

@@ -3,12 +3,13 @@
 use mw_mod_husbandry::herd_species;
 use mw_mod_husbandry::host::{Cell, HusbandryHost, PastureHost, PenPos, Stray};
 use mw_runtime::local::Interval;
+use mw_runtime::{coord, Coord};
 use mw_world::{ChunkPos, WorldEvent, CHUNK_SIZE};
 
 /// 高度 4 处是一整层草地，其余为空气。
 #[derive(Default)]
 struct Meadow {
-    spawned: Vec<(String, [i32; 3])>,
+    spawned: Vec<(String, [Coord; 3])>,
 }
 
 impl PastureHost for Meadow {
@@ -24,7 +25,7 @@ impl PastureHost for Meadow {
     fn strays(&self) -> Vec<Stray> {
         Vec::new()
     }
-    fn spawn(&mut self, species: &str, pos_mm: [i32; 3]) -> Option<u64> {
+    fn spawn(&mut self, species: &str, pos_mm: [Coord; 3]) -> Option<u64> {
         self.spawned.push((species.to_owned(), pos_mm));
         Some(self.spawned.len() as u64)
     }
@@ -39,7 +40,7 @@ fn load(host: &mut HusbandryHost, world: &mut Meadow, chunk: ChunkPos) {
     host.step(0, &[WorldEvent::ChunkLoaded(chunk)], time, world);
 }
 
-fn columns() -> impl Iterator<Item = (i32, i32)> {
+fn columns() -> impl Iterator<Item = (Coord, Coord)> {
     (0..40).flat_map(|x| (0..40).map(move |z| (x, z)))
 }
 
@@ -54,7 +55,7 @@ fn herd_appears_once_per_chosen_column() {
     for (species, pos) in &world.spawned {
         assert_eq!(Some(species.as_str()), herd_species(7, x, z));
         assert_eq!(pos[1], 5_000);
-        assert_eq!(pos[0].div_euclid(1_000 * CHUNK_SIZE), x);
+        assert_eq!(pos[0].div_euclid(coord(1_000 * CHUNK_SIZE)), x);
     }
     let mut again = HusbandryHost::new();
     again.load(Some(&host.save()), None).unwrap();

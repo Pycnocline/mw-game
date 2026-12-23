@@ -1,4 +1,5 @@
 use super::*;
+use mw_world::coord;
 
 /// 逐格松弛到不动点的朴素算法，与分桶结果对照。
 fn slow(land: &Land, at: Pos, strength: u32) -> BTreeMap<Pos, u32> {
@@ -10,7 +11,7 @@ fn slow(land: &Land, at: Pos, strength: u32) -> BTreeMap<Pos, u32> {
         for i in 0..27 {
             let d = [i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1];
             let far = d.iter().map(|v| v * v).sum::<i32>() as u32;
-            let q = [p[0] + d[0], p[1] + d[1], p[2] + d[2]];
+            let q = [p[0] + coord(d[0]), p[1] + coord(d[1]), p[2] + coord(d[2])];
             if far == 0 || land.cell(q).is_none() {
                 continue;
             }
@@ -83,7 +84,7 @@ fn a_closed_shell_of_hard_blocks_contains_the_blast() {
 fn more_charges_dig_a_bigger_crater_and_stop_at_unloaded_chunks() {
     let dig = |n: i32, half: i32| {
         let mut land = Land::new(half);
-        let sites = cube(n, [0, -n, 0]);
+        let sites = cube(n, [0, coord(-n), 0]);
         land.charge(&sites);
         let mut s = fire(&land, &sites);
         let (broken, fired, _) = land.run(&mut s, STEP_MS);

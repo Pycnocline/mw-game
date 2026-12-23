@@ -211,7 +211,7 @@ fn dropping_the_backlog_resumes_at_normal_speed_and_keeps_the_queues() {
     assert_eq!(state.fluid_steps(), steps + 1, "之后每 50 毫秒只走一步");
 }
 
-const STONE_TOP_SAND: [i32; 3] = [0, 5, 0];
+const STONE_TOP_SAND: Pos = [0, 5, 0];
 
 #[test]
 fn adopting_chunks_one_by_one_equals_rebuilding_them_together() {

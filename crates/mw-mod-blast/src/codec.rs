@@ -4,6 +4,7 @@
 //! `i32 x, y, z, u64 到期步`，按坐标严格升序；`u8 有无传播中的波`，有则依次为 `u32 步龄`、
 //! `u32 页数`＋各页（区块坐标，再是格子、强度、时刻三段行程编码）、`u32 未加载区块数`＋坐标、
 //! `u32 待处理格数`＋各格（`u32 页号 << 12 | 格下标`，由弱到强、同强度按入队先后）。
+//! 坐标按 `mw_coord` 的格式写：默认是 `i32`，开 `wide` 是 64 位。
 //! 折算后的阻力与相邻页由前面的内容推出，不存。炸到一半存档，读回后接着扩，结果不变。
 
 use crate::cell::{Cell, CellKind};
@@ -11,7 +12,7 @@ use crate::chain::{MAX_ORIGINS, MAX_SPEED};
 use crate::page::{Page, ABSENT};
 use crate::wave::{Wave, LEVELS};
 use crate::{BlastState, Pos, MAX_FUSE_MS, MAX_PAGES, STEP_MS};
-use mw_runtime::{Reader, Writer};
+use mw_runtime::{Coord, Reader, Writer};
 use mw_world::CHUNK_VOLUME;
 
 /// 状态域版本号。
@@ -20,20 +21,24 @@ pub const STATE_VERSION: u32 = 1;
 /// 时钟与波序号的上限，留足余量，读回后怎么累加都不溢出。
 const MAX_CLOCK: u64 = u64::MAX >> 8;
 /// 区块坐标的绝对值上限；方块坐标按它的十六倍算，加减相邻格不溢出。
-const MAX_CHUNK: i32 = 1 << 26;
+const MAX_CHUNK: i64 = if std::mem::size_of::<Coord>() > 4 {
+    1 << 33
+} else {
+    1 << 26
+};
 
 fn put(w: &mut Writer, p: Pos) {
-    w.i32(p[0]).i32(p[1]).i32(p[2]);
+    w.coords(p);
 }
 
 fn get(r: &mut Reader) -> Result<Pos, String> {
-    Ok([r.i32()?, r.i32()?, r.i32()?])
+    r.coords()
 }
 
 /// 读一个坐标，绝对值不得超过 `limit`。
-fn get_within(r: &mut Reader, limit: i32) -> Result<Pos, String> {
+fn get_within(r: &mut Reader, limit: i64) -> Result<Pos, String> {
     let p = get(r)?;
-    if p.iter().any(|v| !(-limit..limit).contains(v)) {
+    if p.iter().any(|v| !(-limit..limit).contains(&i64::from(*v))) {
         return Err("爆炸存档坐标越界".into());
     }
     Ok(p)

@@ -3,6 +3,7 @@
 use super::schedule::settle;
 use super::*;
 use crate::{encode_v1, PhysicsState, FALL_STEP_MS};
+use mw_world::coord;
 
 #[test]
 fn single_sand_falls_exactly_one_cell_per_step() {
@@ -17,8 +18,16 @@ fn single_sand_falls_exactly_one_cell_per_step() {
         host.apply(&p);
         let y = 6 - step as i32;
         assert_eq!(state.fall_steps(), step);
-        assert_eq!(host.get([0, y, 0]), host.sand, "第 {step} 步沙在 y = {y}");
-        assert_eq!(host.get([0, y + 1, 0]), air(), "第 {step} 步原格已是空气");
+        assert_eq!(
+            host.get([0, coord(y), 0]),
+            host.sand,
+            "第 {step} 步沙在 y = {y}"
+        );
+        assert_eq!(
+            host.get([0, coord(y + 1), 0]),
+            air(),
+            "第 {step} 步原格已是空气"
+        );
         assert_eq!(state.pending_gravity(), 1);
     }
     // 第 7 步在 y = 0 确认已落稳并出队。
@@ -45,12 +54,16 @@ fn sand_column_drops_together_one_cell_per_step() {
         let p = state.advance(&host, step * FALL_STEP_MS);
         host.apply(&p);
         for y in (5 - step as i32)..=(7 - step as i32) {
-            assert_eq!(host.get([2, y, 2]), host.sand, "第 {step} 步 y = {y}");
+            assert_eq!(
+                host.get([2, coord(y), 2]),
+                host.sand,
+                "第 {step} 步 y = {y}"
+            );
         }
-        assert_eq!(host.get([2, 8 - step as i32, 2]), air());
+        assert_eq!(host.get([2, coord(8 - step as i32), 2]), air());
         let below = 4 - step as i32;
         assert_eq!(
-            host.get([2, below, 2]),
+            host.get([2, coord(below), 2]),
             if below >= 0 { air() } else { STONE }
         );
     }

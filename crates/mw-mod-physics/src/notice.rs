@@ -9,7 +9,7 @@
 use crate::cells::{arr, Cells, Pos};
 use crate::fall::key_of;
 use crate::PhysicsState;
-use mw_world::{BlockId, BlockPos, BlockRegistry, Face, CHUNK_VOLUME};
+use mw_world::{coord, BlockId, BlockPos, BlockRegistry, Face, CHUNK_VOLUME};
 use std::collections::BTreeMap;
 
 /// 少于这么多格时逐格查邻格更快，不值得建位图。
@@ -103,7 +103,7 @@ impl Marks {
         }
         let inside = arr(p)
             .iter()
-            .all(|v| (reach..16 - reach).contains(&(v & 15)));
+            .all(|v| (coord(reach)..coord(16 - reach)).contains(&(v & 15)));
         if inside && self.bits[slot].is_none() {
             return false;
         }
@@ -112,7 +112,7 @@ impl Marks {
             (-left..=left).any(|dy| {
                 let left = left - dy.abs();
                 (-left..=left).any(|dz| {
-                    let q = [p.x + dx, p.y + dy, p.z + dz];
+                    let q = [p.x + coord(dx), p.y + coord(dy), p.z + coord(dz)];
                     let chunk = q.map(|v| v >> 4);
                     let slot = if chunk == home {
                         slot

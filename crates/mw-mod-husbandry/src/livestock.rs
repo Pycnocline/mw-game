@@ -3,6 +3,7 @@
 
 use crate::host::*;
 use crate::pasture::species_index;
+use mw_runtime::Coord;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 挤奶冷却时长，毫秒。
@@ -82,13 +83,13 @@ pub struct Livestock {
     pub(crate) records: BTreeMap<u64, AnimalRecord>,
 }
 
-fn dist_sq(a: [i32; 3], b: [i32; 3]) -> i128 {
+fn dist_sq(a: [Coord; 3], b: [Coord; 3]) -> i128 {
     (0..3)
         .map(|i| (i128::from(a[i]) - i128::from(b[i])).pow(2))
         .sum()
 }
-fn mid_mm(a: [i32; 3], b: [i32; 3]) -> [i32; 3] {
-    [0, 1, 2].map(|i| (i64::from(a[i]) + i64::from(b[i])).div_euclid(2) as i32)
+fn mid_mm(a: [Coord; 3], b: [Coord; 3]) -> [Coord; 3] {
+    [0, 1, 2].map(|i| (i64::from(a[i]) + i64::from(b[i])).div_euclid(2) as Coord)
 }
 fn harvest(slot: &mut u64, step: u64, now: u64, ok: AnimalUse) -> AnimalUse {
     if *slot > now {
@@ -152,7 +153,7 @@ impl Livestock {
         pool: &[Stray],
         skip: &BTreeSet<u64>,
         now: u64,
-    ) -> Option<(u64, [i32; 3])> {
+    ) -> Option<(u64, [Coord; 3])> {
         let max_sq = i128::from(BREED_RADIUS_MM).pow(2);
         pool.iter()
             .filter(|s| {

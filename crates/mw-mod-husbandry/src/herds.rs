@@ -1,9 +1,11 @@
 //! 野外牲畜群：按世界种子从区块列里挑少数几列，首次装载到地表时放一小群牛或禽。
 //! 放过的区块列记进养殖状态，重新装载不会再放。
 
+use crate::coords;
 use crate::host::{Cell, PastureHost, PenPos};
 use crate::pasture::PASTURE_SPECIES;
 use mw_genome::{Dec, Enc};
+use mw_runtime::{coord, hash_bits, Coord};
 use mw_world::{ChunkPos, CHUNK_SIZE};
 use std::collections::BTreeSet;
 
@@ -15,14 +17,14 @@ const HERD_SIZE: usize = 2;
 /// 已经放过牲畜群的区块列。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Herds {
-    placed: BTreeSet<(i32, i32)>,
+    placed: BTreeSet<(Coord, Coord)>,
 }
 
 /// 区块列的确定性散列。
-fn mix(seed: u64, x: i32, z: i32) -> u64 {
+fn mix(seed: u64, x: Coord, z: Coord) -> u64 {
     let mut h = seed ^ 0x9e37_79b9_7f4a_7c15;
     for v in [x, z] {
-        h ^= u64::from(v as u32);
+        h ^= u64::from(hash_bits(v));
         h = h.wrapping_mul(0xbf58_476d_1ce4_e5b9);
         h ^= h >> 31;
     }
@@ -30,21 +32,21 @@ fn mix(seed: u64, x: i32, z: i32) -> u64 {
 }
 
 /// 该区块列是否有牲畜群；有则返回物种名。
-pub fn herd_species(seed: u64, x: i32, z: i32) -> Option<&'static str> {
+pub fn herd_species(seed: u64, x: Coord, z: Coord) -> Option<&'static str> {
     let h = mix(seed, x, z);
     (h % HERD_ONE_IN == 0).then(|| PASTURE_SPECIES[(h >> 32) as usize % PASTURE_SPECIES.len()])
 }
 
 /// 区块内可站立的草地：脚下是草、上面两格空着（上方区块未装载按空处理）。
 fn grounds(chunk: ChunkPos, host: &dyn PastureHost) -> Vec<PenPos> {
-    let base = [chunk.x, chunk.y, chunk.z].map(|c| c * CHUNK_SIZE);
+    let base = [chunk.x, chunk.y, chunk.z].map(|c| c * coord(CHUNK_SIZE));
     let open = |p: PenPos| host.cell(p).is_none_or(|c| c == Cell::Open);
     let mut out = Vec::new();
     // 隔一列取样，牲畜之间不叠在一起。
     for x in (1..CHUNK_SIZE).step_by(2) {
         for z in (1..CHUNK_SIZE).step_by(2) {
             for y in (0..CHUNK_SIZE).rev() {
-                let p = [base[0] + x, base[1] + y, base[2] + z];
+                let p = [base[0] + coord(x), base[1] + coord(y), base[2] + coord(z)];
                 if host.cell(p) == Some(Cell::Grass)
                     && open([p[0], p[1] + 1, p[2]])
                     && open([p[0], p[1] + 2, p[2]])
@@ -85,15 +87,17 @@ impl Herds {
     pub(crate) fn encode(&self, e: &mut Enc) {
         e.u32(self.placed.len() as u32);
         for &(x, z) in &self.placed {
-            e.u64((u64::from(x as u32) << 32) | u64::from(z as u32));
+            // 先 z 后 x：32 位时与旧格式的 `x << 32 | z` 逐字节相同。
+            coords::put(e, z);
+            coords::put(e, x);
         }
     }
 
     pub(crate) fn decode(d: &mut Dec<'_>) -> Result<Self, String> {
         let mut placed = BTreeSet::new();
         for _ in 0..d.u32()? {
-            let v = d.u64()?;
-            placed.insert(((v >> 32) as u32 as i32, v as u32 as i32));
+            let z = coords::take(d)?;
+            placed.insert((coords::take(d)?, z));
         }
         Ok(Self { placed })
     }

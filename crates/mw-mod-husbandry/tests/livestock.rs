@@ -10,11 +10,12 @@ use mw_mod_husbandry::{
     EGG_LAY_INTERVAL_MS, PASTURE_SPECIES, SHEAR_YIELD,
 };
 use mw_runtime::local::Interval;
+use mw_runtime::Coord;
 
 #[derive(Default)]
 struct Fake {
     strays: Vec<Stray>,
-    spawned: Vec<(String, [i32; 3])>,
+    spawned: Vec<(String, [Coord; 3])>,
     dropped: Vec<(PenPos, String, u32)>,
     block_spawn: bool,
 }
@@ -32,7 +33,7 @@ impl PastureHost for Fake {
     fn strays(&self) -> Vec<Stray> {
         self.strays.clone()
     }
-    fn spawn(&mut self, species: &str, pos_mm: [i32; 3]) -> Option<u64> {
+    fn spawn(&mut self, species: &str, pos_mm: [Coord; 3]) -> Option<u64> {
         if self.block_spawn {
             return None;
         }

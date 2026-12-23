@@ -16,9 +16,11 @@ fn expected_actors() -> Vec<u8> {
     v.extend_from_slice(&1u32.to_le_bytes()); // 活跃数
     v.extend_from_slice(&0u64.to_le_bytes()); // id
     v.extend_from_slice(&1u32.to_le_bytes()); // 种类槽位 base:moth
-    [1000, 2000, 3000, 0, 0, 0, 0]
+                                              // 位置随坐标宽度写（默认 32 位即旧格式）；速度和朝向恒为 i32。
+    [1000, 2000, 3000]
         .iter()
-        .for_each(|&x| le32(&mut v, x));
+        .for_each(|&x| mw_runtime::put(&mut v, x));
+    [0, 0, 0, 0].iter().for_each(|&x| le32(&mut v, x));
     v.push(1); // 临时
     v.extend_from_slice(&0u64.to_le_bytes()); // next_turn_ms
     [0, 0, 0].iter().for_each(|&x| le32(&mut v, x)); // 余数

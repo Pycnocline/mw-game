@@ -13,7 +13,7 @@
 //!   区块卸载时不丢弃待枯萎记录，重新加载后继续按游戏时间推进。
 
 use crate::cells::{arr, bp, Cells, Pos};
-use mw_world::{BlockId, BlockPos, BlockRegistry, Face, AIR};
+use mw_world::{coord, delta3, hash_bits, BlockId, BlockPos, BlockRegistry, Face, AIR};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 /// 树叶到原木的有界六邻接检查距离（覆盖全部九种自然树形）。
@@ -63,7 +63,7 @@ pub(crate) struct LeafQueue {
 
 fn stagger(pos: Pos) -> u64 {
     let h = pos.iter().fold(0x9e37_79b9_7f4a_7c15_u64, |acc, &v| {
-        (acc ^ u64::from(v as u32)).wrapping_mul(0xbf58_476d_1ce4_e5b9)
+        (acc ^ u64::from(hash_bits(v))).wrapping_mul(0xbf58_476d_1ce4_e5b9)
     });
     ((h >> 32) ^ h) % LEAF_STAGGER_STEPS
 }
@@ -123,7 +123,7 @@ impl LeafQueue {
                 continue;
             };
             let grown = |log: &BlockPos| {
-                let d = [p.x - log.x, p.y - log.y, p.z - log.z];
+                let d = delta3(arr(p), arr(*log));
                 d.iter().all(|v| v.unsigned_abs() <= MAX_LEAF_DIST)
             };
             if is_leaf(reg, block) && !logs.iter().any(grown) {
@@ -234,7 +234,7 @@ impl LeafQueue {
             .filter(|(&p, e)| {
                 e.due_step <= fall_steps
                     && active.is_none_or(|set| {
-                        set.contains(&p.map(|c| c.div_euclid(mw_world::CHUNK_SIZE)))
+                        set.contains(&p.map(|c| c.div_euclid(coord(mw_world::CHUNK_SIZE))))
                     })
             })
             .map(|(&p, &e)| (e.due_step, p, e))

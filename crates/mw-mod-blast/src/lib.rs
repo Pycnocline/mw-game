@@ -35,7 +35,7 @@ pub use spoils::Spoils;
 pub use state::{BlastState, Blown};
 
 /// 方块世界坐标。
-pub type Pos = [i32; 3];
+pub type Pos = [mw_runtime::Coord; 3];
 
 /// 爆炸域的稳定标识。
 pub const BLAST_ID: &str = "base:blast";

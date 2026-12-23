@@ -1,5 +1,6 @@
 //! 意图：操作加可选的预期修订。
 
+use mw_runtime::Coord;
 use mw_runtime::{ActorPose, ChunkPos, Residency};
 
 /// 生物域的操作。
@@ -10,14 +11,14 @@ pub enum Op {
         /// 种类的稳定名称，须在本域登记。
         kind: String,
         /// 位置（毫米）。
-        pos_mm: [i32; 3],
+        pos_mm: [Coord; 3],
     },
     /// 同 `Spawn`，但覆盖该种类规格里的留存策略（宿主按场景生成临时或常驻个体）。
     SpawnWith {
         /// 种类的稳定名称，须在本域登记。
         kind: String,
         /// 位置（毫米）。
-        pos_mm: [i32; 3],
+        pos_mm: [Coord; 3],
         /// 本个体的留存策略。
         residency: Residency,
     },

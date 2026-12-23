@@ -2,12 +2,13 @@
 use mw_genome::{Dec, Enc};
 use mw_husbandry::{Pen, Trough};
 use mw_mod_husbandry::{HusbandryModule, Pasture, PastureHost, PenPos, Stray};
+use mw_runtime::Coord;
 use mw_runtime::System;
 
 #[derive(Default)]
 struct Host {
     strays: Vec<Stray>,
-    spawned: Vec<(String, [i32; 3])>,
+    spawned: Vec<(String, [Coord; 3])>,
     dropped: Vec<(PenPos, String, u32)>,
     auto: bool,
 }
@@ -24,7 +25,7 @@ impl PastureHost for Host {
     fn strays(&self) -> Vec<Stray> {
         self.strays.clone()
     }
-    fn spawn(&mut self, species: &str, at: [i32; 3]) -> Option<u64> {
+    fn spawn(&mut self, species: &str, at: [Coord; 3]) -> Option<u64> {
         self.spawned.push((species.into(), at));
         Some(100 + self.spawned.len() as u64)
     }
@@ -44,7 +45,12 @@ fn legacy(pens: &[Row]) -> Vec<u8> {
     let mut e = Enc::default();
     e.u32(1).u32(pens.len() as u32);
     for (pos, pen, trough, actors, produced) in pens {
-        e.u32(pos[0] as u32).u32(pos[1] as u32).u32(pos[2] as u32);
+        // 坐标随宽度写；默认 32 位即旧格式。
+        let mut at = Vec::new();
+        mw_runtime::put3(&mut at, *pos);
+        for b in at {
+            e.u8(b);
+        }
         pen.encode(&mut e);
         e.u32(trough.len() as u32);
         for (k, v) in *trough {
@@ -198,10 +204,12 @@ fn pasture_decode_accepts_two_species_prefix_and_rejects_invalid() {
     enc.u32(2)
         .str("base:animal_dairy")
         .str("base:animal_fowl")
-        .u32(1)
-        .u32(1)
-        .u32(2)
-        .u32(3);
+        .u32(1);
+    let mut at = Vec::new();
+    mw_runtime::put3(&mut at, [1, 2, 3]);
+    for b in at {
+        enc.u8(b);
+    }
     pen.encode(&mut enc);
     enc.u32(0).u32(0).u32(0);
     let p = Pasture::decode(&mut Dec::new(&enc.finish())).unwrap();

@@ -5,7 +5,7 @@
 
 use crate::cells::{arr, bp, Cells, Pos};
 use mw_world::fluid::replaceable;
-use mw_world::{BlockId, BlockPos, BlockRegistry, FluidInfo, CHUNK_SIZE};
+use mw_world::{coord, BlockId, BlockPos, BlockRegistry, FluidInfo, CHUNK_SIZE};
 use std::collections::BTreeSet;
 
 const HORIZONTAL: [[i32; 3]; 4] = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
@@ -51,7 +51,7 @@ impl FluidQueue {
         if !cells.chunk_may_have(chunk, |id| reg.fluid(id).is_some()) {
             return;
         }
-        let origin = chunk.map(|c| c * CHUNK_SIZE);
+        let origin = chunk.map(|c| c * coord(CHUNK_SIZE));
         cells.each_block(chunk, &mut |lin, block| {
             let Some(info) = reg.fluid(block) else {
                 return;
@@ -62,7 +62,11 @@ impl FluidQueue {
                 lin / CHUNK_SIZE / CHUNK_SIZE,
                 lin / CHUNK_SIZE % CHUNK_SIZE,
             );
-            let pos = bp([origin[0] + x, origin[1] + y, origin[2] + z]);
+            let pos = bp([
+                origin[0] + coord(x),
+                origin[1] + coord(y),
+                origin[2] + coord(z),
+            ]);
             let delay = reg.fluid_kind(info.kind).map_or(1, |k| k.tick_interval) as u64;
             if next_state(cells, pos).is_some() {
                 self.due.insert((now + delay, arr(pos)));
@@ -92,7 +96,8 @@ impl FluidQueue {
             if t > now || batch.len() >= budget {
                 break;
             }
-            if active.is_some_and(|set| !set.contains(&p.map(|c| c.div_euclid(CHUNK_SIZE)))) {
+            if active.is_some_and(|set| !set.contains(&p.map(|c| c.div_euclid(coord(CHUNK_SIZE)))))
+            {
                 continue;
             }
             taken.push((t, p));

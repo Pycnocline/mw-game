@@ -1,5 +1,6 @@
 use super::*;
 use mw_runtime::local::Interval;
+use mw_runtime::Coord;
 use mw_world::WorldEvent;
 
 #[derive(Default)]
@@ -23,7 +24,7 @@ impl PastureHost for Fake {
     fn strays(&self) -> Vec<Stray> {
         self.strays.clone()
     }
-    fn spawn(&mut self, species: &str, _: [i32; 3]) -> Option<u64> {
+    fn spawn(&mut self, species: &str, _: [Coord; 3]) -> Option<u64> {
         self.spawned.push(species.into());
         Some(500 + self.spawned.len() as u64)
     }

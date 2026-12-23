@@ -1,16 +1,17 @@
 //! 宿主操作：覆盖留存策略的生成、设位姿、设转向时刻与跳过停放时间。
 
 use super::*;
+use mw_runtime::{coord, Coord};
 use mw_runtime::{ActorPose, Reject};
 
-fn spawn_id(s: &mut ActorsState, pos: [i32; 3]) -> u64 {
+fn spawn_id(s: &mut ActorsState, pos: [Coord; 3]) -> u64 {
     spawn(s, "base:cow", pos);
     s.book.active().map(|r| r.id).max().unwrap()
 }
 
 fn pose(x: i32) -> ActorPose {
     ActorPose {
-        pos_mm: [x, 0, 0],
+        pos_mm: [coord(x), 0, 0],
         vel_mm_s: [0; 3],
         yaw_mdeg: 90_000,
     }

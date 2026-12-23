@@ -5,6 +5,7 @@
 
 use crate::wave::Wave;
 use crate::{BlastState, Pos};
+use mw_runtime::shift;
 
 /// 这么强的波才伤人，更弱的只是一阵风。
 const HARMLESS: u16 = 10;
@@ -82,10 +83,7 @@ impl Wave {
         }
         let (best, _) = fresh.filter(|&(best, _)| best > entity.felt)?;
         let felt = std::mem::replace(&mut entity.felt, best);
-        let level = |d: [i32; 3]| {
-            let p = [pos[0] + d[0], pos[1] + d[1], pos[2] + d[2]];
-            self.felt(p).map_or(0, |f| i32::from(f.0))
-        };
+        let level = |d: [i32; 3]| self.felt(shift(pos, d)).map_or(0, |f| i32::from(f.0));
         let push = [
             level([-1, 0, 0]) - level([1, 0, 0]),
             level([0, -1, 0]) - level([0, 1, 0]),

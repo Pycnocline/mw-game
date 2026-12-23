@@ -4,6 +4,7 @@ mod bodies;
 mod codec;
 mod domain;
 mod falling;
+mod far;
 mod flood;
 mod leaves;
 mod notice;
@@ -14,7 +15,8 @@ mod sim_freeze;
 use crate::cells::bp;
 use crate::{PhysicsRead, Pos, Proposed};
 use mw_world::{
-    BlockAccess, BlockDef, BlockId, BlockRegistry, Chunk, ChunkPos, FluidSpec, Registry, World, AIR,
+    coord, BlockAccess, BlockDef, BlockId, BlockRegistry, Chunk, ChunkPos, Coord, FluidSpec,
+    Registry, World, AIR,
 };
 
 pub(super) const STONE: BlockId = BlockId(1);
@@ -45,6 +47,11 @@ impl PhysicsRead for Host {
 impl Host {
     /// 石头地面在 y = -1 以下，上面是空气，水平 3×3 个区块。
     pub(super) fn new() -> Self {
+        Self::at(0)
+    }
+
+    /// 同样的场景整个挪到 `x = z = off`（须是区块边长的整数倍）。
+    pub(super) fn at(off: Coord) -> Self {
         let mut reg = Registry::new();
         reg.register(BlockDef::solid("base:stone", 1)).unwrap();
         let mut sand = BlockDef::solid("base:sand", 2);
@@ -71,6 +78,8 @@ impl Host {
         let mut world = World::new();
         for z in -1..=1 {
             for x in -1..=1 {
+                let c = off.div_euclid(16);
+                let (x, z) = (c + coord(x), c + coord(z));
                 world.insert_chunk(ChunkPos::new(x, -1, z), Chunk::filled(STONE));
                 world.insert_chunk(ChunkPos::new(x, 0, z), Chunk::default());
             }
@@ -109,7 +118,7 @@ impl Host {
         for y in -1..8 {
             for z in -r..=r {
                 for x in -r..=r {
-                    v.push(self.get([x, y, z]));
+                    v.push(self.get([coord(x), y, coord(z)]));
                 }
             }
         }

@@ -3,7 +3,7 @@
 use crate::cells::bp;
 use crate::{decode_v1, encode_v1, PhysicsRead, PhysicsState, Pos, FALL_STEP_MS};
 use mw_world::{
-    BlockAccess, BlockDef, BlockId, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR,
+    coord, BlockAccess, BlockDef, BlockId, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR,
 };
 use std::collections::BTreeSet;
 
@@ -47,7 +47,7 @@ impl TreeHost {
         let vine = reg.register(vine_def).unwrap();
         let mut world = World::new();
         for x in chunks_x {
-            world.insert_chunk(ChunkPos::new(x, 0, 0), Chunk::default());
+            world.insert_chunk(ChunkPos::new(coord(x), 0, 0), Chunk::default());
         }
         Self {
             world,
@@ -112,7 +112,7 @@ fn canopy_at_dist_6_and_2x2_trunk_stay_stable_while_supported() {
         for dz in -r..=r {
             for dx in -r..=r {
                 if covers(1, r, dx, dz) {
-                    let p = [dx, top + dy, dz];
+                    let p = [coord(dx), top + dy, coord(dz)];
                     if h.get(p) == Some(AIR) {
                         h.grow(p, h.leaves);
                         leaves.push(p);
@@ -131,7 +131,7 @@ fn canopy_at_dist_6_and_2x2_trunk_stay_stable_while_supported() {
     for dz in -3..=4 {
         for dx in -3..=4 {
             if covers(2, 3, dx, dz) {
-                let p = [10 + dx, 8, dz];
+                let p = [coord(10 + dx), 8, coord(dz)];
                 if h.get(p) == Some(AIR) {
                     h.grow(p, h.leaves);
                     giant_leaves.push(p);

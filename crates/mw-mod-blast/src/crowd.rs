@@ -1,6 +1,7 @@
 //! 炸药扎堆时合并成更强的一股：每个炸药的强度取决于它周围有多少个一起起爆的。
 
 use crate::Pos;
+use mw_runtime::{delta, shift};
 use std::collections::BTreeMap;
 
 /// 往每个方向数几格。
@@ -31,13 +32,15 @@ pub(crate) fn neighbours(sites: &[Pos]) -> Vec<u32> {
         near.clear();
         for i in 0..27 {
             let d = [i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1];
-            let t = [tile[0] + d[0], tile[1] + d[1], tile[2] + d[2]];
+            let t = shift(*tile, d);
             near.extend(tiles.get(&t).into_iter().flatten().map(|&i| sites[i]));
         }
         // 稀稀落落时两两比较更省，扎堆时用三维前缀和。
         if own.len() * near.len() <= SIDE.pow(3) {
             for &i in own {
-                let inside = |q: &&Pos| (0..3).all(|a| (q[a] - sites[i][a]).abs() <= REACH);
+                let inside = |q: &&Pos| {
+                    (0..3).all(|a| delta(q[a], sites[i][a]).unsigned_abs() <= REACH.unsigned_abs())
+                };
                 out[i] = near.iter().filter(inside).count() as u32;
             }
         } else {
@@ -58,7 +61,7 @@ fn at(x: usize, y: usize, z: usize) -> usize {
 fn prefix(tile: &Pos, near: &[Pos]) -> Vec<u32> {
     let mut s = vec![0u32; SIDE.pow(3)];
     for q in near {
-        let l = [0, 1, 2].map(|a| q[a] - tile[a] * 16 + REACH + 1);
+        let l = [0, 1, 2].map(|a| delta(q[a], tile[a] * 16) + REACH + 1);
         if l.iter().all(|&v| (1..SIDE as i32).contains(&v)) {
             let [x, y, z] = l.map(|v| v as usize);
             s[at(x, y, z)] += 1;
@@ -89,7 +92,7 @@ fn prefix(tile: &Pos, near: &[Pos]) -> Vec<u32> {
 }
 
 fn window(s: &[u32], tile: &Pos, p: Pos) -> u32 {
-    let lo = [0, 1, 2].map(|a| (p[a] - tile[a] * 16) as usize);
+    let lo = [0, 1, 2].map(|a| delta(p[a], tile[a] * 16) as usize);
     let hi = lo.map(|v| v + 2 * REACH as usize + 1);
     let g = |x: usize, y: usize, z: usize| i64::from(s[at(x, y, z)]);
     let (a, b) = (lo, hi);

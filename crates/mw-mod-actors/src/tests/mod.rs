@@ -1,12 +1,14 @@
 //! 域测试：切分确定性、停放保持、编号、存档兼容、过期修订。
 
 mod codec;
+mod far;
 mod flow;
 mod host_ops;
 
 use crate::*;
 use mw_runtime::action::Stage;
 pub(crate) use mw_runtime::Domain;
+use mw_runtime::{coord, Coord};
 use mw_runtime::{ActorSpec, ChunkPos, Reject, Residency};
 
 pub(crate) fn spec(residency: Residency) -> ActorSpec {
@@ -30,7 +32,11 @@ pub(crate) fn state() -> ActorsState {
 }
 
 pub(crate) fn chunk(x: i32, z: i32) -> ChunkPos {
-    ChunkPos { x, y: 0, z }
+    ChunkPos {
+        x: coord(x),
+        y: 0,
+        z: coord(z),
+    }
 }
 
 /// 核对、叠加、经编码往返、提交。
@@ -45,7 +51,7 @@ pub(crate) fn run(s: &mut ActorsState, op: Op) -> Result<(), Reject> {
     Ok(())
 }
 
-pub(crate) fn spawn(s: &mut ActorsState, kind: &str, pos: [i32; 3]) {
+pub(crate) fn spawn(s: &mut ActorsState, kind: &str, pos: [Coord; 3]) {
     run(
         s,
         Op::Spawn {

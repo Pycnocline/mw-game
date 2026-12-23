@@ -64,7 +64,7 @@ impl mw_runtime::action::Stage for PhysicsStage {
         }
         w.u32(self.sets.len() as u32);
         for (p, b) in &self.sets {
-            w.i32(p[0]).i32(p[1]).i32(p[2]).u32(b.0);
+            w.coords(*p).u32(b.0);
         }
         w.finish()
     }
@@ -82,7 +82,7 @@ impl mw_runtime::action::Stage for PhysicsStage {
         let n = r.u32()?;
         let mut prev: Option<Pos> = None;
         for _ in 0..n {
-            let p = [r.i32()?, r.i32()?, r.i32()?];
+            let p = r.coords()?;
             if prev.is_some_and(|q| q >= p) {
                 return Err("物理差量位置未严格升序".into());
             }

@@ -4,6 +4,7 @@
 //! 所以单机、服务端和读档后看到的是同一个过程。位置散列出的小抖动让波前不是一个光滑的球面。
 
 use crate::{BlastState, Pos, STEP_MS};
+use mw_runtime::hash_bits;
 
 /// 连锁默认每秒往外传多少格。
 pub const DEFAULT_SPEED: u16 = 4;
@@ -18,14 +19,14 @@ const JITTER: u64 = 8;
 fn scatter(p: Pos) -> u64 {
     let mut h = 0xcbf2_9ce4_8422_2325u64;
     for v in p {
-        h = (h ^ u64::from(v as u32)).wrapping_mul(0x0100_0000_01b3);
+        h = (h ^ u64::from(hash_bits(v))).wrapping_mul(0x0100_0000_01b3);
     }
     h >> 17
 }
 
 /// 两格的直线距离，向下取整。
 fn distance(a: Pos, b: Pos) -> u64 {
-    let square = |i: usize| u64::from(a[i].abs_diff(b[i])).pow(2);
+    let square = |i: usize| u64::from(a[i].abs_diff(b[i])).saturating_pow(2);
     let sum = (0..3).map(square).fold(0u64, u64::saturating_add);
     // 整数开方：逐位试，不经过浮点。
     let mut root = 0u64;

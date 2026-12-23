@@ -30,7 +30,9 @@ fn loading_mid_blast_waits_for_the_world_around_it() {
             s = decode_v1(&encode_v1(&s)).unwrap();
             // 由远到近载入，最中间的最后才来。
             let mut all = cube(12, [-6; 3]);
-            all.sort_by_key(|c| std::cmp::Reverse(c.iter().map(|v| v * v).sum::<i32>()));
+            all.sort_by_key(|c| {
+                std::cmp::Reverse(c.iter().map(|v| v * v).sum::<mw_runtime::Coord>())
+            });
             land.away.extend(all.iter().copied());
             for c in all.chunks(36) {
                 assert!(land.tick(&mut s, STEP_MS).is_empty());

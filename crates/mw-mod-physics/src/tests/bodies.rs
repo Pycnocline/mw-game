@@ -3,6 +3,7 @@
 use super::schedule::settle;
 use super::*;
 use crate::{decode_v1, encode_v1, FallMode, PhysicsState, FALL_STEP_MS};
+use mw_world::coord;
 
 #[test]
 fn default_mode_is_grid_and_matches_step_by_step_fall() {
@@ -126,9 +127,13 @@ fn fall_in_grid_switches_failed_cluster_to_grid_fallback_without_rehanding_off()
         host.apply(&p);
         assert!(p.loose.is_empty(), "兜底期间不重复上报");
         for y in (3 - step)..=(5 - step) {
-            assert_eq!(host.get([2, y, 2]), host.sand, "第 {step} 步 y = {y}");
+            assert_eq!(
+                host.get([2, coord(y), 2]),
+                host.sand,
+                "第 {step} 步 y = {y}"
+            );
         }
-        assert_eq!(host.get([2, 6 - step, 2]), air());
+        assert_eq!(host.get([2, coord(6 - step), 2]), air());
     }
     settle(&mut host, &mut state, 10 * FALL_STEP_MS);
     for y in 0..=2 {

@@ -1,5 +1,6 @@
 use super::*;
 use crate::{decode_v1, encode_v1};
+use mw_runtime::Coord;
 
 /// 炸到一半存档再读回，与一口气炸完相同。
 #[test]
@@ -100,8 +101,17 @@ fn absurd_clocks_fuses_and_places_are_rejected() {
     assert!(with(0, &u64::MAX.to_le_bytes()).is_err(), "时钟");
     assert!(with(24, &u32::MAX.to_le_bytes()).is_err(), "速度");
     assert!(with(28, &[200]).is_err(), "起点个数");
-    assert!(with(41, &u64::MAX.to_le_bytes()).is_err(), "起爆步");
-    assert!(with(53, &i32::MAX.to_le_bytes()).is_err(), "坐标");
-    assert!(with(65, &u64::MAX.to_le_bytes()).is_err(), "到期步");
-    assert!(with(73, &[2]).is_err(), "标记");
+    // 一组原点坐标占多少字节随坐标宽度变，后面的偏移跟着它算。
+    let mut origin = Vec::new();
+    mw_runtime::put3(&mut origin, [0; 3]);
+    let (n, one) = (origin.len(), origin.len() / 3);
+    let lit = 29 + n + 8 + 4;
+    assert!(with(29 + n, &u64::MAX.to_le_bytes()).is_err(), "起爆步");
+    let mut far = Vec::new();
+    mw_runtime::put(&mut far, Coord::MAX);
+    let mut bad = good.clone();
+    bad.splice(lit..lit + one, far);
+    assert!(decode_v1(&bad).is_err(), "坐标");
+    assert!(with(lit + n, &u64::MAX.to_le_bytes()).is_err(), "到期步");
+    assert!(with(lit + n + 8, &[2]).is_err(), "标记");
 }

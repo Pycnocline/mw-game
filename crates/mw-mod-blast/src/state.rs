@@ -6,6 +6,7 @@ use crate::fresh::Fresh;
 use crate::hold::Hold;
 use crate::wave::Wave;
 use crate::{Pos, CELLS_PER_STEP, CHARGES_PER_STEP, MAX_FUSE_MS, MAX_STEPS, STEP_MS};
+use mw_runtime::Coord;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 炸药所在的区块没加载时，隔这么多步再看一次。
@@ -246,7 +247,9 @@ impl BlastState {
     /// 正好还有 [`ARM_STEPS`] 步到期的炸药。
     fn arm(&self, view: &dyn BlastRead, out: &mut Vec<Pos>) {
         let at = self.steps + ARM_STEPS;
-        let soon = self.due.range((at, [i32::MIN; 3])..(at + 1, [i32::MIN; 3]));
+        let soon = self
+            .due
+            .range((at, [Coord::MIN; 3])..(at + 1, [Coord::MIN; 3]));
         let charge = |p: &Pos| view.cell(*p).is_some_and(|c| c.kind == CellKind::Charge);
         out.extend(soon.map(|&(_, p)| p).filter(charge));
     }

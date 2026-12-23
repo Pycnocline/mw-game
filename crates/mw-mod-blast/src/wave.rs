@@ -4,6 +4,7 @@ use crate::cell::{BlastRead, Cell, CellKind};
 use crate::page::{index, local, Page, ABSENT, UNKNOWN};
 use crate::Pos;
 use crate::MAX_PAGES;
+use mw_runtime::{coord3, shift};
 use mw_world::CHUNK_VOLUME;
 use std::collections::BTreeMap;
 
@@ -182,7 +183,7 @@ impl Wave {
                     None => continue,
                 }
             };
-            let k = index(q);
+            let k = index(coord3(q));
             let page = &mut self.pages[next];
             let cost = u32::from(page.cost[k]) * far / 5;
             if cost >= left || left - cost <= u32::from(page.best[k]) {
@@ -202,12 +203,12 @@ impl Wave {
         }
     }
 
-    fn neighbour(&mut self, view: &dyn BlastRead, id: usize, d: Pos) -> Option<usize> {
+    fn neighbour(&mut self, view: &dyn BlastRead, id: usize, d: [i32; 3]) -> Option<usize> {
         let slot = ((d[1] + 1) * 9 + (d[2] + 1) * 3 + d[0] + 1) as usize;
         let mut link = self.pages[id].links[slot];
         if link == UNKNOWN {
             let c = self.pages[id].chunk;
-            link = self.page(view, [c[0] + d[0], c[1] + d[1], c[2] + d[2]]);
+            link = self.page(view, shift(c, d));
             // 没加载的不记下来：起爆可能让它重新铺开，存档读回后也是现查。
             if link != ABSENT {
                 self.pages[id].links[slot] = link;

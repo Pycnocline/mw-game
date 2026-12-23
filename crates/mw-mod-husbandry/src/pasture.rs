@@ -2,6 +2,7 @@
 use crate::host::{PastureHost, PenPos, Stray};
 use mw_genome::Capacity;
 use mw_husbandry::{AnimalDef, Pen, PenEvent, Trough};
+use mw_runtime::Coord;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 牧场物种稳定名称，下标即 `Pen` 内的物种号，顺序不得变动。
@@ -71,14 +72,17 @@ pub fn species_index(name: &str) -> Option<u16> {
         .map(|i| i as u16)
 }
 
-fn dist_sq_mm(pos: PenPos, mm: [i32; 3]) -> i64 {
-    let d = |p: i32, off: i64, v: i32| i64::from(v) - (i64::from(p) * 1_000 + off);
+fn dist_sq_mm(pos: PenPos, mm: [Coord; 3]) -> i64 {
+    // 隔着大半个世界的两点平方会溢出，封顶即可，仍远大于任何活动半径。
+    let d = |p: Coord, off: i64, v: Coord| i64::from(v) - (i64::from(p) * 1_000 + off);
     let (dx, dy, dz) = (
         d(pos[0], 500, mm[0]),
         d(pos[1], 0, mm[1]),
         d(pos[2], 500, mm[2]),
     );
-    dx * dx + dy * dy + dz * dz
+    dx.saturating_mul(dx)
+        .saturating_add(dy.saturating_mul(dy))
+        .saturating_add(dz.saturating_mul(dz))
 }
 
 /// 牧场全部畜栏与个体畜牧状态。

@@ -1,5 +1,6 @@
 //! 生命周期事件：提交时入队，下一刻由系统发出。
 
+use mw_runtime::Coord;
 use mw_runtime::{ActorDelta, Reader, Writer};
 
 /// 生物生命周期事件。位置单位为毫米，朝向为毫度。
@@ -12,14 +13,14 @@ pub enum ActorEvent {
         /// 种类在本域名称表中的槽位。
         kind: u32,
         /// 位置。
-        pos_mm: [i32; 3],
+        pos_mm: [Coord; 3],
     },
     /// 位姿变化。
     Moved {
         /// 实体编号。
         id: u64,
         /// 位置。
-        pos_mm: [i32; 3],
+        pos_mm: [Coord; 3],
         /// 朝向。
         yaw_mdeg: i32,
     },
@@ -57,21 +58,14 @@ impl ActorEvent {
     pub(crate) fn encode(&self, w: &mut Writer) {
         match *self {
             Self::Spawned { id, kind, pos_mm } => {
-                w.u8(0).u64(id).u32(kind);
-                pos_mm.iter().for_each(|&v| {
-                    w.i32(v);
-                });
+                w.u8(0).u64(id).u32(kind).coords(pos_mm);
             }
             Self::Moved {
                 id,
                 pos_mm,
                 yaw_mdeg,
             } => {
-                w.u8(1).u64(id);
-                pos_mm.iter().for_each(|&v| {
-                    w.i32(v);
-                });
-                w.i32(yaw_mdeg);
+                w.u8(1).u64(id).coords(pos_mm).i32(yaw_mdeg);
             }
             Self::Removed { id } => {
                 w.u8(2).u64(id);
@@ -86,11 +80,11 @@ impl ActorEvent {
             0 => Self::Spawned {
                 id,
                 kind: r.u32()?,
-                pos_mm: [r.i32()?, r.i32()?, r.i32()?],
+                pos_mm: r.coords()?,
             },
             1 => Self::Moved {
                 id,
-                pos_mm: [r.i32()?, r.i32()?, r.i32()?],
+                pos_mm: r.coords()?,
                 yaw_mdeg: r.i32()?,
             },
             2 => Self::Removed { id },

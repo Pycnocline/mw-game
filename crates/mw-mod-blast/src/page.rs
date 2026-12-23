@@ -2,6 +2,7 @@
 
 use crate::cell::{Cell, CellKind, ChunkCells};
 use crate::Pos;
+use mw_runtime::{coord, hash_bits, Coord};
 use mw_world::CHUNK_VOLUME;
 
 /// 相邻区块还没查过。
@@ -15,7 +16,7 @@ pub(crate) fn index(p: Pos) -> usize {
 }
 
 /// 线性下标对应的区块内坐标。
-pub(crate) fn local(i: usize) -> Pos {
+pub(crate) fn local(i: usize) -> [i32; 3] {
     let i = i as i32;
     [i & 15, i >> 8, (i >> 4) & 15]
 }
@@ -23,7 +24,7 @@ pub(crate) fn local(i: usize) -> Pos {
 /// 岩石里的弹坑边缘不该是光滑的球面：实心格的阻力按位置上下浮动四分之一。
 /// 只看坐标，同一处每次都一样。
 fn roughness(p: Pos) -> u32 {
-    let mix = |v: i32, k: u32| (v as u32).wrapping_mul(k);
+    let mix = |v: Coord, k: u32| hash_bits(v).wrapping_mul(k);
     let mut h = mix(p[0], 0x9E37_79B1) ^ mix(p[1], 0x85EB_CA77) ^ mix(p[2], 0xC2B2_AE3D);
     h ^= h >> 15;
     h = h.wrapping_mul(0x2C1B_3C6D);
@@ -50,7 +51,7 @@ impl Page {
         let mut cost = Box::new([0; CHUNK_VOLUME]);
         for (i, (c, cell)) in cost.iter_mut().zip(cells.iter()).enumerate() {
             let l = local(i);
-            let at = [0, 1, 2].map(|a| chunk[a] * 16 + l[a]);
+            let at = [0, 1, 2].map(|a| chunk[a] * 16 + coord(l[a]));
             *c = match cell.kind {
                 CellKind::Hard => u16::MAX,
                 CellKind::Breakable => (u32::from(cell.resist) * roughness(at) / 100) as u16,
@@ -69,7 +70,7 @@ impl Page {
 
     pub(crate) fn world(&self, i: usize) -> Pos {
         let l = local(i);
-        [0, 1, 2].map(|a| self.chunk[a] * 16 + l[a])
+        [0, 1, 2].map(|a| self.chunk[a] * 16 + coord(l[a]))
     }
 
     /// 炸药已经起爆，这一格不再是炸药，阻力不变。

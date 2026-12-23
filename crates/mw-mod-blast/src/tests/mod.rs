@@ -3,12 +3,14 @@ mod chain;
 mod codec;
 mod crowd;
 mod entity;
+mod far;
 mod loading;
 mod shape;
 
 use crate::cell::{BlastRead, Cell, CellKind, ChunkCells};
 use crate::page::local;
 use crate::{BlastState, Blown, Pos, STEP_MS};
+use mw_runtime::{coord, Coord};
 use std::collections::{BTreeMap, BTreeSet};
 
 const DIRT: Cell = Cell::new(14, CellKind::Breakable);
@@ -17,6 +19,8 @@ const STONE: Cell = Cell::new(22, CellKind::Breakable);
 /// 边长 `2 * half` 的世界，`y < 0` 是石头，以上是空气，再叠上单独改过的格子。
 struct Land {
     half: i32,
+    /// 整个世界的水平中心。
+    center: Coord,
     over: BTreeMap<Pos, Cell>,
     /// 暂时没加载的区块。
     away: BTreeSet<Pos>,
@@ -24,7 +28,13 @@ struct Land {
 
 impl Land {
     fn new(half: i32) -> Self {
+        Self::at(0, half)
+    }
+
+    /// 同样的世界挪到 `x = z = center`（须是区块边长的整数倍）。
+    fn at(center: Coord, half: i32) -> Self {
         Self {
+            center,
             half,
             over: BTreeMap::new(),
             away: BTreeSet::new(),
@@ -78,7 +88,11 @@ impl Land {
 
 impl BlastRead for Land {
     fn cell(&self, p: Pos) -> Option<Cell> {
-        if p.iter().any(|v| *v < -self.half || *v >= self.half) {
+        let local = [p[0] - self.center, p[1], p[2] - self.center];
+        if local
+            .iter()
+            .any(|v| *v < coord(-self.half) || *v >= coord(self.half))
+        {
             return None;
         }
         if self.away.contains(&p.map(|v| v >> 4)) {
@@ -92,7 +106,7 @@ impl BlastRead for Land {
         let o = c.map(|v| v * 16);
         for (i, cell) in out.iter_mut().enumerate() {
             let l = local(i);
-            match self.cell([o[0] + l[0], o[1] + l[1], o[2] + l[2]]) {
+            match self.cell([o[0] + coord(l[0]), o[1] + coord(l[1]), o[2] + coord(l[2])]) {
                 Some(v) => *cell = v,
                 None => return false,
             }
@@ -105,7 +119,13 @@ fn cube(n: i32, at: Pos) -> Vec<Pos> {
     let axis = 0..n;
     axis.clone()
         .flat_map(|x| (0..n).flat_map(move |y| (0..n).map(move |z| [x, y, z])))
-        .map(|p| [at[0] + p[0], at[1] + p[1], at[2] + p[2]])
+        .map(|p| {
+            [
+                at[0] + coord(p[0]),
+                at[1] + coord(p[1]),
+                at[2] + coord(p[2]),
+            ]
+        })
         .collect()
 }
 

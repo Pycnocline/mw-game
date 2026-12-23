@@ -7,6 +7,7 @@
 #![forbid(unsafe_code)]
 
 mod apiary;
+mod coords;
 mod frames;
 mod herds;
 pub mod host;

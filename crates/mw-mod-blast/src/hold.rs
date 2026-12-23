@@ -8,6 +8,7 @@
 use crate::cell::BlastRead;
 use crate::wave::Wave;
 use crate::{BlastState, Pos, STEP_MS};
+use mw_runtime::shift;
 
 /// 至多等这么多步，合游戏时间 5 秒。
 const HOLD_STEPS: u64 = 5000 / STEP_MS;
@@ -61,7 +62,7 @@ impl Wave {
         self.pages.iter().all(|page| {
             let near = |i: i32| {
                 let d = [i % 3 - 1, i / 9 - 1, i / 3 % 3 - 1];
-                let c = [0, 1, 2].map(|a| page.chunk[a] + d[a]);
+                let c = shift(page.chunk, d);
                 self.index.contains_key(&c) || loaded(c)
             };
             loaded(page.chunk) && (!around || (0..27).all(near))

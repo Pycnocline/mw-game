@@ -6,11 +6,11 @@
 
 use crate::cells::{arr, Cells, Pos};
 use mw_world::support::supports;
-use mw_world::{support_face, BlockId, BlockPos, Face, AIR, CHUNK_SIZE};
+use mw_world::{coord, support_face, BlockId, BlockPos, Coord, Face, AIR, CHUNK_SIZE};
 use std::collections::{BTreeSet, VecDeque};
 
 /// 队列键：`(y, x, z)`。
-type Key = (i32, i32, i32);
+type Key = (Coord, Coord, Coord);
 
 /// 单个待移交悬空连通簇的格子数上限（与车队单簇上限保持一致）。
 const MAX_CLUSTER: usize = 4096;
@@ -148,7 +148,9 @@ impl FallQueue {
         skipped: &mut Vec<Key>,
     ) -> Option<Key> {
         while let Some(k) = queue.pop_first() {
-            if active.is_none_or(|set| set.contains(&pos_of(k).map(|c| c.div_euclid(CHUNK_SIZE)))) {
+            if active
+                .is_none_or(|set| set.contains(&pos_of(k).map(|c| c.div_euclid(coord(CHUNK_SIZE)))))
+            {
                 return Some(k);
             }
             skipped.push(k);

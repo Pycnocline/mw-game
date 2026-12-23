@@ -6,7 +6,7 @@ use crate::flood::Flood;
 use crate::fluid::FluidQueue;
 use crate::leaves::LeafQueue;
 use crate::{FALL_STEP_MS, FLUID_STEP_MS};
-use mw_world::{BlockPos, CHUNK_SIZE};
+use mw_world::{coord, BlockPos, Coord, CHUNK_SIZE};
 
 /// 物理域状态。内存里的修订 `rev` 不入编码，读档后从 0 开始。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -95,7 +95,7 @@ impl PhysicsState {
     ///
     /// 只认取之不尽且成片的水体，桶里倒出的小水池不算。水面高于 `ceiling`（海平面）
     /// 的高处湖泊只灌到 `ceiling`，免得顺着山坡一直漫下去。灌水从低处往高处，每步限量。
-    pub fn flood_after_blast(&mut self, view: &dyn PhysicsRead, removed: &[Pos], ceiling: i32) {
+    pub fn flood_after_blast(&mut self, view: &dyn PhysicsRead, removed: &[Pos], ceiling: Coord) {
         self.flood
             .seed(&Cells::new(view), removed, ceiling, self.fluid_steps);
     }
@@ -172,7 +172,7 @@ impl PhysicsState {
 
     /// 区块卸载：丢弃其中的待查项。
     pub fn forget_chunks(&mut self, chunks: &[Pos]) {
-        let inside = |p: Pos| chunks.contains(&p.map(|c| c.div_euclid(CHUNK_SIZE)));
+        let inside = |p: Pos| chunks.contains(&p.map(|c| c.div_euclid(coord(CHUNK_SIZE))));
         self.fluid.due.retain(|(_, p)| !inside(*p));
         self.flood.retain(|p| !inside(p));
         self.fall
@@ -212,16 +212,16 @@ impl PhysicsState {
             if !cells.chunk_may_have(chunk, wanted) {
                 continue;
             }
-            let o = chunk.map(|c| c * CHUNK_SIZE);
+            let o = chunk.map(|c| c * coord(CHUNK_SIZE));
             cells.each_block(chunk, &mut |i, b| {
                 let Some(def) = reg.def(b).filter(|d| d.falling || d.needs_support) else {
                     return;
                 };
                 let i = i as i32;
                 let key = key_of([
-                    o[0] + i % CHUNK_SIZE,
-                    o[1] + i / CHUNK_SIZE / CHUNK_SIZE,
-                    o[2] + i / CHUNK_SIZE % CHUNK_SIZE,
+                    o[0] + coord(i % CHUNK_SIZE),
+                    o[1] + coord(i / CHUNK_SIZE / CHUNK_SIZE),
+                    o[2] + coord(i / CHUNK_SIZE % CHUNK_SIZE),
                 ]);
                 if def.falling {
                     self.fall.gravity.insert(key);

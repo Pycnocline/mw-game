@@ -1,6 +1,7 @@
 //! 炸下来的东西：每四格留一格，同一步里同种物品并成几堆，不铺满一地。
 
 use crate::Pos;
+use mw_runtime::hash_bits;
 use std::collections::BTreeMap;
 
 /// 平均每几格留下一份掉落。炸药开山快，但拿到的料比挖掘少。
@@ -18,7 +19,7 @@ impl Spoils {
     /// `pos` 处炸掉的方块本该掉 `item`；留不留由位置决定，同一处每次都一样。
     pub fn add(&mut self, pos: Pos, item: u32) {
         let mix = pos.iter().fold(0x9E37_79B9_u32, |h, &v| {
-            (h ^ v as u32).wrapping_mul(0x85EB_CA6B).rotate_left(13)
+            (h ^ hash_bits(v)).wrapping_mul(0x85EB_CA6B).rotate_left(13)
         });
         if (mix ^ (mix >> 15)) % KEEP_ONE_IN == 0 {
             self.kept.entry(item).or_default().push(pos);

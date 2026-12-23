@@ -2,6 +2,7 @@
 
 use super::*;
 use mw_runtime::local::Interval;
+use mw_runtime::Coord;
 use mw_world::{ChunkPos, WorldEvent};
 
 struct DummyPasture {
@@ -21,7 +22,7 @@ impl PastureHost for DummyPasture {
     fn strays(&self) -> Vec<Stray> {
         Vec::new()
     }
-    fn spawn(&mut self, _: &str, _: [i32; 3]) -> Option<u64> {
+    fn spawn(&mut self, _: &str, _: [Coord; 3]) -> Option<u64> {
         None
     }
     fn drop_item(&mut self, _: PenPos, _: &str, _: u32) {}
