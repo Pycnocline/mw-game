@@ -194,6 +194,8 @@ mod arrow_tests;
 #[cfg(all(test, feature = "factory"))]
 mod cover_tests;
 #[cfg(test)]
+mod far_tests;
+#[cfg(test)]
 mod inv_tests;
 #[cfg(test)]
 mod open_tests;

@@ -46,6 +46,8 @@ pub struct AuthorityService {
     packs: PackInfo,
     move_rejects: Arc<super::presence::stats::RejectCounters>,
     pub(super) web: Option<Arc<crate::web::Shared>>,
+    /// 进服回复里带给客户端的远景种子。
+    pub(super) land: Option<super::land::FarLand>,
 }
 
 impl Drop for AuthorityService {
@@ -70,6 +72,10 @@ impl AuthorityService {
         ensure!(!positions.is_empty(), "access list is empty");
         let grants = cfg.grants.clone();
         let dir = cfg.save_dir.clone();
+        let land = grants
+            .shares_seed()
+            .then(|| super::land::read(&dir))
+            .flatten();
         let rate_limits = cfg.rate_limits;
         let ledger = mw_session::ReceiptLedger::new(cfg.receipts);
         let thread_ledger = Arc::clone(&ledger);
@@ -136,6 +142,7 @@ impl AuthorityService {
             packs,
             move_rejects,
             web,
+            land,
         }))
     }
 

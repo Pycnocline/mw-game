@@ -22,7 +22,7 @@ use mw_network::{
 use std::{env, io::Write, net::SocketAddr, path::Path};
 
 const USAGE: &str = "mw-network [start [DIR]]
-mw-network host WORLD [--listen ADDR] [--invite CODE] [--admin NAME]... [--view CHUNKS] [--backup-every MINUTES] [--portmap on|off] [--stop-file PATH]
+mw-network host WORLD [--listen ADDR] [--invite CODE] [--admin NAME]... [--view CHUNKS] [--share-seed on|off] [--backup-every MINUTES] [--portmap on|off] [--stop-file PATH]
 mw-network account WORLD reset NAME
 mw-network serve ADDR MODE DIR [--world SAVE --access FILE [--disable MODULE]...] [--stop-file PATH] [--limit NAME=N]...
 mw-network serve ADDR MODE --cert CHAIN.pem KEY.pem [--world SAVE --access FILE [--disable MODULE]...] [--stop-file PATH] [--limit NAME=N]...

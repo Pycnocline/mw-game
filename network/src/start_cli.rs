@@ -20,6 +20,9 @@ admin =
 portmap = on
 # 每隔多少分钟自动存档并备份一次，0 表示只在关服时存档
 backup_minutes = 30
+# 把世界种子发给进服的玩家，他们才看得到远处地形和俯视地图。off 表示不发。
+# 开着时，改过客户端的人能推算矿和遗迹的位置，公开服建议改成 off
+share_seed = on
 ";
 
 #[derive(Debug, Default, PartialEq)]
@@ -29,6 +32,7 @@ struct Settings {
     admins: Vec<String>,
     backup_minutes: Option<u32>,
     portmap: Option<String>,
+    share_seed: Option<String>,
 }
 
 fn parse(text: &str) -> Result<Settings> {
@@ -61,6 +65,10 @@ fn parse(text: &str) -> Result<Settings> {
             }
             "portmap" if matches!(value, "on" | "off") => settings.portmap = Some(value.into()),
             "portmap" => bail!("{SETTINGS} 第 {} 行只能填 on 或 off", number + 1),
+            "share_seed" if matches!(value, "on" | "off") => {
+                settings.share_seed = Some(value.into());
+            }
+            "share_seed" => bail!("{SETTINGS} 第 {} 行只能填 on 或 off", number + 1),
             "listen" | "invite" => {}
             other => bail!("{SETTINGS} 第 {} 行的“{other}”不认识", number + 1),
         }
@@ -100,6 +108,9 @@ fn prepare(dir: &Path) -> Result<Vec<String>> {
     }
     if let Some(portmap) = settings.portmap {
         args.extend(["--portmap".into(), portmap]);
+    }
+    if let Some(share) = settings.share_seed {
+        args.extend(["--share-seed".into(), share]);
     }
     for admin in settings.admins {
         args.extend(["--admin".into(), admin]);
@@ -149,6 +160,10 @@ mod tests {
         let settings = parse("\u{feff}invite= abc \nadmin=a, b，c\n").unwrap();
         assert_eq!(settings.invite.as_deref(), Some("abc"));
         assert_eq!(settings.admins, ["a", "b", "c"]);
+        assert_eq!(parse(TEMPLATE).unwrap().share_seed.as_deref(), Some("on"));
+        let off = parse("share_seed = off").unwrap();
+        assert_eq!(off.share_seed.as_deref(), Some("off"));
+        assert!(parse("share_seed = maybe").is_err());
         assert!(parse("port = 1").is_err());
     }
 }

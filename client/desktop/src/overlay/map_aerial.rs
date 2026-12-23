@@ -36,8 +36,11 @@ impl Aerial {
     ) -> Vec<Place> {
         gaps.retain(|&(x, z)| cache.get(x, z).is_none());
         if !gaps.is_empty() && !self.tried {
-            self.tried = true;
-            self.link = game.far_terrain().and_then(start);
+            // 联机时种子随进服回复才到，给不出就下次再问。
+            if let Some(terrain) = game.far_terrain() {
+                self.tried = true;
+                self.link = start(terrain);
+            }
         }
         let Some(link) = &self.link else {
             return Vec::new();

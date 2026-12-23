@@ -45,12 +45,24 @@ pub struct AuthorityGrants {
     subscriptions: Arc<RwLock<Subscriptions>>,
     pub(super) policy: SharedPolicy,
     open: Option<Arc<open::Open>>,
+    /// 为真时进服回复不带世界种子。
+    keeps_seed: bool,
 }
 
 impl AuthorityGrants {
     /// 创建空的授权表。
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// 进服回复带不带世界种子（默认带）：带上联机才画得出远处地形和俯视地图，
+    /// 但改过客户端的人也能推算矿和遗迹的位置。开服前设。
+    pub fn set_share_seed(&mut self, on: bool) {
+        self.keeps_seed = !on;
+    }
+
+    pub(super) fn shares_seed(&self) -> bool {
+        !self.keeps_seed
     }
 
     /// 登记一条玩家票据摘要及其可访问的区块坐标。

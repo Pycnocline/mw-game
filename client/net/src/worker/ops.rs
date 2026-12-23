@@ -144,6 +144,7 @@ impl Worker {
                 self.scene_op.fetch_max(spawn.scenes.0, Ordering::Relaxed);
                 self.view = spawn.view;
                 self.source.set_open_radius(spawn.view[0]);
+                self.source.set_land(spawn.land);
                 self.install_spawn(spawn.feet);
                 self.connected = true;
                 self.attempt = 0;

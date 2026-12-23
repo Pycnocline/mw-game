@@ -27,6 +27,7 @@ pub(super) struct Open {
     invite: Option<String>,
     admins: Vec<String>,
     view: [u8; 2],
+    share_seed: bool,
     portmap: bool,
 }
 
@@ -64,6 +65,7 @@ impl Open {
         .collect();
         let mut grants = AuthorityGrants::new();
         grants.set_view_radius(self.view);
+        grants.set_share_seed(self.share_seed);
         grants.open_to(Arc::new(accounts), spawn, self.admins)?;
         // 游戏里下的封禁与白名单记在账号文件旁边，重启后照样生效。
         grants.keep_policy_log(&self.accounts)?;
@@ -97,6 +99,7 @@ pub(super) async fn host(args: &[String]) -> Result<()> {
         invite: None,
         admins: Vec::new(),
         view: DEFAULT_VIEW,
+        share_seed: true,
         portmap: true,
     };
     let mut pass = Vec::new();
@@ -116,6 +119,8 @@ pub(super) async fn host(args: &[String]) -> Result<()> {
                     MAX_VIEW[0]
                 );
             }
+            "--share-seed" if value == "on" => open.share_seed = true,
+            "--share-seed" if value == "off" => open.share_seed = false,
             "--portmap" if value == "on" => open.portmap = true,
             "--portmap" if value == "off" => open.portmap = false,
             "--stop-file" | "--backup-every" => pass.extend([flag.clone(), value.clone()]),
