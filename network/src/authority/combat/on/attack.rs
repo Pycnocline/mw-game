@@ -58,7 +58,7 @@ fn clear(st: &mut AuthorityState, feet: [f64; 3], actor_id: u64) -> Result<Comma
     if !within_reach(feet, pose.pos_mm) {
         bail!("out of reach");
     }
-    st.wildlife.despawn(actor_id);
+    st.wildlife.kill(actor_id);
     let kills = st.combat.as_ref().context("combat")?.host.view().kills;
     Ok(CommandReceipt {
         chunk: ChunkPos::new(0, 0, 0),
@@ -230,7 +230,7 @@ pub(in crate::authority) fn run(
         eco.host = ledger;
     }
     if matches!(strike, Strike::Killed { .. }) {
-        st.wildlife.despawn(actor_id);
+        st.wildlife.kill(actor_id);
     } else {
         st.wildlife.mark_hurt(actor_id);
         if let Some(pose) = pushed {

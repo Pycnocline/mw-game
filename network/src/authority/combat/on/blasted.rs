@@ -43,7 +43,7 @@ impl AuthorityState {
                 (killed, pushed)
             };
             if let Some((loot, powder)) = killed {
-                self.wildlife.despawn(id);
+                self.wildlife.kill(id);
                 let at = rec.pose.pos_mm.map(|v| v.div_euclid(1000));
                 for (key, count) in [(BONE_ITEM, loot), (SHOCK_POWDER_ITEM, powder)] {
                     let item = table_index(self, &ResKey::plain(key.to_owned()));

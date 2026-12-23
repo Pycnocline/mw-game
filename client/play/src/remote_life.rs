@@ -1,4 +1,5 @@
 //! 远端只读投影。生物、掉落分别用独立编号空间，表现插值不改权威位姿。
+pub use crate::remote_deaths::RemoteActor;
 use crate::remote_drops::{replace_chunk_drops, RemoteDropEntry};
 use crate::VoxelGame;
 use mw_mod_drops::ItemDrop;
@@ -6,22 +7,6 @@ use mw_runtime::{ActorPose, ActorRecord};
 use mw_scene::voxel::actors::{interpolate_actors, ActorMotion, ActorRenderInstance};
 use mw_world::{environment::Environment, BlockId, BlockPos, Chunk, ChunkPos, CHUNK_SIZE};
 use std::collections::BTreeMap;
-
-/// 一个已解析稳定种类名的远端生物。
-pub struct RemoteActor {
-    /// 世界内生物编号。
-    pub id: u64,
-    /// 种类名。
-    pub kind: String,
-    /// 毫米坐标。
-    pub pos_mm: [i32; 3],
-    /// 毫米每秒速度。
-    pub vel_mm_s: [i32; 3],
-    /// 毫度朝向。
-    pub yaw_mdeg: i32,
-    /// 服务端维护的受伤序号，任何来源的伤害都会让它递增。
-    pub hurt_seq: u16,
-}
 /// 与地形同版的掉落物。携带外层坐标（归属区块）、局部坐标（随舱显示）、空间标识与采样时刻。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RemoteDrop {
@@ -56,6 +41,8 @@ pub(crate) struct RemoteLife {
     pub(crate) crew: crate::remote::crew::Units,
     /// 各远端生物最近见到的受伤序号，用于检测新伤害并与本地近战预测去重。
     hurt_seqs: BTreeMap<u64, u16>,
+    /// 近期击杀去重与离场位姿短暂缓存（仅收到 `MWE1/D` 后才播放动画）。
+    pub(crate) deaths: crate::remote_deaths::RemoteDeaths,
     pub(crate) drops: BTreeMap<u64, (ChunkPos, u64, ItemDrop)>,
     /// 扩展元数据表（空间、参考系、局部坐标与采样时刻），与 `drops` 同键同生命周期。
     pub(crate) drop_meta: BTreeMap<u64, RemoteDropEntry>,
@@ -188,6 +175,9 @@ impl VoxelGame {
                     .get(&id)
                     .map(|r| r.pose.pos_mm.map(|v| v as f32 / 1_000.0))
             });
+        state
+            .deaths
+            .remember_missing(previous, records, &self.dim.actors);
     }
     /// 在一次帧边界同时替换地形和所属掉落。旧区块清空不能误删已经迁出的物品。
     pub fn apply_remote_scene(
@@ -276,18 +266,17 @@ impl VoxelGame {
         }
         state.drops.retain(|_, (p, _, _)| *p != pos);
         state.drop_meta.retain(|_, e| e.chunk != pos);
-        state.records.retain(|_, rec| chunk(rec.pose.pos_mm) != pos);
-        state.motions.retain(|a| chunk(a.curr_pos_mm) != pos);
-        let live = &state.records;
-        state.hurt_seqs.retain(|id, _| live.contains_key(id));
+        let revoked = state.deaths.revoke_chunk(
+            pos,
+            &mut state.records,
+            &mut state.motions,
+            &mut state.hurt_seqs,
+        );
         state.crew.forget(pos);
-        for m in &mut state.motions {
-            if chunk(m.prev_pos_mm) == pos {
-                m.prev_pos_mm = m.curr_pos_mm;
-                m.prev_yaw_mdeg = m.curr_yaw_mdeg;
-            }
-        }
         self.forget_remote_chunk(pos);
+        for id in revoked {
+            self.dim.actors.motions.forget_actor(id);
+        }
     }
     /// 切换连接时放弃跨连接的修订和驻留，保留最后一份冻结的天空。
     pub fn reset_remote_life(&mut self) {

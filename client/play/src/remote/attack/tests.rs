@@ -136,3 +136,29 @@ fn remote_hurt_seq_triggers_flash_and_dedups_local_prediction() {
     assert!(!remote_hits[0].predicted);
     assert!(game.actor_hurt(7) > 0.9);
 }
+
+#[test]
+fn remote_death_event_plays_animation_while_unload_vanishes() {
+    let mut game = remote();
+    ready(&mut game);
+    let near = ahead(&game, 2.0);
+    let env = || Environment::new(24_000).unwrap();
+
+    // 1. 直接从集合中消失且无死亡事件：不播放动画。
+    game.apply_remote_wildlife(1, 1, env(), [actor(11, MOB, near)]);
+    game.apply_remote_wildlife(2, 2, env(), []);
+    assert!(game.falling_actors().is_empty());
+
+    // 2. 先收到死亡确认再移除，且重复序号不重播。
+    game.apply_remote_wildlife(3, 3, env(), [actor(12, MOB, near)]);
+    game.note_remote_deaths(&[(1, 12)]);
+    game.apply_remote_wildlife(4, 4, env(), []);
+    assert_eq!(game.falling_actors().len(), 1);
+    game.note_remote_deaths(&[(1, 12)]);
+    assert_eq!(game.falling_actors().len(), 1);
+
+    // 3. 撤销区块：立即清掉残影。
+    let pos = crate::remote_life::chunk(near.to_array().map(|v| (v * 1_000.0) as i32));
+    game.revoke_remote_scene(pos);
+    assert!(game.falling_actors().is_empty());
+}

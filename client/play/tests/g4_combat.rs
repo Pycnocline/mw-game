@@ -195,9 +195,26 @@ fn combat_chase_damage_melee_kill_loot_and_residency() {
             g.actor_record(mob_id).is_none(),
             "mob should die after the second iron sword hit"
         );
-        let has_bone = g.loose_items().any(|d| d.item == bone.0)
-            || inv.inv.slots().iter().flatten().any(|st| st.item == bone);
-        assert!(has_bone, "killed mob should drop bone");
+        let bone_present = |g: &VoxelGame, inv: &PlayerInv| {
+            g.loose_items().any(|d| d.item == bone.0)
+                || inv.inv.slots().iter().flatten().any(|st| st.item == bone)
+        };
+        assert!(
+            !bone_present(&g, &inv),
+            "loot should wait for the 1.0 s death animation before spawning"
+        );
+        for _ in 0..14 {
+            let mut s = Survival {
+                inv: &mut inv,
+                items: &items,
+                mode: Mode::Survival,
+            };
+            g.frame_with(&FrameInput::default(), 0.05, &mut s);
+        }
+        assert!(
+            bone_present(&g, &inv),
+            "killed mob should drop bone after death animation finishes"
+        );
 
         // 3. 验证普通敌怪卸载销毁、精英（Persistent）敌怪停放并存读档保留。
         let normal_id = g

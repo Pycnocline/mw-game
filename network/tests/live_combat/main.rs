@@ -2,6 +2,7 @@
 //! 攻击走新增的 `Attack` 命令，对生命的扣减与单机的宿主结算一致。
 #![cfg(feature = "combat")]
 
+mod death;
 mod hound;
 mod hurt;
 mod items;

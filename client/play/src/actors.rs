@@ -162,6 +162,18 @@ impl ActorsState {
         Some(rec)
     }
 
+    pub(crate) fn kill_actor(&mut self, id: u64) -> Option<ActorRecord> {
+        let rec = self.record(id)?;
+        let kind_name = self.kind_name(rec.kind).map(str::to_owned);
+        let spec = self.spec(rec.kind);
+        if let (Some(kind_name), Some(spec)) = (kind_name, spec) {
+            let seen = crate::combat_motion::death::render_instance(&rec, kind_name, &spec);
+            self.motions.mark_dying(id, seen, std::time::Instant::now());
+        }
+        self.apply(Op::Despawn { id }).ok()?;
+        Some(rec)
+    }
+
     pub(crate) fn set_actor_pose(&mut self, id: u64, pose: ActorPose) -> Option<ActorDelta> {
         let events = self.apply(Op::SetPose { id, pose }).ok()?;
         events

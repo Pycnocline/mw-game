@@ -37,6 +37,7 @@ impl Play {
                     self.game.set_remote_spectacles(pos, spectacles);
                     self.install_scene(pos, revision, chunk, drops)
                 }
+                SessionEvent::ActorDeaths(deaths) => self.game.note_remote_deaths(&deaths),
                 SessionEvent::Wildlife(view) => self.install_wildlife(view),
                 SessionEvent::ChunkRevoked { pos } => self.game.revoke_remote_scene(pos),
                 SessionEvent::DimensionChanged { scope } => {

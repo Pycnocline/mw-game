@@ -3,6 +3,7 @@ mod admin;
 mod blast;
 mod client;
 mod crew;
+mod deaths;
 mod domain;
 mod fall;
 mod feet;
@@ -77,6 +78,8 @@ pub(super) struct Wildlife {
     riders: std::collections::BTreeMap<u64, u64>,
     /// 各活跃生物的受伤序号，任何伤害源均递增，销毁时清理。
     hurt_seqs: std::collections::BTreeMap<u64, u16>,
+    /// 近期击杀记录，经 `MWE1/D` 区分死亡与卸载。
+    deaths: deaths::RecentDeaths,
     pub(super) village: village::Village,
 }
 
@@ -162,6 +165,7 @@ impl Wildlife {
             crews: crew::CrewHost::open(store)?,
             riders: Default::default(),
             hurt_seqs: Default::default(),
+            deaths: Default::default(),
             village: village::Village::open(store)?,
         };
         for &pos in positions {
@@ -281,6 +285,11 @@ impl Wildlife {
         }
         if query.body == b"H" {
             return self.encode_hurt_seqs(player, grants);
+        }
+        if query.body == b"D" {
+            return Ok(self.deaths.encode_visible(|pos| {
+                self.loaded.contains(&pos) && grants.subscription(player, pos).is_some()
+            }));
         }
         self.streams.reply(player, &query.body, |pos| {
             grants

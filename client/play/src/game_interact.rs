@@ -80,7 +80,7 @@ impl VoxelGame {
             let fresh = self.attack_cooldown_ms == 0;
             if fresh {
                 self.flash_actor(hit.id);
-                self.dim.actors.remove_actor(hit.id);
+                self.dim.actors.kill_actor(hit.id);
                 self.attack_cooldown_ms = MELEE_COOLDOWN_MS;
             }
             return (fresh, false);

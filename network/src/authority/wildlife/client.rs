@@ -161,6 +161,15 @@ impl LiveClient {
         self.wildlife_reply(mode, &req, MAX_FRAME).await
     }
 
+    /// 取本人可见区块内的近期击杀 `(seq, actor_id)`，用于客户端区分死亡与卸载。
+    pub async fn fetch_deaths(&self, mode: Mode) -> Result<Vec<(u64, u64)>> {
+        let mut req = REQUEST.to_vec();
+        req.extend(self.ticket);
+        req.push(b'D');
+        let bytes = self.wildlife_reply(mode, &req, MAX_FRAME).await?;
+        super::deaths::decode_deaths(&bytes)
+    }
+
     /// 先拉取最多 64 个授权区块的 MWA2 生物增量（带当前维度作用域），随后单独请求全局的 MWE1 环境。
     /// 返回被拒绝的区块。空视野也会同步环境。
     pub async fn fetch_wildlife(

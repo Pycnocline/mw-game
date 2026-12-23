@@ -168,6 +168,7 @@ mod puzzle;
 mod quick_machine;
 mod registry_setup;
 mod remote;
+mod remote_deaths;
 mod remote_drops;
 mod remote_life;
 mod remote_step;

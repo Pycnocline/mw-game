@@ -55,11 +55,20 @@ impl Wildlife {
         }
     }
 
-    /// 移除个体。
+    /// 移除个体（卸载/普通销毁，不记入近期击杀）。
     #[cfg_attr(not(any(feature = "combat", feature = "husbandry")), allow(dead_code))]
     pub(in crate::authority) fn despawn(&mut self, id: u64) {
         self.hurt_seqs.remove(&id);
         self.run_actor_op(ActorOp::Despawn { id });
+    }
+
+    /// 击杀并移除个体，写入近期击杀表以区分死亡与卸载。
+    #[cfg_attr(not(feature = "combat"), allow(dead_code))]
+    pub(in crate::authority) fn kill(&mut self, id: u64) {
+        if let Some(rec) = self.actors.book().get(id) {
+            self.deaths.record(id, super::wire::chunk(rec.pose.pos_mm));
+        }
+        self.despawn(id);
     }
 
     /// 在 `pos_mm` 生成一个常驻个体并发布给分区流，成功返回编号。

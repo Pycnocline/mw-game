@@ -34,6 +34,7 @@ pub(super) enum Polled {
         mirror: Box<WildlifeClient>,
         result: anyhow::Result<Vec<ChunkPos>>,
         village: Option<Vec<u8>>,
+        deaths: Vec<(u64, u64)>,
     },
     Cargo(Option<WorkshopMarks>),
     Decks(Box<Decks>, Vec<SessionEvent>),
@@ -156,7 +157,8 @@ impl Worker {
                 mirror,
                 result,
                 village,
-            } => self.apply_wildlife(*mirror, result, village).await,
+                deaths,
+            } => self.apply_wildlife(*mirror, result, village, deaths).await,
             Polled::Cargo(marks) => {
                 if let Some(marks) = marks {
                     self.emit(SessionEvent::PipeCargo(marks));

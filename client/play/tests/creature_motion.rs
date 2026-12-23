@@ -57,7 +57,31 @@ fn a_cleared_mob_topples_before_it_is_gone() {
     let draws = game.actor_draws(&game.actor_instances(1.0));
     let fallen = draws.iter().find(|d| d.actor.id == id).expect("还在往下倒");
     assert!(fallen.tip.roll > 0.3, "歪了 {}", fallen.tip.roll);
-    std::thread::sleep(Duration::from_millis(600));
+    assert!(
+        fallen.hurt > 0.9,
+        "倒地阶段应保持满强度红闪: {}",
+        fallen.hurt
+    );
+    std::thread::sleep(Duration::from_millis(400));
     let draws = game.actor_draws(&game.actor_instances(1.0));
-    assert!(draws.iter().all(|d| d.actor.id != id), "倒完就消失");
+    let fading = draws
+        .iter()
+        .find(|d| d.actor.id == id)
+        .expect("正在下沉缩小");
+    assert!(fading.tip.sink > 0.0, "下沉量应 > 0: {}", fading.tip.sink);
+    assert!(
+        fading.tip.shrink > 0.0,
+        "缩小量应 > 0: {}",
+        fading.tip.shrink
+    );
+    std::thread::sleep(Duration::from_millis(450));
+    let out = game.frame(&FrameInput::default(), 0.01);
+    let draws = game.actor_draws(&game.actor_instances(1.0));
+    assert!(draws.iter().all(|d| d.actor.id != id), "1.0 s 动画完就消失");
+    assert!(
+        out.fx_events
+            .iter()
+            .any(|e| matches!(e, mw_play::FxEvent::ActorDeath { .. })),
+        "结束时应发射死亡烟团事件"
+    );
 }

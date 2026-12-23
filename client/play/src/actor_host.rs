@@ -37,9 +37,14 @@ impl<'a> ActorHost<'a> {
         self.state.motions.hurt(id, pos);
     }
 
-    /// 移除指定编号的活跃生物，返回被移除的记录。
+    /// 移除指定编号的活跃生物（卸载/离开），不播放死亡动画。
     pub fn remove(&mut self, id: u64) -> Option<ActorRecord> {
         self.state.remove_actor(id)
+    }
+
+    /// 击杀并移除指定编号的活跃生物，启动 1.0 s 死亡倒地残影与红闪。
+    pub fn kill(&mut self, id: u64) -> Option<ActorRecord> {
+        self.state.kill_actor(id)
     }
 
     /// 直接更新活跃生物的位姿并同步跨区块索引；发生变更时返回移动增量。

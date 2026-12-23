@@ -59,6 +59,7 @@ impl Worker {
                             mirror: Box::new(mirror),
                             result: Err(e),
                             village: None,
+                            deaths: Vec::new(),
                         }
                     }
                 }
@@ -72,10 +73,13 @@ impl Worker {
             } else {
                 None
             };
+            // 近期击杀记录取不到（例如旧服务端）时退回本地预测行为，不中断同步。
+            let deaths = client.fetch_deaths(mode).await.ok().unwrap_or_default();
             Polled::Wildlife {
                 mirror: Box::new(mirror),
                 result: Ok(denied),
                 village,
+                deaths,
             }
         }
     }
@@ -85,6 +89,7 @@ impl Worker {
         mirror: WildlifeClient,
         result: anyhow::Result<Vec<ChunkPos>>,
         village: Option<Vec<u8>>,
+        deaths: Vec<(u64, u64)>,
     ) {
         self.wildlife = mirror;
         for pos in std::mem::take(&mut self.polls.forgotten) {
@@ -94,6 +99,10 @@ impl Worker {
             Ok(denied) => {
                 for pos in denied {
                     self.invalidate_scene(pos);
+                }
+                // 先送死亡序号，确保客户端在移除生物前拿到最后渲染位姿。
+                if !deaths.is_empty() {
+                    self.emit(SessionEvent::ActorDeaths(deaths));
                 }
                 if let Some(view) = self.wildlife.view() {
                     self.emit(SessionEvent::Wildlife(view));

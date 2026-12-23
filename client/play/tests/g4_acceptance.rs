@@ -214,6 +214,14 @@ fn g4_farm_husbandry_combat_end_to_end() {
             g.frame_with(&FrameInput::default(), 0.45, &mut s);
         }
         assert!(g.actor_record(mob_id).is_none());
+        for _ in 0..14 {
+            let mut s = Survival {
+                inv: &mut inv,
+                items: &items,
+                mode: Mode::Survival,
+            };
+            g.frame_with(&FrameInput::default(), 0.05, &mut s);
+        }
         assert!(
             g.loose_items().any(|d| d.item == bone.0)
                 || inv.inv.slots().iter().flatten().any(|st| st.item == bone)

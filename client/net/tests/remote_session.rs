@@ -88,6 +88,7 @@ where
                 SessionEvent::ChunkUpdated { pos, .. } => format!("ChunkUpdated({pos:?})"),
                 SessionEvent::Presence { players, .. } => format!("Presence({})", players.len()),
                 SessionEvent::Wildlife(_) => "Wildlife".into(),
+                SessionEvent::ActorDeaths(_) => "ActorDeaths".into(),
                 SessionEvent::Village(_) => "Village".into(),
                 SessionEvent::Held(list) => format!("Held({})", list.len()),
                 SessionEvent::Vehicles(f) => format!("Vehicles({})", f.vehicles.len()),

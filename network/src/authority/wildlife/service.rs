@@ -36,11 +36,11 @@ impl AuthorityService {
         reader: &mut (impl AsyncRead + Unpin),
     ) -> Result<Vec<u8>> {
         let (ticket, _) = self.wildlife_ticket(reader).await?;
-        // 尾部一个 `V` 是问村庄，`H` 是问可见生物的受伤序号；什么都不带是问环境。
+        // 尾部一个 `V` 是问村庄，`H` 是问可见生物的受伤序号，`D` 是问近期击杀；什么都不带是问环境。
         let mut body = Vec::new();
         reader.take(2).read_to_end(&mut body).await?;
         ensure!(
-            body.is_empty() || body == b"V" || body == b"H",
+            body.is_empty() || body == b"V" || body == b"H" || body == b"D",
             "trailing environment request"
         );
         // 两者都是全局的（共用一个游戏时钟），不带维度作用域。
