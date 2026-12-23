@@ -16,6 +16,7 @@
 
 pub mod block;
 pub mod body;
+pub mod boxlist;
 mod bulk_edit;
 mod bushy;
 pub mod chunk;

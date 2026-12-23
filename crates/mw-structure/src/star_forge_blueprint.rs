@@ -1,13 +1,14 @@
 //! 恒星熔炉（熔星炉）蓝图：十万格级的整机。
 //!
-//! 造型在 `data/star_forge.txt`，由 `tools/gen_star_forge.py` 生成，不要手改。每行是一段
-//! 沿 x 的连续格：`y z 起点 长度 键`，偏移相对控制器。控制器在地面平台正前方，口与控制台
+//! 造型在 `data/star_forge.txt`，由 `tools/gen_star_forge.py` 生成，不要手改。格式是
+//! [`mw_world::boxlist`] 的长方体清单，偏移相对控制器。控制器在地面平台正前方，口与控制台
 //! 排在它后面一行，六个舱位（可空）再靠后一行；恒星核心悬在平台上方约 111 格。
 //! 外环表皮不在蓝图里，蓝图只含它内部的支承骨架、八根辐条，和从平台通到环上的楼梯塔与登环桥。
 //! 成形以后，宿主在 [`STAR_FORGE_CORE`] 处放上能走的大环。会转的斜环见
 //! [`crate::star_forge_rotors`]。
 
 use crate::{Blueprint, Cell, PortKind, Slot};
+use mw_world::boxlist::{self, BoxCell};
 use mw_world::{BlockId, BlockRegistry};
 
 /// 蓝图编号。
@@ -48,18 +49,17 @@ pub const STAR_FORGE_DOCKS: &[Dock] = &[
     },
 ];
 
+/// 蓝图数据展开后的全部格子。数据随程序编译进来，坏了由测试拦住。
+fn data() -> Vec<BoxCell<'static>> {
+    boxlist::parse(DATA).unwrap_or_default()
+}
+
 /// 控制台、口与舱位（键以 `@` 开头的单格）相对控制器的偏移。
 pub fn star_forge_parts() -> impl Iterator<Item = (&'static str, [i32; 3])> {
-    DATA.lines()
-        .filter_map(|line| {
-            let mut f = line.split(' ');
-            let mut number = || f.next()?.parse::<i32>().ok();
-            let (y, z, start, len) = (number()?, number()?, number()?, number()?);
-            let key = f.next()?;
-            key.starts_with('@')
-                .then(|| (start..start + len).map(move |x| (key, [x, y, z])))
-        })
-        .flatten()
+    data()
+        .into_iter()
+        .filter(|cell| cell.key.starts_with('@'))
+        .map(|cell| (cell.key, cell.at))
 }
 
 /// 一个键允许的方块、口类型与可否空缺。
@@ -139,11 +139,7 @@ pub(crate) fn block_name(key: &str) -> Option<&'static str> {
 /// 按方块表建蓝图；缺任何一种方块时返回 `None`，旧宿主照常运行。
 pub fn star_forge_blueprint(registry: &dyn BlockRegistry) -> Option<Blueprint> {
     let mut cells = Vec::new();
-    for line in DATA.lines() {
-        let mut fields = line.split(' ');
-        let mut number = || fields.next()?.parse::<i32>().ok();
-        let (y, z, start, len) = (number()?, number()?, number()?, number()?);
-        let key = fields.next()?;
+    for BoxCell { key, at, .. } in data() {
         if key == "@controller" {
             continue;
         }
@@ -160,10 +156,7 @@ pub fn star_forge_blueprint(registry: &dyn BlockRegistry) -> Option<Blueprint> {
             },
             None => Slot::Shell { allowed, optional },
         };
-        cells.extend((start..start + len).map(|x| Cell {
-            at: [x, y, z],
-            slot: slot.clone(),
-        }));
+        cells.push(Cell { at, slot });
     }
     Some(Blueprint {
         id: STAR_FORGE_ID.into(),

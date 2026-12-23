@@ -1,8 +1,8 @@
 //! 核电站样板厂区：约十二万格、能走进去的整座厂区，两座池式大堆芯各带一套整机汽轮机组，
 //! 另有八座裂变堆芯和十二台小汽轮机。
 //!
-//! 造型在 `data/nuclear_plant.txt`，由 `tools/gen_nuclear_plant.py` 生成，不要手改。每行是一段
-//! 沿 x 的连续格：`y z 起点 长度 方块`，偏移相对 [`CENTER`]。冷却塔和开关站目前只是外形。
+//! 造型在 `data/nuclear_plant.txt`，由 `tools/gen_nuclear_plant.py` 生成，不要手改。格式是
+//! [`mw_world::boxlist`] 的长方体清单，偏移相对 [`CENTER`]。冷却塔和开关站目前只是外形。
 //! 大堆芯与大机组见 `nuclear_grand`，燃料厂房见 `nuclear_fuel`，干式贮存场见 `nuclear_store`。
 //! 八座小堆芯各用自己多余的热给一台小汽轮机供汽（见 `nuclear_loop`），
 //! 另外四台备用，用完灌进去的蒸汽就停。
@@ -14,6 +14,7 @@ use crate::plants::{block, buffered, drain, off};
 use crate::port_tanks::pour;
 use crate::ZoneReport;
 use mw_play::VoxelGame;
+use mw_world::boxlist::{self, BoxCell};
 use mw_world::{BlockId, BlockPos, AIR};
 use std::collections::BTreeMap;
 
@@ -52,13 +53,6 @@ const CHUNK: i32 = 16;
 /// 按区块归好的方块。
 type Chunks = BTreeMap<[i32; 3], Vec<(BlockPos, BlockId)>>;
 
-fn row(line: &str) -> Option<([i32; 4], &str)> {
-    let mut parts = line.split(' ');
-    let mut number = || parts.next()?.parse().ok();
-    let head = [number()?, number()?, number()?, number()?];
-    Some((head, parts.next()?))
-}
-
 /// 数据里的全部方块，和各种控制器的位置。
 #[derive(Default)]
 struct Plan {
@@ -71,21 +65,18 @@ struct Plan {
 fn plan(game: &VoxelGame) -> Result<Plan, String> {
     let mut plan = Plan::default();
     let mut ids = BTreeMap::from([("air", AIR)]);
-    for line in DATA.lines() {
-        let ([y, z, x, len], name) = row(line).ok_or(format!("核电站数据有坏行：{line}"))?;
+    for BoxCell { key: name, at, .. } in boxlist::parse(DATA)? {
         let id = match ids.get(name) {
             Some(id) => *id,
             None => *ids.entry(name).or_insert(block(game, name)?),
         };
-        for x in x..x + len {
-            let at = off(CENTER, [x, y, z]);
-            let key = [at.x, at.y, at.z].map(|v| v.div_euclid(CHUNK));
-            plan.chunks.entry(key).or_default().push((at, id));
-            match name {
-                CORE => plan.cores.push(at),
-                TURBINE => plan.turbines.push(at),
-                _ => plan.grand.note(name, at),
-            }
+        let at = off(CENTER, at);
+        let chunk = [at.x, at.y, at.z].map(|v| v.div_euclid(CHUNK));
+        plan.chunks.entry(chunk).or_default().push((at, id));
+        match name {
+            CORE => plan.cores.push(at),
+            TURBINE => plan.turbines.push(at),
+            _ => plan.grand.note(name, at),
         }
     }
     Ok(plan)

@@ -12,6 +12,8 @@ from pathlib import Path
 
 import numpy as np
 
+from box_list import encode
+
 DATA = Path(__file__).resolve().parent.parent / "crates/mw-structure/data"
 CORE_Y = 112
 RING_RADIUS = 480 / (2 * math.pi)
@@ -155,35 +157,19 @@ def rotor(name, build):
 
 
 def write_rotors():
-    lines = []
+    text = "# 由 tools/gen_star_forge.py 生成，不要手改。\n"
     for name, part in rotors.items():
-        for (x, y, z), key in sorted(part.items(), key=lambda c: (c[0][1], c[0][2], c[0][0])):
-            last = lines[-1] if lines else None
-            if last and last[:3] == [name, y, z] and last[3] + last[4] == x and last[5] == key:
-                last[4] += 1
-            else:
-                lines.append([name, y, z, x, 1, key])
+        text += f"> {name}\n" + encode(part)
         print(f"{name}：{len(part)} 格")
-    text = "".join(" ".join(map(str, line)) + "\n" for line in lines)
     (DATA / "star_forge_rotors.txt").write_text(text)
 
 
 def write():
     cx, cy, cz = CONTROLLER
-    rows = {}
-    for (x, y, z), key in cells.items():
-        rows.setdefault((y - cy, z - cz, key), []).append(x - cx)
-    lines = []
-    for (y, z, key), xs in sorted(rows.items()):
-        xs.sort()
-        start = prev = xs[0]
-        for x in xs[1:] + [None]:
-            if x != prev + 1:
-                lines.append(f"{y} {z} {start} {prev - start + 1} {key}\n")
-                start = x
-            prev = x
-    (DATA / "star_forge.txt").write_text("".join(sorted(lines, key=lambda t: [int(v) for v in t.split()[:3]])))
-    print(f"{len(cells)} 格，{len(lines)} 行")
+    moved = {(x - cx, y - cy, z - cz): key for (x, y, z), key in cells.items()}
+    text = "# 由 tools/gen_star_forge.py 生成，不要手改。\n" + encode(moved)
+    (DATA / "star_forge.txt").write_text(text)
+    print(f"{len(cells)} 格，{text.count(chr(10))} 行")
 
 
 if __name__ == "__main__":

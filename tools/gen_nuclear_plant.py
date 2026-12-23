@@ -3,11 +3,12 @@
 
 原点在厂区中央的地面，y=0 是地面那层；北是 -z。厂区从南到北：道路与开关站、汽机厂房、
 两座反应堆大楼、排气塔和冷却塔。只在改造型时手动运行：`python3 -B tools/gen_nuclear_plant.py`。
-每行是一段沿 x 的连续格：`y z 起点 长度 方块`。堆芯与小汽轮机照 mw-structure 里的蓝图摆。
+数据是长方体清单，格式见 tools/box_list.py。堆芯与小汽轮机照 mw-structure 里的蓝图摆。
 """
 
 from pathlib import Path
 
+from box_list import encode
 from gen_nuclear_plant_parts import (
     AIR, ASPHALT, BASE, COLD, COLUMN, CONCRETE, GLASS, GRATE, HOT, PANEL, RAIL, ROOF, STEEL, TRIM, TRUSS,
     VENT, box, cells, disc, gate, lamp_post, lattice_stack, put, sealed_gate, shell, stairs, walls)
@@ -199,17 +200,10 @@ def reactor_building(cx):
 
 def write():
     """地面以上的空气格不写：样板建在平地上，本来就是空的；挖下去的池子要写。"""
-    rows = sorted((y, z, x, key) for (x, y, z), key in cells.items() if key != AIR or y <= 0)
-    out = []
-    for y, z, x, key in rows:
-        last = out[-1] if out else None
-        if last and last[:2] == [y, z] and last[4] == key and last[2] + last[3] == x:
-            last[3] += 1
-        else:
-            out.append([y, z, x, 1, key])
+    kept = {p: key for p, key in cells.items() if key != AIR or p[1] <= 0}
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text("".join(" ".join(map(str, r)) + "\n" for r in out), encoding="utf-8")
-    return len(rows)
+    OUT.write_text("# 由 tools/gen_nuclear_plant.py 生成，不要手改。\n" + encode(kept), encoding="utf-8")
+    return len(kept)
 
 
 def main():

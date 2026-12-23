@@ -2,10 +2,11 @@
 //!
 //! 它们不在蓝图里，玩家不用搭；成形时由宿主按这里的数据建出来，拆散时消失。格子数据在
 //! `data/star_forge_rotors.txt`，由 `tools/gen_star_forge.py` 和蓝图一起生成，挡在转动路上的
-//! 静止方块也在那里挖掉，所以倾角要和脚本一致。每行是一段沿 x 的连续格：
-//! `名称 y z 起点 长度 键`，以炉心为原点，原点在格角上。
+//! 静止方块也在那里挖掉，所以倾角要和脚本一致。格式是
+//! [`mw_world::boxlist`] 的长方体清单，组名是转动部分的名称，以炉心为原点，原点在格角上。
 
 use crate::star_forge_blueprint::block_name;
+use mw_world::boxlist;
 use mw_world::{BlockId, BlockRegistry};
 
 const DATA: &str = include_str!("../data/star_forge_rotors.txt");
@@ -47,18 +48,12 @@ impl Rotor {
     /// 它的全部方块。方块表缺任何一种时返回 `None`。
     #[must_use]
     pub fn cells(&self, registry: &dyn BlockRegistry) -> Option<Vec<([i32; 3], BlockId)>> {
-        let mut out = Vec::new();
-        for line in DATA.lines() {
-            let mut fields = line.split(' ');
-            if fields.next()? != self.id {
-                continue;
-            }
-            let mut number = || fields.next()?.parse::<i32>().ok();
-            let (y, z, start, len) = (number()?, number()?, number()?, number()?);
-            let block = registry.lookup(block_name(fields.next()?)?)?;
-            out.extend((start..start + len).map(|x| ([x, y, z], block)));
-        }
-        Some(out)
+        boxlist::parse(DATA)
+            .ok()?
+            .into_iter()
+            .filter(|cell| cell.group == self.id)
+            .map(|cell| Some((cell.at, registry.lookup(block_name(cell.key)?)?)))
+            .collect()
     }
 }
 
@@ -71,17 +66,15 @@ mod tests {
     fn rotors_never_reach_each_other() {
         let mut shells = STAR_FORGE_ROTORS.map(|rotor| {
             let (mut near, mut far) = (f64::MAX, 0.0_f64);
-            for line in DATA.lines().filter(|l| l.starts_with(rotor.id)) {
-                let v: Vec<i32> = line.split(' ').filter_map(|n| n.parse().ok()).collect();
-                for x in v[2]..v[2] + v[3] {
-                    let lengths = (0..8).map(|k| {
-                        let corner = [x + (k & 1), v[0] + (k >> 1 & 1), v[1] + (k >> 2)];
-                        corner.map(|n| f64::from(n * n)).iter().sum::<f64>().sqrt()
-                    });
-                    for length in lengths {
-                        near = near.min(length);
-                        far = far.max(length);
-                    }
+            let cells = boxlist::parse(DATA).unwrap();
+            for [x, y, z] in cells.iter().filter(|c| c.group == rotor.id).map(|c| c.at) {
+                let lengths = (0..8).map(|k| {
+                    let corner = [x + (k & 1), y + (k >> 1 & 1), z + (k >> 2)];
+                    corner.map(|n| f64::from(n * n)).iter().sum::<f64>().sqrt()
+                });
+                for length in lengths {
+                    near = near.min(length);
+                    far = far.max(length);
                 }
             }
             assert!(near < far, "{}", rotor.id);
@@ -92,12 +85,13 @@ mod tests {
     }
 
     #[test]
-    fn every_line_belongs_to_a_known_rotor_and_block() {
-        for line in DATA.lines() {
-            let (id, _) = line.split_once(' ').unwrap();
-            assert!(STAR_FORGE_ROTORS.iter().any(|r| r.id == id), "{line}");
-            let key = line.rsplit(' ').next().unwrap();
-            assert!(block_name(key).is_some(), "{line}");
+    fn every_cell_belongs_to_a_known_rotor_and_block() {
+        for cell in boxlist::parse(DATA).unwrap() {
+            assert!(
+                STAR_FORGE_ROTORS.iter().any(|r| r.id == cell.group),
+                "{cell:?}"
+            );
+            assert!(block_name(cell.key).is_some(), "{cell:?}");
         }
     }
 }
