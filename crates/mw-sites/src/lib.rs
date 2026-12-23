@@ -11,7 +11,10 @@ pub mod compile;
 pub mod foundation;
 pub mod grammar;
 pub mod grammar_ops;
+pub mod hut_mats;
+pub mod huts;
 pub mod ir;
+pub mod loot_huts;
 pub mod metrics;
 pub mod palette;
 pub mod plan;
@@ -34,8 +37,17 @@ pub use grammar::{
     arch_curve_y, arch_height, compile_all_pieces, isqrt_i64, rasterize_piece, ring_points,
     spiral_stair_steps, Rect2, RoofStyle, ShapeGrammar,
 };
+pub use hut_mats::HutMats;
+pub use huts::{
+    build_hut_ops, hut_age_profile, p_eff_permille, select_hut_archetype, waymarker_in_cell,
+    HutArchetype, HutOutput, WaymarkerKind, HUT_WEIGHTS, WAYMARKER_CELL,
+};
 pub use ir::{
     compile_site_pieces, smoke_pieces, Axis2, ChunkOp, CompiledSite, FixtureKind, Pass, Piece, Rot4,
+};
+pub use loot_huts::{
+    hut_chest_loot, LootEntry, CHEST_CANOPY_SUPPLY, CHEST_FISHERY_MAIN, CHEST_FISHERY_SUNKEN,
+    CHEST_KILN_FUEL, CHEST_QUARRY_ORE, CHEST_TUNDRA_LARDER, CHEST_WINDCATCHER_WATER,
 };
 pub use palette::{
     BiomeTheme, BlockPalette, LateCavePalette, MatToken, SignalPalette, EXTRA_BLOCKS,

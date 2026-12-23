@@ -41,6 +41,11 @@ pub const EXTRA_BLOCKS: &[&str] = &[
     "base:curtain",
     "base:coal_block",
     "base:snow_layer",
+    "base:hatch_wood",
+    "base:casting_bed",
+    "base:cloth_orange",
+    "base:cloth_white",
+    "base:lantern_hanging",
 ];
 
 /// 来自 `mw-worldgen/src/outer.rs` 的不可破坏契约方块（不带 `base:` 前缀）。
@@ -122,6 +127,8 @@ pub struct BlockPalette {
     pub late_cave: Option<LateCavePalette>,
     /// 风化与安全检查所用环境方块表。
     pub env: WeatherMats,
+    /// 小屋与微型道路叙事点专用方块表。
+    pub huts: crate::hut_mats::HutMats,
     /// 18 种生态的材质主题，下标与 `Biome::ALL` 一一对应。
     themes: [BiomeTheme; 18],
     /// 遗迹砖（供地牢/遗迹主题覆写）。
@@ -171,6 +178,7 @@ impl BlockPalette {
             .unwrap_or(base.decor.deep_stone);
         let snow_layer = opt("base:snow_layer", base.snow);
         let env = WeatherMats::from_lookup(base, &lookup);
+        let huts = crate::hut_mats::HutMats::from_lookup(base, cobble, planks, lantern, &lookup);
         let themes = build_themes(base, cobble, planks, lantern, torch, campfire);
         Self {
             air: base.air,
@@ -192,6 +200,7 @@ impl BlockPalette {
             signals: None,
             late_cave: None,
             env,
+            huts,
             themes,
             ruin_brick,
             ruin_brick_cracked,

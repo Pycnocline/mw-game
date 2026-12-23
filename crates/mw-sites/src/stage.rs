@@ -6,6 +6,8 @@
 use crate::cache::{RegionPlan, SiteCache, REGION_SIZE};
 use crate::foundation::{build_foundation_ops, footprint_relief, FoundationPolicy};
 use crate::grammar::compile_all_pieces;
+use crate::huts::waymarker::{build_waymarker_ops, waymarker_in_cell, WAYMARKER_CELL};
+use crate::huts::{build_hut_ops, hut_age_profile, HutArchetype};
 use crate::ir::{smoke_pieces, Pass};
 use crate::palette::BlockPalette;
 use crate::plan::{ExclusionSet, Tier};
@@ -94,12 +96,78 @@ impl Stage for SiteStage {
                 hits.push(site);
             }
         }
+        let in_chunk = |w: [i64; 3]| {
+            (ox..ox + SIZE).contains(&w[0])
+                && (oy..oy + SIZE).contains(&w[1])
+                && (oz..oz + SIZE).contains(&w[2])
+        };
         if hits.is_empty() {
+            // 微型道路叙事点：仅在可能相交且非高空早退区块查询。
+            if oy <= 232 && oy + SIZE >= 16 {
+                let wx0 = (ox - 3).div_euclid(WAYMARKER_CELL);
+                let wx1 = (ox + SIZE + 2).div_euclid(WAYMARKER_CELL);
+                let wz0 = (oz - 3).div_euclid(WAYMARKER_CELL);
+                let wz1 = (oz + SIZE + 2).div_euclid(WAYMARKER_CELL);
+                for cz in wz0..=wz1 {
+                    for cx in wx0..=wx1 {
+                        if let Some(m) = waymarker_in_cell(
+                            ctx.seed,
+                            cx,
+                            cz,
+                            ctx.height,
+                            ctx.climate,
+                            &self.exclusions,
+                            &region.sites,
+                        ) {
+                            if m.anchor[1] + 3 >= oy && m.anchor[1] < oy + SIZE {
+                                for op in build_waymarker_ops(m, &self.palette) {
+                                    if in_chunk(op.world) {
+                                        chunk.set(op.world[0], op.world[1], op.world[2], op.block);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             return;
         }
         // `region.sites` 已按 `rank` 升序排列；按站点 `rank` 升序、再按 6 遍顺序写入。
         for site in hits {
             let [bmin, bmax] = site.bounds;
+            if site.tier == Tier::Outpost {
+                if let Some(arch) = HutArchetype::from_u16(site.archetype) {
+                    if bmin[1] > oy + SIZE - 1 || bmax[1] < oy {
+                        continue;
+                    }
+                    let hut = build_hut_ops(ctx.seed, site, arch, ctx.height, &self.palette);
+                    let wctx = WeatherCtx {
+                        seed: ctx.seed,
+                        age: hut_age_profile(site.id),
+                        biome: site.metrics.dominant_biome,
+                        underground: false,
+                        protected: &hut.protected,
+                        fire_sources: &hut.fires,
+                    };
+                    let mut wops = weather_ops(&wctx, &hut.ops, &self.palette);
+                    wops.retain(|op| !hut.protected.contains(&op.world) && in_chunk(op.world));
+                    for pass in Pass::ALL {
+                        for op in hut.ops.iter().chain(wops.iter()) {
+                            if op.pass == pass && in_chunk(op.world) {
+                                chunk.set(op.world[0], op.world[1], op.world[2], op.block);
+                            }
+                        }
+                    }
+                    apply_safety_to_chunk(
+                        chunk,
+                        &self.palette,
+                        site.bounds,
+                        false,
+                        arch.allows_water(),
+                    );
+                    continue;
+                }
+            }
             let (min_h, _, dh, wp) =
                 footprint_relief(ctx.seed, ctx.height, bmin[0], bmin[2], bmax[0], bmax[2]);
             let eff_min_y = min_h.saturating_sub(1).max(1).min(bmin[1]);
@@ -169,11 +237,6 @@ impl Stage for SiteStage {
                 fire_sources: &fire_sources,
             };
             extra.extend(weather_ops(&wctx, &weather_src, &self.palette));
-            let in_chunk = |w: [i64; 3]| {
-                (ox..ox + SIZE).contains(&w[0])
-                    && (oy..oy + SIZE).contains(&w[1])
-                    && (oz..oz + SIZE).contains(&w[2])
-            };
             for pass in Pass::ALL {
                 for op in ops.iter().chain(extra.iter()) {
                     if op.pass == pass && in_chunk(op.world) {

@@ -3,6 +3,7 @@
 //! 全序键为 `(tier_asc, priority_hash_desc, cell_z, cell_x)`，层级顺序严格无环，
 //! 任意区块与区域均可在 `O(1)` 有界邻域内得出一致裁决，绝不依赖加载顺序。
 
+use crate::huts::{select_hut_archetype, HutArchetype};
 use crate::plan::{
     candidate_in_cell, sample_metrics, ExclusionSet, SiteCandidate, SiteMetrics, Tier,
     TOWER_VILLAGE_MIN_DIST,
@@ -86,7 +87,7 @@ fn is_suitable(tier: Tier, m: &SiteMetrics) -> bool {
         }
         Tier::Tower => m.water_permille <= 400 && m.relief <= 28 && m.mean_h >= SEA_LEVEL - 2,
         Tier::Dungeon => m.water_permille <= 600 && m.relief <= 32 && m.mean_h >= SEA_LEVEL - 10,
-        Tier::Outpost => m.water_permille <= 350 && m.relief <= 16 && m.mean_h >= SEA_LEVEL,
+        Tier::Outpost => m.water_permille <= 780 && m.relief <= 16 && m.mean_h >= SEA_LEVEL - 1,
     }
 }
 
@@ -103,18 +104,39 @@ pub fn dist_sq_i128(a: [i64; 2], b: [i64; 2]) -> i128 {
 }
 
 /// 各层级的紧凑原型三维半宽/上下高度（实际几何始终落在 `bounds` 内且不超过 `R_max`）。
-fn proto_extent(tier: Tier) -> (i64, i64, i64) {
-    match tier {
+fn proto_bounds(tier: Tier, archetype: u16, anchor: [i64; 3]) -> [[i64; 3]; 2] {
+    if tier == Tier::Outpost {
+        if let Some(arch) = HutArchetype::from_u16(archetype) {
+            let (hx, hz, below_y, above_y) = arch.extents();
+            return [
+                [anchor[0] - hx, (anchor[1] - below_y).max(2), anchor[2] - hz],
+                [
+                    anchor[0] + hx,
+                    (anchor[1] + above_y).min(248),
+                    anchor[2] + hz,
+                ],
+            ];
+        }
+    }
+    let (hw, below_y, above_y) = match tier {
         Tier::Wonder => (10, 4, 18),
         Tier::Village => (8, 3, 9),
         Tier::Tower => (5, 3, 18),
         Tier::Dungeon => (7, 12, 6),
-        Tier::Outpost => (4, 2, 6),
-    }
+        Tier::Outpost => (6, 9, 16),
+    };
+    [
+        [anchor[0] - hw, (anchor[1] - below_y).max(2), anchor[2] - hw],
+        [
+            anchor[0] + hw,
+            (anchor[1] + above_y).min(248),
+            anchor[2] + hw,
+        ],
+    ]
 }
 
 /// 第 1 轮（独立准入）：适建性、全局排除区、以及与严格更高层级存活站点 `AABB_pad` 无重叠。
-fn round1_admit(ctx: &PlanCtx<'_>, c: &SiteCandidate) -> Option<SiteMetrics> {
+fn round1_admit(ctx: &PlanCtx<'_>, c: &SiteCandidate) -> Option<(SiteMetrics, u16)> {
     let padded = c.padded_xz();
     if ctx
         .exclusions
@@ -163,7 +185,15 @@ fn round1_admit(ctx: &PlanCtx<'_>, c: &SiteCandidate) -> Option<SiteMetrics> {
         c.center[1],
         c.radius.min(16),
     );
-    is_suitable(c.tier, &metrics).then_some(metrics)
+    if !is_suitable(c.tier, &metrics) {
+        return None;
+    }
+    let arch = if c.tier == Tier::Outpost {
+        select_hut_archetype(ctx.seed, c.id, &metrics)? as u16
+    } else {
+        c.archetype
+    };
+    Some((metrics, arch))
 }
 
 /// 检查给定单元在指定层级的候选是否通过第 1 轮独立准入。
@@ -172,15 +202,15 @@ fn round1_survives(
     tier: Tier,
     cx: i64,
     cz: i64,
-) -> Option<(SiteCandidate, SiteMetrics)> {
+) -> Option<(SiteCandidate, SiteMetrics, u16)> {
     let cand = candidate_in_cell(ctx.seed, tier, cx, cz)?;
-    let metrics = round1_admit(ctx, &cand)?;
-    Some((cand, metrics))
+    let (metrics, arch) = round1_admit(ctx, &cand)?;
+    Some((cand, metrics, arch))
 }
 
 /// 计算指定层级单元格 `(cx, cz)` 的最终存活站点（严格两轮无环裁决）。
 pub fn site_in_cell(ctx: &PlanCtx<'_>, tier: Tier, cx: i64, cz: i64) -> Option<PlannedSite> {
-    let (cand, metrics) = round1_survives(ctx, tier, cx, cz)?;
+    let (cand, metrics, archetype) = round1_survives(ctx, tier, cx, cz)?;
     let spec = tier.spec();
     let my_rank = Rank::of(&cand);
     let my_pad = cand.padded_xz();
@@ -193,7 +223,7 @@ pub fn site_in_cell(ctx: &PlanCtx<'_>, tier: Tier, cx: i64, cz: i64) -> Option<P
                 continue;
             }
             let (nx, nz) = (cx + dx, cz + dz);
-            let Some((other, _)) = round1_survives(ctx, tier, nx, nz) else {
+            let Some((other, _, _)) = round1_survives(ctx, tier, nx, nz) else {
                 continue;
             };
             if Rank::of(&other) < my_rank
@@ -205,27 +235,16 @@ pub fn site_in_cell(ctx: &PlanCtx<'_>, tier: Tier, cx: i64, cz: i64) -> Option<P
         }
     }
 
-    let (hw, below_y, above_y) = proto_extent(tier);
     let ay = metrics.mean_h.clamp(16, 210);
-    let bounds = [
-        [
-            cand.center[0] - hw,
-            (ay - below_y).max(2),
-            cand.center[1] - hw,
-        ],
-        [
-            cand.center[0] + hw,
-            (ay + above_y).min(248),
-            cand.center[1] + hw,
-        ],
-    ];
+    let anchor = [cand.center[0], ay, cand.center[1]];
+    let bounds = proto_bounds(tier, archetype, anchor);
     Some(PlannedSite {
         id: cand.id,
         tier,
         cell: cand.cell,
-        archetype: cand.archetype,
+        archetype,
         rank: my_rank,
-        anchor: [cand.center[0], ay, cand.center[1]],
+        anchor,
         bounds,
         padded_xz: my_pad,
         metrics,
