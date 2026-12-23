@@ -114,7 +114,7 @@ CRATES = {
     "mw-thermal": ("crates/mw-thermal", set()),
     "mw-trace": ("crates/mw-trace", set()),
     "mw-trace-model": ("crates/mw-trace-model", {"mw-trace"}),
-    "mw-transport": ("crates/mw-transport", {"glam", "mw-player"}),
+    "mw-transport": ("crates/mw-transport", {"glam", "mw-physics", "mw-player"}),
     "mw-ui": ("crates/mw-ui", {"mw-core", "mw-filter", "mw-items", "mw-keymap", "serde", "serde_json"}),
     "mw-vault": ("crates/mw-vault", {"mw-items", "mw-world", "mw-worldgen", "mw-zone", "serde_json"}),
     "mw-vault-host": ("crates/mw-vault-host", {

@@ -35,6 +35,27 @@ fn climbs_one_block_but_stops_at_a_two_block_wall() {
 }
 
 #[test]
+fn a_jump_peaks_near_the_same_height_under_the_shared_gravity() {
+    let v = GridView::flat();
+    let mut m = Mount::new(Vec3::new(0.5, 0.0, 0.5), 0.0);
+    run(&mut m, &v, MountDrive::default(), 0.1);
+    let jump = MountDrive {
+        jump: true,
+        ..Default::default()
+    };
+    let p = MountParams::default();
+    assert_eq!(p.gravity, mw_transport::GRAVITY);
+    let mut peak = 0.0f32;
+    m.step(&v, &p, jump, 1.0 / 60.0);
+    for _ in 0..60 {
+        m.step(&v, &p, MountDrive::default(), 1.0 / 60.0);
+        peak = peak.max(m.pos.y);
+    }
+    // 7.6²/(2·20) ≈ 1.44，离散步进少半步。
+    assert!((1.3..1.45).contains(&peak), "{peak}");
+}
+
+#[test]
 fn jumps_only_from_the_ground() {
     let v = GridView::flat();
     let mut m = Mount::new(Vec3::new(0.5, 0.0, 0.5), 0.0);

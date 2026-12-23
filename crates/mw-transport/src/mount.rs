@@ -1,5 +1,6 @@
 //! 坐骑：在地上走，遇到一格高的坎自己跨上去，按跳跃键起跳。
 
+use crate::GRAVITY;
 use glam::Vec3;
 use mw_player::collide::{sweep, Aabb};
 use mw_player::VoxelView;
@@ -36,8 +37,9 @@ impl Default for MountParams {
             back_speed: 2.5,
             accel: 20.0,
             turn_rate: 2.6,
-            gravity: 28.0,
-            jump_speed: 9.0,
+            gravity: GRAVITY,
+            // 重力 20 下跳到约 1.45 格高。
+            jump_speed: 7.6,
             step_up: 1.0,
         }
     }

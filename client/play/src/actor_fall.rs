@@ -1,8 +1,9 @@
-//! 单机：脚下空了的生物按统一重力往下掉。船和矿车由载具自己管，正被骑着的也一样；
-//! 敌怪的下落与击退在战斗宿主里一起结算。
+//! 单机：脚下空了的生物按统一重力往下掉。船和在轨的矿车由载具自己管，正被骑着的也一样；
+//! 脱了轨的矿车没有约束，一样下落。敌怪的下落与击退在战斗宿主里一起结算。
 
 use crate::actor_glide::STEP_MS;
 use crate::game::VoxelGame;
+use crate::vehicles::motion::cart_at;
 use mw_behavior::{fall, Cell};
 use mw_runtime::local::Interval;
 use mw_runtime::ActorPose;
@@ -33,8 +34,12 @@ impl VoxelGame {
             .active_iter()
             .filter(|r| {
                 let kind = actors.kind_name(r.kind);
+                let railed = || {
+                    let at = r.pose.pos_mm.map(|v| v as f32 / 1_000.0);
+                    cart_at(self, at.into(), 0.0).is_some()
+                };
                 let other = kind.is_some_and(|k| {
-                    k == BOAT_KIND || k == CART_KIND || k.starts_with("base:mob_")
+                    k == BOAT_KIND || k.starts_with("base:mob_") || (k == CART_KIND && railed())
                 });
                 Some(r.id) != riding && !other
             })

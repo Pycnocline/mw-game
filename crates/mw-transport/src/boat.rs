@@ -1,5 +1,6 @@
 //! 小船：浮在水面，前后划、左右转向；上岸只能慢慢蹭。
 
+use crate::GRAVITY;
 use glam::{IVec3, Vec3};
 use mw_player::collide::{sweep, Aabb};
 use mw_player::{Medium, VoxelView};
@@ -43,7 +44,7 @@ impl Default for BoatParams {
             accel: 4.0,
             drag: 1.5,
             turn_rate: 2.2,
-            gravity: 20.0,
+            gravity: GRAVITY,
             float_speed: 2.0,
         }
     }

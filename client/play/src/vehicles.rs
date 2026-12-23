@@ -7,14 +7,14 @@ use crate::game::VoxelGame;
 use crate::output::FrameOutput;
 use crate::survival::{Mode, Survival};
 use glam::Vec3;
-use motion::{advance, cart_at, Motion};
+use motion::{advance, cart_at, Motion, Rails};
 use mw_items::ItemStack;
 use mw_player::{FrameInput, VoxelView, WorldView};
 use mw_runtime::{ActorPose, ActorSpec, Residency};
 use mw_scene::voxel::actors::ActorRenderInstance;
 use mw_transport::{
-    item_of, Boat, Mount, BOAT_HALF_WIDTH_MM, BOAT_HEIGHT_MM, CART_HALF_WIDTH_MM, CART_HEIGHT_MM,
-    MOUNT_HALF_WIDTH_MM, MOUNT_HEIGHT_MM,
+    item_of, Boat, Mount, RailView, BOAT_HALF_WIDTH_MM, BOAT_HEIGHT_MM, CART_HALF_WIDTH_MM,
+    CART_HEIGHT_MM, MOUNT_HALF_WIDTH_MM, MOUNT_HEIGHT_MM,
 };
 use std::collections::BTreeMap;
 
@@ -173,8 +173,13 @@ impl VoxelGame {
         let rec = self.actor_record(id)?;
         let kind = self.dim.actors.kind_name(rec.kind)?.to_owned();
         item_of(&kind)?;
-        if let Some(m) = self.vehicles.motions.get(&id) {
-            return Some(*m);
+        match self.vehicles.motions.get(&id) {
+            // 脚下的铁轨没了就解除轨道约束，丢掉旧状态，按现在的位置重新找。
+            Some(Motion::Cart(c)) if Rails(self).rail(c.cell).is_none() => {
+                self.vehicles.motions.remove(&id);
+            }
+            Some(m) => return Some(*m),
+            None => {}
         }
         let pos = Vec3::from(rec.pose.pos_mm.map(|v| v as f32 / 1000.0));
         let yaw = flip_yaw((rec.pose.yaw_mdeg as f32 / 1000.0).to_radians());

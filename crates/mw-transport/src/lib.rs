@@ -13,6 +13,9 @@ mod cart;
 mod mount;
 mod shared;
 
+/// 重力加速度（格/秒²），取底座统一物理的主世界基准，载具不另设数值。
+pub const GRAVITY: f32 = mw_physics::DEFAULT_BASE_GRAVITY as f32;
+
 pub use boat::{Boat, BoatDrive, BoatParams};
 pub use cart::{Cart, CartDrive, CartParams, Heading, Rail, RailView, RAIL_TOP};
 pub use mount::{Mount, MountDrive, MountParams};

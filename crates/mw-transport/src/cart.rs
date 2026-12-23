@@ -3,6 +3,7 @@
 //! 一格里的路线是“进口边中点 → 格心 → 出口边中点”，长度按 1 格算。相邻铁轨可以高一格
 //! 或低一格（上下坡）。没有下一段铁轨就停在出口边上；未加载区块读不到铁轨，同样停住。
 
+use crate::GRAVITY;
 use glam::{IVec3, Vec3};
 
 /// 铁轨只读视图。
@@ -83,9 +84,10 @@ impl Default for CartParams {
             push_accel: 3.0,
             max_speed: 12.0,
             boost_accel: 12.0,
-            friction: 0.3,
-            brake: 8.0,
-            slope_accel: 4.0,
+            // 轨道约束下的滚动阻力、刹车和坡道分量都按重力的比例给。
+            friction: 0.015 * GRAVITY,
+            brake: 0.4 * GRAVITY,
+            slope_accel: 0.2 * GRAVITY,
         }
     }
 }

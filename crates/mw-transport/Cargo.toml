@@ -7,4 +7,5 @@ publish.workspace = true
 
 [dependencies]
 glam.workspace = true
+mw-physics.workspace = true
 mw-player.workspace = true
