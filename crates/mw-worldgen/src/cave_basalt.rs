@@ -16,6 +16,7 @@ use crate::v2_dispatch::{CaveBlocksV2, CavePass};
 
 const VER: u32 = 2;
 const HEX: i64 = 4;
+const LOCKED: u8 = CaveMask::FLAG_FLOODED | CaveMask::FLAG_LINED | CaveMask::FLAG_PROTECT;
 #[rustfmt::skip]
 const DIRS16: [(i64, i64); 16] = [
     (1000, 0), (924, 383), (707, 707), (383, 924),
@@ -40,7 +41,7 @@ pub const SALT_A6_LEDGE: u32 = 0xE8C;
 pub struct BasaltTube {
     /// 节点局部索引（用于柱高散列）。
     pub local: i64,
-    /// 中心世界坐标 `(cx, cz)` 与底面高度 `floor_y`。
+    /// 中心世界坐标与底面高度 `(cx, floor_y, cz)`。
     pub center: (i64, i64, i64),
     /// 定点单位方向 `(ux, uz)`（×1000）。
     pub dir: (i64, i64),
@@ -140,7 +141,7 @@ fn put(
     (lx, ly, lz): (usize, usize, usize),
     (b, f): (BlockId, u8),
 ) {
-    if f == 0 && m.flags(lx, ly, lz) & CaveMask::FLAG_PROTECT != 0 {
+    if m.flags(lx, ly, lz) & LOCKED != 0 {
         return;
     }
     c.set(x, y, z, b);
@@ -165,7 +166,7 @@ fn apply_tube(
                  m: &mut CaveMask,
                  w: (i64, i64, i64),
                  l: (usize, usize, usize)| {
-        if m.is_protected(l.0, l.1, l.2) {
+        if m.flags(l.0, l.1, l.2) & LOCKED != 0 {
             return;
         }
         m.set_kind_if_higher(l.0, l.1, l.2, CaveKind::A6BasaltTube);
@@ -205,14 +206,21 @@ fn apply_tube(
                     if ap <= tw && y >= fy - rec {
                         carve(c, mask, w, l);
                     } else if ap <= tw && y >= tbot {
-                        let (b, f, k) = if hot {
-                            (p.lava.source, CaveMask::FLAG_LAVA, CaveKind::A6BasaltTube)
+                        let skip = mask.flags(l.0, l.1, l.2) & LOCKED != 0
+                            || mask.kind(l.0, l.1, l.2).priority()
+                                > CaveKind::A6BasaltTube.priority();
+                        if skip {
+                            continue;
+                        }
+                        if hot {
+                            c.set(x, y, z, p.lava.source);
+                            mask.set_kind_if_higher(l.0, l.1, l.2, CaveKind::A6BasaltTube);
+                            mask.add_flags(l.0, l.1, l.2, CaveMask::FLAG_LAVA);
                         } else {
-                            (p.lava.basalt, CaveMask::FLAG_LINED, CaveKind::Solid)
-                        };
-                        c.set(x, y, z, b);
-                        mask.set_kind(l.0, l.1, l.2, k);
-                        mask.add_flags(l.0, l.1, l.2, f);
+                            c.set(x, y, z, p.lava.basalt);
+                            mask.set_kind(l.0, l.1, l.2, CaveKind::Solid);
+                            mask.add_flags(l.0, l.1, l.2, CaveMask::FLAG_LINED);
+                        }
                     } else if (ap <= tw && y == tbot - 1) || ap == tw + 1 {
                         put(c, mask, w, l, (p.lava.basalt, CaveMask::FLAG_LINED));
                     } else if y == fy - 1 {

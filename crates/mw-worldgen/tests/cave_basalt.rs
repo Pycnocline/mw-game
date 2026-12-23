@@ -203,3 +203,43 @@ fn basalt_pass_is_deterministic_across_orders_and_threads() {
     par.sort_by_key(|(pos, _)| (pos.x, pos.y, pos.z));
     assert_eq!(fwd, par);
 }
+
+#[test]
+fn basalt_trough_and_lining_preserve_locked_cells() {
+    let cfg = LavaV2Config::default();
+    let base = make_gen(42);
+    let (seed, t) = find_tube(&base.ctx(), cfg);
+    let gen = make_gen(seed);
+    let ctx = gen.ctx();
+    let p = ctx.palette;
+    let (cx, fy, cz) = t.center;
+    let cases = [
+        (fy - 3, CaveMask::FLAG_FLOODED, p.water),
+        (fy - 2, CaveMask::FLAG_LINED, p.stone),
+        (fy - 1, CaveMask::FLAG_PROTECT, p.stone),
+    ];
+    let pass = BasaltLavaPass::new();
+    let blocks = CaveBlocksV2::default();
+    for (y, flag, block) in cases {
+        let pos = ChunkPos::new(
+            cx.div_euclid(SIZE) as i32,
+            y.div_euclid(SIZE) as i32,
+            cz.div_euclid(SIZE) as i32,
+        );
+        let mut slab = Slab::new(pos, p.stone);
+        let (ox, oy, oz) = slab.origin();
+        let mut mask = CaveMask::empty();
+        slab.set(cx, y, cz, block);
+        mask.add_flags(
+            (cx - ox) as usize,
+            (y - oy) as usize,
+            (cz - oz) as usize,
+            flag,
+        );
+        let zone = ZoneParams::sample(seed, ox + 8, oz + 8);
+        pass.apply_pass(&ctx, zone, &blocks, &mut mask, &mut slab);
+        let got = slab.get(cx, y, cz);
+        assert_eq!(got, Some(block), "y={y} flag={flag:#x}");
+        assert_ne!(got, Some(p.lava.source));
+    }
+}
