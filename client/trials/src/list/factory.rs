@@ -13,6 +13,15 @@ pub(super) const TRIALS: &[Trial] = &[
         scene: Scene::Flat(scenes::nuclear),
     },
     Trial {
+        id: "steam",
+        creative: false,
+        flying: false,
+        top_tier: false,
+        items: &[("coal", 64), ("copper_ore", 64)],
+        look: (0.3, -0.2),
+        scene: Scene::Flat(crate::steam::build),
+    },
+    Trial {
         id: "battery",
         creative: true,
         flying: false,
