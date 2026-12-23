@@ -26,7 +26,8 @@ const TIER: u8 = 5;
 
 /// 批量钻机站点。
 pub struct DrillSite {
-    blocks: [Option<BlockId>; 3],
+    /// 每档的方块，四个朝向都算。
+    blocks: BTreeMap<BlockId, u8>,
     veins: BTreeMap<BlockId, Vein>,
     /// 钻机位置与等级。
     tracked: BTreeMap<BlockPos, u8>,
@@ -43,9 +44,17 @@ impl DrillSite {
         veins: BTreeMap<BlockId, Vein>,
     ) -> Self {
         let units = DrillClient::default();
+        let mut blocks = BTreeMap::new();
+        for (tier, name) in (1..).zip(DRILL_BLOCKS) {
+            let Some(id) = registry.lookup(name) else {
+                continue;
+            };
+            let turns = registry.state(id).map_or(1, |s| s.kind.variants());
+            blocks.extend((0..u32::from(turns)).map(|t| (BlockId(id.0 + t), tier)));
+        }
         factory.plant.add_client(Box::new(units.clone()));
         Self {
-            blocks: DRILL_BLOCKS.map(|n| registry.lookup(n)),
+            blocks,
             veins,
             tracked: BTreeMap::new(),
             units,
@@ -66,13 +75,17 @@ impl DrillSite {
     }
 
     fn tier_of(&self, block: BlockId) -> Option<u8> {
-        let at = self.blocks.iter().position(|&b| b == Some(block))?;
-        Some(at as u8 + 1)
+        self.blocks.get(&block).copied()
+    }
+
+    /// 某格钻机此刻有没有在出矿。
+    pub fn drilling(&self, pos: BlockPos) -> bool {
+        self.units.rows().get(&pos).is_some_and(|r| r.is_drilling())
     }
 
     /// 喂世界事件：钻机放下且正下方是矿根就开工，拆掉就撤掉。
     pub fn apply(&mut self, factory: &mut Factory, world: &World, events: &[WorldEvent]) {
-        if events.is_empty() || self.blocks.iter().all(Option::is_none) {
+        if events.is_empty() || self.blocks.is_empty() {
             return;
         }
         for event in events {

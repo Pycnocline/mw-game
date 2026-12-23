@@ -146,8 +146,9 @@ fn blocks_register_after_existing_ones_and_skip_known() {
     let second = register_extra_blocks(&mut reg, MAGIC_GROUPS).unwrap();
     // 156 个终局方块，加压板线的四种部件、钢铁厂的五台大设备。
     assert_eq!((first.len(), second.len()), (156 + 9, 126));
-    // 九台各多三个朝向，头一次登记时带上共用的占位格（7×7×4 去掉主格自己）。
-    assert_eq!(reg.len(), base + 165 + 126 + 9 * 3 + (7 * 7 * 4 - 1));
+    // 那九台，加终局方块里的致密压缩机、燃料合成机、冷却机和三档钻机，各多三个朝向；
+    // 头一次登记时带上共用的占位格（7×7×4 去掉主格自己）。
+    assert_eq!(reg.len(), base + 165 + 126 + (9 + 6) * 3 + (7 * 7 * 4 - 1));
     let blocks = extra_blocks(ENDGAME_GROUPS).unwrap();
     assert_eq!(reg.lookup(&blocks[0].id).unwrap().0 as usize, base);
     // 重复调用不再登记。

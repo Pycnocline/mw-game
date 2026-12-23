@@ -58,6 +58,11 @@ impl Row {
         self.ready && self.room() > 0
     }
 
+    /// 拿满了电，也还有地方放矿。
+    pub fn is_drilling(&self) -> bool {
+        self.powered && self.wants()
+    }
+
     fn demand(&self) -> Power {
         DRILL_POWER[usize::from(self.tier - 1)]
     }

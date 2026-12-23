@@ -3,7 +3,7 @@
 //! 期望值手算：一型每秒 1000 件；默认矿床表第 0 种矿根是铁 7、伴生铜 2、痕量锌 1，
 //! 所以 10 秒出 10000 件，分别 7000、2000、1000。用电每秒 200 单位。
 
-use mw_factory_host::FactoryState;
+use mw_factory_host::{FactoryState, Motion};
 use mw_machine::{SiteKind, SiteSpec};
 use mw_mod_logistics::site::Containers;
 use mw_power::SourceKind;
@@ -121,6 +121,23 @@ fn a_drill_on_a_vein_root_yields_its_composition() {
     let mut s = Site::build(Some("ore_root_0"));
     s.run(1000, 10_000);
     assert_eq!(s.ores(), [7000, 2000, 1000]);
+}
+
+#[test]
+fn a_drill_facing_any_way_works_and_shows_it() {
+    for turn in 0..4 {
+        let mut s = Site::build(Some("ore_root_0"));
+        let north = s.reg.lookup("base:bulk_drill_t1").unwrap();
+        s.world.set_block(DRILL, mw_world::BlockId(north.0 + turn));
+        s.flush();
+        s.power(1000);
+        s.run(1000, 10_000);
+        assert_eq!(s.ores(), [7000, 2000, 1000], "朝向 {turn}");
+        assert_eq!(s.state.motion(DRILL), Motion::Run);
+        s.power(0);
+        s.run(1000, 2_000);
+        assert_eq!(s.state.motion(DRILL), Motion::Idle, "断电就停");
+    }
 }
 
 #[test]

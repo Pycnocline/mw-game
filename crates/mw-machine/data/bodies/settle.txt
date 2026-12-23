@@ -1,0 +1,26 @@
+boiler_small_t0 1 1 1
+#
+
+steam_tank_t0 1 1 1
+#
+
+water_pump_t0 1 1 1
+#
+
+solar_still_t0 1 1 1
+#
+
+sawmill_t1 1 1 1
+#
+
+spinner 1 1 1
+#
+
+loom 1 1 1
+#
+
+drying_rack 1 1 1
+#
+
+incinerator_t1 1 1 1
+#

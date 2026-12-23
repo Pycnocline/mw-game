@@ -34,12 +34,15 @@ const ROOTS: [&str; 3] = ["ore_root_0", "ore_root_1", "ore_root_3"];
 /// 一层装配：`(产物, 每份配料, 要做几个)`。
 type Step = (&'static str, &'static [(&'static str, u32)], u64);
 
-const TERM: BlockPos = at(5, 4, 3);
-const ASSEMBLER: BlockPos = at(19, 4, 4);
+const TERM: BlockPos = at(4, 4, 3);
+const RACK: BlockPos = at(1, 5, 2);
+const ASSEMBLER: BlockPos = at(40, 4, 4);
+/// 压缩机主格的横坐标。
+const PRESS_X: i32 = 17;
 
 /// 每种金属一排熔炉和压缩机的起始纵坐标。
 fn lane(i: usize) -> i32 {
-    4 + 8 * i as i32
+    4 + 14 * i as i32
 }
 
 fn registry() -> Registry {
@@ -60,17 +63,18 @@ fn registry() -> Registry {
     reg
 }
 
-/// 全部方块与要供电的电源位置。
+/// 全部方块与要供电的电源位置。压缩机占 11×11×11，钻机占 5×8×6，主格都在正面底下正中，
+/// 所以各排隔 14 格，接口和电缆贴在整机外面。
 fn layout() -> (BTreeMap<BlockPos, &'static str>, Vec<BlockPos>) {
     let mut out = BTreeMap::new();
     let mut sources = Vec::new();
     for (i, root) in ROOTS.into_iter().enumerate() {
         let z = lane(i);
-        out.insert(at(5, 3, z), root);
-        out.insert(at(5, 4, z), "bulk_drill_t1");
-        out.insert(at(4, 4, z), "cable_t5");
-        out.insert(at(5, 4, z - 1), "vault_port_in");
-        sources.push(at(3, 4, z));
+        out.insert(at(4, 3, z), root);
+        out.insert(at(4, 4, z), "bulk_drill_t1");
+        out.insert(at(3, 4, z - 1), "cable_t5");
+        out.insert(at(4, 4, z - 1), "vault_port_in");
+        sources.push(at(3, 3, z - 1));
     }
     for i in 0..METALS.len() {
         let z = lane(i);
@@ -84,22 +88,24 @@ fn layout() -> (BTreeMap<BlockPos, &'static str>, Vec<BlockPos>) {
         out.insert(at(8, 3, z), "cable_t5");
         out.insert(at(7, 4, z - 1), "vault_line_trunk");
         sources.push(at(8, 2, z));
-        // 压缩机：正面导出、背面导入、右侧电缆。
-        out.insert(at(13, 4, z), "dense_compressor");
-        out.insert(at(13, 4, z - 1), "vault_port_out");
-        out.insert(at(13, 4, z + 1), "vault_port_in");
-        out.insert(at(14, 4, z), "cable_t5");
-        sources.push(at(15, 4, z));
-        out.extend((-2..=1).map(|d| (at(13, 5, z + d), "vault_line_trunk")));
-        out.extend((2..=13).map(|x| (at(x, 4, z - 2), "vault_line_trunk")));
+        // 压缩机：正面导出和电缆，背面导入。
+        out.insert(at(PRESS_X, 4, z), "dense_compressor");
+        out.insert(at(PRESS_X, 4, z - 1), "vault_port_out");
+        out.insert(at(PRESS_X, 4, z + 11), "vault_port_in");
+        out.insert(at(PRESS_X - 1, 4, z - 1), "cable_t5");
+        sources.push(at(PRESS_X - 1, 3, z - 1));
     }
-    out.extend((lane(0) - 2..=lane(4) - 2).map(|z| (at(2, 4, z), "vault_line_trunk")));
+    // 每排前面一条干线，后一排的正好接住前一排压缩机的背面。
+    for i in 0..=METALS.len() {
+        out.extend((1..=PRESS_X).map(|x| (at(x, 4, lane(i) - 2), "vault_line_trunk")));
+    }
+    out.extend((lane(0) - 2..=lane(5) - 2).map(|z| (at(1, 4, z), "vault_line_trunk")));
     // 没有控制核的网只带 8 台设备。
-    out.insert(at(1, 4, lane(0) - 2), "vault_hub_core");
-    out.insert(at(2, 5, lane(0) - 2), "vault_rack");
+    out.insert(at(0, 4, lane(0) - 2), "vault_hub_core");
+    out.insert(RACK, "vault_rack");
     out.insert(ASSEMBLER, "assembler_t5");
-    out.insert(at(20, 4, 4), "cable_t5");
-    sources.push(at(21, 4, 4));
+    out.insert(at(40, 3, 4), "cable_t5");
+    sources.push(at(40, 2, 4));
     (out, sources)
 }
 
@@ -111,8 +117,8 @@ fn the_first_tier_core_is_built_from_three_drills() {
     let (mut state, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
 
     let mut world = World::new();
-    for z in 0..3 {
-        for x in 0..2 {
+    for z in 0..5 {
+        for x in 0..4 {
             world.insert_chunk(ChunkPos::new(x, 0, z), Chunk::filled(AIR));
         }
     }
@@ -149,11 +155,7 @@ fn the_first_tier_core_is_built_from_three_drills() {
     net.apply(&world, &events, &events);
     for slot in 0..8 {
         net.racks()
-            .insert(
-                at(2, 5, lane(0) - 2),
-                slot,
-                disk_for("vault_disk_7").unwrap(),
-            )
+            .insert(RACK, slot, disk_for("vault_disk_7").unwrap())
             .unwrap();
     }
     let id = |key: &str| catalog.id(key).unwrap_or_else(|| panic!("没有物品 {key}"));
@@ -161,7 +163,7 @@ fn the_first_tier_core_is_built_from_three_drills() {
         let z = lane(i) - 1;
         assert_eq!(state.bulk_furnaces.runs(at(8, 4, z + 1)), Some(4096));
         net.use_port(at(8, 4, z), "base:vault_port_out", Some(id(ore)));
-        net.use_port(at(13, 4, z), "base:vault_port_out", Some(id(ingot)));
+        net.use_port(at(PRESS_X, 4, z), "base:vault_port_out", Some(id(ingot)));
     }
 
     let core = |metal: &str| id(&format!("dense_core_{metal}")).0;

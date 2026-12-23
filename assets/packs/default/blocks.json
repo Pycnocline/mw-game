@@ -2786,7 +2786,8 @@
           "top": "steam_boiler_top"
         },
         "template": "steam_boiler"
-      }
+      },
+      "rig": "small_boiler"
     },
     "base:boiler_water_tank_t2": {
       "emission": 0.35,
@@ -3055,7 +3056,8 @@
         "side": "tech_hull_control_ore_amber_t1",
         "up": "tech_hull_top_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "root_drill"
     },
     "base:bulk_drill_t2": {
       "emission": 0.35,
@@ -3065,7 +3067,8 @@
         "side": "tech_hull_control_ore_amber_t2",
         "up": "tech_hull_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "deep_drill"
     },
     "base:bulk_drill_t3": {
       "emission": 0.35,
@@ -3075,7 +3078,8 @@
         "side": "tech_hull_control_ore_amber_t3",
         "up": "tech_hull_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "titan_drill"
     },
     "base:bulk_furnace_casing": {
       "faces": {
@@ -10905,7 +10909,8 @@
         "side": "tech_hull_machine_press_violet",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "dense_press"
     },
     "base:dense_core_shelf": {
       "emission": 0.35,
@@ -12329,7 +12334,8 @@
           }
         ]
       },
-      "render": "cutout"
+      "render": "cutout",
+      "rig": "drying_frame"
     },
     "base:dye_azure": {
       "faces": {
@@ -16691,7 +16697,8 @@
         "side": "tech_pearl_machine_snow_frost",
         "up": "tech_pearl_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "cooling_hall"
     },
     "base:hot_medium_generator": {
       "emission": 0.35,
@@ -16838,7 +16845,8 @@
         "side": "tech_pearl_machine_flame_crystal_t1",
         "up": "tech_pearl_top_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "rubbish_burner"
     },
     "base:incubator_t2": {
       "emission": 0.35,
@@ -19085,7 +19093,8 @@
             ]
           }
         ]
-      }
+      },
+      "rig": "frame_loom"
     },
     "base:mailbox": {
       "faces": {
@@ -25281,7 +25290,8 @@
         "side": "tech_pearl_machine_saw_steel_t1",
         "up": "tech_pearl_top_t1"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "saw_table"
     },
     "base:scaffold": {
       "faces": {
@@ -41141,7 +41151,8 @@
           "top": "steam_tank_top"
         },
         "template": "steam_tank"
-      }
+      },
+      "rig": "sun_still"
     },
     "base:source_chamber": {
       "emission": 0.35,
@@ -41492,7 +41503,8 @@
             ]
           }
         ]
-      }
+      },
+      "rig": "spinning_wheel"
     },
     "base:sponge": {
       "faces": {
@@ -41801,7 +41813,8 @@
         "side": "tech_hull_machine_star_amber",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "fuel_ring"
     },
     "base:stasis_crate": {
       "emission": 0.35,
@@ -41949,7 +41962,8 @@
           "top": "steam_tank_top"
         },
         "template": "steam_tank"
-      }
+      },
+      "rig": "steam_drum"
     },
     "base:steam_valve_t3": {
       "emission": 0.35,
@@ -47471,7 +47485,8 @@
           "top": "steam_tank_top"
         },
         "template": "steam_tank"
-      }
+      },
+      "rig": "beam_pump"
     },
     "base:water_pump_t1": {
       "faces": {

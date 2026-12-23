@@ -94,7 +94,7 @@ pub fn register_extra_blocks(
             def.emission = level;
             def.emission_color = color;
         }
-        ids.push(reg.register(def)?);
+        ids.push(mw_machine::machine_bodies::register_machine(reg, def)?);
     }
     // 批量钻机不在分片里，跟着终局分组接在占位方块之后。
     if groups.iter().any(|g| g.name == DRILL_GROUP) {
@@ -103,7 +103,7 @@ pub fn register_extra_blocks(
             let id = format!("base:{key}");
             if reg.lookup(&id).is_none() {
                 let def = slots.solid(&id, TextureLayout::Cube)?;
-                ids.push(reg.register(def)?);
+                ids.push(mw_machine::machine_bodies::register_machine(reg, def)?);
             }
         }
         ids.extend(crate::press_line_items::register_press_line_blocks(reg)?);
