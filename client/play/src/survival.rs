@@ -109,6 +109,29 @@ impl Bindings {
                 b.to_item.insert(block, item);
             }
         }
+        // 农耕作物的各生长阶段方块拆了动态结算，中键取块统一给出对应种子，且不能当方块直接放。
+        #[cfg(feature = "farm")]
+        if let Some(seed) = items.id(mw_mod_farm::host::SEED_WHEAT) {
+            for name in mw_mod_farm::host::CROP_STAGE_BLOCKS {
+                if let Some(block) = blocks.lookup(name) {
+                    b.to_item.entry(block).or_insert(seed);
+                }
+            }
+        }
+        // 设备部件的发光变体（`_ready`、`_lit`）按本名物品处理，放在状态族展开之前以便朝向变体一并继承。
+        for i in 0..blocks.len() {
+            let block = BlockId(i as u32);
+            let Some(def) = blocks.def(block) else {
+                continue;
+            };
+            let base = mw_world::glow::base_name(&def.name);
+            if base == def.name {
+                continue;
+            }
+            if let Some(&item) = blocks.lookup(base).and_then(|id| b.to_item.get(&id)) {
+                b.to_item.entry(block).or_insert(item);
+            }
+        }
         // 状态族里的每个变体（贴墙的火把）拆了都掉同一个物品。
         let bound: Vec<_> = b.to_item.iter().map(|(&k, &v)| (k, v)).collect();
         for (block, item) in bound {

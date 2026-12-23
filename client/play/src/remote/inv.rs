@@ -217,7 +217,7 @@ impl RemoteCmd {
 #[derive(Default)]
 pub(crate) struct Sync {
     /// 服务端已知的手持格；`None` 表示还没对过。
-    selected: Option<usize>,
+    pub(super) selected: Option<usize>,
     asked: BTreeMap<u64, u32>,
     /// 本帧选中、尚未发出的攻击目标。
     pub(super) attack: Option<u64>,

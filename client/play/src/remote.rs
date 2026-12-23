@@ -171,6 +171,8 @@ mod inv_tests;
 #[cfg(test)]
 mod open_tests;
 #[cfg(test)]
+mod pick_tests;
+#[cfg(test)]
 mod respawn_tests;
 #[cfg(test)]
 mod rest_tests;
