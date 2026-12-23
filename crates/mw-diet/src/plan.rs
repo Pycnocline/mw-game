@@ -147,6 +147,8 @@ pub fn try_apply(k: &mut Kitchen, player: &mut BTreeMap<String, u32>, p: &Plan) 
     true
 }
 
+/// 按计划扣料，但不告诉调用方结果：计划过期或无效时什么都不扣，悄悄忽略。
+/// 需要知道成没成就用 [`try_apply`]。
 pub fn apply(k: &mut Kitchen, player: &mut BTreeMap<String, u32>, p: &Plan) {
     try_apply(k, player, p);
 }
