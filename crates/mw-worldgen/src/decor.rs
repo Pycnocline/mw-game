@@ -37,10 +37,12 @@ pub enum Flora {
     Vine,
     /// 浅水底的海草。
     Seagrass,
+    /// 结着果的野浆果丛。
+    BerryBush,
 }
 
 impl Flora {
-    pub const ALL: [Flora; 29] = {
+    pub const ALL: [Flora; 30] = {
         use Flora::*;
         [
             GrassTuft,
@@ -72,6 +74,7 @@ impl Flora {
             BloomPink,
             Vine,
             Seagrass,
+            BerryBush,
         ]
     };
 
@@ -107,6 +110,7 @@ impl Flora {
             BloomPink => "bloom_pink",
             Vine => "leaf_vine",
             Seagrass => "sea_grass",
+            BerryBush => "wild_berry_bush",
         }
     }
 

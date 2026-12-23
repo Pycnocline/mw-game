@@ -50782,7 +50782,14 @@
     "base:wild_berry_bush": {
       "model": "cross",
       "render": "cutout",
+      "sway": true,
       "texture": "wild_berry_bush"
+    },
+    "base:wild_berry_bush_picked": {
+      "model": "cross",
+      "render": "cutout",
+      "sway": true,
+      "texture": "wild_berry_bush_picked"
     },
     "base:wild_cactus": {
       "model": "cross",

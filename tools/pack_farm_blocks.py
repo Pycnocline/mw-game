@@ -43,9 +43,28 @@ def crop_frame(size):
     return c.image()
 
 
+BERRY = ramp("#4a0f2a", "#7a1c40", "#a82c54", "#d0486c", "#f08098")
+
+
+def berry_bush(size, ripe):
+    """A low leafy bush; the ripe one carries clusters of berries."""
+    c = Cutout(size)
+    for x, lean in ((4.0, -1.5), (8.0, 0.3), (12.0, 1.6)):
+        blade(c, x, 7.0, GREEN, lean, 1.4)
+    for x, y, rx in ((4.5, 9.5, 3.4), (11.5, 9.0, 3.6), (8.0, 6.5, 3.8), (8.0, 11.5, 4.6)):
+        ellipse(c, x, y, rx, rx * 0.72, GREEN[2])
+        ellipse(c, x - 0.8, y - 0.7, rx * 0.55, rx * 0.38, GREEN[3])
+    if ripe:
+        for x, y in ((4.0, 9.0), (6.5, 6.0), (10.0, 7.5), (12.5, 10.0), (8.0, 10.5), (5.5, 12.0), (10.5, 12.5)):
+            ellipse(c, x, y, 1.15, 1.15, BERRY[2])
+            ellipse(c, x - 0.35, y - 0.35, 0.45, 0.45, BERRY[4])
+    return c.image()
+
+
 def farm_tiles(size):
     wheat_tiles = {f"crop_wheat_s{i + 1}": wheat(size, i) for i in range(len(STAGES))}
-    return {**wheat_tiles, **crop_tiles(size), "crop_frame": crop_frame(size)}
+    bushes = {"wild_berry_bush": berry_bush(size, True), "wild_berry_bush_picked": berry_bush(size, False)}
+    return {**wheat_tiles, **crop_tiles(size), **bushes, "crop_frame": crop_frame(size)}
 
 
 def trough():
@@ -64,6 +83,8 @@ def farm_models():
     out = {name: {"model": "cross", "render": "cutout", "sway": True, "texture": name}
            for name in [f"crop_wheat_s{i + 1}" for i in range(len(STAGES))] + crop_names()}
     out["crop_stick_double"] = {"model": "cross", "render": "cutout", "texture": "crop_frame"}
+    for name in ("wild_berry_bush", "wild_berry_bush_picked"):
+        out[name] = {"model": "cross", "render": "cutout", "sway": True, "texture": name}
     out["trough"] = trough()
     out["pen_fence"] = {**fence("planks", "planks", "dark_wood"), "feature": "husbandry"}
     return out

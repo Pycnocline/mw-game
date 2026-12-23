@@ -14,6 +14,12 @@ pub const FARM_PLOTS_DOMAIN: &str = "farm_plots";
 pub const CROP_STICK_BLOCK: &str = "base:crop_stick_double";
 /// 作物架物品键名。
 pub const CROP_STICK: &str = "crop_stick";
+/// 结着果的野浆果丛方块名称（世界生成，见 `mw-worldgen`）。
+pub const BERRY_BUSH: &str = "base:wild_berry_bush";
+/// 刚采过、还在结果的野浆果丛方块名称。
+pub const BERRY_BUSH_PICKED: &str = "base:wild_berry_bush_picked";
+/// 每次从野浆果丛采下的浆果数。
+pub const BERRIES_PER_PICK: u32 = 3;
 /// 耕地方块名称。
 pub const FARMLAND_BLOCK: &str = "base:farmland";
 /// 小麦 1~4 阶段生长方块名称。
@@ -133,6 +139,12 @@ fn block_defs(registry: &Registry) -> Result<Vec<BlockDef>, String> {
     stick.usable = true;
     stick.break_ms = 0;
     defs.push(stick);
+    let mut picked = slots.solid(BERRY_BUSH_PICKED, TextureLayout::Cube)?;
+    picked.solid = false;
+    picked.opaque = false;
+    picked.waving = true;
+    picked.break_ms = 0;
+    defs.push(picked);
     Ok(defs)
 }
 

@@ -126,3 +126,41 @@ fn a_crop_stick_goes_up_on_farmland_and_comes_back_when_broken() {
     );
     assert_eq!(inv.inv.get(0).map(|s| s.count), Some(1));
 }
+
+#[test]
+fn a_wild_berry_bush_is_picked_with_the_use_key() {
+    let mut g = VoxelGame::open_with_packs(
+        &Default::default(),
+        None,
+        101,
+        cfg(),
+        Default::default(),
+        PackConfig::default(),
+    )
+    .unwrap();
+    settle(&mut g);
+    let items = g.chests().items().clone();
+    let feet = g.player().body.pos;
+    let at = BlockPos::new(
+        feet.x.floor() as i32 + 2,
+        feet.y.floor() as i32,
+        feet.z.floor() as i32,
+    );
+    let ripe = g.registry().lookup("base:wild_berry_bush").unwrap();
+    g.set_block(at, ripe).unwrap();
+    aim_at(&mut g, at);
+
+    let mut inv = PlayerInv::new();
+    let mut s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Survival,
+    };
+    let input = FrameInput {
+        use_pressed: true,
+        ..FrameInput::default()
+    };
+    g.frame_with(&input, 0.016, &mut s);
+    let picked = g.registry().lookup("base:wild_berry_bush_picked");
+    assert_eq!(g.block(at), picked);
+}

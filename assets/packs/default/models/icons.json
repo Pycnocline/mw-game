@@ -9431,6 +9431,10 @@
       "texture": "item/wire"
     },
     {
+      "key": "base:wild_berry_bush",
+      "texture": "item/wild_berry_bush"
+    },
+    {
       "key": "base:wire",
       "texture": "item/wire"
     },

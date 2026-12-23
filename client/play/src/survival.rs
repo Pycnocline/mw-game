@@ -121,6 +121,14 @@ impl Bindings {
                 b.to_item.entry(block).or_insert(seed);
             }
         }
+        // 采过的浆果丛没有自己的物品，取块归到结果的那一种。
+        #[cfg(feature = "farm")]
+        if let (Some(block), Some(item)) = (
+            blocks.lookup(mw_mod_farm::host::BERRY_BUSH_PICKED),
+            items.id("wild_berry_bush"),
+        ) {
+            b.to_item.entry(block).or_insert(item);
+        }
         #[cfg(feature = "farm")]
         if let (Some(block), Some(item)) = (
             blocks.lookup(mw_mod_farm::host::CROP_STICK_BLOCK),

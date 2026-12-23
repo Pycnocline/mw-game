@@ -19,15 +19,18 @@ pub enum WildPlantKind {
     Vine,
     /// 芦苇：向上生长 2~4 格，需土/沙基座且基座水平邻水。
     Reed,
+    /// 采过的野浆果丛：到时重新结果。
+    Berry,
 }
 
 impl WildPlantKind {
-    /// 存档编码（1 / 2 / 3）。
+    /// 存档编码（1 到 4）。
     pub const fn code(self) -> u8 {
         match self {
             Self::Cactus => 1,
             Self::Vine => 2,
             Self::Reed => 3,
+            Self::Berry => 4,
         }
     }
 
@@ -37,6 +40,7 @@ impl WildPlantKind {
             1 => Some(Self::Cactus),
             2 => Some(Self::Vine),
             3 => Some(Self::Reed),
+            4 => Some(Self::Berry),
             _ => None,
         }
     }
@@ -47,6 +51,7 @@ impl WildPlantKind {
             Self::Cactus => "base:cactus",
             Self::Vine => "base:leaf_vine",
             Self::Reed => "base:reed",
+            Self::Berry => super::data::BERRY_BUSH_PICKED,
         }
     }
 
@@ -56,6 +61,7 @@ impl WildPlantKind {
             Self::Cactus => "cactus",
             Self::Vine => "leaf_vine",
             Self::Reed => "reed",
+            Self::Berry => "wild_berry_bush",
         }
     }
 
@@ -65,6 +71,7 @@ impl WildPlantKind {
             "base:cactus" => Some(Self::Cactus),
             "base:leaf_vine" => Some(Self::Vine),
             "base:reed" => Some(Self::Reed),
+            super::data::BERRY_BUSH_PICKED => Some(Self::Berry),
             _ => None,
         }
     }
@@ -85,12 +92,14 @@ impl WildPlantKind {
             Self::Cactus => 60_000,
             Self::Vine => 75_000,
             Self::Reed => 45_000,
+            Self::Berry => 600_000,
         }
     }
 
     /// 判断 `base` 方块是否符合该植物的附着/基座要求。
     pub fn is_base_ok(self, base: &str) -> bool {
         match self {
+            Self::Berry => true,
             Self::Cactus => matches!(base, "base:sand" | "base:red_sand"),
             Self::Vine => {
                 base != "base:air"
@@ -135,6 +144,7 @@ fn roll_max_height(kind: WildPlantKind, seed: i64, pos: BlockPos, now: u64) -> u
                 _ => 4,
             }
         }
+        WildPlantKind::Berry => 1,
         WildPlantKind::Vine => {
             jitter_percent(seed as u64, subject, now, PURPOSE_WILD_HEIGHT, 3, 6) as u8
         }

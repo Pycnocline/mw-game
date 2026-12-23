@@ -1870,7 +1870,6 @@ link	base:weld_cooler	3ff
 link	base:weld_saw	3ff
 link	base:wet_sponge	c00003ff
 link	base:wild_bamboo_grove	3ff
-link	base:wild_berry_bush	3ff
 link	base:wild_cactus	3ff
 link	base:wild_cane_patch	3ff
 link	base:wild_citrus_tree	3ff

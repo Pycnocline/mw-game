@@ -57,6 +57,8 @@ pub(crate) fn handle_plant_wild(
     let target = match kind {
         WildPlantKind::Vine => pos.offset([0, -1, 0]),
         WildPlantKind::Cactus | WildPlantKind::Reed => pos.offset([0, 1, 0]),
+        // 浆果丛没有对应的手持种法。
+        WildPlantKind::Berry => return InteractionOutcome::Ignored,
     };
     let Some(block) = ctx.registry.lookup(kind.block_name()) else {
         return InteractionOutcome::Ignored;

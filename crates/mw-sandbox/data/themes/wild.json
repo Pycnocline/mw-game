@@ -134,6 +134,13 @@
    "color": 6969904
   },
   {
+   "key": "wild_berry_bush",
+   "name": "野浆果丛",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10498637
+  },
+  {
    "key": "cactus_flower",
    "name": "仙人掌花",
    "category": "block",
@@ -345,6 +352,7 @@
   "spore_bulb": "世界里开采或采集",
   "dry_bush": "世界里开采或采集",
   "thorn_shrub": "世界里开采或采集",
+  "wild_berry_bush": "世界里开采或采集",
   "cactus_flower": "世界里开采或采集",
   "cactus": "世界里开采或采集",
   "clay": "世界里开采或采集",

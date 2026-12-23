@@ -2,7 +2,8 @@
 
 use crate::authority::block_table::BlockTable;
 use mw_mod_farm::host::{
-    sapling_blocks, CROP_STICK, CROP_STICK_BLOCK, FARMLAND_BLOCK, FIELD_CROPS,
+    sapling_blocks, BERRIES_PER_PICK, BERRY_BUSH, BERRY_BUSH_PICKED, CROP_STICK, CROP_STICK_BLOCK,
+    FARMLAND_BLOCK, FIELD_CROPS,
 };
 use mw_mod_terrain::BreakSpec;
 
@@ -33,6 +34,17 @@ pub(in crate::authority) fn apply_specs(table: &mut BlockTable) {
         spec(CROP_STICK_BLOCK, 0, &[(CROP_STICK, 1)]),
         true,
     );
+    // 挖起浆果丛即移栽：得一粒种子，结着果的另掉浆果。
+    let bush: [(&str, &[(&str, u32)]); 2] = [
+        (
+            BERRY_BUSH,
+            &[("berry", BERRIES_PER_PICK), ("seed_berry", 1)],
+        ),
+        (BERRY_BUSH_PICKED, &[("seed_berry", 1)]),
+    ];
+    for (name, drops) in bush {
+        table.override_block(name, spec(name, 0, drops), true);
+    }
     for crop in &FIELD_CROPS {
         for (i, name) in crop.blocks.iter().enumerate() {
             let drops: &[(&str, u32)] = if i == 3 {
