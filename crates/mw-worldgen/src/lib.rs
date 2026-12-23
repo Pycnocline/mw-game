@@ -7,6 +7,7 @@
 
 pub mod access;
 pub mod biome;
+pub mod cave_aquifer;
 pub mod cave_basalt;
 mod cave_corridor;
 pub mod cave_flora;
