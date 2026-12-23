@@ -35,6 +35,7 @@ fn space_drops_stay_isolated_and_merge_when_placed_together() {
             skin: [stone; 3],
         })
         .unwrap();
+    game.set_ring_vacuum(s1_key, true).unwrap();
     let s2_key = game
         .spawn_ring(&RingPlan {
             center: [500.5, 400.0, 500.5],
@@ -43,6 +44,7 @@ fn space_drops_stay_isolated_and_merge_when_placed_together() {
             skin: [stone; 3],
         })
         .unwrap();
+    game.set_ring_vacuum(s2_key, true).unwrap();
     assert_ne!(s1_key, s2_key);
 
     let loc1 = DropLocation::in_space(DEFAULT_DIM, s1_key.0);
@@ -113,6 +115,7 @@ fn full_inventory_dig_on_ring_keeps_drop_in_cabin_until_space_freed() {
             skin: [stone; 3],
         })
         .unwrap();
+    game.set_ring_vacuum(key, true).unwrap();
 
     // #2535 起进入环面体积不再自动吸附到甲板或授予站立，须共转放到内甲板入口。
     game.return_to_ring_entrance(key).unwrap();

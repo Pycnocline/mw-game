@@ -56,6 +56,7 @@ fn ride_dig_build_save_and_leave() {
         skin: [dirt, dirt, rock],
     };
     let key = game.spawn_legacy_ring(&plan).unwrap();
+    game.set_ring_vacuum(key, true).unwrap();
 
     // 进入环内但不触地且无约束时：不自动吸上顶板，也不授予站立。
     let start = Vec3::new(0.5, 464.0, 0.5);
@@ -220,6 +221,7 @@ fn inner_deck_height_limit_enforced_and_stays_attached_when_climbing() {
         skin: [rock; 3],
     };
     let key = game.spawn_ring(&plan).unwrap();
+    game.set_ring_vacuum(key, true).unwrap();
     assert_eq!(game.ring_shape(key), Some(shape));
     assert_eq!(
         mw_space_walk::Ring::hold_for(shape),

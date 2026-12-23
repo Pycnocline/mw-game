@@ -179,35 +179,23 @@ impl Decks {
         let now = Time::from_ms(i64::try_from(now_ms).ok()?);
         let space = self.spaces.get(key)?;
         let (placed, hold) = match self.rings.get(&key) {
-            Some(ring) => {
-                let shape = ring_shape_of(space);
-                (ring.placed_for(shape, now)?, Ring::hold_for(shape))
+            Some(r) => {
+                let s = ring_shape_of(space);
+                (r.placed_for(s, now)?, Ring::hold_for(s))
             }
-            None => {
-                let placed = Placed {
+            None => (
+                Placed {
                     grid: Grid::Straight,
                     pose: self.yard.as_ref()?.fleet.pose(key)?,
-                };
-                (placed, Hold::Touch { leave: DECK })
-            }
+                },
+                Hold::Touch { leave: DECK },
+            ),
         };
         Some(Deck {
             space,
             placed,
             hold,
         })
-    }
-
-    /// 大环在 `now_ms` 时刻的姿态与解析参考系样本（供物理核验复用）。
-    pub(in crate::authority) fn ring_sample(
-        &self,
-        key: u32,
-        now_ms: u64,
-    ) -> Option<(Placed, mw_physics::FrameSample)> {
-        let now = Time::from_ms(i64::try_from(now_ms).ok()?);
-        let key = SpaceKey(key);
-        let shape = ring_shape_of(self.spaces.get(key)?);
-        self.rings.get(&key)?.frame_sample_for(shape, now, [0.0; 3])
     }
 
     /// 大环的摆放与解析驱动定义（供掉落物等按子步采样解析加速度）。

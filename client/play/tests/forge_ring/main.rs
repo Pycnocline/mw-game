@@ -2,6 +2,7 @@
 //! 熔星炉整机：成形后外环自动能走；从平台沿楼梯塔上桥、踏上环、绕炉心一圈、再回到桥上；
 //! 存档重开环还在，拆掉控制器、人也离开后环就收走。
 mod afar;
+mod jump;
 
 use glam::{Vec2, Vec3};
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
@@ -218,6 +219,33 @@ fn walk_from_the_platform_onto_the_ring_and_all_the_way_round() {
     }
     assert!(gone >= 480.0, "只走了 {gone} 格");
     assert!(highest > 175.0, "没有走到环顶：{highest}");
+
+    // #2672：验证环顶外侧受主世界重力作用（起跳立即按重力减速并落回，不飘出 16 格）。
+    // 先沿横路翻到外侧甲板（z = 50），走到环顶（u = 240）后按一次跳。
+    let walk_to_local = |game: &mut VoxelGame, target: Vec2, max_frames: u32| {
+        for _ in 0..max_frames {
+            let p = on(game).expect("前往环顶途中不应脱离");
+            let diff = target - Vec2::new(p.x, p.z);
+            let wrap_dx = (diff.x + 240.0).rem_euclid(480.0) - 240.0;
+            if wrap_dx.hypot(diff.y) < 0.4 {
+                return;
+            }
+            steer(game, Vec2::new(wrap_dx, diff.y));
+        }
+        panic!("没走到目标局部坐标 {target:?}，当前 {:?}", on(game));
+    };
+    let cur = on(&game).unwrap();
+    let cross_u = ((cur.x - 24.0) / 32.0).round() * 32.0 + 24.0;
+    walk_to_local(&mut game, Vec2::new(cross_u, 10.5), 600);
+    walk_to_local(&mut game, Vec2::new(cross_u, 50.5), 600);
+    for _ in 0..8000 {
+        let p = on(&game).expect("沿外侧前往环顶途中不应脱离");
+        if game.space_view().is_some_and(|(_, up)| up.y > 0.95) {
+            break;
+        }
+        steer(&mut game, Vec2::new(1.0, (50.5 - p.z) * 0.2));
+    }
+    jump::check_top_jump(&mut game, key);
 
     game.save().unwrap();
     drop(game);

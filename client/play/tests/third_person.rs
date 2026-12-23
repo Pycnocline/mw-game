@@ -34,6 +34,7 @@ fn the_body_stands_on_the_ring_all_the_way_round() {
         skin: [dirt, dirt, rock],
     };
     let key = game.spawn_ring(&plan).unwrap();
+    game.set_ring_vacuum(key, true).unwrap();
     let idle = FrameInput::default();
     game.return_to_ring_entrance(key).unwrap();
 
@@ -104,7 +105,8 @@ fn lamps_on_the_ring_light_whoever_stands_there() {
         lap_seconds: 120.0,
         skin: [lamp, rock, rock],
     };
-    game.spawn_ring(&plan).unwrap();
+    let lamp_key = game.spawn_ring(&plan).unwrap();
+    game.set_ring_vacuum(lamp_key, true).unwrap();
     game.player_mut().teleport(Vec3::new(0.5, 464.0, 0.5));
     let lit = |g: &VoxelGame| {
         let me = g.figure_draw(g.own_person(false), Pose::default(), Style::Smith);

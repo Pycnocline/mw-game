@@ -27,7 +27,9 @@ fn spawn_ring(game: &mut VoxelGame, center: [f64; 3], lap_seconds: f64) -> Space
         lap_seconds,
         skin: [stone; 3],
     };
-    game.spawn_ring(&plan).unwrap()
+    let key = game.spawn_ring(&plan).unwrap();
+    game.set_ring_vacuum(key, true).unwrap();
+    key
 }
 
 fn drop_at(game: &mut VoxelGame, loc: &DropLocation, pos: [f32; 3], item: ItemId) {

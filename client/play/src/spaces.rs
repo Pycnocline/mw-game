@@ -80,6 +80,8 @@ pub(crate) struct SpaceHost {
     ids: BTreeMap<SpaceKey, SpaceId>,
     /// 属于某座熔星炉的大环。
     owners: BTreeMap<SpaceKey, mw_forge_ring::Owner>,
+    /// 显式声明为真空/轨道环境（外部重力为零）的大环。
+    vacuum: BTreeSet<SpaceKey>,
     /// 未识别的大环附加行，原样保留以保护未加载玩法包域数据。
     extensions: BTreeMap<SpaceKey, Vec<String>>,
     /// 读档恢复或旧档安全脱困产生的提示。

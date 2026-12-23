@@ -122,6 +122,19 @@ impl Decks {
         Ok(key)
     }
 
+    /// 大环在 `now_ms` 时刻的姿态与主世界解析参考系样本（供物理核验复用）。
+    pub(in crate::authority) fn ring_sample(
+        &self,
+        key: u32,
+        ms: u64,
+    ) -> Option<(mw_space::Placed, mw_physics::FrameSample)> {
+        let now = mw_motion::Time::from_ms(i64::try_from(ms).ok()?);
+        let k = SpaceKey(key);
+        let g = [0.0, -mw_physics::DEFAULT_BASE_GRAVITY, 0.0];
+        let shape = mw_space_walk::ring_shape_of(self.spaces.get(k)?);
+        self.rings.get(&k)?.frame_sample_for(shape, now, g)
+    }
+
     /// 成形的熔星炉。
     pub(in crate::authority) fn forges(&self) -> &[Forge] {
         &self.forges

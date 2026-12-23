@@ -12,9 +12,10 @@ use mw_space_walk::{Rider, SurfaceConstraint};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry};
 
 /// 熔星炉维修环使用的显式可移除磁力靴约束（决策 0011 §5.1）。
-/// 熔星炉本身转速很慢（周期 240 s，ω²r ≈ 0.048），绕圆边与环顶巡检须显式开启此约束。
-const FORGE_MAG_BOOTS: SurfaceConstraint =
-    SurfaceConstraint::mag_boots(mw_physics::DEFAULT_BASE_GRAVITY, 2.0);
+/// 熔星炉位于主世界重力场内且转速很慢（周期 240 s，ω²r ≈ 0.048）；
+/// 吸力大于主世界重力（含旧手感 32），以保持环底与环侧可巡检行走；
+/// 作用距离收紧至 0.5 格，从环顶起跳即可按主世界重力平滑落回。
+const FORGE_MAG_BOOTS: SurfaceConstraint = SurfaceConstraint::mag_boots(40.0, 0.5);
 
 /// 主世界用来推人、找落脚处和挡镜头的视图：没载入的地方当空气。
 ///

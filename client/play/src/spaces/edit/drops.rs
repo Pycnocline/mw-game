@@ -49,7 +49,8 @@ impl SpaceHost {
         self.spaces.get(key)?;
         if let Some(ring) = self.rings.get(&key) {
             let now = Time::from_ms(i64::try_from(step_ms).unwrap_or(i64::MAX));
-            return ring.frame_sample(now, [0.0; 3]).map(|(_, sample)| sample);
+            let ext_g = self.ring_external_gravity(key, mw_physics::DEFAULT_BASE_GRAVITY);
+            return ring.frame_sample(now, ext_g).map(|(_, sample)| sample);
         }
         self.yard.as_ref()?.fleet.frame_sample(key)
     }

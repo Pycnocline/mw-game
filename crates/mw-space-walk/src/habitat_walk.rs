@@ -4,7 +4,7 @@
 //! 不修改站姿平滑器。无支撑时不强制贴地、转向或刹停。
 use crate::convert::{d3, f3};
 use crate::habitat::{resolve_player_surface, step_ring_point, zone_at, SurfaceContactInput};
-use crate::habitat_constraint::{HabitatContact, SurfaceConstraint};
+use crate::habitat_constraint::{ConstraintKind, HabitatContact, SurfaceConstraint};
 use crate::habitat_pose::{floor_gap, lerp_placed, probe_contact};
 use glam::{Vec2, Vec3};
 use mw_physics::{FrameSample, MaterialId, FIXED_DT};
@@ -161,7 +161,18 @@ fn substep(
         at: before,
         velocity: d3(player.body.vel),
     };
-    let active_pull = constraint.map_or(0.0, |c| c.effective_pull(gap));
+    let active_constraint = constraint.filter(|c| {
+        if c.kind != ConstraintKind::MagBoots || touching {
+            return true;
+        }
+        // 在外部重力已将人压回表面（如环顶朝上甲板）时，离地后不再额外磁吸下拉，按真实重力抛物落回。
+        let up_local = placed.grid.axes(before)[1];
+        let g = sample.gravity_local;
+        let g_mag = (g[0] * g[0] + g[1] * g[1] + g[2] * g[2]).sqrt();
+        let g_dot_up = crate::habitat::dot(g, up_local);
+        !(g_mag > 1e-6 && g_dot_up < -0.5 * g_mag)
+    });
+    let active_pull = active_constraint.map_or(0.0, |c| c.effective_pull(gap));
     let mut contact = if !touching && active_pull <= 0.0 && !jumping {
         // 空中/失重无约束态直接在外层惯性系推进：大环中途加速、急停或反转绝不隔空拖曳。
         let mut outer = prev_placed.leave(mover);

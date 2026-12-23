@@ -48,13 +48,16 @@ impl Site {
         inv.sync(&items);
         let mut game = open(dir);
         let rock = game.registry().lookup("base:stone").unwrap();
+        let shape = mw_ring::RingShape::legacy();
+        let rated = shape.rated_period(mw_physics::UniformGravity::overworld().magnitude());
         let plan = RingPlan {
             center: [0.5, 400.0, 0.5],
             heading: 0.0,
-            lap_seconds: 10.0,
+            lap_seconds: rated,
             skin: [rock; 3],
         };
-        let key = game.spawn_ring(&plan).unwrap();
+        let key = game.spawn_legacy_ring(&plan).unwrap();
+        game.set_ring_vacuum(key, true).unwrap();
         game.return_to_ring_entrance(key).unwrap();
         let mut site = Self {
             game,

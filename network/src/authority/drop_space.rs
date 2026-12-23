@@ -99,10 +99,10 @@ impl ServerSpaceDrops {
                     }
                 }
             }
+            let g = [0.0, -DEFAULT_BASE_GRAVITY, 0.0];
             let (gravity_outer, motion) = if let Some(ring) = decks.ring_def(id) {
-                ([0.0; 3], CachedMotion::Ring(ring))
+                (g, CachedMotion::Ring(ring))
             } else {
-                let g = [0.0, -DEFAULT_BASE_GRAVITY, 0.0];
                 let sample = decks.craft_sample(id).unwrap_or_else(|| {
                     frame_sample_for_placed(now_ms, &deck.placed, g, [0.0; 3], [0.0; 3])
                 });

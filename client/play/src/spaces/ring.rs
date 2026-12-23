@@ -2,6 +2,7 @@
 mod garden;
 mod lab;
 
+pub(super) use lab::VACUUM_TAG;
 pub use lab::{RingReadout, RingSpinMode};
 
 use super::look::ring_sight;
@@ -171,6 +172,7 @@ impl SpaceHost {
         self.spaces.remove(key);
         self.ids.remove(&key);
         self.owners.remove(&key);
+        self.vacuum.remove(&key);
         self.extensions.remove(&key);
         self.rings.remove(&key);
         self.strays = true;
