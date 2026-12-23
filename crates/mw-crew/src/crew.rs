@@ -1,7 +1,8 @@
 use crate::ground::{Truck, TRUCKS};
 use crate::plan::Task;
 use crate::site::{Haul, Outcome, Site, Stall};
-use glam::Vec3;
+use glam::{DVec3, Vec3};
+use mw_coord::{delta3, Coord};
 use std::collections::VecDeque;
 
 /// 一个工程仓配的飞行机数。
@@ -22,6 +23,7 @@ const HAUL_IDLE_MS: u32 = 1000;
 
 #[derive(Clone, Copy, Debug, Default)]
 struct Drone {
+    /// 相对工程仓那一格的位置。记相对值，工程仓在多远都一样准。
     pos: Vec3,
     task: Option<Task>,
     haul: Option<Haul>,
@@ -32,11 +34,11 @@ struct Drone {
 /// 一组飞行机和它们的任务队列。
 #[derive(Debug, Default)]
 pub struct Crew {
-    home: [i32; 3],
+    home: [Coord; 3],
     drones: Vec<Drone>,
     trucks: Vec<Truck>,
     /// 上次工程车接不了的队首格子，免得每步重新寻路。
-    refused: Option<[i32; 3]>,
+    refused: Option<[Coord; 3]>,
     queue: VecDeque<Task>,
     carry_ms: u32,
     rest_ms: u32,
@@ -48,11 +50,11 @@ pub struct Crew {
 
 impl Crew {
     /// 从 `home` 处的工程仓接一批任务，排在已有任务后面。换了工程仓时旧任务作废。
-    pub fn order(&mut self, home: [i32; 3], tasks: Vec<Task>) {
+    pub fn order(&mut self, home: [Coord; 3], tasks: Vec<Task>) {
         if self.drones.is_empty() || self.home != home {
             self.cancel();
             self.home = home;
-            let at = perch(home);
+            let at = perch(home, home);
             self.drones = (0..DRONES)
                 .map(|_| Drone {
                     pos: at,
@@ -85,7 +87,7 @@ impl Crew {
     }
 
     /// 当前工程仓位置；没有飞行机在外时返回 `None`。
-    pub fn home(&self) -> Option<[i32; 3]> {
+    pub fn home(&self) -> Option<[Coord; 3]> {
         (!self.drones.is_empty()).then_some(self.home)
     }
 
@@ -120,14 +122,16 @@ impl Crew {
     }
 
     /// 每架飞行机的位置与是否正在施工。
-    pub fn drones(&self) -> impl Iterator<Item = (Vec3, bool)> + '_ {
-        self.drones.iter().map(|d| (d.pos, d.worked_ms > 0))
+    pub fn drones(&self) -> impl Iterator<Item = (DVec3, bool)> + '_ {
+        self.drones
+            .iter()
+            .map(|d| (world(self.home, d.pos), d.worked_ms > 0))
     }
 
     /// 每辆停得下的工程车：位置与是否正在施工。
-    pub fn trucks(&self) -> impl Iterator<Item = (Vec3, bool)> + '_ {
+    pub fn trucks(&self) -> impl Iterator<Item = (DVec3, bool)> + '_ {
         let parked = self.trucks.iter().filter(|t| t.cell().is_some());
-        parked.map(|t| (t.pos, t.worked_ms > 0))
+        parked.map(|t| (world(self.home, t.pos), t.worked_ms > 0))
     }
 
     /// 按固定步长推进 `ms` 毫秒。返回这次是否刚好把全部任务做完。
@@ -143,7 +147,7 @@ impl Crew {
         }
         let done = before > 0 && self.remaining() == 0;
         // 收工后飞回工程仓，到齐就收起来。
-        let at = perch(self.home);
+        let at = perch(self.home, self.home);
         let home = |d: &Drone| d.haul.is_none() && d.pos.distance(at) < 0.5;
         if !self.standby && self.remaining() == 0 && self.drones.iter().all(home) {
             self.cancel();
@@ -166,9 +170,9 @@ impl Crew {
                 }
             }
             let goal = match (d.task, d.haul) {
-                (Some(t), _) => perch(t.pos),
-                (None, Some(h)) if d.loaded => perch(h.at),
-                _ => perch(self.home),
+                (Some(t), _) => perch(self.home, t.pos),
+                (None, Some(h)) if d.loaded => perch(self.home, h.at),
+                _ => perch(self.home, self.home),
             };
             let gap = goal - d.pos;
             if gap.length() > fly {
@@ -261,11 +265,12 @@ impl Crew {
     }
 }
 
-/// 在一格上方悬停的位置。
-fn perch(cell: [i32; 3]) -> Vec3 {
-    Vec3::new(
-        cell[0] as f32 + 0.5,
-        cell[1] as f32 + 2.2,
-        cell[2] as f32 + 0.5,
-    )
+/// 在一格上方悬停的位置，相对工程仓 `home`。
+fn perch(home: [Coord; 3], cell: [Coord; 3]) -> Vec3 {
+    Vec3::from_array(delta3(cell, home).map(|v| v as f32)) + Vec3::new(0.5, 2.2, 0.5)
+}
+
+/// 相对工程仓的位置换成世界位置。
+fn world(home: [Coord; 3], pos: Vec3) -> DVec3 {
+    DVec3::from_array(home.map(|v| v as f64)) + pos.as_dvec3()
 }

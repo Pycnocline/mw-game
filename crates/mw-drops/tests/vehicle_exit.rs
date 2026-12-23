@@ -1,5 +1,6 @@
 //! 载具掉落物脱离边界判定与速度连续交接测试。
 
+use mw_coord::Coord;
 use mw_drops::{
     outside_vehicle_bounds, release_to_outer_vel, DropEnv, Drops, FrameSample, RADIUS,
     VEHICLE_LEAVE_ABOVE,
@@ -56,13 +57,13 @@ fn release_to_outer_vel_adds_surface_velocity_once() {
     let env = DropEnv::vacuum(FrameSample::stationary(0, [0.0, -20.0, 0.0]));
     struct Empty;
     impl mw_drops::Field for Empty {
-        fn solid(&self, _: [i32; 3]) -> bool {
+        fn solid(&self, _: [Coord; 3]) -> bool {
             false
         }
-        fn wet(&self, _: [i32; 3]) -> bool {
+        fn wet(&self, _: [Coord; 3]) -> bool {
             false
         }
-        fn flow(&self, _: [i32; 3]) -> [f32; 2] {
+        fn flow(&self, _: [Coord; 3]) -> [f32; 2] {
             [0.0; 2]
         }
     }

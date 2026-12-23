@@ -1,3 +1,5 @@
+use mw_coord::Coord;
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Hound {
     pub(crate) feeds: u8,
@@ -26,7 +28,7 @@ impl Hound {
         self.tamed()
     }
     /// Geometric query. Use alert_at when applying the down timer.
-    pub fn alert(&self, me: [i32; 3], hostiles: &[[i32; 3]]) -> Option<[i32; 3]> {
+    pub fn alert(&self, me: [Coord; 3], hostiles: &[[Coord; 3]]) -> Option<[Coord; 3]> {
         if !self.tamed() {
             return None;
         }
@@ -36,7 +38,12 @@ impl Hound {
             .min()
             .map(|(_, p)| p)
     }
-    pub fn alert_at(&self, me: [i32; 3], hostiles: &[[i32; 3]], now_ms: u64) -> Option<[i32; 3]> {
+    pub fn alert_at(
+        &self,
+        me: [Coord; 3],
+        hostiles: &[[Coord; 3]],
+        now_ms: u64,
+    ) -> Option<[Coord; 3]> {
         if self.is_down(now_ms) {
             None
         } else {

@@ -1,4 +1,5 @@
 use mw_combat::*;
+use mw_coord::{coord, Coord};
 
 #[test]
 fn guards_use_a_closed_sphere_and_extend_their_deadline() {
@@ -16,7 +17,7 @@ fn guards_use_a_closed_sphere_and_extend_their_deadline() {
         (5, elk, [0, 0, 17]),
         (6, elk, [1, 16, 0]),
         (7, "other", [1, 0, 0]),
-        (8, elk, [i32::MIN; 3]),
+        (8, elk, [Coord::MIN; 3]),
     ];
     let mut board = AngerBoard::new();
     assert_eq!(
@@ -37,7 +38,7 @@ fn guards_use_a_closed_sphere_and_extend_their_deadline() {
 fn target(id: u64, x: i32) -> Target {
     Target {
         id,
-        pos: [x, 0, 0],
+        pos: [coord(x), 0, 0],
         hostile: true,
     }
 }
@@ -87,7 +88,7 @@ fn targeting_skips_neutrals_and_breaks_ties_by_id() {
         2
     );
     assert!(tower
-        .tick(1000, [i32::MAX; 3], &[target(7, i32::MIN)])
+        .tick(1000, [coord(i32::MAX); 3], &[target(7, i32::MIN)])
         .is_empty());
 }
 #[test]

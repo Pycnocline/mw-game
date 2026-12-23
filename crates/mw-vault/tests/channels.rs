@@ -1,13 +1,14 @@
+use mw_coord::{coord, Coord};
 use mw_vault::channels::{Capacity, DeviceKind, Layout, LineKind, Rules, Verdict};
 use mw_vault::power::{shed, Consumer};
 
 fn line_row(l: &mut Layout, kind: LineKind, xs: std::ops::Range<i32>) {
     for x in xs {
-        l.lines.insert([x, 0, 0], kind);
+        l.lines.insert([coord(x), 0, 0], kind);
     }
 }
 
-fn dev(l: &mut Layout, id: u32, at: [i32; 3]) {
+fn dev(l: &mut Layout, id: u32, at: [Coord; 3]) {
     l.devices.insert(id, (DeviceKind::Terminal, at));
 }
 
@@ -60,7 +61,7 @@ fn a_thin_cable_carries_any_number_of_devices() {
 
 /// A core with six trunk spokes; every spoke cell has four free faces for devices.
 fn spokes(l: &mut Layout, count: u32) {
-    let dirs: [[i32; 3]; 6] = [
+    let dirs: [[Coord; 3]; 6] = [
         [1, 0, 0],
         [-1, 0, 0],
         [0, 1, 0],

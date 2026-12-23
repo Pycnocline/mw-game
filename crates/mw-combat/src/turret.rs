@@ -1,3 +1,5 @@
+use mw_coord::Coord;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Turret {
     pub(crate) tier: u8,
@@ -9,7 +11,7 @@ pub struct Turret {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Target {
     pub id: u64,
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// True only for hostile creatures. Hosts always classify players as false.
     pub hostile: bool,
 }
@@ -66,7 +68,7 @@ impl Turret {
 
     /// Shot times are offsets in the half-open interval [0, dt_ms).
     /// The caller supplies a snapshot of live targets at every input change.
-    pub fn tick(&mut self, dt_ms: u64, pos: [i32; 3], targets: &[Target]) -> Vec<Shot> {
+    pub fn tick(&mut self, dt_ms: u64, pos: [Coord; 3], targets: &[Target]) -> Vec<Shot> {
         let mut shots = Vec::new();
         if dt_ms == 0 {
             return shots;

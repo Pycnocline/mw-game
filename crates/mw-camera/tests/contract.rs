@@ -1,10 +1,11 @@
 //! 视野、裁剪、差量与上限的约定。期望值手算。
 
 use mw_camera::*;
+use mw_coord::Coord;
 
-const ORIGIN: [i32; 3] = [0, 0, 0];
+const ORIGIN: [Coord; 3] = [0, 0, 0];
 
-fn all(_: [i32; 3]) -> bool {
+fn all(_: [Coord; 3]) -> bool {
     true
 }
 
@@ -28,7 +29,7 @@ fn the_view_starts_in_front_and_is_capped() {
 #[test]
 fn outside_the_claim_is_empty_and_never_read() {
     let volume = Volume::new(ORIGIN, Facing::East, 8);
-    let inside = |p: [i32; 3]| p[0] <= 4;
+    let inside = |p: [Coord; 3]| p[0] <= 4;
     let mut publisher = Publisher::default();
     let machine = |x| Machine {
         pos: [x, 0, 0],
@@ -120,7 +121,7 @@ fn a_frame_never_exceeds_the_cap_and_drops_the_far_part() {
         ..Scene::default()
     };
     // 相邻格方块不同，连续段压不动。
-    let block = |p: [i32; 3]| 1 + ((p[0] + p[1] + p[2]).rem_euclid(2)) as u16;
+    let block = |p: [Coord; 3]| 1 + ((p[0] + p[1] + p[2]).rem_euclid(2)) as u16;
     let frame = publisher.update(0, volume, block, all, scene.clone());
     assert!(frame.truncated);
     assert!(frame.encode().len() <= MAX_FRAME_BYTES);

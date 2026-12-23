@@ -1,6 +1,7 @@
 //! 一个世界里的村民、他们的落脚点和成交账，以及玩家的工分。
 
 use crate::{Ledger, OfferBook, Profession, Quote, Resident, Side, TradeError};
+use mw_coord::Coord;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -19,7 +20,7 @@ pub struct Member {
     /// 身份。
     pub resident: Resident,
     /// 落脚点的方块坐标，村民不会走远。
-    pub home: [i32; 3],
+    pub home: [Coord; 3],
     /// 当日成交。
     pub ledger: Ledger,
 }
@@ -45,7 +46,7 @@ impl VillageState {
     }
 
     /// 安顿一位新村民，行当和名字按次序轮换。
-    pub fn settle(&mut self, id: u64, home: [i32; 3]) {
+    pub fn settle(&mut self, id: u64, home: [Coord; 3]) {
         let n = self.arrived as usize;
         self.arrived += 1;
         let resident = Resident {

@@ -1,5 +1,7 @@
 //! 一次采样到的画面内容。坐标是世界坐标；视野外和看不到的项由本包丢掉。
 
+use mw_coord::Coord;
+
 /// 机器状态码，网页按它上色。
 pub mod status {
     /// 没有订单，空闲。
@@ -18,7 +20,7 @@ pub mod status {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Machine {
     /// 所在格。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// 状态码，见 [`status`]。
     pub status: u8,
     /// 当前批次进度，千分比。
@@ -31,7 +33,7 @@ pub struct Machine {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Cargo {
     /// 所在格。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// 物品编号。
     pub item: u16,
     /// 数量。
@@ -51,7 +53,7 @@ pub enum ActorKind {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Actor {
     /// 脚下位置，单位是 1/32 格。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// 种类。
     pub kind: ActorKind,
 }

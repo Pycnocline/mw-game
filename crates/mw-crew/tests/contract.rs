@@ -1,4 +1,5 @@
 use mw_command::Area;
+use mw_coord::Coord;
 use mw_crew::{plan, Crew, Job, Outcome, Site, Stall, Task};
 
 struct Record {
@@ -47,7 +48,7 @@ fn dig_goes_top_down_and_fill_bottom_up() {
 fn level_cuts_high_columns_and_fills_low_ones() {
     let area = Area::drag([0, 0], [2, 0]);
     let tasks = plan(area, Job::Level(10), |x, _| Some(8 + 2 * x));
-    let ys = |fill| -> Vec<(i32, i32)> {
+    let ys = |fill| -> Vec<(Coord, Coord)> {
         tasks
             .iter()
             .filter(|t| t.fill == fill)

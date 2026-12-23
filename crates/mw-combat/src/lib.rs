@@ -24,6 +24,7 @@ pub use elite::*;
 pub use hound::*;
 pub use knockback::*;
 pub use mobs::*;
+use mw_coord::Coord;
 pub use shield::*;
 pub use turret::*;
 
@@ -40,15 +41,15 @@ pub fn judge(seed: u64, keys: &[u64]) -> u32 {
     (h % u64::from(JUDGE_RANGE)) as u32
 }
 
-// Check each axis before squaring, even when positions straddle the i32 limits.
-fn within(a: [i32; 3], b: [i32; 3], radius: u32) -> Option<u64> {
+// Check each axis before squaring, even when positions straddle the coordinate limits.
+fn within(a: [Coord; 3], b: [Coord; 3], radius: u32) -> Option<u64> {
     let mut square = 0;
     for (x, y) in a.into_iter().zip(b) {
-        let d = x.abs_diff(y);
-        if d > radius {
+        let d = u64::from(x.abs_diff(y));
+        if d > u64::from(radius) {
             return None;
         }
-        square += u64::from(d) * u64::from(d);
+        square += d * d;
     }
     (square <= u64::from(radius).pow(2)).then_some(square)
 }

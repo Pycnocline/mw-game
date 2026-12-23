@@ -1,5 +1,7 @@
 //! 框选出的水平矩形区域，以及已经标下的区域清单。
 
+use mw_coord::{coord, delta, Coord};
+
 /// 区域单边的格数上限。
 pub const MAX_SIDE: i32 = 128;
 /// 同时保留的标记上限。
@@ -9,16 +11,16 @@ pub const MAX_MARKS: usize = 32;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Area {
     /// 最小角 `[x, z]`。
-    pub min: [i32; 2],
+    pub min: [Coord; 2],
     /// 最大角 `[x, z]`。
-    pub max: [i32; 2],
+    pub max: [Coord; 2],
 }
 
 impl Area {
     /// 从按下格 `from` 拖到 `to`。超过 [`MAX_SIDE`] 的一边从按下格起截断。
-    pub fn drag(from: [i32; 2], to: [i32; 2]) -> Self {
-        let end = |a: i32, b: i32| {
-            let reach = MAX_SIDE - 1;
+    pub fn drag(from: [Coord; 2], to: [Coord; 2]) -> Self {
+        let end = |a: Coord, b: Coord| {
+            let reach = coord(MAX_SIDE - 1);
             b.clamp(a.saturating_sub(reach), a.saturating_add(reach))
         };
         let to = [end(from[0], to[0]), end(from[1], to[1])];
@@ -30,11 +32,11 @@ impl Area {
 
     /// 两个方向的格数 `[宽, 深]`。
     pub fn size(&self) -> [i32; 2] {
-        [self.max[0] - self.min[0] + 1, self.max[1] - self.min[1] + 1]
+        [0, 1].map(|i| delta(self.max[i], self.min[i]).saturating_add(1))
     }
 
     /// 边框上的每一列，按固定顺序，不重复。
-    pub fn border(&self) -> impl Iterator<Item = [i32; 2]> {
+    pub fn border(&self) -> impl Iterator<Item = [Coord; 2]> {
         let a = *self;
         let x = a.min[0]..=a.max[0];
         let near = x.clone().map(move |x| [x, a.min[1]]);

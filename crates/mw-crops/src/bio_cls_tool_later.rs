@@ -4,6 +4,7 @@
 //! 全部为整数运算，同样输入得到同样结果。
 
 use crate::Block;
+use mw_coord::Coord;
 
 /// 蜂巢定位器的搜索半径，格。
 pub const LOCATOR_RANGE: i64 = 128;
@@ -22,7 +23,7 @@ pub const BASKET_SLOTS: usize = 12;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WildHive<'a> {
     /// 方块坐标 (x, y, z)。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// 蜂种的标识。
     pub breed: &'a str,
 }
@@ -45,7 +46,7 @@ pub enum Locate {
 
 /// 指向 128 格内最近的野生蜂巢；`filter` 只能选已鉴定过的蜂种。距离相等取序号小者。
 pub fn locate_hive(
-    from: [i32; 3],
+    from: [Coord; 3],
     hives: &[WildHive],
     filter: Option<&str>,
     identified: &[&str],
@@ -174,7 +175,7 @@ pub fn graft(pollinated: bool, roll: u16) -> Graft {
 }
 
 /// 洒水壶浇灌：以点选方块为中心、同层 3×3 范围内的农田，返回（农田序号，湿润到期毫秒）。
-pub fn water_area(center: [i32; 3], farmland: &[[i32; 3]], now_ms: u64) -> Vec<(usize, u64)> {
+pub fn water_area(center: [Coord; 3], farmland: &[[Coord; 3]], now_ms: u64) -> Vec<(usize, u64)> {
     farmland
         .iter()
         .enumerate()

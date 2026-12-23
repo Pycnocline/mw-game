@@ -1,17 +1,18 @@
 //! 比较固定物理步下的掉落合并。初始化、复制与校验在计时外。
 //! cargo test --release --locked -p mw-drops --test merge_cost -- --ignored --nocapture
+use mw_coord::Coord;
 use mw_drops::{Drops, Field};
 use std::time::Instant;
 
 struct Floor;
 impl Field for Floor {
-    fn solid(&self, p: [i32; 3]) -> bool {
+    fn solid(&self, p: [Coord; 3]) -> bool {
         p[1] < 0
     }
-    fn wet(&self, _: [i32; 3]) -> bool {
+    fn wet(&self, _: [Coord; 3]) -> bool {
         false
     }
-    fn flow(&self, _: [i32; 3]) -> [f32; 2] {
+    fn flow(&self, _: [Coord; 3]) -> [f32; 2] {
         [0.; 2]
     }
 }

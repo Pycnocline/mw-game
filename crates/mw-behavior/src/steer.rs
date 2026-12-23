@@ -1,6 +1,7 @@
 //! 朝一个方向走一小步：能走就走，前面是墙或悬崖就往两边找路。
 
 use crate::Heading;
+use mw_coord::{coord, Coord};
 
 /// 一格的通行属性。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -12,7 +13,7 @@ pub struct Cell {
 }
 
 /// 按格查地形；区块没载入返回 `None`。
-pub type Cells<'a> = dyn Fn([i32; 3]) -> Option<Cell> + 'a;
+pub type Cells<'a> = dyn Fn([Coord; 3]) -> Option<Cell> + 'a;
 
 /// 身前多远就开始探路，加在半身宽上，毫米。
 const LOOK_AHEAD_MM: i64 = 250;
@@ -28,7 +29,7 @@ pub struct Stride {
     pub drop: i32,
 }
 
-fn open(cells: &Cells<'_>, p: [i32; 3]) -> bool {
+fn open(cells: &Cells<'_>, p: [Coord; 3]) -> bool {
     cells(p).is_some_and(|c| !c.solid && !c.liquid)
 }
 
@@ -36,12 +37,12 @@ fn open(cells: &Cells<'_>, p: [i32; 3]) -> bool {
 /// 脚下是固体，脚和头两格都空。
 pub fn standable_feet(
     cells: &Cells<'_>,
-    x: i32,
-    z: i32,
-    top_y: i32,
+    x: Coord,
+    z: Coord,
+    top_y: Coord,
     depth: i32,
-) -> Option<[i32; 3]> {
-    (0..=depth).map(|d| top_y - d).find_map(|y| {
+) -> Option<[Coord; 3]> {
+    (0..=depth).map(|d| top_y - coord(d)).find_map(|y| {
         let floor = cells([x, y - 1, z])?;
         let ok =
             floor.solid && !floor.liquid && open(cells, [x, y, z]) && open(cells, [x, y + 1, z]);
@@ -50,7 +51,12 @@ pub fn standable_feet(
 }
 
 /// 脚在 `feet_mm`，朝 `heading` 走一步后落在哪；走不过去返回 `None`。
-fn try_step(cells: &Cells<'_>, feet_mm: [i32; 3], heading: Heading, s: Stride) -> Option<[i32; 3]> {
+fn try_step(
+    cells: &Cells<'_>,
+    feet_mm: [Coord; 3],
+    heading: Heading,
+    s: Stride,
+) -> Option<[Coord; 3]> {
     let y = feet_mm[1].div_euclid(1_000);
     let [dx, dz] = heading.dir();
     let at = |reach: i64| {
@@ -58,9 +64,9 @@ fn try_step(cells: &Cells<'_>, feet_mm: [i32; 3], heading: Heading, s: Stride) -
             i64::from(feet_mm[0]) + dx * reach / 1_000,
             i64::from(feet_mm[2]) + dz * reach / 1_000,
         ]
-        .map(|v| v as i32)
+        .map(|v| v as Coord)
     };
-    let ground = |[x, z]: [i32; 2]| {
+    let ground = |[x, z]: [Coord; 2]| {
         standable_feet(
             cells,
             x.div_euclid(1_000),
@@ -84,11 +90,11 @@ fn try_step(cells: &Cells<'_>, feet_mm: [i32; 3], heading: Heading, s: Stride) -
 /// 两侧里先试离当前朝向 `facing` 近的一侧，绕障碍时不会左右来回摆。全走不通返回 `None`。
 pub fn steer(
     cells: &Cells<'_>,
-    feet_mm: [i32; 3],
+    feet_mm: [Coord; 3],
     facing: Heading,
     want: Heading,
     stride: Stride,
-) -> Option<([i32; 3], Heading)> {
+) -> Option<([Coord; 3], Heading)> {
     let side = if want.delta(facing) < 0 { -1 } else { 1 };
     [0, 2, -2, 4, -4, 6, -6].into_iter().find_map(|by| {
         let heading = want.turned(by * side);
@@ -99,6 +105,7 @@ pub fn steer(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mw_coord::Coord;
 
     const STRIDE: Stride = Stride {
         half_width_mm: 350,
@@ -115,7 +122,7 @@ mod tests {
     };
 
     /// 地面在 y < 5；`x >= 3` 的地方按 `edit` 改。
-    fn world(edit: fn(i32) -> Option<Cell>) -> impl Fn([i32; 3]) -> Option<Cell> {
+    fn world(edit: fn(Coord) -> Option<Cell>) -> impl Fn([Coord; 3]) -> Option<Cell> {
         move |p| {
             if p[0] >= 3 {
                 if let Some(c) = edit(p[1]) {
@@ -126,7 +133,7 @@ mod tests {
         }
     }
 
-    fn east(cells: &Cells<'_>) -> ([i32; 3], Heading) {
+    fn east(cells: &Cells<'_>) -> ([Coord; 3], Heading) {
         let east = Heading::new(4);
         steer(cells, [2_500, 5_000, 500], east, east, STRIDE).expect("有路")
     }
@@ -147,7 +154,7 @@ mod tests {
     #[test]
     fn walls_and_cliffs_are_walked_around() {
         for edit in [
-            (|y| (y == 5 || y == 6).then_some(SOLID)) as fn(i32) -> Option<Cell>,
+            (|y| (y == 5 || y == 6).then_some(SOLID)) as fn(Coord) -> Option<Cell>,
             |y| (y < 5).then_some(AIR),
         ] {
             let (at, heading) = east(&world(edit));
@@ -158,7 +165,7 @@ mod tests {
 
     #[test]
     fn nowhere_to_go_is_reported() {
-        let pillar = |p: [i32; 3]| Some(if p == [0, 4, 0] { SOLID } else { AIR });
+        let pillar = |p: [Coord; 3]| Some(if p == [0, 4, 0] { SOLID } else { AIR });
         let h = Heading::new(0);
         let stride = Stride {
             length_mm: 400,

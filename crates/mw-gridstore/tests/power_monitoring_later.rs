@@ -2,6 +2,7 @@
 //! 期望值取自 Issue 说明列（24 小时、只读等）并手工推导，不取自被测实现。
 //! 本包不引入 JSON 依赖：分片条目标识都写成 `"id": "..."`。
 
+use mw_coord::coord;
 use mw_gridstore::power_monitoring_later::*;
 use mw_gridstore::Window;
 use std::collections::BTreeSet;
@@ -40,7 +41,7 @@ fn plan_ids() -> BTreeSet<String> {
 fn ev(at_ms: u64, x: i32, reason: OutageReason) -> OutageEvent {
     OutageEvent {
         at_ms,
-        pos: [x, 64, -3],
+        pos: [coord(x), 64, -3],
         reason,
     }
 }

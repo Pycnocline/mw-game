@@ -76,10 +76,10 @@ python3 -B -m unittest discover -s tools
 | `mw-machine` | `mw-power`、`mw-world`、`mw-logistics`、`mw-save`、`mw-payload`、`mw-core`、`mw-items`、`mw-sandbox`，仅测试可引用 `mw-industry`、`mw-player` |
 | `mw-thermal` | 无，仅测试可引用 `mw-content` |
 | `mw-industry` | `mw-core` |
-| `mw-crops` | `mw-genome` |
+| `mw-crops` | `mw-coord`、`mw-genome` |
 | `mw-steward` | 无 |
 | `mw-filter` | 无 |
-| `mw-signal` | 无 |
+| `mw-signal` | `mw-coord` |
 | `mw-casting` | `mw-coord`、`mw-save` |
 | `mw-circuit` | `mw-sandbox`、`mw-save`、`mw-signal`、`mw-world` |
 | `mw-program` | `mw-filter` |
@@ -87,12 +87,12 @@ python3 -B -m unittest discover -s tools
 | `mw-script` | `mw-filter`、第三方 `mlua`（内含 Luau） |
 | `mw-logistics` | `mw-coord`、`mw-world`、`mw-power`、`mw-payload` |
 | `mw-pathfind` | `mw-coord`，仅测试可引用 `mw-logistics` |
-| `mw-vault` | `mw-world`、`mw-worldgen`、`mw-items`、`serde_json`、`mw-zone` |
+| `mw-vault` | `mw-coord`、`mw-world`、`mw-worldgen`、`mw-items`、`serde_json`、`mw-zone` |
 | `mw-culture` | `mw-genome` |
 | `mw-console` | 无 |
-| `mw-endgame` | 无，仅测试可引用 `mw-content` 与 `serde_json` |
+| `mw-endgame` | `mw-coord`，仅测试可引用 `mw-content` 与 `serde_json` |
 | `mw-gates` | 无 |
-| `mw-endgame-grid` | `mw-endgame`、`mw-power` |
+| `mw-endgame-grid` | `mw-coord`、`mw-endgame`、`mw-power` |
 | `mw-vault-site` | `mw-vault`、`mw-world` |
 | `mw-survey` | `mw-coord`、`mw-save` |
 | `mw-husbandry` | `mw-genome` |
@@ -117,7 +117,7 @@ python3 -B -m unittest discover -s tools
 | `mw-chronicle` | 无 |
 | `mw-wire` | `mw-world` |
 | `mw-fluidfield` | `mw-save` |
-| `mw-gridstore` | 无 |
+| `mw-gridstore` | `mw-coord` |
 | `mw-worldgen` | `mw-world`、`mw-fluidfield` |
 | `mw-ruins` | `mw-world`、`mw-worldgen` |
 | `mw-sites` | `mw-world`、`mw-worldgen` |
@@ -128,7 +128,7 @@ python3 -B -m unittest discover -s tools
 | `mw-content` | `mw-machine`、`mw-sandbox`、`mw-vault`、`mw-items`、`mw-world`、`mw-power` |
 | `mw-claims` | `mw-world` |
 | `mw-machine-ui` | `mw-machine`、`mw-logistics`、`mw-items`、`mw-ui`，仅测试可引用 `mw-power` 和 `mw-sandbox` |
-| `mw-combat` | 无 |
+| `mw-combat` | `mw-coord` |
 | `mw-telemetry` | `mw-coord`、`mw-trace` |
 | `mw-trace` | 无 |
 | `mw-trace-model` | `mw-trace` |
@@ -152,9 +152,9 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-waypoints` | `mw-items`、`mw-runtime` |
 | `mw-mod-camera` | `mw-runtime` |
 | `mw-mod-expedition` | `mw-expedition`、`mw-runtime` |
-| `mw-camera` | 无（只用 `std`） |
-| `mw-command` | `glam` |
-| `mw-crew` | `glam`、`mw-command`、`mw-pathfind` |
+| `mw-camera` | `mw-coord`（只用 `std`） |
+| `mw-command` | `mw-coord`、`glam` |
+| `mw-crew` | `mw-coord`、`glam`、`mw-command`、`mw-pathfind` |
 | `mw-construct` | `mw-structure`、`mw-world` |
 | `mw-mod-power` | `mw-content`、`mw-items`、`mw-machine`、`mw-power`、`mw-power-opt`、`mw-runtime`、`mw-world` |
 | `mw-mod-structure` | `mw-runtime`、`mw-structure`、`mw-world`、`mw-content` |
@@ -162,7 +162,7 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-settle` | `mw-runtime`、`mw-settle` |
 | `mw-mod-logistics` | `mw-logistics`、`mw-machine`、`mw-pathfind`、`mw-power`、`mw-runtime`、`mw-world` |
 | `mw-mod-fluidfield` | `mw-fluidfield`、`mw-machine`、`mw-runtime`、`mw-world`、`mw-worldgen` |
-| `mw-drops` | `mw-physics` |
+| `mw-drops` | `mw-coord`、`mw-physics` |
 | `mw-mod-drops` | `mw-runtime`、`mw-drops`、`mw-items` |
 | `mw-mod-player` | `mw-runtime`、`mw-items` |
 | `mw-mod-actors` | `mw-runtime` |

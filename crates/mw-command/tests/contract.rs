@@ -2,6 +2,7 @@
 
 use glam::{Vec2, Vec3};
 use mw_command::{Area, Marks, Rig, MAX_MARKS, MAX_SIDE, MIN_DISTANCE};
+use mw_coord::{coord, Coord};
 
 fn rig() -> Rig {
     Rig::new(Vec3::new(10., 64., 10.), 0., 100.)
@@ -68,9 +69,9 @@ fn border_lists_each_edge_column_once() {
 fn marks_are_bounded_and_popped_last_first() {
     let mut m = Marks::default();
     for i in 0..MAX_MARKS as i32 {
-        assert!(m.add(Area::drag([i, 0], [i, 0])));
+        assert!(m.add(Area::drag([coord(i), 0], [coord(i), 0])));
     }
     assert!(!m.add(Area::drag([0, 0], [0, 0])));
-    assert_eq!(m.pop().map(|a| a.min[0]), Some(MAX_MARKS as i32 - 1));
+    assert_eq!(m.pop().map(|a| a.min[0]), Some(MAX_MARKS as Coord - 1));
     assert_eq!(m.areas().len(), MAX_MARKS - 1);
 }

@@ -51,18 +51,12 @@ impl Input<'_> {
     }
 
     fn cell(&mut self) -> Result<Cell, String> {
-        let mut c = [0; 3];
-        for v in &mut c {
-            *v = i32::from_le_bytes(self.take()?);
-        }
-        Ok(c)
+        mw_coord::take3(&mut self.0).map_err(|e| e.to_string())
     }
 }
 
 fn put_cell(out: &mut Vec<u8>, c: Cell) {
-    for v in c {
-        out.extend(v.to_le_bytes());
-    }
+    mw_coord::put3(out, c);
 }
 
 impl Circuit {

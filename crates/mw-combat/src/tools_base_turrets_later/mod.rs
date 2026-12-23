@@ -5,6 +5,7 @@
 mod rig;
 mod traps;
 
+use mw_coord::Coord;
 pub use rig::*;
 pub use traps::*;
 
@@ -36,7 +37,7 @@ pub struct Creature {
     /// 生物编号。
     pub id: u64,
     /// 格坐标。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// 生物类别。
     pub kind: Kind,
 }

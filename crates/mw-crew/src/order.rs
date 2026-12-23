@@ -2,9 +2,10 @@
 
 use crate::plan::{Job, MAX_LAYERS};
 use mw_command::{Area, MAX_MARKS, MAX_SIDE};
+use mw_coord::{coord, delta, Coord, HORIZONTAL_LIMIT, LEN};
 
-/// 坐标的合理范围；更远的地方没有世界。
-const FAR: i32 = 8_000_000;
+/// 整平目标层的合理范围；更高更低的地方没有世界。
+const FAR_LAYER: Coord = 8_000_000;
 /// 搭建命令的首字节，区域数到不了这么大。
 const BUILD: u8 = u8::MAX;
 /// 照厂房图纸搭的首字节，后接图纸编号和转向。
@@ -12,7 +13,7 @@ const RAISE: u8 = u8::MAX - 1;
 /// 连厂房一起搭的首字节。
 const BUILD_HALL: u8 = u8::MAX - 2;
 /// 一块区域编码后的字节数。
-const MARK_LEN: usize = 21;
+const MARK_LEN: usize = 1 + 5 * LEN;
 
 /// 一条工程命令。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -47,8 +48,8 @@ impl Order {
         let mut out = vec![marks.len() as u8];
         for (area, job) in marks {
             let (tag, value) = match *job {
-                Job::Dig(n) => (0, n),
-                Job::Fill(n) => (1, n),
+                Job::Dig(n) => (0, coord(n)),
+                Job::Fill(n) => (1, coord(n)),
                 Job::Level(to) => (2, to),
             };
             out.push(tag);
@@ -85,11 +86,13 @@ impl Order {
 }
 
 fn mark(raw: &[u8]) -> Result<(Area, Job), String> {
-    let v: [i32; 5] = std::array::from_fn(|i| {
-        let at = 1 + i * 4;
-        i32::from_le_bytes([raw[at], raw[at + 1], raw[at + 2], raw[at + 3]])
+    let v: [Coord; 5] = std::array::from_fn(|i| {
+        let at = 1 + i * LEN;
+        Coord::from_le_bytes(std::array::from_fn(|k| raw[at + k]))
     });
-    if v.iter().any(|v| !(-FAR..=FAR).contains(v)) {
+    if v.iter()
+        .any(|&v| i64::from(v).unsigned_abs() > HORIZONTAL_LIMIT.unsigned_abs())
+    {
         return Err("工程命令的坐标越界".into());
     }
     let area = Area {
@@ -99,11 +102,12 @@ fn mark(raw: &[u8]) -> Result<(Area, Job), String> {
     if area.size().iter().any(|s| !(1..=MAX_SIDE).contains(s)) {
         return Err("工程区域的边长不对".into());
     }
-    let layers = (1..=MAX_LAYERS).contains(&v[4]);
+    let count = delta(v[4], 0);
+    let layers = (1..=MAX_LAYERS).contains(&count);
     let job = match raw[0] {
-        0 if layers => Job::Dig(v[4]),
-        1 if layers => Job::Fill(v[4]),
-        2 => Job::Level(v[4]),
+        0 if layers => Job::Dig(count),
+        1 if layers => Job::Fill(count),
+        2 if v[4].abs() <= FAR_LAYER => Job::Level(v[4]),
         _ => return Err("工程命令的种类或层数不对".into()),
     };
     Ok((area, job))
@@ -113,7 +117,7 @@ fn mark(raw: &[u8]) -> Result<(Area, Job), String> {
 mod tests {
     use super::*;
 
-    fn area(min: [i32; 2], max: [i32; 2]) -> Area {
+    fn area(min: [Coord; 2], max: [Coord; 2]) -> Area {
         Area { min, max }
     }
 
@@ -131,16 +135,25 @@ mod tests {
     }
 
     #[test]
+    fn orders_reach_the_edge_of_the_world() {
+        let edge = Coord::try_from(HORIZONTAL_LIMIT).unwrap();
+        for x in [-edge, edge - 4] {
+            let order = Order::Work(vec![(area([x, -edge], [x + 4, 3 - edge]), Job::Dig(1))]);
+            assert_eq!(Order::decode(&order.encode()), Ok(order));
+        }
+    }
+
+    #[test]
     fn out_of_range_orders_are_refused() {
         let one = |a, j| Order::decode(&Order::Work(vec![(a, j)]).encode());
         let small = area([0, 0], [1, 1]);
         assert!(one(small, Job::Dig(1)).is_ok());
         assert!(one(small, Job::Dig(0)).is_err());
         assert!(one(small, Job::Fill(MAX_LAYERS + 1)).is_err());
-        assert!(one(small, Job::Level(i32::MAX)).is_err());
-        assert!(one(area([0, 0], [MAX_SIDE, 0]), Job::Dig(1)).is_err());
+        assert!(one(small, Job::Level(Coord::MAX)).is_err());
+        assert!(one(area([0, 0], [coord(MAX_SIDE), 0]), Job::Dig(1)).is_err());
         assert!(one(area([3, 0], [0, 0]), Job::Dig(1)).is_err());
-        assert!(one(area([i32::MIN, 0], [i32::MAX, 0]), Job::Dig(1)).is_err());
+        assert!(one(area([Coord::MIN, 0], [Coord::MAX, 0]), Job::Dig(1)).is_err());
         assert!(Order::decode(&[]).is_err());
         assert!(Order::decode(&[0, 1]).is_err());
         assert!(Order::decode(&[BUILD, 1]).is_err());

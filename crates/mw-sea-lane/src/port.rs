@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 /// 方块坐标。
-pub type Pos = [i32; 3];
+pub type Pos = [mw_coord::Coord; 3];
 /// 货物编号与件数，不含零件数的条目。
 pub type Stock = BTreeMap<u32, u64>;
 

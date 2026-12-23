@@ -151,9 +151,9 @@ impl Play {
         for (p, working) in self.game.crew_trucks() {
             let cube = |dx: f32, dy: f32, dz: f32, size: [f32; 3], color| Cube {
                 center: [
-                    f64::from(p.x + dx),
-                    f64::from(p.y + dy),
-                    f64::from(p.z + dz),
+                    p.x + f64::from(dx),
+                    p.y + f64::from(dy),
+                    p.z + f64::from(dz),
                 ],
                 size,
                 color,
@@ -169,7 +169,7 @@ impl Play {
         }
         for (p, working) in self.game.crew_drones() {
             let cube = |dx: f32, dy: f32, size: [f32; 3], color, glow| Cube {
-                center: [f64::from(p.x + dx), f64::from(p.y + dy), f64::from(p.z)],
+                center: [p.x + f64::from(dx), p.y + f64::from(dy), p.z],
                 size,
                 color,
                 glow,

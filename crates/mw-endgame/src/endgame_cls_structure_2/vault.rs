@@ -1,6 +1,7 @@
 //! 储能塔的结构件：层、稳定器、能量口与收支面板。
 
 use crate::vault_tower::{Eta, Tower, MAX_LAYERS};
+use mw_coord::{shift, Coord};
 
 /// 储能塔能量口的等级范围。
 pub const PORT_TIERS: std::ops::RangeInclusive<u8> = 3..=7;
@@ -21,16 +22,16 @@ pub fn layers_from_placed(placed: &[u8]) -> Option<u8> {
 }
 
 /// 缺失的稳定器坐标，按偏移表顺序。
-pub fn missing_stabilizers(core: [i32; 3], present: &[[i32; 3]]) -> Vec<[i32; 3]> {
+pub fn missing_stabilizers(core: [Coord; 3], present: &[[Coord; 3]]) -> Vec<[Coord; 3]> {
     STABILIZER_OFFSETS
         .iter()
-        .map(|o| [core[0] + o[0], core[1] + o[1], core[2] + o[2]])
+        .map(|o| shift(core, *o))
         .filter(|p| !present.contains(p))
         .collect()
 }
 
 /// 把稳定器检查结果写进塔：缺失时塔停止输入输出并带上缺失坐标，存量不丢。
-pub fn apply_stabilizers(tower: &mut Tower, core: [i32; 3], present: &[[i32; 3]]) {
+pub fn apply_stabilizers(tower: &mut Tower, core: [Coord; 3], present: &[[Coord; 3]]) {
     tower.missing = missing_stabilizers(core, present);
 }
 

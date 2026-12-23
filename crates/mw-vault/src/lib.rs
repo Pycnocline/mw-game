@@ -18,6 +18,7 @@ pub mod index;
 pub mod job;
 pub mod media;
 mod ores;
+use mw_coord::Coord;
 pub use ores::vault_ores;
 pub mod pattern;
 pub mod plan;
@@ -42,7 +43,7 @@ pub type Key = u32;
 /// 设备编号。同刻竞争一律按编号升序处理。
 pub type DeviceId = u32;
 /// 方块格坐标。
-pub type Cell = [i32; 3];
+pub type Cell = [Coord; 3];
 
 /// 在基础沙盒之后追加库网物品和配方，其加工原料来自工厂。全部内容装入后由宿主统一解析引用。
 pub fn append_items(catalog: &mut mw_items::Catalog) -> Result<(), mw_items::DataError> {

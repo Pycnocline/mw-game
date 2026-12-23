@@ -2,6 +2,7 @@
 //! 期望值由 Issue 说明列独立推导。
 
 use mw_combat::tools_base_turrets_later::*;
+use mw_coord::coord;
 use serde_json::Value;
 use std::collections::BTreeSet;
 
@@ -23,7 +24,7 @@ fn entry(id: &str) -> Value {
 fn mob(id: u64, x: i32, kind: Kind) -> Creature {
     Creature {
         id,
-        pos: [x, 0, 0],
+        pos: [coord(x), 0, 0],
         kind,
     }
 }

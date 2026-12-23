@@ -1,6 +1,7 @@
 //! 宿主与工程单位之间的接口。
 
 use crate::plan::Task;
+use mw_coord::Coord;
 
 /// 停工原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -30,7 +31,7 @@ pub struct Haul {
     /// 宿主给这批货的编号。
     pub id: u64,
     /// 卸货地点。
-    pub at: [i32; 3],
+    pub at: [Coord; 3],
 }
 
 /// 宿主的施工接口。
@@ -47,7 +48,7 @@ pub trait Site {
     fn deliver(&mut self, _id: u64) {}
 
     /// 工程车能不能停在这一格（脚下实、车身空）。默认没有地面，工程车不出动。
-    fn standable(&self, _cell: [i32; 3]) -> bool {
+    fn standable(&self, _cell: [Coord; 3]) -> bool {
         false
     }
 }

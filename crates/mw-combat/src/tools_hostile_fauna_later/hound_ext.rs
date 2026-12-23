@@ -3,6 +3,7 @@
 use super::effects::step;
 use super::HOUND_MIN_STAGE;
 use crate::Hound;
+use mw_coord::Coord;
 
 /// 八方位，北为 z 减小方向，东为 x 增大方向。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -26,7 +27,7 @@ pub enum Compass {
 }
 
 /// 从 `from` 看向 `to` 的八方位，同点返回 `None`。
-pub fn compass(from: [i32; 3], to: [i32; 3]) -> Option<Compass> {
+pub fn compass(from: [Coord; 3], to: [Coord; 3]) -> Option<Compass> {
     let (dx, dz) = (
         i64::from(to[0]) - i64::from(from[0]),
         i64::from(to[2]) - i64::from(from[2]),
@@ -62,7 +63,7 @@ pub fn compass(from: [i32; 3], to: [i32; 3]) -> Option<Compass> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Bark {
     /// 最近敌对生物的位置。
-    pub target: [i32; 3],
+    pub target: [Coord; 3],
     /// 界面提示的方向。
     pub direction: Compass,
 }
@@ -78,7 +79,12 @@ pub fn hound_appears(stage: u8) -> bool {
 }
 
 /// 已驯服且未倒下的工作犬在 8 格内发现敌对生物时吠叫；目标取最近者。
-pub fn hound_bark(hound: &Hound, me: [i32; 3], hostiles: &[[i32; 3]], now_ms: u64) -> Option<Bark> {
+pub fn hound_bark(
+    hound: &Hound,
+    me: [Coord; 3],
+    hostiles: &[[Coord; 3]],
+    now_ms: u64,
+) -> Option<Bark> {
     let target = hound.alert_at(me, hostiles, now_ms)?;
     Some(Bark {
         target,
@@ -93,7 +99,12 @@ pub fn hound_hurt(hound: &mut Hound, now_ms: u64) -> u64 {
 }
 
 /// 已驯服的工作犬跟随玩家时本刻的一步（各轴 -1、0、1）；未驯服或倒下不动。
-pub fn hound_follow_step(hound: &Hound, me: [i32; 3], owner: [i32; 3], now_ms: u64) -> [i32; 3] {
+pub fn hound_follow_step(
+    hound: &Hound,
+    me: [Coord; 3],
+    owner: [Coord; 3],
+    now_ms: u64,
+) -> [i32; 3] {
     if !hound.tamed() || hound.is_down(now_ms) {
         return [0; 3];
     }

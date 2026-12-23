@@ -1,16 +1,17 @@
 //! 逐对参照实现。包括跨 64 堆分组的尾项换入、非零附加数据与细小浮点距离。
 
+use mw_coord::Coord;
 use mw_drops::{Drops, Field, ItemDrop};
 
 struct Clear;
 impl Field for Clear {
-    fn solid(&self, _: [i32; 3]) -> bool {
+    fn solid(&self, _: [Coord; 3]) -> bool {
         false
     }
-    fn wet(&self, _: [i32; 3]) -> bool {
+    fn wet(&self, _: [Coord; 3]) -> bool {
         false
     }
-    fn flow(&self, _: [i32; 3]) -> [f32; 2] {
+    fn flow(&self, _: [Coord; 3]) -> [f32; 2] {
         [0.; 2]
     }
 }

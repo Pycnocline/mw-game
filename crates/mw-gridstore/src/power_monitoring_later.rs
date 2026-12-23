@@ -4,6 +4,7 @@
 //! 纯整数逻辑，不读世界也不读时钟；时间由调用方以游戏毫秒传入。
 
 use crate::{Meter, Stat, Units, Window};
+use mw_coord::Coord;
 
 /// 断电记录仪保留的时长（毫秒），24 小时。
 pub const RECORD_SPAN_MS: u64 = 86_400_000;
@@ -113,7 +114,7 @@ pub struct OutageEvent {
     /// 发生时的游戏毫秒。
     pub at_ms: u64,
     /// 世界位置。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// 原因。
     pub reason: OutageReason,
 }
@@ -151,7 +152,7 @@ impl OutageRecorder {
         v
     }
     /// 界面点第 `index` 条（按 [`Self::view`] 的顺序）时要在世界里标出的位置。
-    pub fn locate(&self, now_ms: u64, index: usize) -> Option<[i32; 3]> {
+    pub fn locate(&self, now_ms: u64, index: usize) -> Option<[Coord; 3]> {
         self.view(now_ms).get(index).map(|e| e.pos)
     }
 }

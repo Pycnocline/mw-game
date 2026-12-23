@@ -7,3 +7,4 @@ publish.workspace = true
 
 [dependencies]
 glam.workspace = true
+mw-coord.workspace = true

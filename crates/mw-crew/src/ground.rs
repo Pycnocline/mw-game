@@ -3,6 +3,7 @@
 use crate::plan::Task;
 use crate::site::Site;
 use glam::Vec3;
+use mw_coord::{delta3, Coord};
 use mw_pathfind::{route_astar, Cell, Graph};
 
 /// 一个工程仓配的工程车数。
@@ -12,19 +13,22 @@ const SPEED: f32 = 6.;
 /// 到位后施工一格的时间。
 pub(crate) const DIG_MS: u32 = 100;
 /// 水平伸臂。
-const ARM: i32 = 3;
+const ARM: Coord = 3;
 /// 相对车脚下能够到的高低范围。
-const REACH_DOWN: i32 = 4;
-const REACH_UP: i32 = 5;
+const REACH_DOWN: Coord = 4;
+const REACH_UP: Coord = 5;
 /// 寻路只在起终点外扩这么多格的框里找。
-const MARGIN: i32 = 12;
+const MARGIN: Coord = 12;
 /// 起终点太远不开过去。
-const MAX_DRIVE: i32 = 64;
+const MAX_DRIVE: Coord = 64;
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Truck {
     /// 车脚下那一格；还没找到地面时为空。
     cell: Option<Cell>,
+    /// 所属的工程仓，停下时记住。
+    home: Cell,
+    /// 相对工程仓那一格的位置。
     pub(crate) pos: Vec3,
     path: Vec<Cell>,
     pub(crate) task: Option<Task>,
@@ -53,8 +57,9 @@ impl Graph for Ground<'_> {
     }
 }
 
-fn centre(c: Cell) -> Vec3 {
-    Vec3::new(c[0] as f32 + 0.5, c[1] as f32, c[2] as f32 + 0.5)
+/// 车停在一格里的位置，相对工程仓 `home`。
+fn centre(home: Cell, c: Cell) -> Vec3 {
+    Vec3::from_array(delta3(c, home).map(|v| v as f32)) + Vec3::new(0.5, 0., 0.5)
 }
 
 fn reaches(from: Cell, target: Cell) -> bool {
@@ -68,7 +73,7 @@ fn reaches(from: Cell, target: Cell) -> bool {
 }
 
 /// 一列里离 `y` 最近的可停车高度。
-fn settle(site: &dyn Site, x: i32, y: i32, z: i32) -> Option<Cell> {
+fn settle(site: &dyn Site, x: Coord, y: Coord, z: Coord) -> Option<Cell> {
     (0..=8)
         .flat_map(|d| [y - d, y + d])
         .map(|y| [x, y, z])
@@ -86,7 +91,8 @@ impl Truck {
             .filter_map(|(dx, dz)| settle(site, home[0] + dx, home[1], home[2] + dz))
             .find(|&c| Some(c) != taken);
         if let Some(c) = self.cell {
-            self.pos = centre(c);
+            self.home = home;
+            self.pos = centre(self.home, c);
         }
     }
 
@@ -106,7 +112,7 @@ impl Truck {
         };
         if from != now {
             self.cell = Some(from);
-            self.pos = centre(from);
+            self.pos = centre(self.home, from);
         }
         if reaches(from, task.pos) {
             self.task = Some(task);
@@ -127,13 +133,13 @@ impl Truck {
     pub(crate) fn step(&mut self, ms: u32) -> Option<Task> {
         let task = self.task?;
         if let Some(&next) = self.path.last() {
-            let gap = centre(next) - self.pos;
+            let gap = centre(self.home, next) - self.pos;
             let drive = SPEED * ms as f32 / 1000.;
             self.worked_ms = 0;
             if gap.length() > drive {
                 self.pos += gap.normalize() * drive;
             } else {
-                self.pos = centre(next);
+                self.pos = centre(self.home, next);
                 self.cell = Some(next);
                 self.path.pop();
             }

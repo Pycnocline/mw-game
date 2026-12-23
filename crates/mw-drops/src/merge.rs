@@ -2,6 +2,7 @@
 //! 列表很短或使用自定义大半径时直接顺序扫描。
 
 use crate::{Drops, ItemDrop};
+use mw_coord::Coord;
 
 const WIDTH: usize = u64::BITS as usize;
 const BINS: usize = 16;
@@ -14,7 +15,7 @@ struct Mask {
 
 fn bin(x: f32) -> usize {
     // 每桶一格，半径小于一格的两点只可能在同桶或相邻桶。
-    (x.floor() as i32 as usize) % BINS
+    (x.floor() as Coord as usize) % BINS
 }
 
 impl Mask {
@@ -46,7 +47,7 @@ impl Drops {
         &mut self,
         max_stack: &dyn Fn(u32) -> u32,
         loc: Option<&crate::DropLocation>,
-        active: &dyn Fn([i32; 3]) -> bool,
+        active: &dyn Fn([Coord; 3]) -> bool,
     ) {
         let radius2 = self.params.merge_radius * self.params.merge_radius;
         let is_active = |locs: &std::collections::BTreeMap<u64, crate::DropLocation>,
@@ -58,7 +59,7 @@ impl Drops {
                 },
                 None => true,
             };
-            in_space && active(d.pos.map(|v| (v.floor() as i32).div_euclid(16)))
+            in_space && active(d.pos.map(|v| (v.floor() as Coord).div_euclid(16)))
         };
         let mut pages = Vec::new();
         if self.list.len() >= 2 * WIDTH && radius2 < 1.0 {

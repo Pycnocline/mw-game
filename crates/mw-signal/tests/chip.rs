@@ -1,5 +1,6 @@
 //! 芯片与摆进同样件的逐格电路对照，每一步的输出都要一致。
 
+use mw_coord::{coord, Coord};
 use mw_signal::{Cell, Chip, Circuit, Design, Dir, Op, Part};
 use std::sync::Arc;
 
@@ -14,7 +15,7 @@ impl Rng {
     }
 }
 
-fn board(r: &mut Rng, side: i32) -> Vec<(Cell, Part)> {
+fn board(r: &mut Rng, side: Coord) -> Vec<(Cell, Part)> {
     let mut parts = Vec::new();
     for x in 0..side {
         for y in 0..2 {
@@ -50,7 +51,7 @@ fn a_chip_matches_the_same_parts_on_the_ground() {
     for seed in 1..=400 {
         let mut r = Rng(seed * 7919);
         let side = 2 + r.below(9) as i32;
-        let mut parts = board(&mut r, side);
+        let mut parts = board(&mut r, coord(side));
         let mut ground = Circuit::new();
         for &(c, p) in &parts {
             ground.place(c, Some(p));

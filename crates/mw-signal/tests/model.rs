@@ -1,5 +1,6 @@
 //! 与逐步从头重算的朴素模型对照：随机摆拆、换设置、改信号源，两边每一步都要一致。
 
+use mw_coord::coord;
 use mw_signal::{Activity, Cell, Circuit, Dir, Op, Part};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -18,9 +19,9 @@ impl Rng {
 
     fn cell(&mut self, side: u64) -> Cell {
         [
-            self.below(side) as i32 - 3,
-            self.below(2) as i32 - 1,
-            self.below(side) as i32 - 3,
+            coord(self.below(side) as i32 - 3),
+            coord(self.below(2) as i32 - 1),
+            coord(self.below(side) as i32 - 3),
         ]
     }
 

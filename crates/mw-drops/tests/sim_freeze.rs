@@ -1,17 +1,18 @@
 //! 模拟距离冻结与恢复：范围外掉落物保持可见，暂停积分、老化与合并，恢复后继续。
 
+use mw_coord::Coord;
 use mw_drops::{DropEnv, DropLocation, Drops, Field};
 
 struct Floor;
 
 impl Field for Floor {
-    fn solid(&self, cell: [i32; 3]) -> bool {
+    fn solid(&self, cell: [Coord; 3]) -> bool {
         cell[1] <= 0
     }
-    fn wet(&self, _cell: [i32; 3]) -> bool {
+    fn wet(&self, _cell: [Coord; 3]) -> bool {
         false
     }
-    fn flow(&self, _cell: [i32; 3]) -> [f32; 2] {
+    fn flow(&self, _cell: [Coord; 3]) -> [f32; 2] {
         [0.0; 2]
     }
 }
@@ -28,7 +29,7 @@ fn drops_outside_active_chunks_stay_visible_unaged_and_unmerged() {
 
     let env = DropEnv::overworld(drops.params.gravity, drops.params.terminal);
     let ow = DropLocation::overworld();
-    let only_origin = |c: [i32; 3]| c[0] == 0 && c[2] == 0;
+    let only_origin = |c: [Coord; 3]| c[0] == 0 && c[2] == 0;
 
     for _ in 0..20 {
         drops.tick_in_chunks(&ow, 0.05, &env, &Floor, &|_| 64, &only_origin);

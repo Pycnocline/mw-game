@@ -1,6 +1,7 @@
 //! 坐标到件的稀疏表：每 16×16×16 格一块连续数组，查邻格不必逐格散列。
 
 use crate::Cell;
+use mw_coord::{coord, Coord};
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
 
@@ -28,7 +29,7 @@ pub(crate) fn next(c: Cell, face: usize) -> Cell {
 }
 
 /// 按块再按格排序的键：相邻的件拿到相近的编号，推进时内存访问才连续。
-pub(crate) fn near_key(c: &Cell) -> ([i32; 3], [i32; 3]) {
+pub(crate) fn near_key(c: &Cell) -> ([Coord; 3], [Coord; 3]) {
     ([c[1] >> 4, c[2] >> 4, c[0] >> 4], [c[1], c[2], c[0]])
 }
 
@@ -82,6 +83,10 @@ impl Hasher for Mix {
     fn write_i32(&mut self, v: i32) {
         self.0 = (self.0.rotate_left(5) ^ u64::from(v as u32)).wrapping_mul(0x9e37_79b9_7f4a_7c15);
     }
+
+    fn write_i64(&mut self, v: i64) {
+        self.0 = (self.0.rotate_left(5) ^ v as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -93,11 +98,11 @@ struct Block {
 /// 稀疏格子表。
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Cells {
-    blocks: HashMap<(i32, i32, i32), Block, BuildHasherDefault<Mix>>,
+    blocks: HashMap<(Coord, Coord, Coord), Block, BuildHasherDefault<Mix>>,
 }
 
-fn split(c: Cell) -> ((i32, i32, i32), usize) {
-    let low = |v: i32| (v & (SIDE as i32 - 1)) as usize;
+fn split(c: Cell) -> ((Coord, Coord, Coord), usize) {
+    let low = |v: Coord| (v & (SIDE as Coord - 1)) as usize;
     (
         (c[0] >> 4, c[1] >> 4, c[2] >> 4),
         low(c[1]) * SIDE * SIDE + low(c[2]) * SIDE + low(c[0]),
@@ -135,7 +140,7 @@ impl Cells {
 
     /// 立方体里的非空格，升序。
     pub fn within(&self, min: Cell, side: i32) -> Vec<Cell> {
-        let max = min.map(|v| v.saturating_add(side - 1));
+        let max = min.map(|v| v.saturating_add(coord(side - 1)));
         let inside = |c: &Cell| (0..3).all(|k| (min[k]..=max[k]).contains(&c[k]));
         let mut out = Vec::new();
         for x in min[0] >> 4..=max[0] >> 4 {
@@ -157,13 +162,13 @@ impl Cells {
     }
 }
 
-fn filled(at: (i32, i32, i32), b: &Block) -> impl Iterator<Item = Cell> + '_ {
+fn filled(at: (Coord, Coord, Coord), b: &Block) -> impl Iterator<Item = Cell> + '_ {
     let used = b.slots.iter().enumerate().filter(|(_, &v)| v != 0);
     used.map(move |(i, _)| {
         [
-            (at.0 << 4) | (i % SIDE) as i32,
-            (at.1 << 4) | (i / (SIDE * SIDE)) as i32,
-            (at.2 << 4) | (i / SIDE % SIDE) as i32,
+            (at.0 << 4) | (i % SIDE) as Coord,
+            (at.1 << 4) | (i / (SIDE * SIDE)) as Coord,
+            (at.2 << 4) | (i / SIDE % SIDE) as Coord,
         ]
     })
 }

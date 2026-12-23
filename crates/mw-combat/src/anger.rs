@@ -1,3 +1,4 @@
+use mw_coord::Coord;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -22,8 +23,8 @@ impl AngerBoard {
         &mut self,
         links: &[GuardLink],
         block: &str,
-        at: [i32; 3],
-        creatures: &[(u64, &str, [i32; 3])],
+        at: [Coord; 3],
+        creatures: &[(u64, &str, [Coord; 3])],
         now_ms: u64,
     ) -> Vec<u64> {
         let Some(guard) = Self::warning(links, block) else {

@@ -3,6 +3,7 @@
 use crate::steer::{steer, Cells, Stride};
 use crate::wander::{paced, PACE_MM_S2};
 use crate::{heading_of, wander, Wanderer};
+use mw_coord::{delta, gap_sq, Coord};
 
 /// 逃跑比平时走路快几倍。
 const FLEE_FACTOR: i64 = 3;
@@ -19,13 +20,13 @@ const LURE_MM: i64 = 10_000;
 /// 一次惊吓：出事的位置和平息的时刻。
 #[derive(Clone, Copy, Debug)]
 pub struct Scare {
-    at: [i32; 3],
+    at: [Coord; 3],
     until_ms: u64,
 }
 
 impl Scare {
     /// 游戏时刻 `now_ms` 在脚位 `at` 出的事。
-    pub fn new(at: [i32; 3], now_ms: u64) -> Self {
+    pub fn new(at: [Coord; 3], now_ms: u64) -> Self {
         Self {
             at,
             until_ms: now_ms.saturating_add(SCARE_MS),
@@ -39,14 +40,14 @@ impl Scare {
 }
 
 /// 水平距离的平方；高差超过四格算够不着。
-fn flat_sq(a: [i32; 3], b: [i32; 3]) -> Option<i64> {
-    let d = [0, 1, 2].map(|i| i64::from(a[i]) - i64::from(b[i]));
-    (d[1].abs() <= 4_000).then(|| d[0] * d[0] + d[2] * d[2])
+fn flat_sq(a: [Coord; 3], b: [Coord; 3]) -> Option<i64> {
+    let level = delta(a[1], b[1]).unsigned_abs() <= 4_000;
+    level.then(|| gap_sq(a[0], b[0]) + gap_sq(a[2], b[2]))
 }
 
 /// 脚在 `feet_mm` 的牲畜此刻察觉到什么。`lures` 是拿着饲料的人的脚位，取最近的。
-pub fn sense(feet_mm: [i32; 3], now_ms: u64, scares: &[Scare], lures: &[[i32; 3]]) -> Senses {
-    let near = |p: [i32; 3], reach: i64| flat_sq(p, feet_mm).filter(|&d| d <= reach * reach);
+pub fn sense(feet_mm: [Coord; 3], now_ms: u64, scares: &[Scare], lures: &[[Coord; 3]]) -> Senses {
+    let near = |p: [Coord; 3], reach: i64| flat_sq(p, feet_mm).filter(|&d| d <= reach * reach);
     let scare = scares
         .iter()
         .rev()
@@ -66,11 +67,11 @@ pub fn sense(feet_mm: [i32; 3], now_ms: u64, scares: &[Scare], lures: &[[i32; 3]
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Senses {
     /// 刚出事的位置；有值时一直背着它跑。
-    pub scare: Option<[i32; 3]>,
+    pub scare: Option<[Coord; 3]>,
     /// 这次惊吓平息的时刻，用来算逃跑的起步和收步。
     pub scare_until_ms: u64,
     /// 手里拿着饲料的人。
-    pub lure: Option<[i32; 3]>,
+    pub lure: Option<[Coord; 3]>,
 }
 
 /// 走到游戏时刻 `now_ms` 这一步后的脚位和朝向。受惊压过饲料，饲料压过闲逛。
@@ -79,11 +80,11 @@ pub fn graze(
     senses: Senses,
     now_ms: u64,
     dt_ms: u64,
-    feet_mm: [i32; 3],
+    feet_mm: [Coord; 3],
     yaw_mdeg: i32,
     cells: &Cells<'_>,
-) -> ([i32; 3], i32) {
-    let toward = |to: [i32; 3]| [0, 2].map(|i| i64::from(to[i]) - i64::from(feet_mm[i]));
+) -> ([Coord; 3], i32) {
+    let toward = |to: [Coord; 3]| [0, 2].map(|i| i64::from(to[i]) - i64::from(feet_mm[i]));
     let (heading, speed) = if let Some(from) = senses.scare {
         let [dx, dz] = toward(from);
         // 正好叠在惊吓源上时按编号挑一个方向。
@@ -125,6 +126,7 @@ pub fn graze(
 mod tests {
     use super::*;
     use crate::Cell;
+    use mw_coord::Coord;
 
     const W: Wanderer = Wanderer {
         seed: 7,
@@ -134,7 +136,7 @@ mod tests {
     };
 
     /// 地面在 y < 5；`x == 8` 是一道不能踩的围栏。
-    fn yard(p: [i32; 3]) -> Option<Cell> {
+    fn yard(p: [Coord; 3]) -> Option<Cell> {
         let fence = p[0] == 8 && p[1] == 5;
         Some(Cell {
             solid: p[1] < 5 || fence,
@@ -142,7 +144,7 @@ mod tests {
         })
     }
 
-    fn run(senses: Senses) -> [i32; 3] {
+    fn run(senses: Senses) -> [Coord; 3] {
         let mut at = ([5_500, 5_000, 5_500], 0);
         for n in 1..=100 {
             at = graze(W, senses, n * 50, 50, at.0, at.1, &yard);

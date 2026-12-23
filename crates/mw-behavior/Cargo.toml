@@ -6,4 +6,5 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+mw-coord.workspace = true
 mw-physics.workspace = true

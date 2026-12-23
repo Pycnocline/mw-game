@@ -102,7 +102,7 @@ class PackageTests(unittest.TestCase):
             self.assertTrue(checks.dependency_error("mw-machine", dict(dep, kind=kind), self.root))
 
     def test_crops_dependencies(self):
-        self.assertEqual(checks.PACKAGES["mw-crops"][1], {"mw-genome", "serde", "serde_json"})
+        self.assertEqual(checks.PACKAGES["mw-crops"][1], {"mw-coord", "mw-genome", "serde", "serde_json"})
         self.assertEqual(checks.TEST_ONLY.get("mw-crops", set()), set())
 
     def test_renaming_optional_platform_dependency_does_not_change_direction(self):

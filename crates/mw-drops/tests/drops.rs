@@ -1,3 +1,4 @@
+use mw_coord::Coord;
 use mw_drops::{Drops, Field};
 
 /// 地面在 y=0 以下实心；`water` 为真时 y<4 的格有水并往 +x 流。
@@ -6,13 +7,13 @@ struct Flat {
 }
 
 impl Field for Flat {
-    fn solid(&self, c: [i32; 3]) -> bool {
+    fn solid(&self, c: [Coord; 3]) -> bool {
         c[1] < 0
     }
-    fn wet(&self, c: [i32; 3]) -> bool {
+    fn wet(&self, c: [Coord; 3]) -> bool {
         self.water && c[1] >= 0 && c[1] < 4
     }
-    fn flow(&self, _: [i32; 3]) -> [f32; 2] {
+    fn flow(&self, _: [Coord; 3]) -> [f32; 2] {
         [1.0, 0.0]
     }
 }

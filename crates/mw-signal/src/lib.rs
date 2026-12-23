@@ -27,6 +27,7 @@ mod topology;
 pub use activity::Activity;
 pub use cells::FACES;
 pub use chip::{Chip, Design};
+use mw_coord::Coord;
 pub use part::{Dir, Op, Part, MAX_DELAY};
 pub use port::PortChange;
 
@@ -38,7 +39,7 @@ use std::hash::BuildHasherDefault;
 pub(crate) type CellMap<T> = HashMap<Cell, T, BuildHasherDefault<cells::Mix>>;
 
 /// 格子坐标。
-pub type Cell = [i32; 3];
+pub type Cell = [Coord; 3];
 
 /// 最大信号强度。
 pub const MAX_LEVEL: u8 = 15;

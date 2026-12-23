@@ -5,6 +5,7 @@
 
 use crate::drops::ItemDrop;
 use crate::env::{DropEnv, DEFAULT_SURFACE_MATERIAL, DEFAULT_SURFACE_MATERIAL_ID};
+use mw_coord::Coord;
 use mw_physics::contact::{
     normal_load_from_accel, resolve_material_pair, solve_contact, ContactInput,
 };
@@ -25,26 +26,26 @@ const MAX_SWEEP_STEP: f32 = 0.25;
 /// 掉落物脚下的世界（只读采样）。`cell` 是整数格坐标。
 pub trait Field {
     /// 该格是否实心，会挡住掉落物。
-    fn solid(&self, cell: [i32; 3]) -> bool;
+    fn solid(&self, cell: [Coord; 3]) -> bool;
     /// 该格是否有水（任何液体）。
-    fn wet(&self, cell: [i32; 3]) -> bool;
+    fn wet(&self, cell: [Coord; 3]) -> bool;
     /// 该格水平水流（x、z 方向，格每秒）；静水为零。
-    fn flow(&self, cell: [i32; 3]) -> [f32; 2];
+    fn flow(&self, cell: [Coord; 3]) -> [f32; 2];
     /// 该格表面稳定材质标识；未覆盖时返回 `"base:plain"`。
-    fn material_id(&self, _cell: [i32; 3]) -> MaterialId {
+    fn material_id(&self, _cell: [Coord; 3]) -> MaterialId {
         MaterialId(DEFAULT_SURFACE_MATERIAL_ID.to_owned())
     }
     /// 该格表面物理材质参数；未覆盖时返回默认普通地面材质。
-    fn material(&self, _cell: [i32; 3]) -> MaterialDef {
+    fn material(&self, _cell: [Coord; 3]) -> MaterialDef {
         DEFAULT_SURFACE_MATERIAL
     }
 }
 
-fn cell_of(p: [f32; 3]) -> [i32; 3] {
+fn cell_of(p: [f32; 3]) -> [Coord; 3] {
     [
-        p[0].floor() as i32,
-        p[1].floor() as i32,
-        p[2].floor() as i32,
+        p[0].floor() as Coord,
+        p[1].floor() as Coord,
+        p[2].floor() as Coord,
     ]
 }
 
@@ -278,8 +279,8 @@ fn move_swept(d: &mut ItemDrop, dt: f32, field: &dyn Field, restitution: f32) {
 }
 
 /// 若小立方体放在 `at` 嵌进实心格，返回沿 `axis` 前进方向 `dir` 命中的格坐标。
-fn blocking_coord(field: &dyn Field, at: [f32; 3], axis: usize, dir: f32) -> Option<i32> {
-    let mut best: Option<i32> = None;
+fn blocking_coord(field: &dyn Field, at: [f32; 3], axis: usize, dir: f32) -> Option<Coord> {
+    let mut best: Option<Coord> = None;
     for dx in [-RADIUS, RADIUS] {
         for dy in [-RADIUS, RADIUS] {
             for dz in [-RADIUS, RADIUS] {

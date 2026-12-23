@@ -1,6 +1,7 @@
 //! 后期手持工具玩法验收：读分片，驱动 `bio_cls_tool_later` 公开接口。
 //! 期望值取自登记册说明列，手工推导。
 
+use mw_coord::Coord;
 use mw_crops::bio_cls_tool_later::*;
 use mw_crops::bio_crop_crossing::is_moist;
 use mw_crops::Block;
@@ -24,7 +25,7 @@ fn entry(id: &str) -> Value {
         .clone()
 }
 
-fn hive(pos: [i32; 3], breed: &str) -> WildHive<'_> {
+fn hive(pos: [Coord; 3], breed: &str) -> WildHive<'_> {
     WildHive { pos, breed }
 }
 

@@ -1,3 +1,4 @@
+use mw_coord::{coord, Coord};
 use std::collections::{BTreeMap, BTreeSet};
 
 use mw_vault::roster::{Roster, TunnelError};
@@ -11,7 +12,7 @@ fn item_tunnel(outputs: usize) -> Roster {
     let mut r = Roster::new();
     assert!(r.create(1, "mine to mill", Kind::Item, 100, [0, 0, 0]));
     for i in 0..outputs {
-        r.connect(1, i, 200 + i as u32, [10 + i as i32, 0, 0], &none())
+        r.connect(1, i, 200 + i as u32, [coord(10 + i as i32), 0, 0], &none())
             .unwrap();
     }
     r
@@ -121,8 +122,8 @@ fn loops_are_refused_and_the_old_binding_stays() {
 fn a_loop_formed_later_pauses_the_ring_and_clears_when_broken() {
     let mut r = Roster::new();
     for id in 1..=3 {
-        r.create(id, "t", Kind::Item, id * 10, [id as i32, 0, 0]);
-        r.connect(id, 0, id * 10 + 1, [id as i32, 5, 0], &none())
+        r.create(id, "t", Kind::Item, id * 10, [id as Coord, 0, 0]);
+        r.connect(id, 0, id * 10 + 1, [id as Coord, 5, 0], &none())
             .unwrap();
     }
     let chain: BTreeMap<u32, BTreeSet<u32>> =

@@ -31,14 +31,8 @@ HOT = [arg for name in ("mw-world", "mw-worldgen")
 
 # 坐标已能换成 64 位的包（#2473 起逐步加）：改到时另查一遍 64 位编译，免得又写回 32 位。
 WIDE = {
-    "root": ("mw-casting", "mw-claims", "mw-coord", "mw-enclosure", "mw-expedition", "mw-fluidfield", "mw-hamlet",
-             "mw-logistics", "mw-machine", "mw-map", "mw-map-world", "mw-mod-actors", "mw-mod-automation",
-             "mw-mod-blast", "mw-mod-claims", "mw-mod-factory", "mw-mod-husbandry", "mw-mod-magic", "mw-mod-physics",
-             "mw-mod-player", "mw-mod-research", "mw-mod-terrain", "mw-mod-thermal", "mw-oredist", "mw-pathfind",
-             "mw-plant-parts",
-             "mw-player", "mw-player-store", "mw-rack-site", "mw-ruins", "mw-runtime", "mw-sandbox", "mw-save",
-             "mw-sculpt", "mw-sites", "mw-space-store", "mw-structure", "mw-survey", "mw-telemetry", "mw-transport",
-             "mw-world", "mw-worldgen"),
+    # 根工作区的名单一行一个包、按名排序；几条线同时加包时各改各的行。
+    "root": tuple((Path(__file__).parent / "wide_root.txt").read_text(encoding="utf-8").split()),
     "client": ("mw-stream",),
 }
 

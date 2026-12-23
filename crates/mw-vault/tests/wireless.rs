@@ -1,8 +1,9 @@
+use mw_coord::Coord;
 use mw_vault::access::{Acl, Perm};
 use mw_vault::pocket::{Ctx, Gate, Pocket, PocketError, BATTERY_FULL};
 use mw_vault::wireless::{covered, AccessPoint};
 
-fn ap(net: u32, area: u32, at: [i32; 3], boosters: u8) -> AccessPoint {
+fn ap(net: u32, area: u32, at: [Coord; 3], boosters: u8) -> AccessPoint {
     AccessPoint {
         net,
         area,
@@ -48,7 +49,7 @@ fn setup() -> (Acl, Vec<AccessPoint>) {
     (acl, vec![ap(7, 0, [0, 64, 0], 0)])
 }
 
-fn ctx<'a>(holder: u64, pos: [i32; 3], acl: &'a Acl, pts: &'a [AccessPoint]) -> Ctx<'a> {
+fn ctx<'a>(holder: u64, pos: [Coord; 3], acl: &'a Acl, pts: &'a [AccessPoint]) -> Ctx<'a> {
     Ctx {
         holder,
         area: 0,

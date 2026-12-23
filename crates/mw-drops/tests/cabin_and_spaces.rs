@@ -1,5 +1,6 @@
 //! #2485 掉落物统一物理验收测试（下）：直线舱加减速与穿墙防护、多空间隔离、v3 字节往返与帧率无关性。
 
+use mw_coord::{coord, Coord};
 use mw_drops::{
     DropEnv, DropLocation, Drops, Field, FrameSample, MaterialDef, MaterialId,
     MaterialPairOverride, RADIUS,
@@ -25,19 +26,19 @@ struct Cabin {
 }
 
 impl Field for Cabin {
-    fn solid(&self, c: [i32; 3]) -> bool {
-        c[1] < self.floor_y || c[0] >= self.wall_x || c[0] <= -self.wall_x
+    fn solid(&self, c: [Coord; 3]) -> bool {
+        c[1] < coord(self.floor_y) || c[0] >= coord(self.wall_x) || c[0] <= coord(-self.wall_x)
     }
-    fn wet(&self, _: [i32; 3]) -> bool {
+    fn wet(&self, _: [Coord; 3]) -> bool {
         false
     }
-    fn flow(&self, _: [i32; 3]) -> [f32; 2] {
+    fn flow(&self, _: [Coord; 3]) -> [f32; 2] {
         [0.0; 2]
     }
-    fn material_id(&self, _: [i32; 3]) -> MaterialId {
+    fn material_id(&self, _: [Coord; 3]) -> MaterialId {
         MaterialId("test:cabin_floor".to_owned())
     }
-    fn material(&self, _: [i32; 3]) -> MaterialDef {
+    fn material(&self, _: [Coord; 3]) -> MaterialDef {
         self.surface_mat
     }
 }

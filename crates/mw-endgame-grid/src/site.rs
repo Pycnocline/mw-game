@@ -9,7 +9,7 @@ use crate::{CatalystUnit, CollectorUnit, ResolverUnit, TowerSite};
 use mw_power::{Grid, PowerClient};
 use std::collections::BTreeMap;
 
-pub type Cell = [i32; 3];
+pub type Cell = [mw_coord::Coord; 3];
 
 /// 存档里的设备种类编号。
 pub mod kind {

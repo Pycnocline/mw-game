@@ -5,6 +5,7 @@
 
 use crate::frame::{View, MAX_MARKS};
 use crate::{Blocks, Frame, Scene, Volume, MAX_FRAME_BYTES};
+use mw_coord::Coord;
 
 /// 标记帧的节拍（游戏毫秒）。
 pub const FRAME_INTERVAL_MS: u64 = 500;
@@ -41,8 +42,8 @@ impl Publisher {
         &mut self,
         game_ms: u64,
         volume: Volume,
-        block: impl Fn([i32; 3]) -> u16,
-        visible: impl Fn([i32; 3]) -> bool,
+        block: impl Fn([Coord; 3]) -> u16,
+        visible: impl Fn([Coord; 3]) -> bool,
         scene: Scene,
     ) -> Frame {
         let cells: Vec<u16> = (0..volume.cells())
@@ -129,11 +130,11 @@ impl Publisher {
 }
 
 /// 丢掉看不到的标记，再按从近到远保留到上限以内。
-fn trim(volume: Volume, mut scene: Scene, visible: impl Fn([i32; 3]) -> bool) -> (Scene, bool) {
-    let seen = |pos: [i32; 3]| volume.index(pos).filter(|_| visible(pos));
+fn trim(volume: Volume, mut scene: Scene, visible: impl Fn([Coord; 3]) -> bool) -> (Scene, bool) {
+    let seen = |pos: [Coord; 3]| volume.index(pos).filter(|_| visible(pos));
     scene.machines.retain(|m| seen(m.pos).is_some());
     scene.cargo.retain(|c| seen(c.pos).is_some());
-    let cell = |p: [i32; 3]| p.map(|v| v.div_euclid(32));
+    let cell = |p: [Coord; 3]| p.map(|v| v.div_euclid(32));
     scene.actors.retain(|a| seen(cell(a.pos)).is_some());
     scene.machines.sort_by_key(|m| volume.index(m.pos));
     scene.cargo.sort_by_key(|c| volume.index(c.pos));
@@ -149,7 +150,7 @@ fn trim(volume: Volume, mut scene: Scene, visible: impl Fn([i32; 3]) -> bool) ->
     // 条目的编码字节数见 `frame` 模块文档。
     let machines = cap(scene.machines.len(), 9);
     let cargo = cap(scene.cargo.len(), 8);
-    let actors = cap(scene.actors.len(), 15);
+    let actors = cap(scene.actors.len(), 3 * mw_coord::LEN + 3);
     scene.machines.truncate(machines);
     scene.cargo.truncate(cargo);
     scene.actors.truncate(actors);

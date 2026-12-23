@@ -3,7 +3,7 @@
 use super::RemoteCmd;
 use crate::remote_life::{chunk, RemoteActor};
 use crate::VoxelGame;
-use glam::Vec3;
+use glam::DVec3;
 use mw_crew::{is_working, Order, DRONE_KIND, TRUCK_KIND};
 use mw_world::ChunkPos;
 use std::collections::BTreeMap;
@@ -64,12 +64,12 @@ impl VoxelGame {
     }
 
     /// 服务端报来的工程车或飞行机：插值后的位置与是否正在施工。
-    pub(crate) fn remote_crew(&self, trucks: bool) -> impl Iterator<Item = (Vec3, bool)> + '_ {
+    pub(crate) fn remote_crew(&self, trucks: bool) -> impl Iterator<Item = (DVec3, bool)> + '_ {
         self.remote_life.iter().flat_map(move |life| {
             let units = life.crew.now.values().filter(move |u| u.truck == trucks);
             units.map(|u| {
-                let [from, to] = [u.from, u.to].map(|p| Vec3::from_array(p.map(|v| v as f32)));
-                (from.lerp(to, life.blend()) / 1000., u.working)
+                let [from, to] = [u.from, u.to].map(|p| DVec3::from_array(p.map(|v| v as f64)));
+                (from.lerp(to, f64::from(life.blend())) / 1000., u.working)
             })
         })
     }
@@ -112,7 +112,7 @@ mod tests {
         assert_eq!(life.interpolate(0.125), 0.5);
         assert!(life.records.is_empty(), "不当成生物点选");
         let drones: Vec<_> = game.crew_drones().collect();
-        assert_eq!(drones, [(Vec3::new(2., 18., 0.5), true)]);
+        assert_eq!(drones, [(DVec3::new(2., 18., 0.5), true)]);
         assert_eq!(game.crew_trucks().map(|u| u.1).collect::<Vec<_>>(), [false]);
         show(&mut game, 3, &[(1, DRONE_KIND, 3000, true)]);
         assert_eq!(game.crew_trucks().count(), 0);

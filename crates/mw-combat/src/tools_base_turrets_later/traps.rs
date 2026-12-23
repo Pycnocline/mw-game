@@ -1,6 +1,7 @@
 //! 地面陷阱、路障、炮台护墙与警报器。
 
 use super::{Creature, Kind};
+use mw_coord::Coord;
 
 /// 捕兽夹单次伤害。
 pub const SNARE_DAMAGE: u32 = 4;
@@ -160,7 +161,7 @@ pub struct Siren {
 
 impl Siren {
     /// 返回应收到屏幕提示的玩家编号（范围 32 格闭球内）；无信号时为空。
-    pub fn alerted(&self, at: [i32; 3], players: &[Creature]) -> Vec<u64> {
+    pub fn alerted(&self, at: [Coord; 3], players: &[Creature]) -> Vec<u64> {
         if !self.powered {
             return Vec::new();
         }

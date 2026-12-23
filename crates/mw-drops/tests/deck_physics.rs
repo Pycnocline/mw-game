@@ -1,5 +1,6 @@
 //! #2485 掉落物统一物理验收测试（上）：平台落地、水流、匀速甲板滑行与旋转内壁脱离速度。
 
+use mw_coord::{coord, Coord};
 use mw_drops::{
     corotating_tangent_vel, enter_from_outer_vel, release_throw_vel_outer, release_to_outer_vel,
     DropEnv, Drops, Field, FrameSample, MaterialDef, MaterialId, MaterialPairOverride, RADIUS,
@@ -43,19 +44,20 @@ impl Platform {
 }
 
 impl Field for Platform {
-    fn solid(&self, c: [i32; 3]) -> bool {
-        c[1] < self.floor_y || (self.has_top && c[1] == self.top_y - 1 && c[0].abs() <= 2)
+    fn solid(&self, c: [Coord; 3]) -> bool {
+        c[1] < coord(self.floor_y)
+            || (self.has_top && c[1] == coord(self.top_y - 1) && c[0].abs() <= 2)
     }
-    fn wet(&self, c: [i32; 3]) -> bool {
-        self.water_y.is_some_and(|y| c[1] == y)
+    fn wet(&self, c: [Coord; 3]) -> bool {
+        self.water_y.is_some_and(|y| c[1] == coord(y))
     }
-    fn flow(&self, _: [i32; 3]) -> [f32; 2] {
+    fn flow(&self, _: [Coord; 3]) -> [f32; 2] {
         self.flow
     }
-    fn material_id(&self, _: [i32; 3]) -> MaterialId {
+    fn material_id(&self, _: [Coord; 3]) -> MaterialId {
         MaterialId(self.surface_id.to_owned())
     }
-    fn material(&self, _: [i32; 3]) -> MaterialDef {
+    fn material(&self, _: [Coord; 3]) -> MaterialDef {
         self.surface_mat
     }
 }
@@ -66,19 +68,19 @@ struct CylinderWall {
 }
 
 impl Field for CylinderWall {
-    fn solid(&self, c: [i32; 3]) -> bool {
-        c[0] >= self.wall_x
+    fn solid(&self, c: [Coord; 3]) -> bool {
+        c[0] >= coord(self.wall_x)
     }
-    fn wet(&self, _: [i32; 3]) -> bool {
+    fn wet(&self, _: [Coord; 3]) -> bool {
         false
     }
-    fn flow(&self, _: [i32; 3]) -> [f32; 2] {
+    fn flow(&self, _: [Coord; 3]) -> [f32; 2] {
         [0.0; 2]
     }
-    fn material_id(&self, _: [i32; 3]) -> MaterialId {
+    fn material_id(&self, _: [Coord; 3]) -> MaterialId {
         MaterialId("test:hull".to_owned())
     }
-    fn material(&self, _: [i32; 3]) -> MaterialDef {
+    fn material(&self, _: [Coord; 3]) -> MaterialDef {
         self.surface_mat
     }
 }

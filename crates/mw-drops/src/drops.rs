@@ -4,6 +4,7 @@ use crate::bytes::{decode, encode, DecodeError};
 use crate::env::DropEnv;
 use crate::loc::DropLocation;
 use crate::physics::{step_with_env, Field};
+use mw_coord::Coord;
 use mw_physics::DEFAULT_BASE_GRAVITY;
 use std::collections::BTreeMap;
 
@@ -176,7 +177,7 @@ impl Drops {
         env: &DropEnv,
         field: &dyn Field,
         max_stack: &dyn Fn(u32) -> u32,
-        active: &dyn Fn([i32; 3]) -> bool,
+        active: &dyn Fn([Coord; 3]) -> bool,
     ) {
         let p = self.params;
         let locs = &self.locs;
@@ -185,7 +186,7 @@ impl Drops {
                 Some(l) => l.same_space(loc),
                 None => loc.is_overworld(),
             };
-            in_space && active(d.pos.map(|v| (v.floor() as i32).div_euclid(16)))
+            in_space && active(d.pos.map(|v| (v.floor() as Coord).div_euclid(16)))
         };
         for d in &mut self.list {
             if is_target(d) {

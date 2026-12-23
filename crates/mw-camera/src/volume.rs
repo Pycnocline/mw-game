@@ -4,6 +4,8 @@
 //! 所以从尾部截掉的总是最远的部分。世界坐标 = [`Volume::origin`] + 深度×[`Volume::axes`]`[0]`
 //! + 横向×`[1]` + 纵向×`[2]`。
 
+use mw_coord::{coord, Coord};
+
 /// 探头朝向，编号与 `mw-mod-camera` 的朝向一致。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Facing {
@@ -51,7 +53,7 @@ impl Facing {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Volume {
     /// 第 0 格（最近一层、最左、最下）的世界坐标。
-    pub origin: [i32; 3],
+    pub origin: [Coord; 3],
     /// 深度、横向、纵向三个方向的单位向量。
     pub axes: [[i8; 3]; 3],
     /// 深度、宽、高（格）。
@@ -63,7 +65,7 @@ impl Volume {
     ///
     /// 视野从探头正前方一格开始，宽与视距相同并以探头为中心，纵向（世界的 y）最多 16 格。
     /// 视距超过 32 按 32 算。
-    pub fn new(pos: [i32; 3], facing: Facing, range: u8) -> Self {
+    pub fn new(pos: [Coord; 3], facing: Facing, range: u8) -> Self {
         let range = range.clamp(1, 32);
         let low = range.min(16);
         let size = if facing.vertical() {
@@ -76,7 +78,7 @@ impl Volume {
         let mut origin = pos;
         for (axis, n) in axes.iter().zip(shift) {
             for (o, &a) in origin.iter_mut().zip(axis) {
-                *o = o.saturating_add(i32::from(a) * n);
+                *o = o.saturating_add(coord(i32::from(a) * n));
             }
         }
         Self { origin, axes, size }
@@ -88,20 +90,20 @@ impl Volume {
     }
 
     /// 序号对应的世界坐标；序号须小于 [`Volume::cells`]。
-    pub fn position(&self, index: usize) -> [i32; 3] {
+    pub fn position(&self, index: usize) -> [Coord; 3] {
         let [_, w, h] = self.size.map(usize::from);
         let local = [index / (w * h), index / h % w, index % h];
         let mut at = self.origin;
         for (axis, n) in self.axes.iter().zip(local) {
             for (o, &a) in at.iter_mut().zip(axis) {
-                *o = o.saturating_add(i32::from(a) * n as i32);
+                *o = o.saturating_add(coord(i32::from(a) * n as i32));
             }
         }
         at
     }
 
     /// 世界坐标对应的序号；在视野外返回 `None`。
-    pub fn index(&self, pos: [i32; 3]) -> Option<usize> {
+    pub fn index(&self, pos: [Coord; 3]) -> Option<usize> {
         let mut local = [0usize; 3];
         for ((out, axis), &len) in local.iter_mut().zip(&self.axes).zip(&self.size) {
             let n: i64 = (0..3)

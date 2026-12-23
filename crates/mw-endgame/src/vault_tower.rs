@@ -3,6 +3,8 @@
 //! 能量按毫单位记账：每秒 1 单位的速率恰好是每毫秒 1 毫单位，所以整数毫秒推进没有取整误差。
 //! 塔的并网设置（出力优先级、充电来源）沿用电力篇的储能阵列，本类型只管存量与流量。
 
+use mw_coord::Coord;
+
 /// 最多层数。
 pub const MAX_LAYERS: u8 = 8;
 const BASE_UNITS: u64 = 1_000_000_000;
@@ -47,7 +49,7 @@ pub struct Tower {
     layers: u8,
     stored_milli: u64,
     /// 缺失稳定器的坐标；非空时塔停止输入输出，存量保留。
-    pub missing: Vec<[i32; 3]>,
+    pub missing: Vec<[Coord; 3]>,
     window: [i64; WINDOW_S],
     slot: usize,
     slot_ms: u32,

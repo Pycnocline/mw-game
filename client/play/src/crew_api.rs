@@ -6,7 +6,7 @@
 use crate::chests::Chest;
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
-use glam::Vec3;
+use glam::DVec3;
 use mw_command::Area;
 #[cfg(feature = "factory")]
 use mw_crew::Haul;
@@ -75,12 +75,12 @@ impl VoxelGame {
     }
 
     /// 飞行机位置与是否正在施工，联机时是服务端报来的。
-    pub fn crew_drones(&self) -> impl Iterator<Item = (Vec3, bool)> + '_ {
+    pub fn crew_drones(&self) -> impl Iterator<Item = (DVec3, bool)> + '_ {
         self.dim.works.crew.drones().chain(self.remote_crew(false))
     }
 
     /// 地面工程车位置与是否正在施工，联机时是服务端报来的。
-    pub fn crew_trucks(&self) -> impl Iterator<Item = (Vec3, bool)> + '_ {
+    pub fn crew_trucks(&self) -> impl Iterator<Item = (DVec3, bool)> + '_ {
         self.dim.works.crew.trucks().chain(self.remote_crew(true))
     }
 

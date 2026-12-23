@@ -2,6 +2,7 @@
 
 use super::{Creature, Kind};
 use crate::Shot;
+use mw_coord::Coord;
 
 /// 守卫塔等级。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -176,7 +177,7 @@ impl Tower {
     }
     /// 推进 `dt_ms`，只打名单内的敌对目标中最近者（同距取小编号）。
     /// 射击时刻是 [0, dt_ms) 内的偏移；电量不足先耗缓冲，缓冲发射不耗能量。
-    pub fn tick(&mut self, dt_ms: u64, pos: [i32; 3], seen: &[Creature]) -> Vec<Shot> {
+    pub fn tick(&mut self, dt_ms: u64, pos: [Coord; 3], seen: &[Creature]) -> Vec<Shot> {
         let mut shots = Vec::new();
         if dt_ms == 0 {
             return shots;
