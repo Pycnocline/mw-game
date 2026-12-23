@@ -199,8 +199,8 @@ fn sample_6_current_inventory() {
             .filter(|id| shells.contains(*id))
             .cloned(),
     );
-    // 工具与装备后期分组（block-variants）把砖登记为占位方块与放置物品，电力清单也引用它。
-    expected.insert("base:brick".to_owned());
+    // 工具与装备后期分组（block-variants）把砖登记为占位方块与放置物品，指示灯接了信号电路，电力清单也引用它们。
+    expected.extend(["base:brick", "base:indicator_lamp"].map(str::to_owned));
     assert_eq!(known, expected);
 }
 

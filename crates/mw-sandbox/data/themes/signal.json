@@ -127,6 +127,13 @@
    "color": 8371404
   },
   {
+   "key": "indicator_lamp",
+   "name": "指示灯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5943898
+  },
+  {
    "key": "mob_sensor",
    "name": "生物探测器",
    "category": "block",
@@ -481,6 +488,23 @@
    "output": {
     "item": "clock_block",
     "count": 1
+   }
+  },
+  {
+   "id": "indicator_lamp",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "WCW"
+   ],
+   "key": {
+    "G": "glass",
+    "W": "signal_wire",
+    "C": "copper_ingot"
+   },
+   "output": {
+    "item": "indicator_lamp",
+    "count": 2
    }
   }
  ],

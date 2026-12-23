@@ -1202,6 +1202,7 @@ item.signal_chip = 信号芯片
 item.daylight_sensor = 日照传感器
 item.moon_sensor = 月相传感器
 item.player_sensor = 玩家感应器
+item.indicator_lamp = 指示灯
 item.mob_sensor = 生物探测器
 item.clock_block = 定时器
 item.casting_bed = 砂床

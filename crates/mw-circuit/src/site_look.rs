@@ -2,6 +2,7 @@
 
 use crate::piece::{Look, Piece, Switch};
 use crate::site::{lower_half, Site, LOOK_BUDGET};
+use crate::tone::Tone;
 use mw_signal::Cell;
 use std::collections::BTreeMap;
 
@@ -22,6 +23,7 @@ impl Site {
                 Piece::Switch(Switch::Plate, self.stood.contains(&cell))
             }
             Piece::Lamp(_) => Piece::Lamp(look()),
+            Piece::Indicator(_) => Piece::Indicator(Tone::of(self.circuit.level(cell))),
             Piece::Gate(g, _, front) => Piece::Gate(g, look(), front),
             Piece::Chip { front, .. } => Piece::Chip {
                 set: self.chips.has(cell),

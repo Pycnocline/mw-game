@@ -11,6 +11,7 @@ LEDS = {"": (74, 40, 38), "_on": (255, 214, 110), "_busy": (222, 126, 58)}
 FACINGS = {"": 0, ":east": 1, ":south": 2, ":west": 3}
 CASE, CASE_DARK, CASE_EDGE, INK = (92, 98, 112), (66, 71, 84), (120, 127, 142), (226, 232, 240)
 CHIP, CONTACT = (44, 52, 62), (206, 176, 104)
+TONES = {"": (92, 196, 108), "_yellow": (232, 190, 64), "_red": (222, 82, 64)}
 GATES = ("inverter", "delay", "delay_2", "delay_4", "delay_8", "gate", "gate_xor", "compare",
          "compare_subtract", "latch", "pin")
 
@@ -76,6 +77,9 @@ def signal_blocks():
     for on in (False, True):
         for facing, turns in FACINGS.items():
             out["signal_chip" + "_on" * on + facing] = chip(on, turns)
+    for tone, color in TONES.items():
+        name = "indicator_lamp" + tone
+        out[name] = {"model": "faces", "faces": {"all": name}, "light": {"color": "#%02x%02x%02x" % color, "level": 5}}
     out["signal_lamp_on"]["light"] = {"color": "#ffd67a", "level": 14}
     return out
 
@@ -175,6 +179,7 @@ def signal_tiles(size):
     out = {"signal_wire" + k: _wire_tile(v, size) for k, v in WIRES.items()}
     out.update({"signal_led" + k: _led_tile(v, size) for k, v in LEDS.items()})
     out.update({"signal_lamp" + k: _lamp_tile(v, size) for k, v in LEDS.items()})
+    out.update({"indicator_lamp" + k: _lamp_tile(v, size) for k, v in TONES.items()})
     out.update({"signal_top_" + k: _top_tile(k, size) for k in GATES})
     out["signal_top_chip"] = _chip_top(size)
     out["signal_chip_side"], out["signal_contact"] = _flat_tile(CHIP, size), _flat_tile(CONTACT, size)

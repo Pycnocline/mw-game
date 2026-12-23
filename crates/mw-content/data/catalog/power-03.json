@@ -934,6 +934,9 @@
       "role": "功能方块，有电发光，可作为简单的电网状态指示",
       "origin": "隐含（power-monitoring.md）",
       "phase": "later",
+      "existing": [
+        "base:indicator_lamp"
+      ],
       "owner": "tools"
     },
     {

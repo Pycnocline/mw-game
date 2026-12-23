@@ -1167,7 +1167,10 @@
       "tier": "t1",
       "role": "绿、黄、红三态，跟随邻接信号或设备状态（正常、告警、故障），不耗能，亮度 5；用来在工厂里一眼看出哪台出问题（补充）",
       "origin": "floodlights、look-at-info",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:indicator_lamp"
+      ]
     },
     {
       "file": "content-building",

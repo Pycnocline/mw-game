@@ -1202,6 +1202,7 @@ item.signal_chip = Signal Chip
 item.daylight_sensor = Daylight Sensor
 item.moon_sensor = Moon Sensor
 item.player_sensor = Player Sensor
+item.indicator_lamp = Indicator Lamp
 item.mob_sensor = Creature Sensor
 item.clock_block = Timer
 item.casting_bed = Casting Bed

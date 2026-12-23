@@ -82,7 +82,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"tnt_lit_(side|top)", glowing(120, 0.35)),
     (r"torch|torch_flame|campfire_flame(_[a-z]+)?|furnace_fire|lamp_glow|deco_glow_stone|cable_t\d_glow|vault_line_light(_[a-z]+)?_glow"
      r"|realm_gate_core", glowing(120, 0.35)),
-    (r"(industrial|deco|deco_crystal|deco_star|deco_resolver_ring)_lamp|lamp_(red|green|white|grow)|exp_lamp_on|signal_l(ed|amp)_(on|busy)", lamp(190)),
+    (r"(industrial|deco|deco_crystal|deco_star|deco_resolver_ring)_lamp|lamp_(red|green|white|grow)|exp_lamp_on|signal_l(ed|amp)_(on|busy)|indicator_lamp(_yellow|_red)?", lamp(190)),
     (r"vault_(crystal_lamp|glass_lit|panel_lit_bright|panel_lit_dark)", framed_light(200)),
     (r"lamp_off|exp_lamp_off|signal_l(ed|amp)", flat(190)),
     # crystals

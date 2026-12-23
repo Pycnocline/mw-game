@@ -7,6 +7,9 @@ use std::collections::HashMap;
 /// 亮着的信号灯的发光等级。快速翻转的灯不照亮四周，免得反复重算光照。
 const LAMP_LIGHT: u8 = 14;
 
+/// 指示灯的发光等级。
+const INDICATOR_LIGHT: u8 = 5;
+
 /// 登记信号线、开关、灯和元件，已有同名的跳过。木门和受控方块由各自的模块登记。
 pub fn register_blocks(reg: &mut Registry) -> Result<(), String> {
     for piece in Piece::all() {
@@ -25,6 +28,7 @@ pub fn register_blocks(reg: &mut Registry) -> Result<(), String> {
                 front: 0,
             },
             Piece::Sensor(s) => Piece::Sensor(s.base()),
+            Piece::Indicator(_) => piece,
             other => other,
         };
         // 小件的外形和贴图由资源包的模型给出，各种外观共用一组贴图槽；灯是整格方块，每种外观要有自己的槽。
@@ -43,6 +47,9 @@ pub fn register_blocks(reg: &mut Registry) -> Result<(), String> {
         if let Piece::Lamp(look) = piece {
             def.break_ms = 500;
             def.emission = if look == Look::On { LAMP_LIGHT } else { 0 };
+        } else if let Piece::Indicator(_) = piece {
+            def.break_ms = 500;
+            def.emission = INDICATOR_LIGHT;
         } else if let Piece::Sensor(_) = piece {
             // 传感器是整格方块。
             def.break_ms = 500;

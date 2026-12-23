@@ -1,7 +1,9 @@
 //! 信号电路方块名到物品名的换算。
 
 /// 信号元件换了设置也还是同一种物品。
-const SIGNAL_MODES: [(&str, &str); 11] = [
+const SIGNAL_MODES: [(&str, &str); 13] = [
+    ("indicator_lamp_yellow", "indicator_lamp"),
+    ("indicator_lamp_red", "indicator_lamp"),
     ("daylight_sensor_inverted", "daylight_sensor"),
     ("clock_block_2", "clock_block"),
     ("clock_block_5", "clock_block"),

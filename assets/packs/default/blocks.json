@@ -18620,6 +18620,36 @@
       },
       "model": "faces"
     },
+    "base:indicator_lamp": {
+      "faces": {
+        "all": "indicator_lamp"
+      },
+      "light": {
+        "color": "#5cc46c",
+        "level": 5
+      },
+      "model": "faces"
+    },
+    "base:indicator_lamp_red": {
+      "faces": {
+        "all": "indicator_lamp_red"
+      },
+      "light": {
+        "color": "#de5240",
+        "level": 5
+      },
+      "model": "faces"
+    },
+    "base:indicator_lamp_yellow": {
+      "faces": {
+        "all": "indicator_lamp_yellow"
+      },
+      "light": {
+        "color": "#e8be40",
+        "level": 5
+      },
+      "model": "faces"
+    },
     "base:industrial_lamp": {
       "emission": 0.35,
       "faces": {

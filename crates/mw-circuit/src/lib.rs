@@ -28,6 +28,7 @@ mod site_look;
 mod site_port;
 mod site_save;
 mod site_switch;
+mod tone;
 
 pub use blocks::{register_blocks, Pieces};
 pub use mw_signal::{Cell, Change};
@@ -38,3 +39,4 @@ pub use site::{Output, Site, BUTTON_STEPS, LOOK_BUDGET, LOOK_STEPS, STEP_MS};
 pub use site_chip::{ChipSource, CHIP_RATE};
 pub use site_port::{PortInput, LINK_MS};
 pub use site_save::DOMAIN;
+pub use tone::Tone;

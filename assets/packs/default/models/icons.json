@@ -4307,6 +4307,10 @@
       "texture": "item/ice_shard"
     },
     {
+      "key": "base:indicator_lamp",
+      "texture": "item/indicator_lamp"
+    },
+    {
       "key": "base:infused_axe_t2",
       "texture": "item/parcel"
     },
