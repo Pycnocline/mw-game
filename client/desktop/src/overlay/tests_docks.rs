@@ -4,6 +4,7 @@ use mw_play::docks::DockPoint;
 
 fn dock(x: f32, z: f32) -> DockPoint {
     DockPoint {
+        number: 1,
         name_key: "structure.dock.star_forge_platform",
         feet: glam::Vec3::new(x, 64., z),
         up: glam::Vec3::Y,

@@ -25,7 +25,10 @@ pub(super) fn run(
                 .map(|(d, n)| {
                     let [x, y, z] = d.cell;
                     let off = if d.powered { "" } else { "，未通电" };
-                    format!("{n}. {}（{x} {y} {z}{off}）", name(d.name_key))
+                    format!(
+                        "{n}. {}（{x} {y} {z}{off}）",
+                        name(d.name_key().unwrap_or_default())
+                    )
                 })
                 .collect();
             let message = format!("停靠点（/dock 序号 传送）：{}", lines.join("；"));
@@ -46,7 +49,10 @@ pub(super) fn run(
                 .context("teleport revision exhausted")?;
             arrive(st, player, ticket, feet)?;
             st.srv_world.teleport_revision = revision;
-            (revision, format!("已到{}。", name(spot.name_key)))
+            (
+                revision,
+                format!("已到{}。", name(spot.name_key().unwrap_or_default())),
+            )
         }
     };
     Ok(ServerCommandReceipt {

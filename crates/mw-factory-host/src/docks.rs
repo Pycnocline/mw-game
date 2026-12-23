@@ -9,8 +9,8 @@ use mw_mod_structure::{STAR_FORGE_DOCKS, STAR_FORGE_ID};
 /// 世界里的一处停靠点。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DockSpot {
-    /// 显示名的语言键。
-    pub name_key: &'static str,
+    /// 是蓝图里的第几个停靠点。
+    pub kind: u8,
     /// 脚所在的格。
     pub cell: [i32; 3],
     /// 落地时哪边朝上。
@@ -19,15 +19,24 @@ pub struct DockSpot {
     pub powered: bool,
 }
 
+impl DockSpot {
+    /// 显示名的语言键；不认得的种类返回 `None`。
+    pub fn name_key(&self) -> Option<&'static str> {
+        STAR_FORGE_DOCKS
+            .get(usize::from(self.kind))
+            .map(|d| d.name_key)
+    }
+}
+
 impl FactoryState {
     /// 已知的全部停靠点，顺序稳定。
     pub fn dock_spots(&self) -> Vec<DockSpot> {
         let mut out = Vec::new();
         for (at, facing, powered) in self.structures.tracked_of(STAR_FORGE_ID) {
-            out.extend(STAR_FORGE_DOCKS.iter().map(|d| {
+            out.extend(STAR_FORGE_DOCKS.iter().zip(0..).map(|(d, kind)| {
                 let [x, y, z] = facing.rotate(d.at);
                 DockSpot {
-                    name_key: d.name_key,
+                    kind,
                     cell: [at.x + x, at.y + y, at.z + z],
                     up: d.up,
                     powered,
