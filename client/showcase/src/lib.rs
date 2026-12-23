@@ -22,6 +22,7 @@ mod car_yard;
 mod chip_hall;
 mod chip_shop;
 mod chip_yard;
+mod copper_hall;
 pub mod ctx;
 mod glass_hall;
 mod glass_shop;

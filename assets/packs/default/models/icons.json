@@ -707,6 +707,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:blister_copper",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:bloom_gold",
       "texture": "item/bloom_gold"
     },
@@ -1683,6 +1687,10 @@
       "texture": "item/cooling_rack"
     },
     {
+      "key": "base:copper_anode",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:copper_axe",
       "texture": "item/copper_axe"
     },
@@ -1695,12 +1703,28 @@
       "texture": "item/copper_boots"
     },
     {
+      "key": "base:copper_busbar",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:copper_cathode",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:copper_charge",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:copper_chestplate",
       "texture": "item/copper_chestplate"
     },
     {
       "key": "base:copper_dust",
       "texture": "item/copper_dust"
+    },
+    {
+      "key": "base:copper_foil",
+      "texture": "item/parcel"
     },
     {
       "key": "base:copper_helmet",
@@ -1713,6 +1737,10 @@
     {
       "key": "base:copper_leggings",
       "texture": "item/copper_leggings"
+    },
+    {
+      "key": "base:copper_matte",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:copper_ore",

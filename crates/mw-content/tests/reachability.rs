@@ -63,6 +63,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
                 .filter(|e| e.kind == "item" || e.kind == "block")
                 .map(|e| item_key(&e.id).to_owned()),
         )
+        // 铜厂的中间料和成品由厂房工序产出。
+        .chain(mw_content::copperworks_items::goods_keys().map(str::to_owned))
         // 热锭是冷却器的输入，目前没有产出途径（待设计），同样只统计数量。
         .chain(
             mw_content::shard_items::HOT_INGOTS

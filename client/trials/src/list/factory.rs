@@ -75,9 +75,23 @@ pub(super) const TRIALS: &[Trial] = &[
         look: (1.31, -0.2),
         scene: Scene::Flat(scenes::refinery),
     },
+    Trial {
+        id: "copper",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[],
+        look: (std::f32::consts::FRAC_PI_2, 0.),
+        scene: Scene::Flat(copper),
+    },
 ];
 
 /// 玻璃厂房样板，备好料正在出玻璃。进场站在过道西头朝东看。
 fn glass(game: &mut mw_play::VoxelGame) -> Result<(), String> {
     scenes::running_hall(game, "glass-hall", [3, 1, 14])
+}
+
+/// 铜厂房样板，备好料正在出铜线和铜箔。进场站在门内过道上朝东看。
+fn copper(game: &mut mw_play::VoxelGame) -> Result<(), String> {
+    scenes::running_hall(game, "copper-hall", [6, 1, 13])
 }

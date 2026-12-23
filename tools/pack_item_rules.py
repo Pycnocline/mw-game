@@ -25,6 +25,13 @@ lye | dust snow
 alum_liquor | dust bronze
 alum_hydroxide | dust pearl
 alumina | dust glass
+copper_charge | sack bronze
+copper_matte | lump slate
+blister_copper | lump copper
+copper_anode | plate copper
+copper_cathode | plate amber
+copper_foil | plaque copper
+copper_busbar | plaque copper grid
 soda_ash | dust slate
 glass_batch | sack slate
 glass_gob | lump amber
