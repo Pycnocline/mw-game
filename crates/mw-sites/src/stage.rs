@@ -4,12 +4,16 @@
 //! `trees → fluid-markers → decor → cave-flora → specialty → sites → support`。
 
 use crate::cache::{RegionPlan, SiteCache, REGION_SIZE};
-use crate::ir::{compile_site_pieces, smoke_pieces, Pass};
+use crate::foundation::{build_foundation_ops, footprint_relief, FoundationPolicy};
+use crate::grammar::compile_all_pieces;
+use crate::ir::{smoke_pieces, Pass};
 use crate::palette::BlockPalette;
-use crate::plan::ExclusionSet;
+use crate::plan::{ExclusionSet, Tier};
 use crate::sieve::{sites_in_padded_rect, PlanCtx};
+use crate::weather::{apply_safety_to_chunk, weather_ops, AgeProfile, WeatherCtx};
 use mw_worldgen::access::SIZE;
 use mw_worldgen::{ChunkAccess, GenCtx, Stage};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 /// 世界结构生成阶段（名称固定为 `"sites"`）。
@@ -86,7 +90,7 @@ impl Stage for SiteStage {
         let region = self.region_plan(ctx, rx, rz);
         let mut hits = Vec::new();
         for site in &region.sites {
-            if site.overlaps_chunk_xz(ox, oz) && site.overlaps_chunk_y(oy) {
+            if site.overlaps_chunk_xz(ox, oz) {
                 hits.push(site);
             }
         }
@@ -95,27 +99,89 @@ impl Stage for SiteStage {
         }
         // `region.sites` 已按 `rank` 升序排列；按站点 `rank` 升序、再按 6 遍顺序写入。
         for site in hits {
-            let compiled = self.cache.compiled(ctx.seed, site.id, || {
-                compile_site_pieces(site, &smoke_pieces(site.tier), &self.palette)
-            });
-            let ops = compiled.bucket(ox, oy, oz);
-            if ops.is_empty() {
+            let [bmin, bmax] = site.bounds;
+            let (min_h, _, dh, wp) =
+                footprint_relief(ctx.seed, ctx.height, bmin[0], bmin[2], bmax[0], bmax[2]);
+            let eff_min_y = min_h.saturating_sub(1).max(1).min(bmin[1]);
+            if eff_min_y > oy + SIZE - 1 || bmax[1] < oy {
                 continue;
             }
+            let compiled = self.cache.compiled(ctx.seed, site.id, || {
+                compile_all_pieces(site, &smoke_pieces(site.tier), &self.palette)
+            });
+            let ops = compiled.bucket(ox, oy, oz);
+            let near = |w: [i64; 3], pad: i64| {
+                (ox - pad..ox + SIZE + pad).contains(&w[0])
+                    && (oy - pad..oy + SIZE + pad).contains(&w[1])
+                    && (oz - pad..oz + SIZE + pad).contains(&w[2])
+            };
+            let weather_src: Vec<_> = compiled
+                .buckets
+                .values()
+                .flatten()
+                .copied()
+                .filter(|op| near(op.world, 1))
+                .collect();
+            let protected: BTreeSet<[i64; 3]> = compiled
+                .buckets
+                .values()
+                .flatten()
+                .filter(|op| {
+                    near(op.world, 2)
+                        && (op.pass == Pass::Fixtures || self.palette.env.is_unbreakable(op.block))
+                })
+                .map(|op| op.world)
+                .collect();
+            let fire_sources: Vec<[i64; 3]> = compiled
+                .buckets
+                .values()
+                .flatten()
+                .filter(|op| {
+                    near(op.world, 2)
+                        && (op.block == self.palette.campfire
+                            || op.block == self.palette.torch
+                            || op.block == self.palette.furnace)
+                })
+                .map(|op| op.world)
+                .collect();
+            let policy = FoundationPolicy::select(
+                dh,
+                wp,
+                site.metrics.dominant_biome,
+                site.tier == Tier::Dungeon,
+            );
+            let mut extra = build_foundation_ops(
+                ctx.seed,
+                policy,
+                site.metrics.dominant_biome,
+                [bmin[0], bmin[2], bmax[0], bmax[2]],
+                site.anchor[1],
+                ctx.height,
+                &self.palette,
+                &fire_sources,
+            );
+            let wctx = WeatherCtx {
+                seed: ctx.seed,
+                age: AgeProfile::from_site_id(site.id),
+                biome: site.metrics.dominant_biome,
+                underground: site.tier == Tier::Dungeon,
+                protected: &protected,
+                fire_sources: &fire_sources,
+            };
+            extra.extend(weather_ops(&wctx, &weather_src, &self.palette));
+            let in_chunk = |w: [i64; 3]| {
+                (ox..ox + SIZE).contains(&w[0])
+                    && (oy..oy + SIZE).contains(&w[1])
+                    && (oz..oz + SIZE).contains(&w[2])
+            };
             for pass in Pass::ALL {
-                for op in ops {
-                    if op.pass != pass {
-                        continue;
-                    }
-                    let [wx, wy, wz] = op.world;
-                    if (ox..ox + SIZE).contains(&wx)
-                        && (oy..oy + SIZE).contains(&wy)
-                        && (oz..oz + SIZE).contains(&wz)
-                    {
-                        chunk.set(wx, wy, wz, op.block);
+                for op in ops.iter().chain(extra.iter()) {
+                    if op.pass == pass && in_chunk(op.world) {
+                        chunk.set(op.world[0], op.world[1], op.world[2], op.block);
                     }
                 }
             }
+            apply_safety_to_chunk(chunk, &self.palette, site.bounds, false, false);
         }
     }
 }

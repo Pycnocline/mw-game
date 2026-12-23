@@ -8,6 +8,9 @@
 
 pub mod cache;
 pub mod compile;
+pub mod foundation;
+pub mod grammar;
+pub mod grammar_ops;
 pub mod ir;
 pub mod metrics;
 pub mod palette;
@@ -17,8 +20,20 @@ pub mod smoke;
 pub mod stage;
 pub mod themes;
 pub mod vista;
+pub mod water_adapt;
+pub mod weather;
+pub mod weather_mats;
 
 pub use cache::{RegionPlan, SiteCache, COMPILED_PER_GEN, MACRO_PER_GEN, REGION_SIZE};
+pub use foundation::{
+    bridge_ops, build_dock_ops, build_entrance_throat, build_foundation_ops, footprint_relief,
+    near_fire, BridgeLayout, BridgeSpec, CarveVolume, FoundationPolicy, DOCK_DECK_Y,
+    NAVIGABLE_SOFFIT_Y,
+};
+pub use grammar::{
+    arch_curve_y, arch_height, compile_all_pieces, isqrt_i64, rasterize_piece, ring_points,
+    spiral_stair_steps, Rect2, RoofStyle, ShapeGrammar,
+};
 pub use ir::{
     compile_site_pieces, smoke_pieces, Axis2, ChunkOp, CompiledSite, FixtureKind, Pass, Piece, Rot4,
 };
@@ -34,6 +49,7 @@ pub use plan::{
 pub use sieve::{dist_sq_i128, site_in_cell, sites_in_padded_rect, PlanCtx, PlannedSite, Rank};
 pub use stage::SiteStage;
 pub use vista::{sites_in_rect, CoarseBox, SiteSummary};
+pub use weather::{apply_safety_to_chunk, weather_ops, AgeProfile, WeatherCtx, WeatherMats};
 
 use mw_world::BlockId;
 use mw_worldgen::WorldGen;

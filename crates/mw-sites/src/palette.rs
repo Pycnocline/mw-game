@@ -5,8 +5,10 @@
 
 use crate::themes::build_themes;
 pub use crate::themes::{BiomeTheme, MatToken};
+pub use crate::weather::WeatherMats;
 use mw_world::BlockId;
 use mw_worldgen::biome::Biome;
+use mw_worldgen::hash::below;
 use mw_worldgen::palette::Palette;
 
 /// 所有不在 `mw-worldgen::Palette` 中注册、需要宿主按名称登记并查表的底座方块。
@@ -65,7 +67,7 @@ pub struct SignalPalette {
 }
 
 /// 可选 `EXTENDED = 2`（`late_terrain`）洞穴方块调色板（默认 `None`）。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct LateCavePalette {
     /// 洞穴苔藓。
     pub cave_moss: Option<BlockId>,
@@ -73,6 +75,10 @@ pub struct LateCavePalette {
     pub glow_mushroom: Option<BlockId>,
     /// 洞晶。
     pub cave_crystal: Option<BlockId>,
+    /// 石笋。
+    pub stalagmite: Option<BlockId>,
+    /// 钟乳石。
+    pub stalactite: Option<BlockId>,
 }
 
 /// 宿主构建并传入 `SiteStage` 的完整方块调色板。
@@ -114,6 +120,8 @@ pub struct BlockPalette {
     pub signals: Option<SignalPalette>,
     /// 可选 `late_terrain` 洞穴方块（默认 `None`）。
     pub late_cave: Option<LateCavePalette>,
+    /// 风化与安全检查所用环境方块表。
+    pub env: WeatherMats,
     /// 18 种生态的材质主题，下标与 `Biome::ALL` 一一对应。
     themes: [BiomeTheme; 18],
     /// 遗迹砖（供地牢/遗迹主题覆写）。
@@ -162,6 +170,7 @@ impl BlockPalette {
             .block("ruin_sealed_archive")
             .unwrap_or(base.decor.deep_stone);
         let snow_layer = opt("base:snow_layer", base.snow);
+        let env = WeatherMats::from_lookup(base, &lookup);
         let themes = build_themes(base, cobble, planks, lantern, torch, campfire);
         Self {
             air: base.air,
@@ -182,12 +191,41 @@ impl BlockPalette {
             snow_layer,
             signals: None,
             late_cave: None,
+            env,
             themes,
             ruin_brick,
             ruin_brick_cracked,
             ruin_floor,
             ruin_pillar,
             ruin_door,
+        }
+    }
+
+    /// 注入可选 `late_terrain` 洞穴叠加方块表。
+    pub fn with_late_cave(mut self, late: LateCavePalette) -> Self {
+        self.late_cave = Some(late);
+        self
+    }
+
+    /// 取得地下潮湿面苔藓方块（注入 `cave_moss` 时优先叠加）。
+    pub fn damp_underground_moss(&self, biome: Biome) -> BlockId {
+        self.late_cave
+            .and_then(|c| c.cave_moss)
+            .unwrap_or_else(|| self.theme(biome).moss)
+    }
+
+    /// 取得地下点缀植物（无 `late_terrain` 注入时纯底座回退）。
+    pub fn underground_flora(&self, hash: u64) -> BlockId {
+        match below(hash, 3) {
+            0 => self
+                .late_cave
+                .and_then(|c| c.glow_mushroom)
+                .unwrap_or(self.env.glow_fern),
+            1 => self
+                .late_cave
+                .and_then(|c| c.cave_crystal)
+                .unwrap_or(self.env.deep_glow_lichen),
+            _ => self.env.spore_bulb,
         }
     }
 
