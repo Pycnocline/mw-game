@@ -81,7 +81,9 @@ fn material_direct(s: Skin, v: vec3<f32>, l: vec3<f32>, light: vec3<f32>) -> vec
         let a4 = ahead * ahead * ahead * ahead;
         let shown = leaf_shown(s);
         // 顶端的花瓣最薄，光散得开，偏离太阳三四十度仍然透亮。
-        let petal = (1. - greenness(s.albedo)) * smoothstep(0.35, 0.8, s.thin);
+        // 发黄的草尖不是花瓣，不然逆光时亮得像点着的蜡烛。
+        let bloom = 1. - greenness(s.albedo);
+        let petal = bloom * bloom * bloom * smoothstep(0.35, 0.8, s.thin);
         let clump = foliage(shown, through, along) + through * a4 * mix(a4 * 2.5, 9., petal);
         // 一半按整丛算，一半按这片叶子自己的朝向算，画面里仍分得出一片片叶子。
         let blade = shown * max(nl, 0.) + through * max(-nl, 0.);

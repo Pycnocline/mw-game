@@ -6,13 +6,13 @@
 const AIR_STEPS = 24;
 // 天空那边低处的雾算到这么远。
 const AIR_REACH = 1500.;
-// 一直照亮、一直走到天边时，光柱那个积分有多大。
-const AIR_SHAFT_SPAN = 305.;
+// 雨幕从地面起多厚，平着看最多隔着多少格。
+const CURTAIN = vec2(60., 420.);
+const AIR_SHAFT_SPAN = 305.; // 一直照亮、一直走到天边时，光柱那个积分有多大
 // 光柱从这么远开始算（30 到 120 格渐显的中点）。
 const AIR_SHAFT_NEAR = 75.;
 const AIR_SHAFT_FADE = 380.; // 再往远每走这么多格淡到约三分之一
-// 光柱多快亮到顶。
-const SHAFT_GAIN = 3.;
+const SHAFT_GAIN = 3.; // 光柱多快亮到顶
 
 // 光照到空气里的 `p` 了吗。只取一次，靠步数和放大抹匀。
 fn air_sunlit(p: vec3<f32>) -> f32 {
@@ -110,8 +110,11 @@ fn air_way(to: vec3<f32>, far: f32) -> Ray {
     // 太阳低的阴天朝着光看，近处的雾也亮得看得见，漫过树的边缘。
     let toward = 1.6 * day.cloud.w * under_clouds() * smoothstep(0.75, 1., dot(to, g.sun.xyz) / d) * smoothstep(4., 30., d);
     let near = mix(1., smoothstep(0., mix(260., 160., day.cloud.w), d), max(0.85 * day.cloud.w, 0.95 * dusk)) + toward * (1. - open);
-    // 天空的颜色里已含整层空气，只补低处的雾。
-    return Ray(to / d, mix(min(d, g.range.y * far), AIR_REACH, open), day.mist.x * near * (1. - open) * high, open, near * high * mix(drifts(g.eye_time.xz + to.xz, d), 1., open));
+    // 天空的颜色里已含整层空气，只补低处的雾。云洞下的雨例外：天边也隔着雨幕，不补的话远山比背后的乌云还亮。
+    let rise = max(to.y / d, 0.);
+    let curtain = day.cloud.w * (1. - under_clouds()) * min(CURTAIN.x / max(rise * AIR_REACH, 1.), CURTAIN.y / AIR_REACH) * (1. - smoothstep(0.12, 0.34, rise));
+    let even = day.mist.x * near * mix(1., curtain, open) * high;
+    return Ray(to / d, mix(min(d, g.range.y * far), AIR_REACH, open), even, open, near * high * mix(drifts(g.eye_time.xz + to.xz, d), 1., open));
 }
 
 // 从高度 `low` 出发走完这条光线，背后的东西还剩多少。
@@ -136,10 +139,8 @@ struct AirGlow {
 
 // 云影里的空气靠细缝还能照到几成。
 const CLOUD_LEAK = 0.28;
-
 // 光柱落在地面景物前面时另乘的颜色。
 const VALLEY_SHAFT = vec3(1.5, 1.15, 0.9);
-
 // 晨霾比照着它的日光暗这么多，树影和远坡才分得出层次。
 const MORNING_DIM = 0.42;
 // 金色的傍晚，山前面的雾比天边暗这么多，远山一层层是暗金的剪影，不是一片亮黄。
@@ -148,7 +149,6 @@ const DUSK_VEIL = 0.28;
 const NEAR_MIST = vec2(0.23, 14.);
 // 太阳低的阴天，雾另外亮这么多。
 const LOW_MIST = 0.4;
-
 // 天边烧红时低空的霾另乘的颜色：日光斜穿厚厚的尘，只剩红光，也比上面的云暗。
 const RUDDY_HAZE = vec3(0.78, 0.54, 0.42);
 
@@ -172,7 +172,7 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
     let lit = mix(1.15 + LOW_MIST * low, 1.9 + LOW_MIST * low, under_clouds() * smoothstep(0.3, 1., c));
     // 雨雾里的光弹了许多次，比云的青灰更中性；天空那边仍是云的颜色。
     let veil = overcast_tint();
-    let milky = max(0.5 * day.cloud.w * (1. - open), 0.75 * warm);
+    let milky = max(0.5 * day.cloud.w * (1. - open * mix(smoothstep(0.05, 0.25, dir.y), 1., under_clouds())), 0.75 * warm);
     let calm = mix(1., MORNING_DIM, warm) * mix(1., DUSK_VEIL, golden() * (1. - open));
     let ruddy = mix(vec3(1.), RUDDY_HAZE, burning());
     let tone = sky * calm * mix(vec3(1.), lit * veil, day.cloud.w) * ruddy;
