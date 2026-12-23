@@ -2,8 +2,10 @@ name: 加密连接快检
 # 共享包更改依赖时也要在合并前验证服务端锁文件。其余共享包源码合到主线后按全部路径依赖检查
 # （crates、apps/mw-pack-host 及编译期嵌入的 web、语言文件）。
 on:
-  # 耗时检查只在打 RC 和正式版标签时跑；需要时也可手动启动。
+  # 耗时检查只在打 RC、正式版标签和每天一次的主干定时里跑；需要时也可手动启动。
   workflow_dispatch:
+  schedule:
+    - cron: '15 4 * * *'
   push:
     tags: ['v*']
 permissions:
@@ -19,7 +21,7 @@ env:
 jobs:
   network:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:

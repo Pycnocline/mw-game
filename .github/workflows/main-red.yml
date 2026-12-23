@@ -1,8 +1,8 @@
 name: 主干变红提醒
-# 只在合入主干后跑的检查失败时，开一个 Issue 列出自上次通过以来合入的提交。
+# 主干上合入后或每天定时跑的检查失败时，开一个 Issue 列出自上次通过以来合入的提交。
 on:
   workflow_run:
-    workflows: [命名与结构, 锁文件检查, 基本检查]
+    workflows: [命名与结构, 锁文件检查, 基本检查, 客户端快检, 加密连接快检, 工业回放快检]
     types: [completed]
     branches: [main]
 permissions:
@@ -13,7 +13,9 @@ concurrency:
   group: main-red-${{ github.event.workflow_run.name }}
 jobs:
   report:
-    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.event == 'push'
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'schedule')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -26,9 +28,10 @@ jobs:
           SHA: ${{ github.event.workflow_run.head_sha }}
           RUN: ${{ github.event.workflow_run.html_url }}
           OWNER: ${{ github.repository_owner }}
+          KIND: ${{ github.event.workflow_run.event }}
         run: |
           set -euo pipefail
-          good=$(gh api "repos/$REPO/actions/workflows/$WORKFLOW/runs?branch=main&event=push&status=success&per_page=1" \
+          good=$(gh api "repos/$REPO/actions/workflows/$WORKFLOW/runs?branch=main&event=$KIND&status=success&per_page=1" \
             --jq '.workflow_runs[0].head_sha // empty')
           {
             echo "“$NAME”在主干 ${SHA:0:9} 上失败：$RUN"

@@ -1,7 +1,9 @@
 name: 工业回放快检
 on:
-  # 耗时检查只在打 RC 和正式版标签时跑；需要时也可手动启动。
+  # 耗时检查只在打 RC、正式版标签和每天一次的主干定时里跑；需要时也可手动启动。
   workflow_dispatch:
+  schedule:
+    - cron: '25 4 * * *'
   push:
     tags: ['v*']
 permissions:
@@ -19,7 +21,7 @@ jobs:
   lint:
     name: 格式与静态检查
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -53,7 +55,7 @@ jobs:
   test:
     name: 测试与回放
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
