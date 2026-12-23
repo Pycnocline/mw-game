@@ -3,18 +3,12 @@
 //! 平时取面外正中那一格。那一格可能是没画出来的细柱、矮桩，里面没有光，
 //! 照着取会在远处地面上留下一块黑斑，这时改到同一个粗格里找空处。
 
-use crate::block::BlockRegistry;
 use crate::coords::{BlockPos, Face};
-use crate::world::{BlockAccess, Light};
+use crate::lod_near::{trait_bit as bit, Near};
+use crate::world::Light;
 
 /// 粗格 `cell` 朝 `face` 的面受到的光，`s` 是粗格边长。
-pub(crate) fn outside(
-    world: &dyn BlockAccess,
-    registry: &dyn BlockRegistry,
-    cell: [i32; 3],
-    face: Face,
-    s: i32,
-) -> Light {
+pub(crate) fn outside(near: &Near, cell: [i32; 3], face: Face, s: i32) -> Light {
     let (n, u, v) = face.axes();
     // 从面往外第 `out` 层、层内第 (`i`, `j`) 格。
     let at = |out: i32, i: i32, j: i32| {
@@ -28,7 +22,8 @@ pub(crate) fn outside(
         });
         BlockPos::new(p[0], p[1], p[2])
     };
-    let blocked = |p: BlockPos| world.block(p).is_some_and(|id| registry.is_opaque(id));
+    let world = near.world;
+    let blocked = |p: BlockPos| near.at(p).is(bit::OPAQUE);
     let middle = at(0, s / 2, s / 2);
     if !blocked(middle) {
         return world.light(middle);

@@ -1,14 +1,15 @@
 //! 粗网格里的液体：水面与细网格同高，加载范围的边上不立侧面。
 use crate::block::BlockId;
 use crate::coords::BlockPos;
+use crate::lod_near::Near;
 use crate::world::BlockAccess;
 
 /// 粗格里最高的同种液体格距格顶有几格：粗格顶面比真实液面高出的方块数。
-pub(crate) fn drop(world: &dyn BlockAccess, cell: [i32; 3], id: BlockId, step: i32) -> u8 {
+pub(crate) fn drop(near: &Near, cell: [i32; 3], id: BlockId, step: i32) -> u8 {
     let [x, y, z] = cell.map(|v| v * step);
     let wet = |dy: i32| {
         let mut row = (0..step * step).map(|k| BlockPos::new(x + k % step, y + dy, z + k / step));
-        row.any(|p| world.block(p) == Some(id))
+        row.any(|p| near.at(p).id == id)
     };
     let top = (0..step).rev().find(|&dy| wet(dy));
     top.map_or(0, |dy| (step - 1 - dy) as u8)
