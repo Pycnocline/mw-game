@@ -169,10 +169,7 @@ impl FactoryHost {
     /// `pos` 能接这个写操作：盘架操作要是盘架，其余要是在线终端。
     pub(in crate::authority) fn vault_ready(&mut self, pos: [i32; 3], op: &VaultOp) -> bool {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
-        self.vault.as_mut().is_some_and(|v| match op {
-            VaultOp::Gear(gear) => v.net.gear_target(at, gear),
-            _ => v.net.is_terminal(at) && v.net.site().online(at),
-        })
+        self.vault.as_mut().is_some_and(|v| v.net.op_target(at, op))
     }
 
     /// 盘和卡操作里背包的变化；做不成时为 `None`。

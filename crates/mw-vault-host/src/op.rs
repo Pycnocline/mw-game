@@ -8,7 +8,8 @@ use mw_factory_host::FactoryState;
 use mw_items::ItemRegistry;
 use mw_save::{Reader, Writer};
 use mw_vault::media::Medium;
-use mw_world::BlockPos;
+use mw_vault_site::Role;
+use mw_world::{BlockPos, Face};
 
 /// 一张订单最多做的数量。
 pub const MAX_ORDER_QTY: u64 = 1_000_000;
@@ -65,6 +66,11 @@ pub enum VaultOp {
         /// 物品登记键与件数，每种至多一行。
         items: Vec<(String, u32)>,
     },
+    /// 扳手断开或接回线缆的一面；作用在线缆上而不是终端。
+    CutFace {
+        /// 面的序号，即 `mw_world::Face::ALL` 的下标。
+        face: u8,
+    },
 }
 
 fn read_name(r: &mut Reader<'_>) -> Result<String, String> {
@@ -115,6 +121,9 @@ impl VaultOp {
                     w.bytes(item.as_bytes()).u32(*qty);
                 }
             }
+            Self::CutFace { face } => {
+                w.u32(7).u32(u32::from(*face));
+            }
         }
         w.finish()
     }
@@ -159,6 +168,10 @@ impl VaultOp {
                 let items: Result<_, String> = (0..n).map(|_| row(&mut r)).collect();
                 Self::Draw { items: items? }
             }
+            7 => match u8::try_from(r.u32()?) {
+                Ok(face) if usize::from(face) < Face::ALL.len() => Self::CutFace { face },
+                _ => return Err("断面的面序号超限".into()),
+            },
             _ => return Err("未知库网操作".into()),
         };
         if !r.is_empty() {
@@ -169,6 +182,15 @@ impl VaultOp {
 }
 
 impl VaultNet {
+    /// `at` 处能不能做这个操作：盘和卡认各自的方块，断面认线缆，其余认在线的终端。
+    pub fn op_target(&mut self, at: BlockPos, op: &VaultOp) -> bool {
+        match op {
+            VaultOp::Gear(gear) => self.gear_target(at, gear),
+            VaultOp::CutFace { .. } => matches!(self.site().role_at(at), Some(Role::Line(..))),
+            _ => self.is_terminal(at) && self.site().online(at),
+        }
+    }
+
     /// 在终端 `term` 上执行一个操作。返回 `false` 时状态没有变化。
     pub fn apply_op(
         &mut self,
@@ -180,11 +202,15 @@ impl VaultNet {
         if let VaultOp::Gear(gear) = op {
             return self.gear_apply(term, gear, items);
         }
+        if let VaultOp::CutFace { face } = op {
+            let face = Face::ALL.get(usize::from(*face));
+            return face.is_some_and(|&f| self.toggle_cut(term, f).is_some());
+        }
         if !self.site().online(term) {
             return false;
         }
         match op {
-            VaultOp::Gear(_) => false,
+            VaultOp::Gear(_) | VaultOp::CutFace { .. } => false,
             VaultOp::OrderStart { item, qty } => items
                 .id(item)
                 .is_some_and(|id| self.start_order(term, id.0, *qty, items, factory)),

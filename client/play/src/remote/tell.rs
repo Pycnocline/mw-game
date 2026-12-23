@@ -28,6 +28,7 @@ impl RemoteCmd {
             Self::Eat { .. }
             | Self::Door { .. }
             | Self::ToolUse { .. }
+            | Self::CutFace { .. }
             | Self::Bucket { .. }
             | Self::Interact { .. }
             | Self::Chip { .. } => Tell::Fail,

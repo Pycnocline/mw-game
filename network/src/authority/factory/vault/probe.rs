@@ -8,6 +8,27 @@ use mw_world::BlockPos;
 const SHOWN: usize = 4;
 
 impl FactoryHost {
+    /// `pos` 处线缆断面的掩码。
+    pub(in crate::authority) fn vault_cut(&self, pos: [i32; 3]) -> u8 {
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        self.vault.as_ref().map_or(0, |v| v.net.site().cut_mask(at))
+    }
+
+    /// `center` 周围有断面的线缆。
+    pub(in crate::authority) fn vault_cuts(
+        &self,
+        [x, y, z]: [i32; 3],
+        radius: i32,
+    ) -> Vec<([i32; 3], u8)> {
+        let Some(v) = self.vault.as_ref() else {
+            return Vec::new();
+        };
+        let near = v.net.site().cuts_near(BlockPos::new(x, y, z), radius);
+        near.into_iter()
+            .map(|(p, m)| ([p.x, p.y, p.z], m))
+            .collect()
+    }
+
     /// `pos` 处的探针读数；服务端没装库网返回 `None`。
     pub(in crate::authority) fn vault_probe(&mut self, pos: [i32; 3]) -> Option<String> {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);

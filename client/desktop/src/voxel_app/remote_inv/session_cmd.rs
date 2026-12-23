@@ -59,6 +59,10 @@ pub(super) fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
             face: 2,
             look: mw_world::LOOK_NONE,
         },
+        RemoteCmd::CutFace { pos, face } => SessionCmd::Vault {
+            pos,
+            op: mw_net::VaultOp::CutFace { face },
+        },
         RemoteCmd::Bucket { pos, face } => SessionCmd::UseBlock {
             pos,
             face,

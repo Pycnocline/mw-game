@@ -78,6 +78,17 @@ impl VoxelGame {
     /// 联机：存下服务端回来的在途货、机器进出面和搬运车，下一帧画出来。
     pub fn set_remote_marks(&mut self, marks: WorkshopMarks) {
         if let Some(life) = &mut self.remote_life {
+            // 断面不随区块下发：上一份有、这一份没有的接回来。
+            let world = self.dim.streamer.world_mut();
+            let at = |c: [i32; 3]| mw_world::BlockPos::new(c[0], c[1], c[2]);
+            for &(cell, _) in &life.marks.cuts {
+                if !marks.cuts.iter().any(|&(c, _)| c == cell) {
+                    world.set_cut(at(cell), 0);
+                }
+            }
+            for &(cell, mask) in &marks.cuts {
+                world.set_cut(at(cell), mask);
+            }
             life.marks = marks;
             life.marks_at = Some(std::time::Instant::now());
         }

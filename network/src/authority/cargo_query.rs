@@ -2,13 +2,14 @@
 //!
 //! 请求为标记、32 字节票据与三个小端 `i32` 的中心方块坐标。服务端只回中心附近 [`RADIUS`] 格内、
 //! 且区块在该玩家授权范围内的货，最多 [`MAX_MARKS`] 包，离中心近的优先。没有工厂线时回空表。
-//! 回复先是停靠点段（见 `dock_codec`）、标签段（见 `label_codec`）、机器进出面段（见 `face_codec`）、
+//! 回复先是停靠点段（见 `dock_codec`）、标签段（见 `label_codec`）、断面段（见 `cut_codec`）、机器进出面段（见 `face_codec`）、
 //! 搬运车段（见 `cart_codec`）和货船段（见 `ship_codec`），后面是货：
 //! `数量 u32 · 每包 [格 3×i32 · 标志 u8（1 有来向，2 有去向）· 来向 3×i32? · 去向 3×i32? ·
 //! 千分进度 u16 · 每秒千分 u16 · 件数 u16 · 颜色 u32]`，全部小端。
 
 use super::cart_codec::{decode_carts, encode_carts, MAX_CARTS, MAX_CART_BYTES};
 use super::chest_query::encode_pos;
+use super::cut_codec::{decode_cuts, encode_cuts, MAX_CUT_BYTES};
 use super::dock_codec::{decode_docks, encode_docks, MAX_DOCK_BYTES};
 use super::face_codec::{decode_faces, encode_faces, MAX_FACE_BYTES};
 use super::label_codec::{decode_labels, encode_labels, MAX_LABEL_BYTES};
@@ -104,6 +105,7 @@ pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<
         .take(
             (MAX_DOCK_BYTES
                 + MAX_LABEL_BYTES
+                + MAX_CUT_BYTES
                 + MAX_FACE_BYTES
                 + MAX_CART_BYTES
                 + MAX_SHIP_BYTES
@@ -115,6 +117,7 @@ pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<
         .await?;
     let (docks, rest) = decode_docks(&bytes)?;
     let (labels, rest) = decode_labels(rest)?;
+    let (cuts, rest) = decode_cuts(rest)?;
     let (faces, rest) = decode_faces(rest)?;
     let (carts, rest) = decode_carts(rest)?;
     let (ships, cargo) = decode_ships(rest)?;
@@ -125,6 +128,7 @@ pub(crate) async fn read_marks(reader: &mut (impl AsyncRead + Unpin)) -> Result<
         docks,
         ships,
         labels,
+        cuts,
     })
 }
 
@@ -191,6 +195,7 @@ pub(super) fn answer(
         docks: host.dock_spots(),
         ships,
         labels: host.label_marks(center),
+        cuts: host.vault_cuts(center, RADIUS),
     })
 }
 
@@ -234,6 +239,7 @@ impl AuthorityService {
         let marks = rx.await.context("authority stopped")??;
         let mut out = encode_docks(&marks.docks);
         out.extend(encode_labels(&marks.labels));
+        out.extend(encode_cuts(&marks.cuts));
         out.extend(encode_faces(&marks.faces));
         out.extend(encode_carts(&marks.carts));
         out.extend(encode_ships(&marks.ships));

@@ -72,7 +72,7 @@ impl VoxelGame {
             let def = block.and_then(|id| self.registry.def(id));
             held.zip(def)
                 .is_some_and(|(item, def)| match item.key.as_str() {
-                    // 线缆不潜行时是开关断面，联机还没有，别误拆。
+                    // 线缆不潜行时是开关断面，走 `pick_remote_cut`。
                     tools::WRENCH => {
                         tools::wrench_removes(&def.name)
                             && (self.player.body.crouching || tools::repaint(&def.name).is_none())
@@ -94,6 +94,10 @@ impl VoxelGame {
         target: Option<Hit>,
         survival: Option<&Survival<'_>>,
     ) -> bool {
+        #[cfg(feature = "vault")]
+        if use_pressed && self.pick_remote_cut(target, survival) {
+            return true;
+        }
         let applies = |h: Hit| {
             self.tool_applies(h, survival)
                 || self.cores(h, survival)

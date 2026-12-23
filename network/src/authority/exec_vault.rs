@@ -56,6 +56,9 @@ fn run(
         bail!("容器已上锁");
     }
     st.ensure_player(player, ticket, now)?;
+    if matches!(action, VaultOp::CutFace { .. }) {
+        may_cut(st, ticket, player, *pos)?;
+    }
     if !super::vault_reach::reaches(st, player, *pos) {
         bail!("终端够不着");
     }
@@ -116,7 +119,36 @@ fn run(
     if let (true, Some(f)) = (remote, st.factory.as_mut()) {
         f.vault_spend(player.0);
     }
+    if let VaultOp::CutFace { .. } = action {
+        let cut = st.factory.as_ref().is_some_and(|f| f.vault_cut(*pos) != 0);
+        let line = if cut {
+            "已断开这一面"
+        } else {
+            "已接回这一面"
+        };
+        st.chat.tell(player, line.into())?;
+    }
     Ok(receipt)
+}
+
+/// 断面是改动世界里的线缆：要拿着库网扳手，并且这里许他改。
+fn may_cut(
+    st: &mut AuthorityState,
+    ticket: &[u8; 32],
+    player: PlayerId,
+    pos: [i32; 3],
+) -> Result<()> {
+    let held = st.players.core(player).and_then(|c| c.active().held());
+    let wrench =
+        held.is_some_and(|h| st.players.registry().get(h.item).key == mw_vault_host::tools::WRENCH);
+    anyhow::ensure!(wrench, "要拿着库网扳手");
+    let chunk = super::command::chunk_of_block(&pos);
+    st.grants
+        .can_edit(ticket, chunk)
+        .ok_or_else(|| anyhow!("chunk access denied"))?;
+    anyhow::ensure!(st.claims_allow_edit(player, pos), "claim permission denied");
+    // 刚放下的线缆要先收进工厂镜像。
+    st.sync_factory()
 }
 
 fn key(c: Carried) -> ResKey {
@@ -201,9 +233,10 @@ fn bag_stage(
             count: *qty,
         },
         VaultOp::Draw { .. } => bail!("成批取料只由工程单位发起"),
-        VaultOp::OrderStart { .. } | VaultOp::OrderCancel { .. } | VaultOp::Keep { .. } => {
-            return Ok(None)
-        }
+        VaultOp::OrderStart { .. }
+        | VaultOp::OrderCancel { .. }
+        | VaultOp::Keep { .. }
+        | VaultOp::CutFace { .. } => return Ok(None),
         VaultOp::Gear(gear) => {
             let host = st
                 .factory

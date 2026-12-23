@@ -172,6 +172,35 @@ impl Frame<'_> {
     }
 }
 
+impl crate::game::VoxelGame {
+    /// 联机：扳手不潜行右键线缆，把点到的那一面发给服务端开关。返回右键是否已有去处。
+    pub(crate) fn pick_remote_cut(
+        &mut self,
+        target: Option<mw_player::Hit>,
+        survival: Option<&Survival<'_>>,
+    ) -> bool {
+        let held = survival.and_then(|s| Some(s.items.get(s.inv.held()?.item)));
+        let wrench = held.is_some_and(|i| i.key == tools::WRENCH);
+        let Some(hit) = target.filter(|_| wrench && !self.player.body.crouching) else {
+            return false;
+        };
+        let at = BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z);
+        let name = self.block(at).and_then(|id| self.registry.def(id));
+        if name.and_then(|d| tools::repaint(&d.name)).is_none() {
+            return false;
+        }
+        let body = &self.player.body;
+        let eye = body.pos + glam::DVec3::Y * f64::from(body.eye_height);
+        let look = self.player.look.direction() * hit.distance;
+        let centre = hit.cell.as_dvec3() + 0.5;
+        let face = side_of((eye - centre).as_vec3() + look);
+        let face = Face::ALL.iter().position(|&f| f == face).unwrap_or(0) as u8;
+        let pos = hit.cell.to_array();
+        self.push_remote_use(crate::remote::RemoteCmd::CutFace { pos, face });
+        true
+    }
+}
+
 /// 罗盘的读数。联机也在本机读，看的是已经收到的区块。
 pub(crate) fn ore_compass(registry: &Registry, world: &World, feet: glam::DVec3) -> String {
     let f = feet.floor().as_ivec3();

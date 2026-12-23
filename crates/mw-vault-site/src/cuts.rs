@@ -33,6 +33,16 @@ impl Site {
         self.cuts.get(&pos).copied().unwrap_or(0)
     }
 
+    /// `center` 各轴 `radius` 格以内有断面的线缆和它们的掩码。
+    pub fn cuts_near(&self, center: BlockPos, radius: i32) -> Vec<(BlockPos, u8)> {
+        let near = |p: &BlockPos| {
+            let d = [p.x - center.x, p.y - center.y, p.z - center.z];
+            d.iter().all(|v| v.abs() <= radius)
+        };
+        let cuts = self.cuts.iter().filter(|(p, _)| near(p));
+        cuts.map(|(&p, &m)| (p, m)).collect()
+    }
+
     fn put_cut(&mut self, pos: BlockPos, mask: u8) {
         if self.cut_mask(pos) == mask {
             return;
