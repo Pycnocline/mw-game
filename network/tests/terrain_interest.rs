@@ -145,3 +145,32 @@ async fn corrupt_region_is_not_a_generation_request() -> Result<()> {
     assert_eq!(fs::read(file)?, b"broken");
     Ok(())
 }
+
+/// 开服后才载入的地形也要带水色与降水标记，否则联机时远处的水一律原色、雪原下雨。
+#[tokio::test]
+async fn terrain_loaded_later_carries_its_climate() -> Result<()> {
+    use mw_worldgen::water_tone::chunk_water_tones;
+    let tmp = tempfile::tempdir()?;
+    let dir = tmp.path().join("world");
+    let (reg, grants) = make(&dir, true)?;
+    let pos = (-32..=32)
+        .map(|x| ChunkPos::new(x, 1, 1))
+        .find(|&p| chunk_water_tones(123, p).is_some())
+        .expect("这个种子附近全是原色");
+    let authority = AuthorityService::open(AuthorityConfig::new(&dir, grants.clone()))?;
+    let id = Identity::load_or_create(&tmp.path().join("id"))?;
+    let server = Server::bind("127.0.0.1:0".parse()?, Mode::Tcp, &id)
+        .await?
+        .with_authority(authority);
+    let client = LiveClient::new(server.local_addr(), Trust::Pinned(id.fingerprint()), TICKET);
+    let server = tokio::spawn(server.run());
+    let at = pos.origin();
+    grants.track_position(PLAYER, [at.x as f32 + 1., 17., at.z as f32 + 1.]);
+    client.prepare_chunk(Mode::Tcp, pos).await?;
+    let (_, _, view) = client
+        .fetch_scene(Mode::Tcp, OpId(1), pos, None, &reg, None)
+        .await?;
+    assert_eq!(view.scene().tones, chunk_water_tones(123, pos));
+    server.abort();
+    Ok(())
+}

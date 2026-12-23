@@ -149,7 +149,10 @@ where
             revision: rev,
             chunk: chunk.clone(),
             entities,
-            tones: base.as_ref().and_then(|b| b.tones()),
+            tones: match &base {
+                Some(b) => b.tones(),
+                None => st.loaders.get(&st.cur_dim).and_then(|l| l.tones(pos)),
+            },
         };
         let encoded = encode_one(base.as_deref(), scene, &st.blocks, &st.items)?;
         staged.push((pos, Arc::new(encoded)));

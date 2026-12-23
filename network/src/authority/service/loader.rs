@@ -2,11 +2,13 @@
 
 use anyhow::{ensure, Context, Result};
 use mw_save::DirStore;
-use mw_world::{BlockDef, BlockId, BlockRegistry, Chunk, ChunkPos, Registry};
+use mw_world::{BlockDef, BlockId, BlockRegistry, Chunk, ChunkPos, Registry, WaterTones};
 use mw_worldgen::versioning::{read_pin, GeneratorCatalog, DEFAULT_PRESET};
+use mw_worldgen::water_tone::chunk_water_tones;
 use mw_worldgen::{decode_overrides, restore_world, Palette, SerialDispatch, WorldGen};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
+use std::sync::Mutex;
 
 /// 一个维度的区块来源：先读该维度存档里的区块，没有就按钉选的生成器生成。
 pub(in crate::authority) struct Loader {
@@ -17,7 +19,14 @@ pub(in crate::authority) struct Loader {
     remap: Vec<BlockId>,
     /// 额外维度的存档命名空间；主维度为空。
     slug: Option<String>,
+    seed: i64,
+    tones: Mutex<ToneColumns>,
 }
+
+/// 每列区块（按横向坐标）的气候标记。与高度无关，上下叠着的区块共用一份。
+type ToneColumns = HashMap<(i32, i32), Option<WaterTones>>;
+/// 记满这么多列就清空重来，每列一百多字节。
+const MAX_TONE_COLUMNS: usize = 4096;
 
 impl Loader {
     pub(in crate::authority) fn open(dir: PathBuf) -> Result<Self> {
@@ -35,6 +44,10 @@ impl Loader {
         crate::save_read::validate_save_metadata(&dir, &meta)?;
         let registry =
             crate::save_read::block_registry(meta.names.names().iter().map(String::as_str))?;
+        let seed = match def {
+            Some(d) => mw_worldgen::dimension::derive_seed(meta.seed, &d.id),
+            None => meta.seed,
+        };
         if !generate {
             return Ok(Self {
                 dir,
@@ -42,6 +55,8 @@ impl Loader {
                 generator: None,
                 remap: Vec::new(),
                 slug: def.map(|d| d.id.file_slug()),
+                seed,
+                tones: Mutex::default(),
             });
         }
         let mut original = Registry::new();
@@ -83,10 +98,6 @@ impl Loader {
             Some(d) => d.pin.clone(),
             None => read_pin(&meta.records).map_err(anyhow::Error::msg)?,
         };
-        let seed = match def {
-            Some(d) => mw_worldgen::dimension::derive_seed(meta.seed, &d.id),
-            None => meta.seed,
-        };
         let mut catalog = GeneratorCatalog::new();
         catalog
             .register(1, move |seed, preset| {
@@ -117,8 +128,26 @@ impl Loader {
             generator: Some(generator),
             remap,
             slug: def.map(|d| d.id.file_slug()),
+            seed,
+            tones: Mutex::default(),
         })
     }
+    /// 这一块的水色与降水标记。一列要算 256 次气候，算过的列记着：
+    /// 工作线程载入时先算好，模拟线程发布时直接取。
+    pub(in crate::authority) fn tones(&self, p: ChunkPos) -> Option<WaterTones> {
+        let column = (p.x, p.z);
+        if let Some(known) = self.tones.lock().unwrap().get(&column) {
+            return *known;
+        }
+        let made = chunk_water_tones(self.seed, p);
+        let mut tones = self.tones.lock().unwrap();
+        if tones.len() >= MAX_TONE_COLUMNS {
+            tones.clear();
+        }
+        tones.insert(column, made);
+        made
+    }
+
     pub(in crate::authority) fn load(&self, p: ChunkPos) -> Result<Chunk> {
         self.load_in(&mut self.open_store()?, p)
     }

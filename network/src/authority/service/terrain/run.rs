@@ -84,6 +84,7 @@ impl<'a> Source<'a> {
         let chunk = catch_unwind(AssertUnwindSafe(|| self.loader.load_in(&mut store, pos)))
             .map_err(|_| anyhow!("terrain worker stopped"))??;
         self.store = Some(store);
+        self.loader.tones(pos);
         Ok(chunk)
     }
 }
