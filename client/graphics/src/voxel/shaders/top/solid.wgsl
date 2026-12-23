@@ -119,6 +119,7 @@ fn solid_layers(i: Solid) -> Layers {
     var flat_n = i.normal;
     let sunk = below_tip(i.flags, i.uv);
     let canopy = thinness(fine.z) > 0. && in_canopy(i, slant, sunk);
+    if canopy && !slant && far_gap(i.at, i.normal, drawn, f32(textureDimensions(surfaces, drawn_level(i.tile)).x)) { discard; }
     if slant {
         var out = normalize(flat_out);
         if dot(out, to) > 0. { out = -out; }

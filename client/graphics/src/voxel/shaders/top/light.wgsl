@@ -134,7 +134,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     var ao = mix(shape.z, sqrt(shape.z), traced.a);
     if lit.w <= 0. { ao = min(ao, contact(to, v, face, ahead, at.xy)); }
     let canopy = canopied(skin);
-    if canopy > 0. { ao *= mix(1., clumped(to), canopy); }
+    if canopy > 0. { ao = mix(ao, max(ao, CANOPY_LEAST) * clumped(to), canopy); }
     let lamps = near_lamps(skin, v, to, face, lit.y, at.xy);
     // 倒影里的屋子按全部灯光算，照到面上的扣掉逐盏算过的那部分。
     // 光追按面的朝向给出天光，凹凸的那点差别按天空的明暗补上。

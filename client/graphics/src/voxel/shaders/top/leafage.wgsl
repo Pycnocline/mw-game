@@ -6,7 +6,11 @@ const CANOPY_ROOM = vec3(1.6, 1.7, 1.1);
 // 阴天漏进树冠深处的散光是头顶天光的几倍，叶子之间来回反射也算在内。
 const CANOPY_DEEP = vec3(3.6, 3.1, 1.4);
 // 团块最暗处还剩几成光。
-const CLUMP_DARK = 0.2;
+const CLUMP_DARK = 0.3;
+// 远处的树冠挖掉几成。
+const FAR_GAPS = 0.16;
+// 枝叶挡着枝叶，光还能从缝里绕进来，遮蔽最多压到几成。
+const CANOPY_LEAST = 0.55;
 
 // 是不是树冠：写几何贴图时把整格乱叶子的粗糙度记成 1，自带的贴图里别的叶子到不了。
 fn canopied(s: Skin) -> f32 { return select(0., smoothstep(0.96, 0.99, s.rough), s.thin > 0.); }
@@ -51,4 +55,15 @@ fn clumped(at: vec3<f32>) -> f32 {
     let local = at + (g.eye_time.xyz - eye);
     let lush = puff(base, local, 5, 8) * 0.65 + puff(base, local, 20, 11) * 0.35;
     return mix(CLUMP_DARK, 1., smoothstep(0.32, 0.66, lush));
+}
+
+// 远处的树叶方块外面没有叶簇，贴图上的小孔也缩没了，整棵树成了实心的方块堆。这里按四分之一格一块
+// 挖几处空，透得过光。`drawn` 是一个像素盖住几个画上去的像素，近处不挖；再远一块不到一个像素，也不挖。
+fn far_gap(at: vec3<f32>, n: vec3<f32>, drawn: f32, texels: f32) -> bool {
+    let part = smoothstep(0.7, 1.4, drawn) * (1. - smoothstep(0.2, 0.3, drawn / texels));
+    if part <= 0. { return false; }
+    let eye = floor(g.eye_time.xyz);
+    let base = vec3<i32>(eye) + vec3(g.origin.x, 0, g.origin.z) * 4096;
+    let c = base * 4 + vec3<i32>(floor((at + (g.eye_time.xyz - eye) - n * 0.02) * 4.));
+    return cell_hash(c.xz + c.y * vec2(37, 101)) < FAR_GAPS * part;
 }
