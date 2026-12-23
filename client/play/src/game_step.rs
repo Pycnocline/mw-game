@@ -227,6 +227,7 @@ impl VoxelGame {
         };
         self.dim.simulation.advance(elapsed, &mut scene);
         let (drops, results) = (scene.drops, scene.results);
+        self.launch_loose();
         self.step_active_space_drops(time.from, time.to);
         #[cfg(feature = "factory")]
         self.sync_forge_rings();

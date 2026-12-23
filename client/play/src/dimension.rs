@@ -73,14 +73,10 @@ impl DimensionInstance {
         slot_of: mw_stream::SlotMap,
     ) -> Result<Self, String> {
         let simulation = PlayState::open(registry, seed, saving.as_deref_mut(), config)?;
-        let actors = ActorsState::open(
-            seed,
-            saving.as_deref(),
-            &simulation.state().packs,
-            simulation.now_ms(),
-        )?;
-        let physics = Physics::open(saving.as_deref(), simulation.now_ms());
-        let tickets = crate::load_tickets::open(saving.as_deref())?;
+        let (saved, now) = (saving.as_deref(), simulation.now_ms());
+        let actors = ActorsState::open(seed, saved, &simulation.state().packs, now)?;
+        let mut physics = Physics::open(saved, now);
+        let tickets = crate::load_tickets::open(saved)?;
         #[cfg(feature = "factory")]
         let mesher = crate::plates::mesher(simulation.state().models.as_ref());
         #[cfg(not(feature = "factory"))]
@@ -93,23 +89,21 @@ impl DimensionInstance {
         let mut streamer =
             ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of.clone());
         streamer.set_clean_cache_dim(dim_id, seed);
+        let spaces = crate::spaces::SpaceHost::open(registry, saved, slot_of, dim_id, now)?;
+        if spaces.has_fleet() {
+            physics.set_fall_mode(mw_mod_physics::FallMode::Bodies);
+        }
         Ok(Self {
             dim_id: dim_id.to_owned(),
             cut,
             chest_pages: Default::default(),
-            area: crate::area_tool::open(saving.as_deref()),
-            casting: crate::casting::open(saving.as_deref()),
-            village: crate::village::open(saving.as_deref()),
-            voyage: crate::voyage::open(saving.as_deref()),
-            circuit: crate::circuit::Circuits::open(registry, saving.as_deref()),
-            spaces: crate::spaces::SpaceHost::open(
-                registry,
-                saving.as_deref(),
-                slot_of,
-                dim_id,
-                simulation.now_ms(),
-            )?,
-            works: crate::works::Works::open(registry, saving.as_deref()),
+            area: crate::area_tool::open(saved),
+            casting: crate::casting::open(saved),
+            village: crate::village::open(saved),
+            voyage: crate::voyage::open(saved),
+            circuit: crate::circuit::Circuits::open(registry, saved),
+            spaces,
+            works: crate::works::Works::open(registry, saved),
             tickets,
             rigs: Default::default(),
             deck_rigs: Default::default(),

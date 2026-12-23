@@ -20,7 +20,7 @@ use crate::dropped::Dropped;
 use crate::production::Frame;
 use crate::saving::Saving;
 use blast::{Blast, BLAST_DOMAIN};
-use mw_mod_physics::{decode_v1, encode_v1, PhysicsRead, PhysicsState, Pos};
+use mw_mod_physics::{decode_v1, encode_v1, FallMode, PhysicsRead, PhysicsState, Pos};
 use mw_mod_terrain::{TerrainStage, TerrainState};
 use mw_runtime::local::Interval;
 use mw_runtime::StateStore;
@@ -40,6 +40,8 @@ pub(crate) struct Physics {
     legacy: bool,
     /// 这一帧由物理和爆炸写下的格子，下一帧回流的同一事件已经入过队，不再重复通知。
     own: BTreeSet<(Pos, BlockId)>,
+    /// 本帧待移交给车队物理的悬空重力方块连通簇。
+    loose: Vec<Vec<(Pos, BlockId)>>,
     /// 引信与冲击波，和下落、流体同一个时钟。
     pub(crate) blast: Blast,
 }
@@ -93,6 +95,7 @@ impl Physics {
             state: PhysicsState::at(now_ms),
             legacy: false,
             own: BTreeSet::new(),
+            loose: Vec::new(),
             blast: Blast::fresh(now_ms),
         }
     }
@@ -154,6 +157,18 @@ impl Physics {
 
     pub(crate) fn state(&self) -> &PhysicsState {
         &self.state
+    }
+
+    pub(crate) fn set_fall_mode(&mut self, mode: FallMode) {
+        self.state.set_fall_mode(mode);
+    }
+
+    pub(crate) fn fall_in_grid(&mut self, positions: &[Pos]) {
+        self.state.fall_in_grid(positions);
+    }
+
+    pub(crate) fn take_loose(&mut self) -> Vec<Vec<(Pos, BlockId)>> {
+        std::mem::take(&mut self.loose)
     }
 
     /// 吸收这一帧的世界事件。
@@ -219,6 +234,7 @@ impl Frame<'_> {
             reg: self.registry,
         };
         let proposed = ph.state.advance(&view, to);
+        ph.loose.extend(proposed.loose);
         let mut stage = TerrainStage::default();
         for &(p, b) in &proposed.sets {
             stage.set(p, b);

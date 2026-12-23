@@ -8,6 +8,9 @@ mod forge;
 #[cfg(test)]
 mod forge_tests;
 mod journal;
+mod loose;
+#[cfg(test)]
+mod loose_tests;
 mod ring_edit;
 #[cfg(test)]
 mod ring_edit_tests;

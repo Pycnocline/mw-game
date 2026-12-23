@@ -7,7 +7,7 @@ use crate::authority::terrain::bulk::{group, ChunkEdits};
 use crate::authority::terrain::{TerrainEvent, TerrainSnapshot, TERRAIN_ID};
 use crate::authority::writers;
 use anyhow::{anyhow, Context, Result};
-use mw_fleet::{Catalog, Controls, Fleet, Lost, Moved, Outcome, Place, SpaceKey, Tune};
+use mw_fleet::{Catalog, Controls, Fleet, Lost, Moved, Place, SpaceKey, Tune};
 use mw_runtime::action::ResKey;
 use mw_session::PlayerId;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, World, AIR};
@@ -33,6 +33,7 @@ pub(in crate::authority) struct Yard {
     pub(in crate::authority) fleet: Fleet,
     pub(in crate::authority) catalog: Catalog,
     pub(in crate::authority) drivers: BTreeMap<SpaceKey, Driver>,
+    pub(super) loose_keys: BTreeSet<SpaceKey>,
     /// 地形流水读到第几条。
     seen: Option<u64>,
 }
@@ -76,6 +77,7 @@ impl Yard {
             fleet: Fleet::new(Tune::default()),
             catalog: catalog(names)?,
             drivers: BTreeMap::new(),
+            loose_keys: BTreeSet::new(),
             seen: None,
         })
     }
@@ -147,6 +149,7 @@ impl Decks {
             if !bad.is_empty() {
                 eprintln!("mw-network: {} 辆载具读不懂，原样留在存档里", bad.len());
             }
+            self.restore_loose_keys(&mut yard);
             self.known = yard.fleet.keys().map(|k| (k, self.stamp)).collect();
             self.stamp += 1;
             self.yard = Some(yard);
@@ -179,11 +182,14 @@ impl AuthorityState {
             .fleet
             .step(&Land(terrain), &mut decks.spaces, &yard.catalog, now);
         yard.drivers.retain(|k, _| yard.fleet.core(*k).is_some());
+        yard.prune_loose();
+        let has_loose = yard.has_settled_loose();
         if !(out.lost.is_empty() && out.gone.is_empty() && out.split.is_empty()) {
             self.settle(None, &ChunkEdits::new(), &out)?;
         }
-        if now % CLEAR_EVERY_MS < u64::from(self.world.tick_ms()) {
-            self.clear_wrecks()?;
+        let due = now % CLEAR_EVERY_MS < u64::from(self.world.tick_ms());
+        if due || has_loose {
+            self.clear_wrecks(!due)?;
         }
         Ok(())
     }
@@ -213,37 +219,6 @@ impl AuthorityState {
                 yard.fleet.control(key, Controls::default());
             }
         }
-    }
-
-    /// 停稳的残骸放回地上，放不下的拆成掉落物。只落在人人都能改的区块里。
-    fn clear_wrecks(&mut self) -> Result<()> {
-        let Some(yard) = self.decks.yard.as_ref() else {
-            return Ok(());
-        };
-        let around: BTreeSet<ChunkPos> = yard
-            .fleet
-            .wrecks()
-            .into_iter()
-            .flat_map(|k| self.decks.landing(k))
-            .filter(|c| self.grants.everyone_owns(*c))
-            .collect();
-        if around.is_empty() {
-            return Ok(());
-        }
-        let mut world = self.piece_of_world(&around)?;
-        let blocks = self.deck_blocks()?;
-        let decks = &mut self.decks;
-        let yard = decks.yard.as_mut().context("fleet missing")?;
-        let free = |b| mw_world::fluid::replaceable(&*blocks, b) || blocks.is_liquid(b);
-        let mut out = Outcome::default();
-        let cleared = yard
-            .fleet
-            .clear_wrecks(&mut world, &mut decks.spaces, &yard.catalog, &free);
-        out.lost = cleared.lost;
-        for parked in cleared.parked {
-            self.commit_landed(None, &world, &parked.moved, parked.turn)?;
-        }
-        self.settle(None, &ChunkEdits::new(), &out)
     }
 
     /// 从快照里抄出几个区块，成批搬方块时当作整个世界。没抄进来的当没加载，也就碰不到。

@@ -157,6 +157,11 @@ fn free(registry: &dyn BlockRegistry, id: BlockId) -> bool {
 }
 
 impl SpaceHost {
+    /// 是否持有本地车队（单机为真，未建车队时为假）。
+    pub(crate) fn has_fleet(&self) -> bool {
+        self.yard.is_some()
+    }
+
     /// 主世界的方块变化告诉车队，车轮下面的地形才会更新。
     pub(crate) fn on_world_events(&mut self, events: &[WorldEvent]) {
         let Some(yard) = self.yard.as_mut().filter(|y| !y.fleet.is_empty()) else {

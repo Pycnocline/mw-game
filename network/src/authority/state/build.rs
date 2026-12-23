@@ -285,6 +285,10 @@ pub(in crate::authority) fn build_state(
         }
         eprintln!("mw-network: journal replay {replayed:?}");
     }
+    state.enable_loose_bodies()?;
+    for dim in state.extra_dims() {
+        state.in_dim(&dim, AuthorityState::enable_loose_bodies)??;
+    }
     Ok((state, budget, packs.info, handles))
 }
 

@@ -16,7 +16,7 @@ use crate::authority::terrain::bulk::group;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
 use mw_mod_environment::EnvironmentRead;
-use mw_mod_physics::{decode_v1, encode_v1, PhysicsState, Pos};
+use mw_mod_physics::{decode_v1, encode_v1, FallMode, PhysicsState, Pos};
 use mw_runtime::StateStore;
 use mw_world::{snow_steps, snowfall, snowmelt, BlockId, Chunk, ChunkPos, LocalPos};
 use mw_worldgen::water_tone::precipitation_at;
@@ -202,26 +202,30 @@ impl AuthorityState {
             }
             proposed
         };
-        if proposed.sets.is_empty() {
+        if proposed.sets.is_empty() && proposed.loose.is_empty() {
             return Ok(());
         }
-        let edits = group(&proposed.sets);
-        // 与单机一致：地形拒绝写入（区块恰在此刻被淘汰）时丢弃这一批，队列由后续区块事件重建。
-        if !self.land_bulk(&edits)? {
-            return Ok(());
-        }
-        for (pos, cells) in edits {
-            let key = at(pos);
-            let rev = self.chunk_revs.get(&key).copied().unwrap_or(0);
-            self.wildlife.physics.revs.insert(key, rev);
-            if let Some(seen) = self.wildlife.physics.seen.get_mut(&pos) {
-                for (p, id) in cells {
-                    seen.set(p, id);
+        if !proposed.sets.is_empty() {
+            let edits = group(&proposed.sets);
+            // 与单机一致：地形拒绝写入（区块恰在此刻被淘汰）时丢弃这一批，队列由后续区块事件重建。
+            if !self.land_bulk(&edits)? {
+                let back: Vec<Pos> = proposed.loose.iter().flatten().map(|&(p, _)| p).collect();
+                self.wildlife.fall_in_grid(&back);
+                return Ok(());
+            }
+            for (pos, cells) in edits {
+                let key = at(pos);
+                let rev = self.chunk_revs.get(&key).copied().unwrap_or(0);
+                self.wildlife.physics.revs.insert(key, rev);
+                if let Some(seen) = self.wildlife.physics.seen.get_mut(&pos) {
+                    cells.into_iter().for_each(|(p, id)| {
+                        seen.set(p, id);
+                    });
                 }
             }
+            self.spawn_leaf_decay_drops(&proposed.decayed, &proposed.broke)?;
         }
-        self.spawn_leaf_decay_drops(&proposed.decayed, &proposed.broke)?;
-        Ok(())
+        self.launch_loose(proposed.loose)
     }
 
     /// 自然枯萎的树叶按坐标只结算一次树苗概率掉落；剪刀专属植物失去支撑时只给常规与概率产物。
@@ -277,5 +281,17 @@ impl super::Wildlife {
     /// 世界种子，查地区降水用。
     pub(in crate::authority) fn seed(&self) -> u64 {
         self.env.seed()
+    }
+
+    /// 设置重力方块下落模式，见 [`PhysicsState::set_fall_mode`]。
+    pub(in crate::authority) fn set_fall_mode(&mut self, mode: FallMode) {
+        self.physics.state.set_fall_mode(mode);
+    }
+
+    /// 将这些重力方块退回逐格下落兜底。
+    pub(in crate::authority) fn fall_in_grid(&mut self, positions: &[Pos]) {
+        if !positions.is_empty() {
+            self.physics.state.fall_in_grid(positions);
+        }
     }
 }
