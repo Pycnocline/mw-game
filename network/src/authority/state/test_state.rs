@@ -41,6 +41,8 @@ impl AuthorityState {
             )),
             save_dir: std::path::PathBuf::new(),
             resident: Default::default(),
+            last_in_window: Default::default(),
+            force_loaded: Default::default(),
             spawn: None,
             world,
             pack_history: Default::default(),

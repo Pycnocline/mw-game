@@ -28,15 +28,15 @@ pub const MAX_VIEW: [u8; 2] = [24, 8];
 #[derive(Clone, Debug, Default)]
 pub(super) struct Regions {
     view: ViewRadius,
-    rules: BTreeMap<PlayerId, Vec<Rule>>,
-    centers: Arc<RwLock<BTreeMap<PlayerId, Window>>>,
+    pub(super) rules: BTreeMap<PlayerId, Vec<Rule>>,
+    pub(super) centers: Arc<RwLock<BTreeMap<PlayerId, Window>>>,
 }
 
 // 只保存视距内每个轴坐标的进入代次。三轴最后进入的时间就是整个区块
 // 连续可见的起点。跨界时重叠部分保留基线，往返和重连则必须重新拉取。
 #[derive(Clone, Debug, Default)]
-struct Window {
-    center: Option<ChunkPos>,
+pub(super) struct Window {
+    pub(super) center: Option<ChunkPos>,
     revision: u64,
     axes: [BTreeMap<i32, u64>; 3],
 }
@@ -62,7 +62,7 @@ impl Window {
             }
         }
     }
-    fn epoch(&self, p: ChunkPos) -> Option<u64> {
+    pub(super) fn epoch(&self, p: ChunkPos) -> Option<u64> {
         Some(
             *self.axes[0]
                 .get(&p.x)?
@@ -211,22 +211,6 @@ impl AuthorityGrants {
             }
         }
     }
-    pub(in crate::authority) fn in_use(&self, pos: ChunkPos) -> bool {
-        let members = self.open.iter().flat_map(|o| o.directory.members());
-        (self.regions.rules.keys().copied())
-            .chain(members.map(PlayerId))
-            .any(|id| self.permits(id, pos, false))
-    }
-
-    /// 所有当前激活区域视距窗口的中心区块坐标。
-    pub(in crate::authority) fn active_centers(&self) -> Vec<ChunkPos> {
-        self.regions
-            .centers
-            .read()
-            .map(|map| map.values().filter_map(|w| w.center).collect())
-            .unwrap_or_default()
-    }
-
     /// 是否属于精确授权块（含出生区块），常驻淘汰兜底路径不得移除此类区块。
     pub(in crate::authority) fn is_exact_grant(&self, pos: ChunkPos) -> bool {
         self.visible.iter().any(|&(_, p)| p == pos)

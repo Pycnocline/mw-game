@@ -153,6 +153,7 @@ impl AuthorityState {
         self.presence.1.remove(&id);
         let _ = self.forces.register_target(id.0, 1.0, None);
         self.grants.track_position(id, pose.feet);
+        self.reconcile_residency();
         let out_meta = meta.map(|_| {
             let sp = pose.aboard.map(|a| a.space);
             physics::server_meta(self.cur_dim.as_str(), sp, ms, version, mode, rel_vel)

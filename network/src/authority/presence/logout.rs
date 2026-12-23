@@ -18,6 +18,7 @@ impl AuthorityState {
         self.forces.remove_target(id.0);
         self.active_players.remove(&id);
         self.grants.clear_position(id);
+        self.reconcile_residency();
     }
 
     pub(in crate::authority) fn expire_players(&mut self) {
@@ -41,11 +42,16 @@ impl AuthorityState {
                 (joined || now.saturating_sub(at) >= APPROACH_LEASE_MS).then_some((id, joined))
             })
             .collect();
+        let mut cleared = false;
         for (id, joined) in stale {
             self.presence.1.remove(&id);
             if !joined {
                 self.grants.clear_position(id);
+                cleared = true;
             }
+        }
+        if cleared {
+            self.reconcile_residency();
         }
     }
 

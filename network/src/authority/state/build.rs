@@ -198,6 +198,8 @@ pub(in crate::authority) fn build_state(
             factory,
             spawn: save.meta.spawn,
             resident: Default::default(),
+            last_in_window: Default::default(),
+            force_loaded: Default::default(),
             presence: Default::default(),
             players: crate::authority::players::Players::new(item_reg, recipes),
             chests,

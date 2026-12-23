@@ -23,6 +23,7 @@ pub(super) fn tick_extra(st: &mut AuthorityState) -> Result<()> {
     for dim in st.extra_dims() {
         st.in_dim(&dim, |st| {
             st.step_world()
+                .map(|_| st.reconcile_residency())
                 .and_then(|_| st.wildlife.tick(st.world.tick_ms().into()))
                 .and_then(|_| st.step_nature())
                 .and_then(|_| st.step_fleet())

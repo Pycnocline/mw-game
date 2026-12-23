@@ -114,6 +114,9 @@ pub(super) fn use_block(
     });
     if let Some(feet) = landing {
         st.grants.track_position(player, feet);
+        let _ = st.in_dim(&target, |st| {
+            st.reconcile_residency();
+        });
     }
     Ok(Some(receipt))
 }

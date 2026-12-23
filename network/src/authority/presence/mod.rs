@@ -245,6 +245,7 @@ impl AuthorityState {
         player.version = player.version.saturating_add(1);
         player.walk.turn_away();
         self.grants.track_position(id, feet);
+        self.reconcile_residency();
         true
     }
 }

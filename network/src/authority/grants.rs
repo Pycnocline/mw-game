@@ -6,6 +6,7 @@
 mod open;
 mod permissions;
 mod region;
+mod window;
 use super::grants_policy::apply_directive;
 use super::policy::SharedPolicy;
 use anyhow::{bail, ensure, Context, Result};
