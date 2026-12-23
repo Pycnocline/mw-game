@@ -1,9 +1,10 @@
-//! 游戏层的联机命令换成会话命令。
+//! 游戏层的命令换成会话命令。
 
 use mw_net::SessionCmd;
 use mw_play::RemoteCmd;
 
-pub(super) fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
+/// 游戏层排出的一条联机命令。
+pub fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
     match cmd {
         RemoteCmd::Casting { text, pour } => SessionCmd::Intent {
             system: "casting".into(),

@@ -3,7 +3,7 @@ use super::Play;
 use crate::overlay::NetBadgeKind;
 use mw_net::{SceneDrop, WildlifeView};
 use mw_net::{SessionState, Transport};
-use mw_play::{RemoteActor, RemoteDrop};
+use mw_net_glue::{remote_actor, scene_drop};
 use mw_ui::i18n::{tr, tr_args};
 use mw_world::{Chunk, ChunkPos};
 
@@ -95,14 +95,7 @@ impl Play {
             view.serial,
             view.revision,
             view.env,
-            view.actors.into_iter().map(|a| RemoteActor {
-                id: a.id,
-                kind: a.kind,
-                pos_mm: a.pos_mm,
-                vel_mm_s: a.vel_mm_s,
-                yaw_mdeg: a.yaw_mdeg,
-                hurt_seq: a.hurt_seq,
-            }),
+            view.actors.into_iter().map(remote_actor),
         );
     }
 }
@@ -123,21 +116,5 @@ impl Play {
         self.sync_cursor();
         let cause = death.source.cause();
         self.set_notice(tr_args("desk.net.died", &[("cause", cause)]));
-    }
-}
-
-/// 服务端场景里的一堆掉落物，换成游戏本体认的样子。
-pub(super) fn scene_drop(d: SceneDrop) -> RemoteDrop {
-    RemoteDrop {
-        id: d.id,
-        item: d.item,
-        pos_mm: d.pos_mm,
-        local_pos_mm: d.local_pos_mm,
-        dim: d.dim,
-        space_id: d.space_id,
-        frame: d.frame,
-        time_ms: d.time_ms,
-        version: d.version,
-        count: d.count,
     }
 }

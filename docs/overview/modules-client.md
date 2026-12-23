@@ -106,6 +106,7 @@ flowchart TB
 - **mw-session**（`crates/mw-session`）：联机会话纯状态机，按玩家去重，重连时选择差量或快照；无依赖，被 `mw-network` 与 `mw-net` 使用。
 - **mw-network**（`network/`，独立工作区）：加密连接与实时权威服务端。QUIC 优先，UDP 不通时回退 TCP + TLS 1.3，两条路径共用身份与指纹验证；支持只读场景同步、一致快照读盘、过渡存档双槽选新、幂等命令闭环与在线玩家列表（#1010 / #1014–#1016）。依赖 `mw-world`、`mw-save`、`mw-runtime`、`mw-wire`、`mw-session`、`mw-mod-drops`；被 `mw-net` 使用。
 - **mw-net**（`client/net`）：客户端联机会话门面。在独立后台线程运行异步网络协议，对外暴露非阻塞轮询接口、`RemoteChunkSource`、权威命令发送与断线幂等重连（#1029）。依赖 `mw-network`、`mw-session`、`mw-world`；被 `mw-desktop`、`mw-local-host` 使用。
+- **mw-net-glue**（`client/glue`）：游戏层命令、方块改动、掉落和生物与会话层之间的换算。依赖 `mw-net`、`mw-network`、`mw-play`；被 `mw-desktop` 和 `mw-net` 的对照测试使用。
 - **mw-local-host**（`client/host`）：单人世界的本地宿主。在本进程里开权威服务并让本机玩家连上，管存档锁、推进、自动存档、暂停和退出；状态在模拟线程上取，区块编码和提交在另一个线程上做。默认不用，`MW_LOCAL_HOST=1` 打开（#2825）。依赖 `mw-net`、`mw-network`、`mw-migrate`、`mw-save`；被 `mw-desktop` 使用。
 - **整体缺口**：联机最小闭环已接线（#1021 / #1029 / #1030）；独立权威服务端的系统级验证仍在途（#1023）。
 

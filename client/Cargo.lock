@@ -1995,6 +1995,7 @@ dependencies = [
  "mw-mod-claims",
  "mw-mod-waypoints",
  "mw-net",
+ "mw-net-glue",
  "mw-network",
  "mw-play",
  "mw-player",
@@ -2786,6 +2787,7 @@ dependencies = [
  "anyhow",
  "glam 0.29.3",
  "mw-items",
+ "mw-net-glue",
  "mw-network",
  "mw-play",
  "mw-player",
@@ -2798,6 +2800,16 @@ dependencies = [
  "mw-worldgen",
  "tempfile",
  "tokio",
+]
+
+[[package]]
+name = "mw-net-glue"
+version = "0.2.0"
+dependencies = [
+ "mw-net",
+ "mw-network",
+ "mw-play",
+ "mw-world",
 ]
 
 [[package]]

@@ -1,8 +1,8 @@
 //! 场地：单机搭好的熔星炉存档，和一个照桌面端做事的客户端。
 use crate::voxel_app::players::*;
-use crate::voxel_app::remote_life::scene_drop;
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_net::{Mode, RemoteChunkSource, RemoteConfig, SessionCmd, SessionEvent, Trust};
+use mw_net_glue::scene_drop;
 use mw_network::authority::AuthorityService;
 use mw_network::identity::Identity;
 use mw_play::{PackConfig, RemoteCmd, Survival, WorldProfile};

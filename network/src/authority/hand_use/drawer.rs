@@ -35,10 +35,9 @@ pub(in crate::authority) fn plan_use(
     if locked.is_some_and(|a| !a.allows(player.0)) {
         return Ok(None);
     }
-    let Some(chest) = views.containers.chest(pos) else {
-        return Ok(None);
-    };
-    let word = chest.cap_word();
+    // 指令、蓝图或工程单位放下的抽屉柜还没有容器记录，按空柜算。
+    let chest = views.containers.chest(pos);
+    let word = chest.as_ref().map_or(0, |c| c.cap_word());
     let current = match word & !CONVERT_FLAG {
         0 => spec.cap,
         cap => cap,
@@ -50,7 +49,8 @@ pub(in crate::authority) fn plan_use(
     check_aim(eye, pos, Sight::Block, &|p| views.terrain.solid(p))
         .map_err(|r| anyhow!("rejected: {r:?}"))?;
     let mut stages = BaseStages::default();
-    let filled = Write::Drawer(next | (word & CONVERT_FLAG), chest.keyed());
+    let keyed = chest.map_or_else(|| vec![None; spec.slots], |c| c.keyed());
+    let filled = Write::Drawer(next | (word & CONVERT_FLAG), keyed);
     stages.containers.put(pos, filled);
     if !creative {
         let intent = Intent {

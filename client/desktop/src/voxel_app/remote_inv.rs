@@ -3,15 +3,14 @@
 #[cfg(feature = "factory")]
 mod look;
 mod machine;
-mod session_cmd;
 #[cfg(feature = "vault")]
 mod vault;
 
 use super::Play;
 use mw_net::PredictionId;
+use mw_net_glue::session_cmd;
 use mw_play::{Action, RemoteCmd, Tell};
 use mw_world::BlockPos;
-use session_cmd::session_cmd;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 箱子或熔炉窗口开启后定期复核目标。

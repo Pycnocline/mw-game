@@ -1,11 +1,11 @@
 //! 真实服务端加真实联机客户端的台架：本机只喂输入，命令经会话发出，世界与背包以服务端为准。
 
-use super::super::session_cmd;
 use glam::Vec3;
 use mw_net::{
     Mode, NetSession, PlayerId, PlayerPose, PredictionId, RemoteChunkSource, RemoteConfig,
     SessionEvent, Trust,
 };
+use mw_net_glue::session_cmd;
 use mw_network::authority::{
     hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService, CommandPerm,
 };

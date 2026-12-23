@@ -11,7 +11,7 @@ use super::{gamepad, pacing, shell::Shell, Play};
 use crate::overlay::{NetAction, NetHudState, Overlay};
 use crate::{voxel_ui::VoxelUi, voxel_view as view};
 use glam::{Vec2, Vec3};
-use mw_net::{negotiate_server_packs, NetSession, RemoteChunkSource, RemoteConfig, SessionCmd};
+use mw_net::{negotiate_server_packs, NetSession, RemoteChunkSource, RemoteConfig};
 use mw_play::{pack_config_from_requirements, VoxelGame};
 use std::{
     collections::HashSet,
@@ -143,21 +143,7 @@ impl Play {
         let Some(session) = &self.net else { return };
         self.game.send_remote_edits(|pos, block, click| {
             let pos = [pos.x, pos.y, pos.z];
-            let cmd = if block == "base:air" {
-                SessionCmd::BreakBlock { pos }
-            } else if let Some(click) = click {
-                // 带朝向的放置：服务端按被点的面和放置环境选楼梯、台阶、朝向方块的变体。
-                SessionCmd::UseBlock {
-                    pos: click.pos,
-                    face: click.face,
-                    look: click.look,
-                }
-            } else {
-                SessionCmd::PlaceBlock {
-                    pos,
-                    block: block.to_owned(),
-                }
-            };
+            let cmd = mw_net_glue::edit_cmd(pos, block, click);
             session.send(cmd).map(|key| key.0)
         });
     }

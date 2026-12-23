@@ -2,7 +2,7 @@
 # 只有主线玩法测试能创建缓存。只读任务未恢复缓存时，直接编译即可。
 set -euo pipefail
 # 按实际耗时判过的测试，不和别的程序同时跑；新写这类测试要加到这里，能数步数或比耗时之比更好。
-alone=(--alone load_spikes --alone idle_step --alone remote_chat)
+alone=(--alone load_spikes --alone idle_step --alone remote_chat --alone host_parity)
 cd "$(dirname "$0")/../../client"
 case "${1:?缓存模式}" in
     read|write) mode="$1"; shift ;;
