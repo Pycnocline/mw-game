@@ -33,7 +33,9 @@ pub fn part(mesh: &MeshData, slot: &dyn Fn(u32) -> u16, skirt: Option<f32>) -> M
 mod tests {
     use super::*;
     use mw_scene::voxel::vertex::flags;
-    use mw_world::{FLAG_CARD, FLAG_EMISSIVE, FLAG_FLAME, FLAG_LIQUID_SURFACE, FLAG_WAVING};
+    use mw_world::{
+        FLAG_CARD, FLAG_EMISSIVE, FLAG_FLAME, FLAG_INNER_LEAF, FLAG_LIQUID_SURFACE, FLAG_WAVING,
+    };
 
     #[test]
     fn flag_values_agree_with_renderer() {
@@ -42,6 +44,7 @@ mod tests {
         assert_eq!(FLAG_EMISSIVE, flags::EMISSIVE);
         assert_eq!(FLAG_CARD, flags::CARD);
         assert_eq!(FLAG_FLAME, flags::FLAME);
+        assert_eq!(FLAG_INNER_LEAF, flags::INNER_LEAF);
     }
 
     #[test]

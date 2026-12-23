@@ -6,7 +6,7 @@
 
 use crate::block::{BlockRegistry, AIR};
 use crate::coords::{ChunkPos, Face, CHUNK_SIZE};
-use crate::face::{emit_quad, FaceInfo};
+use crate::face::{emit_quad, inner_leaf, FaceInfo};
 use crate::finish::{far_texture, MeshDetail};
 use crate::lod_face::face_info;
 use crate::lod_near::Near;
@@ -167,6 +167,8 @@ impl LodMesher {
         });
         // 压在冰下的液面不起伏，与细网格一致。
         info.flags &= lod_lid::calm(registry, nid);
+        let bushy = |id| registry.def(id).is_some_and(|d| d.finish.bushy.is_some());
+        info.flags |= inner_leaf(bushy(id) && bushy(nid), registry.emission(id) > 0);
         Some((info, translucent, drop))
     }
 }

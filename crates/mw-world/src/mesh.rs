@@ -25,6 +25,10 @@ pub const FLAG_CARD: u8 = 16 | FLAG_WAVING;
 ///
 /// 32 与水色共用；液体不会同时是火苗，所以固定带上 [`FLAG_EMISSIVE`] 且没有 [`FLAG_LIQUID_SURFACE`]。
 pub const FLAG_FLAME: u8 = 32 | FLAG_EMISSIVE;
+/// 顶点标志：夹在两格树叶之间的面。渲染器可以不画它，树冠就只剩外壳，从孔里看得穿；照画也不错。
+///
+/// 32 单独出现才算：带 [`FLAG_EMISSIVE`] 的是火苗，带 [`FLAG_LIQUID_SURFACE`] 的是水色。会发光的树叶不标。
+pub const FLAG_INNER_LEAF: u8 = 32;
 /// 水色下标在顶点标志里的起始位（占两位，0 为贴图原色）。8 已被细分盒体占用。
 pub const WATER_TONE_SHIFT: u8 = 4;
 

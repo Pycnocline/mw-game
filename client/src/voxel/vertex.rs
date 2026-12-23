@@ -65,6 +65,10 @@ pub mod flags {
     /// without [`LIQUID`]. Test with [`is_flame`].
     pub const FLAME: u8 = 32 | EMISSIVE;
 
+    /// A face between two leaf blocks: 32 without [`EMISSIVE`] and [`LIQUID`].
+    /// A renderer may skip it, so a tree crown is a shell one can see through.
+    pub const INNER_LEAF: u8 = 32;
+
     /// Hurt tint on an actor vertex: 16 doubles as a water tone bit, and water
     /// always sets [`LIQUID`] while cards always set [`SWAY`], so bit 16 without
     /// either marks a hurt-tinted actor vertex. The quantized intensity (1..=4,

@@ -9,11 +9,11 @@ use crate::bushy::mesh_bushy;
 use crate::coords::{ChunkPos, Face};
 use crate::cover::mesh_cover;
 use crate::cull::{ones, FaceRows, S};
-use crate::face::{emit_quad, FaceInfo, Sampler};
+use crate::face::{emit_quad, inner_leaf, FaceInfo, Sampler};
 use crate::face_buf::STRIDE;
 use crate::finish::MeshDetail;
 use crate::look::{class, Look};
-use crate::mesh::{ChunkMesh, ChunkMesher};
+use crate::mesh::{ChunkMesh, ChunkMesher, FLAG_EMISSIVE};
 use crate::shade::LightSums;
 use crate::special::mesh_special;
 use crate::world::BlockAccess;
@@ -120,6 +120,8 @@ fn cube_face(s: &Sampler, sums: &LightSums, fi: usize, axes: [usize; 3], at: [us
     // 连坡：侧面外侧低一格也开了此项时改用顶面贴图，同 `finish::face_texture`。
     let joined = me.joins_slope && axes[0] != 1 && look(front - STRIDE[1]).joins_slope;
     let c = sums.corners(front, step[1], step[2]);
+    let inner = me.has(class::BUSHY) && look(front).has(class::BUSHY);
+    let plain = if fi == TOP { me.top_flags } else { me.flags };
     let info = FaceInfo {
         texture: match &me.joins {
             Some(joins) => joins.tile(Face::ALL[fi], |d| {
@@ -129,7 +131,7 @@ fn cube_face(s: &Sampler, sums: &LightSums, fi: usize, axes: [usize; 3], at: [us
             }),
             None => me.textures[if joined { TOP } else { fi }],
         },
-        flags: if fi == TOP { me.top_flags } else { me.flags },
+        flags: plain | inner_leaf(inner, plain & FLAG_EMISSIVE != 0),
         ao: c.ao,
         sky: c.sky,
         block: c.block,

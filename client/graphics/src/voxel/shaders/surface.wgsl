@@ -55,6 +55,8 @@ const CARD = 17u;
 const LIQUID = 2u;
 const EMISSIVE = 4u;
 const FINE_UV = 8u;
+// 夹在两格树叶之间的面。32 单独出现才算，见 mw-world 的 FLAG_INNER_LEAF。
+const INNER_LEAF = 32u;
 // 生物受击乘色：16 无摆动无液体时标出受伤强度，写入 ao 两位。
 const HURT = 16u;
 const HURT_TINT = vec3(1., 0.35, 0.35);

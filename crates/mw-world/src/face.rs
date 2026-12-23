@@ -6,9 +6,20 @@ use crate::cull::{FaceRows, Masks};
 use crate::face_buf::NeighborBuf;
 use crate::finish::{face_texture, MeshDetail};
 use crate::look::Look;
-use crate::mesh::{MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE, FLAG_WAVING};
+use crate::mesh::{
+    MeshData, Vertex, FLAG_EMISSIVE, FLAG_INNER_LEAF, FLAG_LIQUID_SURFACE, FLAG_WAVING,
+};
 use crate::tint::TintField;
 use crate::world::{BlockAccess, Light};
+
+/// 树叶之间的面要带的标志，见 [`FLAG_INNER_LEAF`]。
+pub(crate) fn inner_leaf(inner: bool, glows: bool) -> u8 {
+    if inner && !glows {
+        FLAG_INNER_LEAF
+    } else {
+        0
+    }
+}
 
 /// 一个面的全部可见属性。两个面此结构相等，且 [`FaceInfo::uniform`]，才能合并。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -151,10 +162,11 @@ impl Sampler<'_> {
             return None;
         }
         // 树冠外层已被叶簇盖住，树叶之间的面看不见，不画可少填很多像素。
-        if self.detail.bushy_leaves && self.is_bushy(id) && self.is_bushy(n) {
+        let inner = self.is_bushy(id) && self.is_bushy(n);
+        if self.detail.bushy_leaves && inner {
             return None;
         }
-        let mut flags = 0;
+        let mut flags = inner_leaf(inner, r.emission(id) > 0);
         if r.is_waving(id) {
             flags |= FLAG_WAVING;
         }

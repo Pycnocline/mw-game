@@ -8,7 +8,9 @@ const CANOPY_DEEP = vec3(3.6, 3.1, 1.4);
 // 团块最暗处还剩几成光。
 const CLUMP_DARK = 0.3;
 // 远处的树冠挖掉几成。
-const FAR_GAPS = 0.36;
+const FAR_GAPS = 0.27;
+// 远处树冠的顶面比正侧面亮这么多倍。
+const CROWN_LIT = 2.8;
 // 枝叶挡着枝叶，光还能从缝里绕进来，遮蔽最多压到几成。
 const CANOPY_LEAST = 0.55;
 
@@ -57,13 +59,29 @@ fn clumped(at: vec3<f32>) -> f32 {
     return mix(CLUMP_DARK, 1., smoothstep(0.32, 0.66, lush));
 }
 
-// 远处的树叶方块外面没有叶簇，贴图上的小孔也缩没了，整棵树成了实心的方块堆。这里按四分之一格一块
-// 挖几处空，透得过光。`drawn` 是一个像素盖住几个画上去的像素，近处不挖；再远一块不到一个像素，也不挖。
-fn far_gap(at: vec3<f32>, n: vec3<f32>, drawn: f32, texels: f32) -> bool {
-    let part = smoothstep(0.7, 1.4, drawn) * (1. - smoothstep(0.2, 0.3, drawn / texels));
+// 远处看不清枝叶，靠顶亮底暗显出树冠是圆的：顶面迎着天，底面背着天。只乘天光，灯和太阳照旧。
+fn crowned(face: vec3<f32>, to: vec3<f32>) -> f32 {
+    return mix(1., select(1. + 0.3 * face.y, mix(1., CROWN_LIT, face.y), face.y > 0.), smoothstep(25., 60., length(to)));
+}
+
+// 这个区块的内层面要不要省：近处叶子上的孔看得清，全省掉就从孔里看穿一棵空心树。按整个区块定，一个面的四角才一致。
+fn shell_only(inst: u32) -> bool { return length(settled(origins[inst].xyz + 8.) - g.eye_time.xyz) > 32.; }
+
+// 不远不近的树叶方块：贴图上的小孔前后凑巧对上，就漏出一个孤零零的亮点。这一段不留孔，补成深处的叶子；
+// 轮廓由外面的叶簇撑着。走近了孔够大，看着就是孔；远了另挖小孔，见 `far_gap`。
+fn plugged(drawn: f32) -> bool { return drawn > 0.12 && drawn < 0.55; }
+
+// 远处的树叶方块外面没有叶簇，贴图上的小孔也缩没了，整棵树成了实心的方块堆。树冠只画外壳，这里再挖出密密的小孔，
+// 看得见后面。孔按八分之一格一块，疏密随团块变；再远一块不到一个像素，换成四分之一格，更远就不挖。
+// `drawn` 是正对着看时一个像素盖住几个画上去的像素，同一棵树的各面一起变；`wide` 是一个像素最宽处盖住几格方块。
+fn far_gap(at: vec3<f32>, n: vec3<f32>, drawn: f32, wide: f32) -> bool {
+    let part = smoothstep(0.45, 0.65, drawn) * (1. - smoothstep(0.2, 0.3, wide));
     if part <= 0. { return false; }
     let eye = floor(g.eye_time.xyz);
     let base = vec3<i32>(eye) + vec3(g.origin.x, 0, g.origin.z) * 4096;
-    let c = base * 4 + vec3<i32>(floor((at + (g.eye_time.xyz - eye) - n * 0.02) * 4.));
-    return cell_hash(c.xz + c.y * vec2(37, 101)) < FAR_GAPS * part;
+    let local = at + (g.eye_time.xyz - eye) - n * 0.02;
+    let fine = select(4, 8, wide < 0.11);
+    let c = base * fine + vec3<i32>(floor(local * f32(fine)));
+    let loose = mix(0.5, 1.5, smoothstep(0.3, 0.7, puff(base, local, 2, 3)));
+    return cell_hash(c.xz + c.y * vec2(37, 101)) < FAR_GAPS * loose * part;
 }
