@@ -4,6 +4,7 @@
 //! 所以这里都是只含本次操作所需数据的小副本，构造成本与世界大小无关。
 
 use super::players::Players;
+use super::PlayerPose;
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_mod_drops::{DropStack, DropView, DropsRead};
 use mw_mod_player::{PlayerCore, PlayerRead, PlayerStage, Pose};
@@ -19,6 +20,7 @@ pub(super) struct PlayerSnap {
     id: u64,
     core: Option<PlayerCore>,
     rev: u64,
+    crouching: bool,
 }
 
 impl PlayerRead for PlayerSnap {
@@ -38,6 +40,10 @@ impl PlayerRead for PlayerSnap {
         }
     }
 
+    fn crouching(&self, player: u64) -> bool {
+        player == self.id && self.crouching
+    }
+
     fn recipes(&self) -> &RecipeRegistry {
         &self.recipes
     }
@@ -46,6 +52,17 @@ impl PlayerRead for PlayerSnap {
 impl Players {
     /// 取玩家副本。`feet` 是在线位置验证给出的脚底位置，给出时以它为权威位姿。
     pub(super) fn snap(&self, player: PlayerId, feet: Option<[f32; 3]>) -> PlayerSnap {
+        self.snap_inner(player, feet, false)
+    }
+
+    /// 取玩家副本，并带入在线位置验证给出的完整位姿（含潜行状态）。
+    pub(super) fn snap_pose(&self, player: PlayerId, pose: Option<PlayerPose>) -> PlayerSnap {
+        let feet = pose.map(|p| p.feet);
+        let crouching = pose.is_some_and(|p| p.crouching);
+        self.snap_inner(player, feet, crouching)
+    }
+
+    fn snap_inner(&self, player: PlayerId, feet: Option<[f32; 3]>, crouching: bool) -> PlayerSnap {
         let mut core = self.state.core(player.0).cloned();
         if let (Some(core), Some(feet)) = (core.as_mut(), feet) {
             core.pose = Pose {
@@ -59,6 +76,7 @@ impl Players {
             id: player.0,
             rev: self.state.rev(player.0),
             core,
+            crouching,
         }
     }
 
@@ -147,6 +165,34 @@ mod tests {
         let own = players.snap(PlayerId(2), None);
         assert_eq!(own.core(2).unwrap().pose.pos, [9.5, 80.0, 9.5]);
         assert!(players.snap(PlayerId(3), None).core(3).is_none());
+    }
+
+    #[test]
+    fn snap_pose_propagates_crouching_only_for_the_acting_player() {
+        let mut players = Players::new(registry(), Default::default());
+        players.admit(PlayerId(1), None, [0.5, 80.0, 0.5], 0);
+        let pose = PlayerPose {
+            feet: [0.5, 5.6, 0.5],
+            crouching: true,
+            ..PlayerPose::default()
+        };
+        let crouched = players.snap_pose(PlayerId(1), Some(pose));
+        assert_eq!(
+            crouched.core(1).unwrap().pose.pos,
+            [0.5, f64::from(5.6_f32), 0.5]
+        );
+        assert!(crouched.crouching(1));
+        assert!(!crouched.crouching(2));
+        let standing = players.snap_pose(
+            PlayerId(1),
+            Some(PlayerPose {
+                crouching: false,
+                ..pose
+            }),
+        );
+        assert!(!standing.crouching(1));
+        assert!(!players.snap_pose(PlayerId(1), None).crouching(1));
+        assert!(!players.snap(PlayerId(1), Some(pose.feet)).crouching(1));
     }
 
     #[test]

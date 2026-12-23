@@ -17,8 +17,9 @@ use mw_runtime::RawCmd;
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::BlockPos;
 
-/// 站立眼高与身体尺寸，与单机玩家配置一致。
+/// 站立与蹲姿眼高和身体尺寸，与单机玩家配置一致。
 const EYE_HEIGHT: f64 = 1.62;
+const CROUCH_EYE_HEIGHT: f64 = 1.27;
 const HALF_WIDTH: f32 = 0.3;
 const HEIGHT: f32 = 1.8;
 
@@ -35,8 +36,13 @@ pub(super) fn run_interact(
 }
 
 /// 站在 `feet` 的玩家够不够得着 `pos`，`bonus` 是饰品加长的距离。
-pub(super) fn reaches(feet: [f64; 3], pos: [i32; 3], bonus: u32) -> bool {
-    let eye = [feet[0], feet[1] + EYE_HEIGHT, feet[2]];
+pub(super) fn reaches(feet: [f64; 3], crouching: bool, pos: [i32; 3], bonus: u32) -> bool {
+    let eye_h = if crouching {
+        CROUCH_EYE_HEIGHT
+    } else {
+        EYE_HEIGHT
+    };
+    let eye = [feet[0], feet[1] + eye_h, feet[2]];
     let dist = (0..3)
         .map(|k| (f64::from(pos[k]) + 0.5 - eye[k]).powi(2))
         .sum::<f64>()
@@ -72,7 +78,7 @@ fn commit(
     };
     st.ensure_player(player, ticket, now)?;
     let at = BlockPos::new(pos[0], pos[1], pos[2]);
-    let snap = st.players.snap(player, st.player_position(player));
+    let snap = st.players.snap_pose(player, st.player_pose(player));
     let core = snap.core(player.0).context("player missing")?;
     let feet = core.pose.pos;
     let creative = core.mode == Mode::Creative;
@@ -87,7 +93,10 @@ fn commit(
         .is_some_and(|s| snap.registry().get(s.item).key.starts_with("torch"));
     let denied = st.blast_denied(player);
     let bonus = core.active().loadout(snap.registry()).reach_bonus();
-    ensure!(reaches(feet, pos, bonus), "out of reach");
+    ensure!(
+        reaches(feet, snap.crouching(player.0), pos, bonus),
+        "out of reach"
+    );
     // 别人看上报位姿；自己用同一份权威位姿（没上报过也算在场）。
     let mut players = st.online_positions();
     players.retain(|(id, _)| *id != player);

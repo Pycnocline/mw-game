@@ -119,7 +119,7 @@ impl VoxelGame {
         let factory = state.factory.as_ref().ok_or("工厂包未启用")?;
         let now_ms = sim.now_ms();
         let items = &state.base.items;
-        let eye = self.player.body.pos + glam::DVec3::Y * f64::from(self.player.cfg.eye_height);
+        let eye = self.player.body.pos + glam::DVec3::Y * f64::from(self.player.body.eye_height);
         let pos = [p.x, p.y, p.z];
         let mut players = open_players(s, items, eye).ok_or("物品表不一致")?;
         let terrain = if mw_actions::factory::without_terrain(kind, pos, spec) {

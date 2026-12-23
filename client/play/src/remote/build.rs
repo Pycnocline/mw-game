@@ -209,7 +209,7 @@ impl VoxelGame {
         let body = self.player.body.aabb(&self.player.cfg);
         let feet = self.player.body.pos.to_array();
         let mut eye = feet;
-        eye[1] += f64::from(self.player.cfg.eye_height);
+        eye[1] += f64::from(self.player.body.eye_height);
         let mut keep = Vec::new();
         let mut blocked = std::collections::HashSet::new();
         let mut places = 0;

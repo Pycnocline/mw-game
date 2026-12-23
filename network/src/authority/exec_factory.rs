@@ -97,11 +97,12 @@ fn plan(
     if seat.is_some() && (kind == Kind::Upgrade || item.contains("freq:")) {
         bail!("载具上还不能这样操作");
     }
-    let feet = match seat {
-        Some((cell, feet)) => Some(super::exec_pocket::closer(feet, cell)),
-        None => st.player_position(player),
+    let snap = match seat {
+        Some((cell, feet)) => st
+            .players
+            .snap(player, Some(super::exec_pocket::closer(feet, cell))),
+        None => st.players.snap_pose(player, st.player_pose(player)),
     };
-    let snap = st.players.snap(player, feet);
     let host = st
         .factory
         .as_ref()

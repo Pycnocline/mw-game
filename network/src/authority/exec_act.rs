@@ -105,7 +105,7 @@ fn check_and_commit(
     }
     let (player, op, now, _) = who;
     st.ensure_player(player, ticket, now)?;
-    let snap = st.players.snap(player, st.player_position(player));
+    let snap = st.players.snap_pose(player, st.player_pose(player));
     let feet = mw_mod_player::PlayerRead::core(&snap, player.0)
         .map(|c| c.pose.pos)
         .ok_or_else(|| anyhow!("player missing"))?;

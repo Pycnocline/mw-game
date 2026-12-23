@@ -81,7 +81,7 @@ fn check(
     if st.chests.containers.disposals.get(*pos).is_some() {
         return Err(anyhow!("先拆除原弃置点"));
     }
-    let snap = st.players.snap(player, st.player_position(player));
+    let snap = st.players.snap_pose(player, st.player_pose(player));
     // 放置需要的物品：方块名对应的物品，物品表里没有（例如空气）则不可放。
     let item = mw_sandbox::mapping::item_for_block(st.players.registry(), block)
         .context("block has no item")?;

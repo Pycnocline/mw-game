@@ -12,6 +12,11 @@ pub trait PlayerRead {
     fn core(&self, player: u64) -> Option<&PlayerCore>;
     /// 玩家修订，不在场为 0。
     fn rev(&self, player: u64) -> u64;
+    /// 玩家当前是否处于潜行（蹲姿）状态；默认 `false`。
+    /// 仅用于在线动作校验眼位，不进入存档或位姿协议结构。
+    fn crouching(&self, _player: u64) -> bool {
+        false
+    }
     /// 合成格用的配方表。不提供就是空表，合成格取不出成品。
     fn recipes(&self) -> &RecipeRegistry {
         static NONE: OnceLock<RecipeRegistry> = OnceLock::new();
