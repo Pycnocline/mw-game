@@ -17,6 +17,7 @@ glam.workspace = true
 mw-items = { path = "../../crates/mw-items" }
 mw-play = { path = "../play" }
 mw-player = { path = "../../crates/mw-player" }
+mw-runtime = { path = "../../crates/mw-runtime" }
 mw-save = { path = "../../crates/mw-save" }
 mw-scene.workspace = true
 mw-stream = { path = "../stream" }

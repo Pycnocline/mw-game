@@ -14,7 +14,7 @@ pub(crate) struct Channels {
 }
 
 pub(crate) fn run(
-    cfg: RemoteConfig,
+    opened: crate::config::Opened,
     blocks: Arc<dyn BlockRegistry + Send + Sync>,
     source: Arc<RemoteChunkSource>,
     channels: Channels,
@@ -39,7 +39,7 @@ pub(crate) fn run(
         return;
     };
     rt.block_on(async move {
-        let mut w = Worker::new(cfg, blocks, source, event_tx);
+        let mut w = Worker::over(opened, blocks, source, event_tx);
         let _ = traffic.set(w.client.session().traffic());
         w.presence.pose = Some(pose_rx.clone());
         w.start_mover(trail_rx);

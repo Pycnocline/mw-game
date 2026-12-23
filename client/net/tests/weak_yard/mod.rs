@@ -1,5 +1,7 @@
 //! 弱网实测的场地：生成地形的账号服、代理和进服的客户端。
-use mw_net::{Kind, Mode, NetSession, RemoteChunkSource, RemoteConfig, Request, Trust};
+use mw_net::{
+    Kind, LocalConfig, Mode, NetSession, RemoteChunkSource, RemoteConfig, Request, Trust,
+};
 use mw_network::authority::{
     accounts_api::{FileAccounts, Policy},
     AuthorityConfig, AuthorityGrants, AuthorityService,
@@ -102,6 +104,7 @@ pub struct Yard {
     pub reg: Arc<Registry>,
     pub proxy: netsim::Proxy,
     pub pin: String,
+    pub auth: Arc<AuthorityService>,
     _rt: tokio::runtime::Runtime,
     _tmp: tempfile::TempDir,
 }
@@ -155,8 +158,28 @@ impl Yard {
             reg,
             proxy,
             pin,
+            auth,
             _rt: rt,
             _tmp: tmp,
         }
+    }
+
+    /// 注册走代理，进服后改走进程内会话：同一个世界、同一套权限，只差一条线路。
+    pub fn join_local(&self, name: &str) -> Player {
+        let request = Request {
+            kind: Kind::Register,
+            name,
+            password: "secret-1",
+            invite: "",
+        };
+        let ticket = mw_net::sign_in(self.proxy.addr, Mode::Quic, &self.pin, &request).unwrap();
+        let cfg = LocalConfig {
+            service: self.auth.clone(),
+            ticket,
+            expected_packs: mw_net::PackRequirements::empty(mw_net::ENGINE_VERSION),
+        };
+        let (source, requests) = RemoteChunkSource::pair();
+        let session = NetSession::connect_local(cfg, self.reg.clone(), source.clone(), requests);
+        Player { session, source }
     }
 }

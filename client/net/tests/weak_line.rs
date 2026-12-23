@@ -3,6 +3,7 @@
 //! `WEAK_RTT=200 WEAK_LOSS=0.01 WEAK_UP=30 cargo test --release -p mw-net --test weak_line -- --ignored --nocapture`
 //!
 //! 主线程按桌面端流式加载的方式索取区块：每轮把视距内还没到的区块由近到远全部要一遍。
+#[allow(dead_code)] // 与其他弱网测试共用，各用其中一部分
 mod weak_yard;
 
 use mw_net::{PlayerPose, SessionCmd, SessionEvent, SessionState};

@@ -2,7 +2,7 @@
 //! `WEAK_RTT=200 cargo test --release -p mw-net --test weak_dig -- --ignored --nocapture`
 //!
 //! 只挑露在外面、够得着的方块，先隔开单挖，再快速连挖（排队的情形）。
-//! `WEAK_VIEW` 调大可以边下载边挖。
+//! `WEAK_VIEW` 调大可以边下载边挖；`WEAK_LOCAL=1` 改走进程内会话，线路参数不起作用。
 mod weak_yard;
 
 use mw_net::{PlayerPose, SessionCmd, SessionEvent};
@@ -29,7 +29,12 @@ fn weak_dig() {
     let radius: i32 = env("WEAK_VIEW", 2);
     let yard = Yard::open(line);
     let (reg, pin) = (yard.reg.clone(), yard.pin.clone());
-    let me = join(yard.proxy.addr, &pin, "me", reg.clone());
+    let local = env("WEAK_LOCAL", 0) == 1;
+    let me = if local {
+        yard.join_local("me")
+    } else {
+        join(yard.proxy.addr, &pin, "me", reg.clone())
+    };
     let start = Instant::now();
 
     let mut feet = None;
@@ -131,7 +136,7 @@ fn weak_dig() {
             }
         }
     }
-    println!("== {line:?} 视距 {radius}，发出 {count} 下");
+    println!("== 进程内 {local} {line:?} 视距 {radius}，发出 {count} 下");
     println!("单挖到确认：{}", percentile(single));
     println!("连挖（每 150 毫秒一下）到确认：{}", percentile(burst));
     println!("失败 {}，没回 {}：{errors:?}", errors.len(), sent.len());

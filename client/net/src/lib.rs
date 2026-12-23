@@ -7,7 +7,7 @@ mod source;
 mod trail;
 mod worker;
 
-pub use config::{negotiate_server_packs, RemoteConfig};
+pub use config::{negotiate_server_packs, LocalConfig, RemoteConfig};
 pub use mw_network::authority::WildlifeView;
 pub use mw_network::authority::{
     Aboard, CargoMark, DeckChange, DeckList, FrameStamp, LiftDir, MotionMode, MotionState,
@@ -98,6 +98,7 @@ mod event;
 mod session_craft;
 mod session_life;
 mod session_move;
+mod session_open;
 mod session_vehicle;
 pub use event::{CommandFailure, PredictionId, SessionEvent};
 
@@ -121,65 +122,6 @@ pub struct NetSession {
 }
 
 impl NetSession {
-    /// 创建远程区块源并启动后台联机线程，立即开始加密握手。
-    pub fn connect(cfg: RemoteConfig, blocks: Arc<dyn BlockRegistry + Send + Sync>) -> Self {
-        let (source, req_rx) = RemoteChunkSource::pair();
-        Self::connect_with_source(cfg, blocks, source, req_rx)
-    }
-
-    /// 使用外部预创建的 [`RemoteChunkSource`] 启动后台联机线程（便于先构造 `VoxelGame::open_remote`）。
-    pub fn connect_with_source(
-        cfg: RemoteConfig,
-        blocks: Arc<dyn BlockRegistry + Send + Sync>,
-        source: Arc<RemoteChunkSource>,
-        req_rx: tokio_mpsc::UnboundedReceiver<ChunkPos>,
-    ) -> Self {
-        let (cmd_tx, cmd_rx) = tokio_mpsc::unbounded_channel();
-        let (event_tx, event_rx) = mpsc::channel();
-        let src = Arc::clone(&source);
-        let (pose, pose_rx) = tokio::sync::watch::channel((0, None));
-        let (walk, trail_rx) = session_move::Walk::new();
-        let (vehicles, vehicle_rx) = tokio::sync::watch::channel(None);
-        let (motions, motion_rx) = tokio::sync::watch::channel(Vec::new());
-        let traffic = Arc::<OnceLock<_>>::default();
-        let shared = Arc::clone(&traffic);
-        let worker = std::thread::Builder::new()
-            .name("mw-net".into())
-            .spawn(move || {
-                worker::run(
-                    cfg,
-                    blocks,
-                    src,
-                    worker::Channels {
-                        req_rx,
-                        cmd_rx,
-                        event_tx,
-                        pose_rx,
-                        trail_rx,
-                        vehicle_rx,
-                        motion_rx,
-                        traffic: shared,
-                    },
-                )
-            })
-            .ok();
-        Self {
-            source,
-            pose,
-            walk,
-            vehicles,
-            motions,
-            spawn_serial: AtomicU64::new(0),
-            chunk_update_seq: AtomicU64::new(0),
-            cmd_tx,
-            event_rx: Mutex::new(event_rx),
-            actors: actors::ActorFeed::default(),
-            _worker: worker,
-            prediction: AtomicU64::new(0),
-            traffic,
-        }
-    }
-
     /// 获取可注入 `VoxelGame::open_remote` 的远程区块源句柄。
     pub fn chunk_source(&self) -> Arc<RemoteChunkSource> {
         Arc::clone(&self.source)

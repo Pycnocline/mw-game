@@ -55,6 +55,8 @@ pub enum Mode {
 pub enum Transport {
     Quic,
     Tcp,
+    /// 服务端就在本进程里，没有经过网络。
+    Local,
 }
 
 fn check_quic_protocol(conn: &quinn::Connection) -> anyhow::Result<()> {

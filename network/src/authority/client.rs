@@ -11,19 +11,17 @@ use crate::{
     session::Session,
     snapshot::Transfer,
     sync::{Client as SceneClient, View},
-    trust::Trust,
     Mode, RequestError, Transport,
 };
 use anyhow::{anyhow, ensure, Context, Result};
 use mw_runtime::{PackRequirements, ENGINE_VERSION};
 use mw_session::{OpId, Outbox};
 use mw_world::{BlockRegistry, ChunkPos};
-use std::{
-    net::SocketAddr,
-    sync::{Arc, Mutex},
-};
+use std::sync::{Arc, Mutex};
 use tokio::io::AsyncReadExt;
 use tokio::time::timeout;
+
+mod open;
 
 /// 无图形的实时权威服务端连接客户端。票据仅在内存中持有，不打印或落盘。
 pub struct LiveClient {
@@ -38,17 +36,6 @@ impl LiveClient {
     /// 与只读视野服务复用同一加密会话和连接池。
     pub fn session(&self) -> Arc<Session> {
         self.session.clone()
-    }
-
-    /// 构造连接至指定服务端地址、信任策略与玩家票据的客户端。
-    pub fn new(addr: SocketAddr, trust: Trust, ticket: [u8; 32]) -> Self {
-        Self {
-            session: Arc::new(Session::new(addr, trust)),
-            ticket,
-            outbox: Outbox::new(),
-            scope: Mutex::new(DimScope::main()),
-            tables: Default::default(),
-        }
     }
 
     /// 客户端当前认定的维度作用域。新连接在主维度、代次 0；

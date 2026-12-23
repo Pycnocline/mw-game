@@ -66,9 +66,26 @@ impl Reply {
             Self::Scene(reply) => &reply.bytes,
         }
     }
+
+    /// 取出回复体；场景回复与服务端缓存共享，只能复制一份。
+    pub(crate) fn into_vec(self) -> Vec<u8> {
+        match self {
+            Self::Owned(bytes) | Self::Bulk(bytes) => bytes,
+            Self::Scene(reply) => reply.bytes.to_vec(),
+        }
+    }
 }
 
 impl Handlers {
+    /// 只由一个实时权威服务作答的分发器。
+    pub(crate) fn of_authority(service: Arc<crate::authority::AuthorityService>) -> Self {
+        Self {
+            sync: Some(Arc::new(service.sync_service())),
+            authority: Some(service),
+            ..Self::default()
+        }
+    }
+
     pub(crate) async fn reply(&self, reader: &mut (impl AsyncRead + Unpin)) -> Result<Reply> {
         let mut message = [0u8; REQUEST.len()];
         reader.read_exact(&mut message).await?;

@@ -149,17 +149,26 @@ struct Worker {
 }
 
 impl Worker {
+    #[cfg(test)]
     fn new(
         cfg: RemoteConfig,
         blocks: Arc<dyn BlockRegistry + Send + Sync>,
         source: Arc<RemoteChunkSource>,
         event_tx: mpsc::Sender<SessionEvent>,
     ) -> Self {
-        let client = Arc::new(LiveClient::new(cfg.addr, cfg.trust.clone(), cfg.ticket));
+        Self::over(cfg.open(), blocks, source, event_tx)
+    }
+
+    fn over(
+        (cfg, client): crate::config::Opened,
+        blocks: Arc<dyn BlockRegistry + Send + Sync>,
+        source: Arc<RemoteChunkSource>,
+        event_tx: mpsc::Sender<SessionEvent>,
+    ) -> Self {
         let past = Instant::now() - Duration::from_secs(10);
         Self {
             cfg,
-            client,
+            client: Arc::new(client),
             fetcher: None,
             polls: Default::default(),
             wildlife: Default::default(),

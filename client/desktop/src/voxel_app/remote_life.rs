@@ -27,6 +27,7 @@ impl Play {
                 let name = match transport {
                     Transport::Quic => "QUIC",
                     Transport::Tcp => "TCP",
+                    Transport::Local => "LOCAL",
                 };
                 self.overlay.set_net_status(
                     NetBadgeKind::Connected,
