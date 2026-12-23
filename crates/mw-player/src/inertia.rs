@@ -17,8 +17,12 @@ const SLIPPERY_BELOW: f32 = 0.5;
 /// 身体此刻靠什么改变速度。
 #[derive(Clone, Debug)]
 pub(crate) enum Footing {
-    /// 在水里，带着水流的速度。
-    Water(Vec2),
+    /// 在液体里，带着水流的速度及当前介质的加减速。
+    Liquid {
+        current: Vec2,
+        accel: f32,
+        friction: f32,
+    },
     /// 站在地上，经库仑接触与摩擦求解。
     Ground {
         material: MaterialId,
@@ -53,12 +57,12 @@ pub(crate) fn horizontal(
     // 比想走的还快（松手、疾跑转步行、被炸飞落地）时靠阻力减速，否则靠自己蹬。
     let slowing = !moving || w.vel.length() > target.length() + 0.1;
     match on {
-        Footing::Water(current) => {
-            let rate = if moving {
-                c.water_accel
-            } else {
-                c.water_friction
-            };
+        Footing::Liquid {
+            current,
+            accel,
+            friction,
+        } => {
+            let rate = if moving { accel } else { friction };
             (toward(w.vel, target + current, rate * dt), None)
         }
         Footing::Ground {

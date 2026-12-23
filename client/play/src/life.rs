@@ -186,10 +186,12 @@ impl VoxelGame {
         let world = self.dim.streamer.world();
         let kind = |p: Vec3| {
             let at = BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
-            let def = world.block(at).and_then(|id| self.registry.def(id));
+            let id = world.block(at);
+            let class = id.and_then(|id| self.registry.fluid_class(id));
+            let def = id.and_then(|id| self.registry.def(id));
             (
-                def.is_some_and(|d| d.liquid && d.name.contains("lava")),
-                def.is_some_and(|d| d.liquid && !d.name.contains("lava")),
+                class == Some(mw_world::FluidClass::Lava),
+                class == Some(mw_world::FluidClass::Water),
                 def.is_some_and(|d| d.solid && d.opaque),
             )
         };

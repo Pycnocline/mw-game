@@ -11,6 +11,14 @@ pub enum Medium {
     Air,
     Solid,
     Liquid,
+    Lava,
+}
+
+impl Medium {
+    /// 是否为可浮游的液体介质（水或熔岩）。
+    pub fn is_liquid(self) -> bool {
+        matches!(self, Self::Liquid | Self::Lava)
+    }
 }
 
 /// 脚下是什么地面，决定起步和刹车的手感。
@@ -69,6 +77,11 @@ pub trait VoxelView {
     /// 这一格流水推人的速度（x、z 方向，格每秒）。静水为零。
     fn current(&self, _cell: IVec3) -> Vec2 {
         Vec2::ZERO
+    }
+
+    /// 液体格内的液面高度（0..=1），非液体或整格液体返回 `1.0`。
+    fn fluid_height(&self, _cell: IVec3) -> f32 {
+        1.0
     }
 
     /// 格子是弯的时返回形状。默认是直的，主世界不用管。

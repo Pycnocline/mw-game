@@ -35,8 +35,11 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
         match self.world.block(pos(c)) {
             None => Medium::Solid,
             Some(id) if self.registry.is_solid(id) => Medium::Solid,
-            Some(id) if self.registry.is_liquid(id) => Medium::Liquid,
-            Some(_) => Medium::Air,
+            Some(id) => match self.registry.fluid_class(id) {
+                Some(mw_world::FluidClass::Lava) => Medium::Lava,
+                Some(mw_world::FluidClass::Water) => Medium::Liquid,
+                None => Medium::Air,
+            },
         }
     }
 
@@ -57,6 +60,18 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
 
     fn current(&self, c: IVec3) -> Vec2 {
         drift(self.world, self.registry, pos(c)).into()
+    }
+
+    fn fluid_height(&self, c: IVec3) -> f32 {
+        let p = pos(c);
+        let Some(info) = mw_world::fluid_at(self.world, self.registry, p) else {
+            return 1.0;
+        };
+        if mw_world::fluid::is_full(self.world, self.registry, p, info) {
+            1.0
+        } else {
+            mw_world::level_height(info.level)
+        }
     }
 
     /// 看得见、不实心、不是液体本身的方块（植物、火把、水草）：准星能选中，也能挖。

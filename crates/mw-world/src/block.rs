@@ -7,7 +7,7 @@ pub use registry::Registry;
 use crate::body::Body;
 use crate::coords::Face;
 use crate::finish::BlockFinish;
-use crate::fluid_def::{FluidInfo, FluidKindDef};
+use crate::fluid_def::{FluidClass, FluidInfo, FluidKindDef};
 use crate::state::{placement_index, Aabb, Placement, Shape, StateInfo};
 use crate::tool::HarvestReq;
 
@@ -206,6 +206,17 @@ pub trait BlockRegistry: Send + Sync {
     /// 流体类别的参数。
     fn fluid_kind(&self, _kind: u8) -> Option<&FluidKindDef> {
         None
+    }
+    /// 流体方块的物理分类；非液体方块返回 `None`。
+    fn fluid_class(&self, id: BlockId) -> Option<FluidClass> {
+        let def = self.def(id)?;
+        if !def.liquid {
+            return None;
+        }
+        def.fluid
+            .and_then(|f| self.fluid_kind(f.kind))
+            .map(|k| k.class)
+            .or(Some(FluidClass::Water))
     }
     /// 某类流体某液位对应的方块，液位 1..=8，8 为源。
     fn fluid_block(&self, _kind: u8, _level: u8) -> Option<BlockId> {

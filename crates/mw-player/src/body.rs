@@ -1,42 +1,18 @@
 //! 玩家身体：一个物理步内的输入、速度、重力、碰撞和状态变化。
 
+pub(crate) use crate::body_report::{toward, toward_f};
+pub use crate::body_report::{Landing, StepReport};
 use crate::climb;
-use crate::collide::{any_solid, liquid_at, supported, sweep, Aabb};
+use crate::collide::{any_solid, body_liquid, liquid_at_medium, supported, sweep, Aabb};
 use crate::config::PlayerConfig;
 use crate::cruise::Drive;
 use crate::inertia::{horizontal, Footing, Walk};
 use crate::input::MoveInput;
 use crate::movement::{move_horizontal, stride};
-use crate::voxel::VoxelView;
+use crate::swim;
+use crate::voxel::{Medium, VoxelView};
 use glam::{Vec2, Vec3};
 use mw_physics::ContactResult;
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Landing {
-    /// 自最高点下落的距离。
-    pub fall: f32,
-    /// 触地瞬间的竖直速度（正数）。
-    pub speed: f32,
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct StepReport {
-    pub jumped: bool,
-    pub landed: Option<Landing>,
-    pub entered_liquid: bool,
-    pub left_liquid: bool,
-    pub stepped_up: bool,
-}
-
-impl StepReport {
-    pub fn merge(&mut self, o: StepReport) {
-        self.jumped |= o.jumped;
-        self.landed = o.landed.or(self.landed);
-        self.entered_liquid |= o.entered_liquid;
-        self.left_liquid |= o.left_liquid;
-        self.stepped_up |= o.stepped_up;
-    }
-}
 
 #[derive(Clone, Debug)]
 pub struct Body {
@@ -46,6 +22,8 @@ pub struct Body {
     pub on_ground: bool,
     pub in_liquid: bool,
     pub head_in_liquid: bool,
+    pub in_lava: bool,
+    pub head_in_lava: bool,
     pub crouching: bool,
     pub sprinting: bool,
     pub eye_height: f32,
@@ -67,20 +45,6 @@ pub struct Body {
     pub(crate) pushing: bool,
 }
 
-pub(crate) fn toward(cur: Vec2, target: Vec2, max: f32) -> Vec2 {
-    let d = target - cur;
-    let len = d.length();
-    if len <= max {
-        target
-    } else {
-        cur + d / len * max
-    }
-}
-
-pub(crate) fn toward_f(cur: f32, target: f32, max: f32) -> f32 {
-    cur + (target - cur).clamp(-max, max)
-}
-
 impl Body {
     pub fn new(pos: Vec3, cfg: &PlayerConfig) -> Self {
         Self {
@@ -89,6 +53,8 @@ impl Body {
             on_ground: false,
             in_liquid: false,
             head_in_liquid: false,
+            in_lava: false,
+            head_in_lava: false,
             crouching: false,
             sprinting: false,
             eye_height: cfg.eye_height,
@@ -127,6 +93,18 @@ impl Body {
         i: &MoveInput,
         dt: f32,
     ) -> StepReport {
+        self.step_with_pitch(v, c, yaw, 0.0, i, dt)
+    }
+
+    pub fn step_with_pitch<V: VoxelView + ?Sized>(
+        &mut self,
+        v: &V,
+        c: &PlayerConfig,
+        yaw: f32,
+        pitch: f32,
+        i: &MoveInput,
+        dt: f32,
+    ) -> StepReport {
         if !self.can_fly {
             self.flying = false;
         }
@@ -135,15 +113,18 @@ impl Body {
         }
         let down = v.down();
         let mut rep = StepReport::default();
-        let was_ground = self.on_ground;
-        let was_liquid = self.in_liquid;
+        let (was_ground, was_liquid) = (self.on_ground, self.in_liquid);
         if i.sneak {
             self.crouching = true;
         } else if self.crouching && !any_solid(v, &Aabb::from_feet(self.pos, c.radius, c.height)) {
             self.crouching = false;
         }
-        self.in_liquid = liquid_at(v, self.pos + Vec3::Y * 0.4);
-        self.head_in_liquid = liquid_at(v, self.eye());
+        let (body_med, shallow) = body_liquid(v, self.pos);
+        let head_med = liquid_at_medium(v, self.eye());
+        self.in_liquid = body_med.is_some();
+        self.head_in_liquid = head_med.is_some();
+        self.in_lava = body_med == Some(Medium::Lava);
+        self.head_in_lava = head_med == Some(Medium::Lava);
         rep.entered_liquid = self.in_liquid && !was_liquid;
         rep.left_liquid = !self.in_liquid && was_liquid;
 
@@ -152,20 +133,32 @@ impl Body {
         let amount = raw.length().min(1.0);
         let wish = Vec2::new(raw.x, raw.z).normalize_or_zero();
         let moving = amount > 1e-3;
-        self.sprinting = i.sprint && i.forward > 0.1 && !self.crouching;
-        let speed = match (self.in_liquid, self.crouching, self.sprinting) {
-            (true, _, true) => c.swim_sprint_speed,
-            (true, _, false) => c.swim_speed,
-            (_, true, _) => c.crouch_speed,
-            (_, _, true) => c.sprint_speed,
-            _ => c.walk_speed,
-        } * amount
-            * c.speed_scale
-            * c.gear_scale;
+        let feel = body_med.map(|med| c.liquid_feel(med));
+        let allow_sprint = feel.is_none_or(|f| f.allow_sprint);
+        self.sprinting = i.sprint && i.forward > 0.1 && !self.crouching && allow_sprint;
+        let speed = if let Some(f) = feel {
+            swim::horizontal_speed(c, f, self.sprinting, pitch, i, amount)
+        } else {
+            let base = match (self.crouching, self.sprinting) {
+                (true, _) => c.crouch_speed,
+                (_, true) => c.sprint_speed,
+                _ => c.walk_speed,
+            };
+            let shallow_scale = if shallow {
+                c.shallow_water_speed_scale
+            } else {
+                1.0
+            };
+            base * amount * c.speed_scale * c.gear_scale * shallow_scale
+        };
         let ladder = climb::on_ladder(v, self.pos);
-        let footing = if self.in_liquid {
+        let footing = if let Some(f) = feel {
             let at = (self.pos + Vec3::Y * 0.4).floor().as_ivec3();
-            Footing::Water(v.current(at) * c.current_push)
+            Footing::Liquid {
+                current: v.current(at) * c.current_push,
+                accel: f.accel,
+                friction: f.friction,
+            }
         } else if self.on_ground {
             let under = (self.pos - Vec3::Y * 0.05).floor().as_ivec3();
             Footing::Ground {
@@ -209,15 +202,18 @@ impl Body {
             (self.coyote - dt).max(0.0)
         };
         self.repeat = (self.repeat - dt).max(0.0);
-        if self.in_liquid {
-            let up = if !i.jump {
-                -c.sink_speed
-            } else if self.head_in_liquid {
-                c.swim_up_speed
-            } else {
-                0.0
-            };
-            self.vel.y = toward_f(self.vel.y, up, c.water_vertical_accel * dt);
+        if let Some(f) = feel {
+            self.vel.y = swim::step_vertical(
+                self.vel.y,
+                c,
+                f,
+                self.sprinting,
+                self.head_in_liquid,
+                rep.entered_liquid,
+                pitch,
+                i,
+                dt,
+            );
         } else if ladder {
             // 一把抓住：掉得再快也先收到下滑速度，然后再缓缓改变。
             let grabbed = self.vel.y.max(-c.climb_speed);
@@ -276,8 +272,8 @@ impl Body {
         if res.blocked[1] {
             self.vel.z = 0.0;
         }
-        if self.in_liquid && i.jump && (res.blocked[0] || res.blocked[1]) {
-            self.vel.y = self.vel.y.max(c.water_exit_speed);
+        if let Some(f) = feel.filter(|_| i.jump && (res.blocked[0] || res.blocked[1])) {
+            self.vel.y = self.vel.y.max(f.exit_speed);
         }
 
         self.on_ground = self.vel.y <= 0.0 && supported(v, &self.aabb(c), 0.003);

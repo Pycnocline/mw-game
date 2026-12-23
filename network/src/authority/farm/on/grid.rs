@@ -14,8 +14,7 @@ pub(super) fn water_table(names: &[String]) -> Result<Vec<bool>> {
         .map(|name| {
             reference
                 .lookup(name)
-                .and_then(|id| reference.def(id))
-                .is_some_and(|def| def.liquid && !def.name.contains("lava"))
+                .is_some_and(|id| reference.fluid_class(id) == Some(mw_world::FluidClass::Water))
         })
         .collect())
 }

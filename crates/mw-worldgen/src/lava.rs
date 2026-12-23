@@ -11,6 +11,7 @@ use mw_world::{BlockRegistry, Registry, AIR};
 
 const LAVA: FluidParams = FluidParams {
     name: "base:lava",
+    class: mw_world::FluidClass::Lava,
     max_flow: 3,
     tick_interval: 30,
     infinite: false,

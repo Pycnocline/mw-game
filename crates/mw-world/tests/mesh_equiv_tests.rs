@@ -40,6 +40,7 @@ fn setup() -> (Registry, u8) {
         .register_fluid(FluidSpec {
             name: "base:water".into(),
             texture: 10,
+            class: FluidClass::Water,
             max_flow: 7,
             tick_interval: 5,
             infinite: true,

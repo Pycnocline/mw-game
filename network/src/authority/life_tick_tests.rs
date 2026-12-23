@@ -203,3 +203,27 @@ fn low_food_blocks_sprint_flag() {
         .insert(P.0, PlayerDiet::from_text("standard 6").unwrap());
     assert!(st.diets.sprint_blocked(P.0));
 }
+
+#[test]
+fn client_and_server_agree_on_fluid_class_for_water_lava_and_solids() {
+    use mw_world::BlockRegistry;
+    let mut client_reg = mw_world::Registry::new();
+    mw_worldgen::Palette::register(&mut client_reg).unwrap();
+    let server_reg = super::block_table::reference().unwrap();
+    for name in [
+        "base:water",
+        "base:water_flow1",
+        "base:lava",
+        "base:lava_flow1",
+        "base:stone",
+        "base:air",
+    ] {
+        let c = client_reg
+            .lookup(name)
+            .and_then(|id| client_reg.fluid_class(id));
+        let s = server_reg
+            .lookup(name)
+            .and_then(|id| server_reg.fluid_class(id));
+        assert_eq!(c, s, "客户端与服务端对 {name} 的流体分类应一致");
+    }
+}

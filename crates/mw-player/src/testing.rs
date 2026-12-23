@@ -8,6 +8,8 @@ use std::collections::{HashMap, HashSet};
 pub struct GridView {
     pub solids: HashMap<IVec3, f32>,
     pub liquids: HashSet<IVec3>,
+    pub lava: HashSet<IVec3>,
+    pub fluid_heights: HashMap<IVec3, f32>,
     pub hard: HashSet<IVec3>,
     pub usable: HashSet<IVec3>,
     /// 不实心但能选中、能挖的格（花草）。
@@ -43,17 +45,38 @@ impl GridView {
             }
         }
     }
+
+    pub fn lava_box(&mut self, lo: IVec3, hi: IVec3) {
+        for x in lo.x..=hi.x {
+            for y in lo.y..=hi.y {
+                for z in lo.z..=hi.z {
+                    self.lava.insert(IVec3::new(x, y, z));
+                }
+            }
+        }
+    }
+
+    pub fn shallow_water(&mut self, c: IVec3, height: f32) {
+        self.liquids.insert(c);
+        self.fluid_heights.insert(c, height);
+    }
 }
 
 impl VoxelView for GridView {
     fn medium(&self, c: IVec3) -> Medium {
         if c.y < self.floor_y || self.solids.contains_key(&c) {
             Medium::Solid
+        } else if self.lava.contains(&c) {
+            Medium::Lava
         } else if self.liquids.contains(&c) {
             Medium::Liquid
         } else {
             Medium::Air
         }
+    }
+
+    fn fluid_height(&self, c: IVec3) -> f32 {
+        self.fluid_heights.get(&c).copied().unwrap_or(1.0)
     }
 
     fn solid_height(&self, c: IVec3) -> f32 {

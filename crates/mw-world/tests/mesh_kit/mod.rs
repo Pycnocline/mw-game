@@ -98,6 +98,7 @@ pub fn registry() -> (Registry, Vec<BlockId>) {
         .register_fluid(FluidSpec {
             name: "base:water".into(),
             texture: 12,
+            class: FluidClass::Water,
             max_flow: 7,
             tick_interval: 5,
             infinite: true,

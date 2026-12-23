@@ -19,6 +19,7 @@ fn setup() -> Setup {
         .register_fluid(FluidSpec {
             name: "base:water".into(),
             texture: 10,
+            class: FluidClass::Water,
             max_flow: 7,
             tick_interval: 5,
             infinite: true,
@@ -31,6 +32,7 @@ fn setup() -> Setup {
         .register_fluid(FluidSpec {
             name: "base:lava".into(),
             texture: 11,
+            class: FluidClass::Lava,
             max_flow: 4,
             tick_interval: 20,
             infinite: false,

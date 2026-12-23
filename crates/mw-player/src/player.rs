@@ -143,6 +143,7 @@ impl Player {
             self.teleport(feet);
             let b = &mut self.body;
             (b.on_ground, b.in_liquid, b.head_in_liquid) = (true, false, false);
+            (b.in_lava, b.head_in_lava) = (false, false);
             (b.crouching, b.sprinting, b.flying, b.fov_boost) = (false, false, false, 0.0);
         }
     }
@@ -193,10 +194,14 @@ impl Player {
         for _ in 0..if self.seat.is_some() { 0 } else { steps } {
             self.prev_pos = self.body.pos;
             self.prev_eye = self.body.eye_height;
-            report.merge(
-                self.body
-                    .step(v, &self.cfg, self.look.yaw, &movement, self.clock.dt()),
-            );
+            report.merge(self.body.step_with_pitch(
+                v,
+                &self.cfg,
+                self.look.yaw,
+                self.look.pitch,
+                &movement,
+                self.clock.dt(),
+            ));
         }
 
         let camera = self.camera();

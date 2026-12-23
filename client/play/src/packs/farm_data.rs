@@ -25,9 +25,7 @@ impl mw_mod_farm::host::Grid for ClientGrid<'_> {
         self.world.chunk(pos)
     }
     fn is_water(&self, block: BlockId) -> bool {
-        self.registry
-            .def(block)
-            .is_some_and(|def| def.liquid && !def.name.contains("lava"))
+        self.registry.fluid_class(block) == Some(mw_world::FluidClass::Water)
     }
 }
 

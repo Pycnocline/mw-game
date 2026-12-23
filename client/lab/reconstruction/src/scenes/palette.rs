@@ -82,6 +82,7 @@ pub(super) fn registry() -> Result<Registry, String> {
                 reg.register_fluid(FluidSpec {
                     name: name.into(),
                     texture: slots[0].into(),
+                    class: mw_world::FluidClass::Water,
                     max_flow: 7,
                     tick_interval: 1,
                     infinite: true,

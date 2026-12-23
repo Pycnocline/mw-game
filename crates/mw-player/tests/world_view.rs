@@ -74,3 +74,48 @@ fn ray_and_placement_through_real_world() {
         Some(UseAction::Place(IVec3::new(0, 1, 1)))
     );
 }
+
+#[test]
+fn maps_fluid_class_and_flowing_height() {
+    use mw_world::{FluidClass, FluidSpec};
+    let mut reg = Registry::new();
+    let water_kind = reg
+        .register_fluid(FluidSpec {
+            name: "base:water".into(),
+            texture: 1,
+            class: FluidClass::Water,
+            max_flow: 7,
+            tick_interval: 5,
+            infinite: true,
+            translucent: true,
+            emission: 0,
+            light_filter: 0,
+        })
+        .unwrap();
+    let lava_kind = reg
+        .register_fluid(FluidSpec {
+            name: "base:lava".into(),
+            texture: 2,
+            class: FluidClass::Lava,
+            max_flow: 3,
+            tick_interval: 30,
+            infinite: false,
+            translucent: false,
+            emission: 15,
+            light_filter: 0,
+        })
+        .unwrap();
+    let mut w = World::new();
+    w.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::default());
+    use mw_world::BlockRegistry;
+    let water_src = reg.fluid_block(water_kind, 8).unwrap();
+    let water_low = reg.fluid_block(water_kind, 2).unwrap();
+    let lava_src = reg.fluid_block(lava_kind, 8).unwrap();
+    w.set_block(BlockPos::new(1, 1, 1), water_src);
+    w.set_block(BlockPos::new(2, 1, 1), water_low);
+    w.set_block(BlockPos::new(3, 1, 1), lava_src);
+    let v = WorldView::new(&w, &reg);
+    assert_eq!(v.medium(IVec3::new(1, 1, 1)), Medium::Liquid);
+    assert_eq!(v.medium(IVec3::new(3, 1, 1)), Medium::Lava);
+    assert!((v.fluid_height(IVec3::new(2, 1, 1)) - mw_world::level_height(2)).abs() < 1e-4);
+}
