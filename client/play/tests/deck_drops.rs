@@ -1,6 +1,5 @@
 //! 客户端掉落物集成测试：满背包舱内挖掘留舱、空间隔离与合并、空包普通世界平台落地。
 
-use glam::Vec3;
 use mw_items::{ItemStack, PlayerInv};
 use mw_mod_drops::{DropEnv, DropLocation, FrameSample, DEFAULT_DIM};
 use mw_play::{default_items, Mode, RingPlan, Survival, VoxelGame};
@@ -109,12 +108,12 @@ fn full_inventory_dig_on_ring_keeps_drop_in_cabin_until_space_freed() {
         .spawn_ring(&RingPlan {
             center: [0.5, 400.0, 0.5],
             heading: 0.0,
-            lap_seconds: 240.0,
+            lap_seconds: 10.0,
             skin: [stone; 3],
         })
         .unwrap();
 
-    game.teleport(Vec3::new(0.5, 464.0, 0.5));
+    game.return_to_ring_entrance(key).unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
     let pick = items.id("iron_pick").unwrap();
@@ -127,17 +126,10 @@ fn full_inventory_dig_on_ring_keeps_drop_in_cabin_until_space_freed() {
         items: &items,
         mode: Mode::Survival,
     };
-    for _ in 0..1500 {
-        game.frame_with(&FrameInput::default(), 1.0 / 60.0, &mut s);
-        if !game.teleporting() {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-    game.frame_with(&FrameInput::default(), 1.0 / 60.0, &mut s);
-    for _ in 0..120 {
+    for _ in 0..30 {
         game.frame_with(&FrameInput::default(), 1.0 / 60.0, &mut s);
     }
+    assert_eq!(game.on_space().map(|x| x.0), Some(key));
     let look_down = FrameInput {
         mouse_delta: glam::Vec2::new(0.0, 1e5),
         ..FrameInput::default()

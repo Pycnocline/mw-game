@@ -1,4 +1,6 @@
 //! 在附着空间里挖和放。只认不需要后台运转的普通方块。
+mod drops;
+
 use super::SpaceHost;
 use crate::game::VoxelGame;
 use crate::survival::{Hand, Mode, Survival};
@@ -24,50 +26,6 @@ impl SpaceHost {
 }
 
 impl VoxelGame {
-    /// 推进指定附着空间内的掉落物（仅读取该空间的局部方块与给定的参考系环境）。
-    pub fn step_space_drops(&mut self, key: SpaceKey, env: &mw_mod_drops::DropEnv, dt: f32) {
-        struct SpaceField<'a> {
-            space: &'a mw_space_store::Space,
-            reg: &'a dyn BlockRegistry,
-        }
-        impl mw_mod_drops::Field for SpaceField<'_> {
-            fn solid(&self, c: [i32; 3]) -> bool {
-                let b = self.space.get(BlockPos::new(c[0], c[1], c[2]));
-                self.reg.is_solid(b) && !self.reg.is_liquid(b)
-            }
-            fn wet(&self, c: [i32; 3]) -> bool {
-                let b = self.space.get(BlockPos::new(c[0], c[1], c[2]));
-                self.reg.is_liquid(b)
-            }
-            fn flow(&self, _c: [i32; 3]) -> [f32; 2] {
-                [0.0; 2]
-            }
-            fn material_id(&self, c: [i32; 3]) -> mw_mod_drops::MaterialId {
-                let b = self.space.get(BlockPos::new(c[0], c[1], c[2]));
-                crate::loose::block_material(self.reg, Some(b)).0
-            }
-            fn material(&self, c: [i32; 3]) -> mw_mod_drops::MaterialDef {
-                let b = self.space.get(BlockPos::new(c[0], c[1], c[2]));
-                crate::loose::block_material(self.reg, Some(b)).1
-            }
-        }
-        let Some(space) = self.dim.spaces.spaces.get(key) else {
-            return;
-        };
-        let loc = mw_mod_drops::DropLocation::in_space(mw_mod_drops::DEFAULT_DIM, key.0);
-        let reg = self.registry.as_ref();
-        let field = SpaceField { space, reg };
-        if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
-            let items = &state.base.items;
-            let limit = |item: u32| crate::dropped::max_stack_or(items, item);
-            state
-                .base
-                .loose
-                .drops_mut()
-                .step_in(&loc, dt, env, &field, &limit);
-        }
-    }
-
     pub(super) fn edit_space(
         &mut self,
         key: SpaceKey,
@@ -238,54 +196,4 @@ impl VoxelGame {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::default_items;
-    use mw_items::{ItemStack, PlayerInv};
-    use mw_stream::StreamConfig;
-
-    #[test]
-    fn fill_space_skips_same_block_without_consuming() {
-        let dir = std::env::temp_dir().join(format!("mw-fill-space-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        let cfg = StreamConfig {
-            radius_h: 1,
-            radius_v: 1,
-            threads: 1,
-            ..StreamConfig::default()
-        };
-        let mut game = VoxelGame::open(Some(dir.clone()), 7, cfg).unwrap();
-        let (items, _) = default_items().unwrap();
-        let mut inv = PlayerInv::new();
-        inv.sync(&items);
-        let stone_item = items.id("stone").unwrap();
-        inv.inv.set(0, Some(ItemStack::new(stone_item, 3)));
-        let dirt = game.registry().lookup("base:dirt").unwrap();
-        let stone = game.registry().lookup("base:stone").unwrap();
-        let plan = crate::RingPlan {
-            center: [0.5, 400.0, 0.5],
-            heading: 0.0,
-            lap_seconds: 15.0,
-            skin: [dirt, dirt, stone],
-        };
-        let key = game.spawn_ring(&plan).unwrap();
-        let at = BlockPos::new(1, 1, 1);
-        game.dim.spaces.spaces.get_mut(key).unwrap().set(at, stone);
-        let mut notices = Vec::new();
-        let mut survival = Survival {
-            inv: &mut inv,
-            items: &items,
-            mode: Mode::Survival,
-        };
-        game.fill_space(
-            key,
-            at,
-            (stone, Hand::Main),
-            Some(&mut survival),
-            &mut notices,
-        );
-        assert_eq!(inv.inv.get(0).map(|s| s.count), Some(3));
-        assert_eq!(game.dim.spaces.spaces.get(key).unwrap().get(at), stone);
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-}
+mod tests;

@@ -210,6 +210,7 @@ impl VoxelGame {
         };
         self.dim.simulation.advance(elapsed, &mut scene);
         let (drops, results) = (scene.drops, scene.results);
+        self.step_active_space_drops(time.from, time.to);
         #[cfg(feature = "factory")]
         self.pump_site_writes();
         #[cfg(feature = "factory")]
