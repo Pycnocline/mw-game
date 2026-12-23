@@ -275,6 +275,7 @@ impl VoxelRenderer {
         self.record_clear_spaces(pass, 2);
         self.draw_plumes(pass);
         self.draw_energy(pass);
+        self.draw_particles(pass);
         self.draw_rain(pass);
         if let Some(t) = timer {
             t.mark_pass(pass, "translucent");

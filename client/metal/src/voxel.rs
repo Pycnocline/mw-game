@@ -108,6 +108,12 @@ impl VoxelStore {
         self.chunks.len()
     }
 
+    /// 原生 Metal 后端尚未接入纹理数组与透明公告板通道，粒子明确降级为不绘制（#2609）。
+    #[allow(dead_code)]
+    pub(crate) fn supports_particles(&self) -> bool {
+        false
+    }
+
     /// 在当前活跃的场景 `MTLRenderCommandEncoder` 中绘制所有体素区块。
     /// 返回 `(区块数, 三角形数)`。
     pub(crate) fn encode(

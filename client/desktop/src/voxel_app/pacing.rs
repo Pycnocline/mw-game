@@ -40,6 +40,7 @@ impl Play {
         self.game.set_view_distance(radius, detail);
         self.game.set_bushy_leaves(bushy);
         self.game.set_ground_cover(cover);
+        self.particles.set_density(s.particles);
         self.game.set_vehicle_tilt(tilt);
         view::fit_fog(&mut self.gpu, radius);
         self.overlay.sfx.apply_settings(s);

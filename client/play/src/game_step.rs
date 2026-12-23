@@ -121,6 +121,13 @@ impl VoxelGame {
         let mut requests = Vec::new();
         let used_actor = used_actor || self.step_sculpt_tool(&input, &mut out, fx.notices);
         let used = (input.use_pressed, used_actor);
+        let pre_break = match out.mining {
+            mw_player::MiningEvent::Break(cell) => {
+                let p = pos(cell);
+                self.block(p).map(|b| (p, b))
+            }
+            _ => None,
+        };
         self.handle_mining_event(
             self.tool_mining(out.mining, used, out.target, survival.as_deref()),
             &input,
@@ -228,6 +235,17 @@ impl VoxelGame {
         notices.extend(windows.notes);
         let name = self.holding_name(survival.as_deref(), held);
         self.in_hand = self.holding_key(survival.as_deref(), held);
+        let space_mining = self.dim.spaces.take_block_cue();
+        let fx_events = self.collect_fx_events(crate::fx_events::FxInputs {
+            mining: out.mining,
+            pre_break,
+            placed,
+            space_cue: space_mining,
+            entered_liquid: out.report.entered_liquid,
+            left_liquid: out.report.left_liquid,
+            died: died.is_some(),
+            camera: &out.camera,
+        });
         let mut frame = FrameOutput {
             camera: out.camera,
             meshes: update.meshes,
@@ -254,10 +272,11 @@ impl VoxelGame {
             autosave_due,
             save_notices,
             placed,
-            space_mining: self.dim.spaces.take_block_cue(),
+            space_mining,
             bench: windows.bench,
             environment: self.environment_view(),
             actors: self.dim.actors.instances(1.0),
+            fx_events,
         };
         self.show_opened(&mut frame);
         (frame, windows.used)

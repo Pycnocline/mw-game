@@ -90,6 +90,7 @@ mod furnaces;
 mod furnaces_api;
 mod furnaces_save;
 mod furnaces_sim;
+mod fx_events;
 mod game;
 mod game_budget;
 mod game_edit;

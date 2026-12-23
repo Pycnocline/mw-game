@@ -75,6 +75,7 @@ pub struct VoxelGame {
     /// Tile slots by block name, built the first time a drop is drawn.
     pub(crate) feed: crate::world_feed::WorldFeed,
     pub(crate) block_tiles: std::sync::OnceLock<std::collections::HashMap<String, [u16; 6]>>,
+    pub(crate) fx: crate::fx_events::FxState,
 }
 
 impl VoxelGame {

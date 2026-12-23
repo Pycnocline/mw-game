@@ -7,6 +7,7 @@ mod control;
 mod cover;
 mod fields;
 mod live;
+mod particles;
 mod shaders;
 mod text;
 mod upscale;
@@ -16,6 +17,7 @@ pub use block_pack::BlockPack;
 pub use cover::GroundCover;
 pub use fields::{Field, FIELDS, FPS_CAPS};
 pub use live::FrameGenLive;
+pub use particles::ParticleDensity;
 pub use shaders::ShaderTier;
 pub use upscale::{UpscaleMethod, UpscaleSettings};
 
@@ -71,6 +73,8 @@ pub struct Settings {
     pub bushy_leaves: bool,
     /// 地面装饰草的疏密，实际画多少见 [`Settings::shown_cover`]。
     pub ground_cover: GroundCover,
+    /// 通用粒子密度（全部 / 减少 / 关闭）。
+    pub particles: ParticleDensity,
     /// 光晕与自动曝光，只在高档光影下起作用。真机耗时量过之前默认关。
     pub glow: bool,
     /// 景深，只在最高档光影下起作用：只虚焦点后面的背景，手边的东西始终清楚。默认关。
@@ -137,6 +141,7 @@ impl Default for Settings {
             block_pack: BlockPack::default(),
             bushy_leaves: true,
             ground_cover: GroundCover::default(),
+            particles: ParticleDensity::default(),
             glow: false,
             depth_blur: false,
             global_light: true,

@@ -28,11 +28,7 @@ pub struct Sfx {
     stepper: Stepper,
     last_pos: Option<Vec3>,
     was_ground: bool,
-    was_liquid: bool,
     fall_speed: f32,
-    /// 上一帧的生命值；第一帧之前为空，免得一开局就当成受伤。
-    health: Option<u32>,
-    eating: f32,
     mining: mining::MiningSound,
     weather: weather::WeatherSound,
     horn: horn::HornSound,
@@ -147,10 +143,7 @@ impl Sfx {
             stepper: Stepper::default(),
             last_pos: None,
             was_ground: true,
-            was_liquid: false,
             fall_speed: 0.0,
-            health: None,
-            eating: 0.0,
             mining: mining::MiningSound::default(),
             weather: weather::WeatherSound::default(),
             horn: horn::HornSound::default(),
@@ -191,8 +184,15 @@ impl Sfx {
         if let Some(cue) = self.horn.update(dt, eye, near) {
             self.emit(cue);
         }
-        let (seen, booms) = game.booms_after(self.blast.seen);
-        for cue in self.blast.update(dt, eye, seen, &booms) {
+        let booms: Vec<_> = out
+            .fx_events
+            .iter()
+            .filter_map(|e| match e {
+                mw_play::FxEvent::Boom { boom } => Some(*boom),
+                _ => None,
+            })
+            .collect();
+        for cue in self.blast.update(dt, eye, self.blast.seen, &booms) {
             self.emit(cue);
         }
         let near = || game.turbine_near(eye, turbine::RADIUS);
@@ -240,27 +240,20 @@ impl Sfx {
             self.fall_speed = 0.0;
         }
         self.was_ground = body.on_ground;
-        if body.in_liquid && !self.was_liquid {
-            self.emit(Cue::new(Sound::Splash).at(eye));
-        }
-        self.was_liquid = body.in_liquid;
-
-        self.mining.update(game, out, dt, &mut |cue| {
+        self.mining.update(&out.fx_events, dt, &mut |cue| {
             self.mixer.emit(cue, &mut self.backend);
         });
-
-        let v = out.vitals;
-        if out.died.is_some() {
-            self.emit(Cue::new(Sound::Death));
-        } else if self.health.is_some_and(|h| v.health < h) && !v.dead {
-            self.emit(Cue::new(Sound::Hurt));
+        for ev in &out.fx_events {
+            match ev {
+                mw_play::FxEvent::WaterEnter { at, .. } => {
+                    self.emit(Cue::new(Sound::Splash).at(*at));
+                }
+                mw_play::FxEvent::EatFinish { .. } => self.emit(Cue::new(Sound::Eat)),
+                mw_play::FxEvent::Hurt { .. } => self.emit(Cue::new(Sound::Hurt)),
+                mw_play::FxEvent::Death { .. } => self.emit(Cue::new(Sound::Death)),
+                _ => {}
+            }
         }
-        self.health = Some(v.health);
-        let eating = game.hunger_view().eating;
-        if self.eating > 0.9 && eating == 0.0 {
-            self.emit(Cue::new(Sound::Eat));
-        }
-        self.eating = eating;
     }
 }
 

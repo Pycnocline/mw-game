@@ -17,6 +17,7 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::BlockPack),
             Cell::Field(Field::BushyLeaves),
             Cell::Field(Field::GroundCover),
+            Cell::Field(Field::Particles),
             Cell::Field(Field::Glow),
             Cell::Field(Field::GlobalLight),
             Cell::Field(Field::DepthBlur),

@@ -69,6 +69,11 @@ impl Surfaces {
     pub fn group(&self) -> Option<&BindGroup> {
         self.group.as_ref()
     }
+
+    /// 供粒子等通道直接采样方块颜色纹理数组。
+    pub(super) fn tiles(&self) -> &TileArray {
+        &self.tiles
+    }
 }
 
 /// 建显存资源，显存不够时返回原因。建失败的资源接着用会再报一次用法错误，也在这里接住，

@@ -56,6 +56,7 @@ impl Settings {
             Field::DepthBlur => on_off(self.depth_blur),
             Field::Shaders => crate::i18n::tr(self.shaders.label_key()),
             Field::GroundCover => crate::i18n::tr(self.ground_cover.label_key()),
+            Field::Particles => crate::i18n::tr(self.particles.label_key()),
             Field::BlockPack => crate::i18n::tr(self.block_pack.label_key()),
             Field::ShowFps => on_off(self.show_fps),
             Field::BushyLeaves => on_off(self.bushy_leaves),

@@ -78,7 +78,7 @@ impl VoxelGame {
             return;
         };
         let origin = [pos.x * 16, pos.y * 16, pos.z * 16];
-        let (mut fired, mut unlit) = (Vec::new(), Vec::new());
+        let (mut fired, mut unlit, mut broken) = (Vec::new(), Vec::new(), Vec::new());
         for ((local, before), (_, after)) in old.iter().zip(new.iter()) {
             if after != AIR || before == AIR {
                 continue;
@@ -92,11 +92,18 @@ impl VoxelGame {
                 fired.push(at);
             } else if Some(before) == plain {
                 unlit.push(at);
+            } else {
+                broken.push((at, before));
             }
         }
-        if !fired.is_empty() || unlit.len() > 1 {
+        let blasted = !fired.is_empty() || unlit.len() > 1;
+        if blasted {
             fired.append(&mut unlit);
             self.dim.physics.blast.booms.record(&fired);
+        } else if broken.len() <= 16 {
+            for (at, block) in broken {
+                self.fx.note_remote_break(at, block);
+            }
         }
     }
 }

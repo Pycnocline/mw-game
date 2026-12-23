@@ -211,6 +211,7 @@ pub(super) fn clear_world_residuals(gpu: &mut Renderer) {
         voxels.sky_override = None;
         voxels.set_energy(&[]);
         voxels.clear_plumes();
+        voxels.clear_particles();
     }
 }
 

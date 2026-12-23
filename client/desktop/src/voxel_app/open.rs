@@ -112,6 +112,7 @@ impl Play {
             shaders,
             generation: Default::default(),
             weather: Default::default(),
+            particles: Default::default(),
             moving: Default::default(),
             hand: Default::default(),
             start: now,

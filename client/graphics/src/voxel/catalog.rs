@@ -21,6 +21,7 @@ pub(crate) fn shader_sources() -> Vec<(String, String)> {
             ("rain", super::rain::SOURCE),
             ("energy", super::energy::SOURCE),
             ("plume", super::plume::SOURCE),
+            ("particles", super::particles::SOURCE),
             ("soften", include_str!("shaders/top/soften.wgsl")),
             ("crack", super::crack::SOURCE),
             ("waves", include_str!("shaders/top/waves.wgsl")),

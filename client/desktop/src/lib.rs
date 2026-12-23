@@ -22,6 +22,7 @@ mod lab;
 mod metal_backend;
 mod moving;
 mod overlay;
+pub mod particles;
 mod probe;
 mod sfx;
 mod storage;

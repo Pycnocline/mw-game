@@ -100,6 +100,7 @@ impl VoxelGame {
             bench: false,
             environment: self.environment_view(),
             actors: Vec::new(),
+            fx_events: Vec::new(),
         }
     }
 }

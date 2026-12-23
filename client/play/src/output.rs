@@ -61,6 +61,8 @@ pub struct FrameOutput {
     pub environment: EnvironmentView,
     /// 本帧的插值生物渲染实例。
     pub actors: Vec<mw_scene::voxel::actors::ActorRenderInstance>,
+    /// 本帧统一表现事件（音效与粒子共用）。
+    pub fx_events: Vec<crate::fx_events::FxEvent>,
 }
 
 impl crate::game::VoxelGame {

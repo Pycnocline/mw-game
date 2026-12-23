@@ -2,7 +2,8 @@
 
 use super::audio::SoundChannel;
 use super::{
-    BlockPack, Field, GroundCover, Settings, ShaderTier, FPS_CAPS, MAX_THREADS, MAX_VIEW_CHUNKS,
+    BlockPack, Field, GroundCover, ParticleDensity, Settings, ShaderTier, FPS_CAPS, MAX_THREADS,
+    MAX_VIEW_CHUNKS,
 };
 use crate::keybinds::accessibility::HoldMode;
 
@@ -146,6 +147,7 @@ impl Settings {
             Field::DepthBlur => self.depth_blur as u8 as f32,
             Field::Shaders => self.shaders.fraction(),
             Field::GroundCover => self.ground_cover.fraction(),
+            Field::Particles => self.particles.fraction(),
             Field::BlockPack => self.block_pack.fraction(),
             Field::FpsCap => {
                 let i = FPS_CAPS
@@ -213,6 +215,7 @@ impl Settings {
                 self.upscale.needs_smoothing = self.shaders.needs_smoothing();
             }
             Field::GroundCover => self.ground_cover = GroundCover::at(t),
+            Field::Particles => self.particles = ParticleDensity::at(t),
             Field::BlockPack => self.block_pack = BlockPack::at(t),
             Field::FpsCap => {
                 let i = (t * (FPS_CAPS.len() - 1) as f32).round() as usize;
