@@ -61,11 +61,12 @@ fn click(sneak: bool) -> FrameInput {
     }
 }
 
-/// 五乘五的木板车，四角有轮子，核心两边是发动机。
+/// 五乘五的木板车，四角有轮子，核心两边是发动机，副驾前方有挡块接住急刹滑行的站立乘员。
 fn build(game: &mut VoxelGame, core: BlockPos) -> usize {
     let id = |n: &str| game.registry().lookup(n).unwrap();
-    let [planks, wheel, engine, middle] = [
+    let [planks, stone, wheel, engine, middle] = [
         "base:planks",
+        "base:stone",
         "base:vehicle_wheel",
         "base:vehicle_engine",
         "base:vehicle_core",
@@ -89,7 +90,8 @@ fn build(game: &mut VoxelGame, core: BlockPos) -> usize {
             }
         }
     }
-    count
+    game.set_block(core.offset([1, 1, -2]), stone);
+    count + 1
 }
 
 fn count(game: &VoxelGame) -> usize {
@@ -171,7 +173,7 @@ fn launch_drive_walk_edit_save_and_park() {
         let all = (-3..=3).flat_map(|x| (-3..=3).map(move |z| BlockPos::new(x, 1, z)));
         all.filter(|p| block(g, *p) == planks).count()
     };
-    game.player_mut().look.yaw += std::f32::consts::FRAC_PI_4;
+    game.player_mut().look.yaw += std::f32::consts::PI - 0.35;
     game.player_mut().look.pitch = -0.75;
     run(&mut game, &mut s, &click(false), 1);
     assert_eq!(cells(&game), 1, "放在甲板上");

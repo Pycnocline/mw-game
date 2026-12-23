@@ -140,14 +140,26 @@ impl VoxelGame {
         let host = &mut self.dim.spaces;
         host.restore(&mut self.player);
         let current = host.rider.current();
-        let (ring_step, mut out) = {
+        let (step_kind, mut out) = {
             let nearby = host.nearby(now_ms);
             let here = nearby.iter().find(|n| Some(n.key) == current);
-            match here {
-                Some(n) if matches!(n.placed.grid, Grid::Ring(_)) && free_to_walk => {
-                    let key = n.key;
-                    let saved_body = self.player.body.clone();
-                    let saved_prev = self.player.previous();
+            let kind = here.and_then(|n| match n.placed.grid {
+                Grid::Ring(_) if free_to_walk => Some((n.key, true)),
+                Grid::Straight
+                    if free_to_walk
+                        && host
+                            .yard
+                            .as_ref()
+                            .is_some_and(|y| y.cabin_sample(n.key).is_some()) =>
+                {
+                    Some((n.key, false))
+                }
+                _ => None,
+            });
+            match (here, kind) {
+                (Some(n), Some(_)) => {
+                    let (saved_body, saved_prev) =
+                        (self.player.body.clone(), self.player.previous());
                     let no_move = FrameInput {
                         movement: MoveInput {
                             sneak: input.movement.sneak,
@@ -155,8 +167,7 @@ impl VoxelGame {
                         },
                         ..*input
                     };
-                    let view = n.view(&*self.registry);
-                    let out = self.player.update(&view, &no_move, dt);
+                    let out = self.player.update(&n.view(&*self.registry), &no_move, dt);
                     let look = self.player.look;
                     self.player.body = saved_body;
                     self.player.carry(Carried {
@@ -165,47 +176,23 @@ impl VoxelGame {
                         vel: self.player.body.vel,
                         look,
                     });
-                    (Some(key), out)
+                    (kind, out)
                 }
-                Some(n) => (
+                (Some(n), None) => (
                     None,
                     self.player.update(&n.view(&*self.registry), input, dt),
                 ),
-                None => (None, self.player.update(&world, input, dt)),
+                (None, _) => (None, self.player.update(&world, input, dt)),
             }
         };
-        if let Some(key) = ring_step {
-            let now = mw_motion::Time::from_ms(i64::try_from(now_ms).unwrap_or(i64::MAX));
-            let ext_g = self.dim.spaces.rider.external_gravity();
-            let constraint = if self.dim.spaces.owners.contains_key(&key) {
-                Some(FORGE_MAG_BOOTS)
-            } else {
-                self.dim.spaces.rider.constraint()
-            };
-            let mut rider = std::mem::take(&mut self.dim.spaces.rider);
-            let nearby_step = self.dim.spaces.nearby(now_ms);
-            if let Some(ring_near) = nearby_step.iter().find(|x| x.key == key) {
-                let sample = self
-                    .dim
-                    .spaces
-                    .rings
-                    .get(&key)
-                    .and_then(|ring| ring.frame_sample(now, ext_g))
-                    .map_or_else(
-                        || ring_near.frame_sample(now_ms, ext_g, [0.0; 3]),
-                        |(_, s)| s,
-                    );
-                rider.step_ring_physics_with(
-                    &mut self.player,
-                    ring_near,
-                    &sample,
-                    &input.movement,
-                    constraint,
-                    &*self.registry,
-                    dt,
-                );
-            }
-            self.dim.spaces.rider = rider;
+        if let Some((key, is_ring)) = step_kind {
+            self.dim.spaces.step_attached_physics(
+                &mut self.player,
+                &self.registry,
+                &input.movement,
+                (key, is_ring, now_ms, dt),
+                FORGE_MAG_BOOTS,
+            );
             out.camera = self.player.camera();
         }
         // 坐着时跟着座位，不换空间。

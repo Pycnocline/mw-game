@@ -31,13 +31,56 @@ impl Yard {
     }
 
     /// 载具实际物理步的参考系样本，严禁使用渲染插值量 `shown`。
-    #[allow(dead_code)]
     pub(in crate::spaces) fn cabin_sample(&self, key: SpaceKey) -> Option<FrameSample> {
         self.fleet.frame_sample(key)
     }
 }
 
+impl crate::spaces::SpaceHost {
+    /// 推进大环或直格舱内未固定玩家的物理步（120 Hz 固定子步）。
+    pub(in crate::spaces) fn step_attached_physics(
+        &mut self,
+        player: &mut mw_player::Player,
+        registry: &mw_world::Registry,
+        movement: &mw_player::MoveInput,
+        step: (SpaceKey, bool, u64, f32),
+        mag_boots: mw_space_walk::SurfaceConstraint,
+    ) {
+        let (key, is_ring, now_ms, dt) = step;
+        let mut rider = std::mem::take(&mut self.rider);
+        let nearby_step = self.nearby(now_ms);
+        if let Some(near) = nearby_step.iter().find(|x| x.key == key) {
+            if is_ring {
+                let now = mw_motion::Time::from_ms(i64::try_from(now_ms).unwrap_or(i64::MAX));
+                let ext_g = rider.external_gravity();
+                let constraint = if self.owners.contains_key(&key) {
+                    Some(mag_boots)
+                } else {
+                    rider.constraint()
+                };
+                let sample = self
+                    .rings
+                    .get(&key)
+                    .and_then(|ring| ring.frame_sample(now, ext_g))
+                    .map_or_else(|| near.frame_sample(now_ms, ext_g, [0.0; 3]), |(_, s)| s);
+                rider.step_ring_physics_with(
+                    player, near, &sample, movement, constraint, registry, dt,
+                );
+            } else if let Some(sample) = self.yard.as_ref().and_then(|y| y.cabin_sample(key)) {
+                rider.step_cabin_physics(player, near, &sample, movement, registry, dt);
+            }
+        }
+        self.rider = rider;
+    }
+}
+
 impl VoxelGame {
+    /// 读取指定载具的实际物理步参考系样本（严禁使用渲染插值量 `shown`）。
+    #[must_use]
+    pub fn vehicle_frame_sample(&self, key: SpaceKey) -> Option<FrameSample> {
+        self.dim.spaces.yard.as_ref()?.cabin_sample(key)
+    }
+
     /// 站到载具的一格上，离格底 `up`。使用真实物理姿态并通过单次 `surface_velocity` 换算外层速度。
     pub(super) fn stand_aboard(&mut self, key: SpaceKey, pose: Pose, cell: BlockPos, up: f32) {
         let pose = self

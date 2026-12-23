@@ -14,6 +14,8 @@
 #![forbid(unsafe_code)]
 
 pub mod cabin;
+mod cabin_probe;
+mod cabin_walk;
 mod convert;
 mod footing;
 mod ground;
@@ -29,6 +31,7 @@ mod ring_save;
 mod view;
 
 pub use cabin::{leave_cabin_mover, step_cabin_occupant, CabinDeck, CabinOccupant, OccupantMode};
+pub use cabin_walk::{step_cabin_player, step_cabin_player_with_overrides};
 pub use footing::Footing;
 pub use habitat::{
     resolve_player_surface, step_ring_point, step_rotating_point, zone_at, SurfaceContactInput,
