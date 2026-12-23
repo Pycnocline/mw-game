@@ -3,6 +3,7 @@
 //! 缓存纯度不变量：任意清空或驱逐均不得改变任何区块的最终生成结果。
 
 use crate::ir::CompiledSite;
+use crate::roads::ConnectorPlan;
 use crate::sieve::PlannedSite;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -72,6 +73,7 @@ pub struct RegionPlan {
 #[derive(Default)]
 pub struct SiteCache {
     macro_cache: Mutex<Generations<(i64, i64, i64), RegionPlan>>,
+    road_cache: Mutex<Generations<(i64, i64, i64), Vec<ConnectorPlan>>>,
     compiled_cache: Mutex<Generations<(i64, u64), CompiledSite>>,
 }
 
@@ -110,9 +112,28 @@ impl SiteCache {
         guard.get_or_insert(COMPILED_PER_GEN, (seed, site_id), build)
     }
 
+    /// 获取或构建 `(seed, rx, rz)` 对应的宏观区域路网规划。
+    pub fn roads(
+        &self,
+        seed: i64,
+        rx: i64,
+        rz: i64,
+        build: impl FnOnce() -> Vec<ConnectorPlan>,
+    ) -> Arc<Vec<ConnectorPlan>> {
+        let mut guard = self
+            .road_cache
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        guard.get_or_insert(MACRO_PER_GEN, (seed, rx, rz), build)
+    }
+
     /// 清空宏规划与编译蓝图两层缓存。
     pub fn clear(&self) {
         self.macro_cache
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clear();
+        self.road_cache
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clear();

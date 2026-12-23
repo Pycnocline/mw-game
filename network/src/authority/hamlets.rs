@@ -37,6 +37,9 @@ impl AuthorityState {
             return Ok(());
         }
         self.wildlife.village.checked_ms = now + EVERY_MS;
+        if self.world_info.2 == mw_sites::FRONTIER_PRESET {
+            return super::frontier_villages::step_frontier_villages(self);
+        }
         let seed = self.angling.dim_seed(&self.cur_dim);
         let terrain = LayeredTerrain::default();
         for (_, feet) in self.online_positions() {

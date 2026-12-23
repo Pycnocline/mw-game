@@ -6,13 +6,13 @@
 use crate::cache::{RegionPlan, SiteCache, REGION_SIZE};
 use crate::foundation::{build_foundation_ops, footprint_relief, FoundationPolicy};
 use crate::grammar::compile_all_pieces;
-use crate::huts::waymarker::{build_waymarker_ops, waymarker_in_cell, WAYMARKER_CELL};
-use crate::huts::{build_hut_ops, hut_age_profile, HutArchetype};
 use crate::ir::{smoke_pieces, Pass};
 use crate::palette::BlockPalette;
 use crate::plan::{ExclusionSet, Tier};
+use crate::roads::{apply_roads_in_chunk, plan_roads_in_rect, ConnectorPlan};
 use crate::sieve::{sites_in_padded_rect, PlanCtx};
-use crate::towers::{build_tower_ops, tower_age_profile, TowerArchetype};
+use crate::stage_dispatch::{apply_empty_chunk, try_apply_special_site};
+use crate::water_adapt::NAVIGABLE_SOFFIT_Y;
 use crate::weather::{apply_safety_to_chunk, weather_ops, AgeProfile, WeatherCtx};
 use mw_worldgen::access::SIZE;
 use mw_worldgen::{ChunkAccess, GenCtx, Stage};
@@ -61,21 +61,54 @@ impl SiteStage {
 
     fn region_plan(&self, ctx: &GenCtx<'_>, rx: i64, rz: i64) -> Arc<RegionPlan> {
         self.cache.region(ctx.seed, rx, rz, || {
-            let min_x = rx * REGION_SIZE;
-            let min_z = rz * REGION_SIZE;
-            let max_x = min_x + REGION_SIZE - 1;
-            let max_z = min_z + REGION_SIZE - 1;
+            let (min_x, min_z) = (rx * REGION_SIZE, rz * REGION_SIZE);
             let pctx = PlanCtx {
                 seed: ctx.seed,
                 height: ctx.height,
                 climate: ctx.climate,
                 exclusions: &self.exclusions,
             };
-            let sites = sites_in_padded_rect(&pctx, min_x, min_z, max_x, max_z)
-                .into_iter()
-                .filter(|s| s.overlaps_rect_xz(min_x, min_z, max_x, max_z))
-                .collect();
+            let sites = sites_in_padded_rect(
+                &pctx,
+                min_x,
+                min_z,
+                min_x + REGION_SIZE - 1,
+                min_z + REGION_SIZE - 1,
+            )
+            .into_iter()
+            .filter(|s| {
+                s.overlaps_rect_xz(
+                    min_x,
+                    min_z,
+                    min_x + REGION_SIZE - 1,
+                    min_z + REGION_SIZE - 1,
+                )
+            })
+            .collect();
             RegionPlan { sites }
+        })
+    }
+
+    fn region_roads(&self, ctx: &GenCtx<'_>, rx: i64, rz: i64) -> Arc<Vec<ConnectorPlan>> {
+        self.cache.roads(ctx.seed, rx, rz, || {
+            let (min_x, min_z) = (rx * REGION_SIZE, rz * REGION_SIZE);
+            let pctx = PlanCtx {
+                seed: ctx.seed,
+                height: ctx.height,
+                climate: ctx.climate,
+                exclusions: &self.exclusions,
+            };
+            plan_roads_in_rect(
+                ctx.seed,
+                ctx.height,
+                ctx.climate,
+                &pctx,
+                min_x,
+                min_z,
+                min_x + REGION_SIZE - 1,
+                min_z + REGION_SIZE - 1,
+                false,
+            )
         })
     }
 }
@@ -87,124 +120,58 @@ impl Stage for SiteStage {
 
     fn apply(&self, ctx: &GenCtx<'_>, chunk: &mut dyn ChunkAccess) {
         let (ox, oy, oz) = chunk.origin();
-        // 空区块极速早退：查询 16×16 区块所属宏观区域缓存，通常 0–2 个站点。
         let rx = ox.div_euclid(REGION_SIZE);
         let rz = oz.div_euclid(REGION_SIZE);
         let region = self.region_plan(ctx, rx, rz);
-        let mut hits = Vec::new();
-        for site in &region.sites {
-            if site.overlaps_chunk_xz(ox, oz) {
-                hits.push(site);
-            }
-        }
+        let hits: Vec<_> = region
+            .sites
+            .iter()
+            .filter(|s| s.overlaps_chunk_xz(ox, oz))
+            .collect();
         let in_chunk = |w: [i64; 3]| {
             (ox..ox + SIZE).contains(&w[0])
                 && (oy..oy + SIZE).contains(&w[1])
                 && (oz..oz + SIZE).contains(&w[2])
         };
-        if hits.is_empty() {
-            // 微型道路叙事点：仅在可能相交且非高空早退区块查询。
-            if oy <= 232 && oy + SIZE >= 16 {
-                let wx0 = (ox - 3).div_euclid(WAYMARKER_CELL);
-                let wx1 = (ox + SIZE + 2).div_euclid(WAYMARKER_CELL);
-                let wz0 = (oz - 3).div_euclid(WAYMARKER_CELL);
-                let wz1 = (oz + SIZE + 2).div_euclid(WAYMARKER_CELL);
-                for cz in wz0..=wz1 {
-                    for cx in wx0..=wx1 {
-                        if let Some(m) = waymarker_in_cell(
-                            ctx.seed,
-                            cx,
-                            cz,
-                            ctx.height,
-                            ctx.climate,
-                            &self.exclusions,
-                            &region.sites,
-                        ) {
-                            if m.anchor[1] + 3 >= oy && m.anchor[1] < oy + SIZE {
-                                for op in build_waymarker_ops(m, &self.palette) {
-                                    if in_chunk(op.world) {
-                                        chunk.set(op.world[0], op.world[1], op.world[2], op.block);
-                                    }
-                                }
-                            }
-                        }
-                    }
+        let in_road_band = if oy <= 212 && oy + SIZE >= 16 {
+            let (mut lo, mut hi) = (i64::MAX, NAVIGABLE_SOFFIT_Y + 4);
+            for dz in [-16i64, 8, 32] {
+                for dx in [-16i64, 8, 32] {
+                    let h = ctx.height.surface(ctx.seed, ox + dx, oz + dz);
+                    lo = lo.min(h);
+                    hi = hi.max(h);
                 }
+            }
+            oy <= hi + 16 && oy + SIZE >= lo - 16
+        } else {
+            false
+        };
+        if hits.is_empty() {
+            if in_road_band {
+                let roads = self.region_roads(ctx, rx, rz);
+                apply_empty_chunk(
+                    ctx,
+                    &self.palette,
+                    &self.exclusions,
+                    &region.sites,
+                    &roads,
+                    chunk,
+                );
             }
             return;
         }
-        // `region.sites` 已按 `rank` 升序排列；按站点 `rank` 升序、再按 6 遍顺序写入。
+        // 先绘制区域路网，确保站点主体建筑优先级高于道路。
+        if in_road_band {
+            let roads = self.region_roads(ctx, rx, rz);
+            if !roads.is_empty() {
+                apply_roads_in_chunk(ctx.seed, &roads, ctx.height, &self.palette, chunk);
+            }
+        }
         for site in hits {
+            if try_apply_special_site(ctx, site, &self.palette, chunk) {
+                continue;
+            }
             let [bmin, bmax] = site.bounds;
-            if site.tier == Tier::Outpost {
-                if let Some(arch) = HutArchetype::from_u16(site.archetype) {
-                    if bmin[1] > oy + SIZE - 1 || bmax[1] < oy {
-                        continue;
-                    }
-                    let hut = build_hut_ops(ctx.seed, site, arch, ctx.height, &self.palette);
-                    let wctx = WeatherCtx {
-                        seed: ctx.seed,
-                        age: hut_age_profile(site.id),
-                        biome: site.metrics.dominant_biome,
-                        underground: false,
-                        protected: &hut.protected,
-                        fire_sources: &hut.fires,
-                    };
-                    let mut wops = weather_ops(&wctx, &hut.ops, &self.palette);
-                    wops.retain(|op| !hut.protected.contains(&op.world) && in_chunk(op.world));
-                    for pass in Pass::ALL {
-                        for op in hut.ops.iter().chain(wops.iter()) {
-                            if op.pass == pass && in_chunk(op.world) {
-                                chunk.set(op.world[0], op.world[1], op.world[2], op.block);
-                            }
-                        }
-                    }
-                    apply_safety_to_chunk(
-                        chunk,
-                        &self.palette,
-                        site.bounds,
-                        false,
-                        arch.allows_water(),
-                    );
-                    continue;
-                }
-            }
-            if site.tier == Tier::Tower {
-                if let Some(arch) = TowerArchetype::from_u16(site.archetype) {
-                    let (min_h, _, _, _) =
-                        footprint_relief(ctx.seed, ctx.height, bmin[0], bmin[2], bmax[0], bmax[2]);
-                    let eff_min_y = min_h.saturating_sub(2).max(1).min(bmin[1]);
-                    if eff_min_y > oy + SIZE - 1 || bmax[1] < oy {
-                        continue;
-                    }
-                    let tw = build_tower_ops(ctx.seed, site, arch, ctx.height, &self.palette);
-                    let wctx = WeatherCtx {
-                        seed: ctx.seed,
-                        age: tower_age_profile(site.id),
-                        biome: site.metrics.dominant_biome,
-                        underground: false,
-                        protected: &tw.protected,
-                        fire_sources: &tw.fires,
-                    };
-                    let mut wops = weather_ops(&wctx, &tw.ops, &self.palette);
-                    wops.retain(|op| !tw.protected.contains(&op.world) && in_chunk(op.world));
-                    for pass in Pass::ALL {
-                        for op in tw.ops.iter().chain(wops.iter()) {
-                            if op.pass == pass && in_chunk(op.world) {
-                                chunk.set(op.world[0], op.world[1], op.world[2], op.block);
-                            }
-                        }
-                    }
-                    apply_safety_to_chunk(
-                        chunk,
-                        &self.palette,
-                        site.bounds,
-                        false,
-                        arch.allows_water(),
-                    );
-                    continue;
-                }
-            }
             let (min_h, _, dh, wp) =
                 footprint_relief(ctx.seed, ctx.height, bmin[0], bmin[2], bmax[0], bmax[2]);
             let eff_min_y = min_h.saturating_sub(1).max(1).min(bmin[1]);

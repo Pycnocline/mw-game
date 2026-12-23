@@ -132,6 +132,7 @@ mod farm;
 mod fishing;
 mod forces;
 mod frontier_loot;
+mod frontier_villages;
 mod gate;
 mod grants;
 mod grants_policy;

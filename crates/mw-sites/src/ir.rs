@@ -159,3 +159,109 @@ pub enum Piece {
         tag: u16,
     },
 }
+
+/// 聚落与外部玩法包之间的语义地块标签。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Tag {
+    /// 农田预留院落（底座表现为泥土/水沟/栅栏/野花；装有 `farm` 包时可升级为活态耕地）。
+    FarmPlot,
+    /// 平坦 `7×7` 货场坪（底座为普通货场，预留给未来工厂拓展岗位）。
+    CargoYard,
+    /// 公共核心锚点区。
+    CivicAnchor,
+    /// 居民住宅地块。
+    Home,
+    /// 工坊地块。
+    Workshop,
+}
+
+/// 聚落验真锚点方块类别（供单机与独立服务端校验区块已加载且匹配，防误触发入住）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum MarkerKind {
+    /// 广场水井水体（`base:water`）。
+    WellWater,
+    /// 广场青铜钟（`base:bronze_bell`）。
+    BronzeBell,
+    /// 绿洲水池水体（`base:water`）。
+    OasisPool,
+    /// 浅岸码头甲板（`base:planks`）。
+    DockPlank,
+    /// 冻原聚炉篝火（`base:campfire`）。
+    HearthCampfire,
+    /// 工匠工作台（`base:workbench`）。
+    Workbench,
+    /// 铁匠熔炉（`base:furnace`）。
+    Furnace,
+    /// 居民木床（`base:bed`）。
+    Bed,
+}
+
+impl MarkerKind {
+    /// 返回该验真锚点在注册表中对应的合法方块名称列表。
+    pub const fn block_names(self) -> &'static [&'static str] {
+        match self {
+            MarkerKind::WellWater | MarkerKind::OasisPool => &["base:water"],
+            MarkerKind::BronzeBell => &["base:bronze_bell"],
+            MarkerKind::DockPlank => &["base:planks"],
+            MarkerKind::HearthCampfire => &["base:campfire"],
+            MarkerKind::Workbench => &["base:workbench"],
+            MarkerKind::Furnace => &["base:furnace"],
+            MarkerKind::Bed => &["base:bed"],
+        }
+    }
+}
+
+/// 聚落地块功能分区（与 `mw-village::Profession` 对应但不依赖 `mw-village`）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum PlotZone {
+    /// 中心公共锚点广场。
+    Anchor,
+    /// 农夫工坊与院落。
+    Farmer,
+    /// 石匠工坊。
+    Mason,
+    /// 铁匠工坊。
+    Smith,
+    /// 行商摊位。
+    Peddler,
+    /// 居民住宅。
+    Home,
+    /// 预留平坦 `7×7` 货场坪。
+    CargoYard,
+}
+
+/// 单个聚落地块的只读空间与入住元数据。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct PlotMeta {
+    /// 地块最小角世界坐标 `[x, y, z]`。
+    pub origin: [i64; 3],
+    /// 地块主朝向（90° 整数旋转）。
+    pub rot: Rot4,
+    /// 沿 X 轴宽度（格）。
+    pub width: i64,
+    /// 沿 Z 轴进深（格）。
+    pub depth: i64,
+    /// 功能分区。
+    pub zone: PlotZone,
+    /// 住宅床位世界坐标（仅住宅地块）。
+    pub bed_pos: Option<[i64; 3]>,
+    /// 行当工位世界坐标（仅工坊地块）。
+    pub workstation_pos: Option<[i64; 3]>,
+    /// 村民首次入住时的确定性落脚点世界坐标。
+    pub spawn_pos: [i64; 3],
+    /// 语义扩展标签（例如农夫院落的 `Tag::FarmPlot`）。
+    pub tag: Option<Tag>,
+}
+
+/// 聚落与 `mw-village` 经济账本间的只读空间契约（不依赖 `mw-village`）。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VillageBlueprintMeta {
+    /// 稳定站点键（直接兼容 `VillageState::founded: BTreeSet<[i64; 2]>`）。
+    pub site_key: [i64; 2],
+    /// 聚落原型标识。
+    pub archetype: u16,
+    /// 验真锚点（水井水体、`bronze_bell` 等），供双端防误生成校验。
+    pub anchor_markers: Vec<([i64; 3], MarkerKind)>,
+    /// 绑定行当工位、床位与村民出生落脚点的地块清单。
+    pub plots: Vec<PlotMeta>,
+}

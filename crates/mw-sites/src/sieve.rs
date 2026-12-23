@@ -126,7 +126,7 @@ fn proto_bounds(site_id: u64, tier: Tier, archetype: u16, anchor: [i64; 3]) -> [
     }
     let (hw, below_y, above_y) = match tier {
         Tier::Wonder => (10, 4, 18),
-        Tier::Village => (8, 3, 9),
+        Tier::Village => (32, 6, 14),
         Tier::Tower => (5, 3, 18),
         Tier::Dungeon => (7, 12, 6),
         Tier::Outpost => (6, 9, 16),

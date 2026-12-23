@@ -59,6 +59,10 @@ impl VoxelGame {
             return;
         }
         self.utility.hamlet_check_ms = now + EVERY_MS;
+        if self.generator.preset == mw_sites::FRONTIER_PRESET {
+            crate::frontier_villages::found_frontier_villages(self);
+            return;
+        }
         let p = self.player.body.pos;
         let (x, z) = (p.x.floor() as i64, p.z.floor() as i64);
         let terrain = LayeredTerrain::default();

@@ -85,6 +85,7 @@ pub mod first_line;
 mod fluid_pipes;
 #[cfg(feature = "factory")]
 mod frequency;
+mod frontier_villages;
 #[cfg(feature = "factory")]
 mod furnace_device;
 mod furnaces;
