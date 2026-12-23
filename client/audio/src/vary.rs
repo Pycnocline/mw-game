@@ -55,8 +55,10 @@ pub(crate) fn jitter(family: &str, seed: u64) -> (f32, f32) {
 /// 内置音效的默认听距（格）；`None` 表示不随距离衰减（雨雷、界面，蜂鸣器和汽轮机自己算过了）。
 pub(crate) fn default_distance(sound: Sound) -> Option<f32> {
     match sound {
-        Sound::Step(_) => Some(16.0),
-        Sound::Dig(_) | Sound::Break(_) | Sound::Place(_) | Sound::Splash => Some(24.0),
+        Sound::Step(_) | Sound::Swim => Some(16.0),
+        Sound::Dig(_) | Sound::Break(_) | Sound::Place(_) | Sound::Splash | Sound::SplashOut => {
+            Some(24.0)
+        }
         Sound::Bell => Some(96.0),
         Sound::Blast | Sound::BlastFar => Some(256.0),
         _ => None,

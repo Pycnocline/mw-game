@@ -61,4 +61,6 @@ fn plants_standing_in_water_are_under_water_too() {
         g.set_block(at(0, y, 0), lava);
     }
     assert!(g.submerged_at(eye(0.5)).is_none());
+    assert!(g.head_in_lava(eye(0.5)), "头在熔岩里");
+    assert!(!g.head_in_lava(eye(3.5)), "露出熔岩");
 }

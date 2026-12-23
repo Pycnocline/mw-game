@@ -164,3 +164,16 @@ fn only_five_slot_kinds_are_accepted() {
         }
     }
 }
+
+#[test]
+fn breath_gear_scales_max_air_duration() {
+    let mut l = Loadout::default();
+    assert_eq!(l.breath_ms(15_000), 15_000);
+    l.equip(trinket("base:potion_breath").unwrap()).unwrap();
+    assert_eq!(l.breath_ms(15_000), 30_000);
+    l.equip(trinket("base:module_gill").unwrap()).unwrap();
+    assert_eq!(l.breath_ms(15_000), 45_000);
+    assert!(l.unequip("base:module_gill"));
+    l.equip(trinket("base:armor_mod_breath").unwrap()).unwrap();
+    assert_eq!(l.breath_ms(15_000), 45_000);
+}

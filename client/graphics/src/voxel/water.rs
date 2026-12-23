@@ -93,6 +93,8 @@ pub(super) struct Wet {
     pub over: Option<Submerged>,
     /// 镜头头顶的水，见 `planar::Block::sunk`；不在水里为 `None`。
     pub sunk: Option<[f32; 4]>,
+    /// 镜头浸在熔岩里，触发橙红短距雾。
+    pub in_lava: bool,
 }
 
 /// 水面通道的长期资源。

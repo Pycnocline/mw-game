@@ -9,8 +9,8 @@ use mw_ui::i18n::{tr, tr_args};
 /// 画 HUD 需要的游戏状态，每帧由窗口循环填好。
 pub struct HudInfo<'a> {
     pub pos: Vec3,
-    pub biome: &'a str, // 脚下生态的中文名
-    pub yaw: f32,       // 弧度，0 朝北，顺时针
+    pub biome: &'a str,
+    pub yaw: f32,
     pub pitch: f32,
     pub creative: bool,
     pub flying: bool,
@@ -34,14 +34,12 @@ pub struct HudInfo<'a> {
     /// 左上角的帧率文字（不显示时为空）和平滑后的帧率；F3 调试面板开着时不重复画。
     /// 快捷栏在屏幕上的矩形（界面点数，含缩放）；生命、饱腹、氧气条据此摆放。
     pub hotbar: Option<Rect>,
-    /// 界面缩放。
     pub gui_scale: f32,
     pub fps_line: Option<String>,
     pub fps: f32,
-    /// 随输入设备（键鼠 / 手柄）切换的 HUD 底部按键提示。
     pub prompt_hint: Option<String>,
-    pub dash: Vec<String>, // 坐在载具上时的仪表盘
-    /// F3 面板里追加的世界信息行（准星方块、光照、视角），精简模式下不画。
+    pub dash: Vec<String>,
+    pub in_lava: bool,
     pub extra: Vec<String>,
 }
 
@@ -84,6 +82,9 @@ impl Overlay {
     pub fn draw(&self, ctx: &egui::Context, info: &HudInfo) {
         let p = ctx.layer_painter(LayerId::new(Order::Foreground, "mw-hud".into()));
         let screen = ctx.content_rect();
+        if info.in_lava {
+            self.draw_lava_veil(&p, screen);
+        }
         if self.map.open {
             self.draw_full_map(ctx, &p, info);
             return;

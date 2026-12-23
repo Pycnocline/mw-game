@@ -21,6 +21,19 @@ pub struct Surroundings {
     pub fast_regen: bool,
     /// 饱食度归零，周期性触发饥饿扣血。
     pub starving: bool,
+    /// 可选憋气上限覆写（毫秒）；`0` 表示沿用 `VitalsConfig::max_air_ms`。
+    pub max_air_ms: u32,
+}
+
+impl Surroundings {
+    /// 生效的憋气上限（毫秒）。
+    pub fn effective_max_air(&self, cfg: &VitalsConfig) -> u32 {
+        if self.max_air_ms > 0 {
+            self.max_air_ms
+        } else {
+            cfg.max_air_ms
+        }
+    }
 }
 
 /// 一次实际生效的伤害。

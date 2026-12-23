@@ -100,7 +100,19 @@ fn placeholder_sounds_are_deterministic_and_non_silent() {
     .collect();
     keys.extend(
         [
-            "hurt", "death", "eat", "click", "splash", "land", "rain", "thunder", "horn", "bell",
+            "hurt",
+            "drown",
+            "death",
+            "eat",
+            "click",
+            "splash",
+            "splash_out",
+            "swim",
+            "land",
+            "rain",
+            "thunder",
+            "horn",
+            "bell",
         ]
         .map(str::to_string),
     );
@@ -177,7 +189,10 @@ fn every_sound_has_recorded_files_in_the_default_pack() {
     sounds.extend([
         Sound::Land,
         Sound::Splash,
+        Sound::SplashOut,
+        Sound::Swim,
         Sound::Hurt,
+        Sound::Drown,
         Sound::Death,
         Sound::Eat,
         Sound::Click,

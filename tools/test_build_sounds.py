@@ -51,16 +51,16 @@ class BuildSoundsTests(unittest.TestCase):
         a = build_sounds.all_sounds()
         b = build_sounds.all_sounds()
         self.assertEqual(list(a.keys()), list(b.keys()))
-        self.assertEqual(len(a), 42)
-        self.assertEqual(sum(len(v) for v in a.values()), 128)
+        self.assertEqual(len(a), 45)
+        self.assertEqual(sum(len(v) for v in a.values()), 135)
         for key in ("step.grass", "dig.dirt", "dig.metal", "break.wood", "eat", "bell"):
             np.testing.assert_array_equal(a[key][0], b[key][0])
 
     def test_committed_pack_matches_format_and_peak_bounds(self):
         table = parse_table(PACK / "sounds.txt")
-        self.assertEqual(len(table), 42 + len(build_sounds.RECORDED))
+        self.assertEqual(len(table), 45 + len(build_sounds.RECORDED))
         wavs = sorted((PACK / "sounds").glob("*.wav"))
-        self.assertEqual(len(wavs), 128 + 6)
+        self.assertEqual(len(wavs), 135 + 6)
         listed = [f for files in table.values() for f in files]
         self.assertEqual(sorted(listed), [p.name for p in wavs])
         recorded = {f for files in build_sounds.RECORDED.values() for f in files}

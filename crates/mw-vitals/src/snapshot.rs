@@ -46,7 +46,7 @@ impl Vitals {
     pub fn from_snapshot(cfg: VitalsConfig, s: &Snapshot) -> Self {
         let mut v = Self::new(cfg);
         v.health = s.health.min(v.cfg.max_health);
-        v.air_ms = s.air_ms.min(v.cfg.max_air_ms);
+        v.air_ms = s.air_ms.min(v.cfg.max_air_ms.saturating_mul(10));
         v.burning_ms = s.burning_ms;
         v.invuln_ms = s.invuln_ms;
         v.since_hurt_ms = s.since_hurt_ms;

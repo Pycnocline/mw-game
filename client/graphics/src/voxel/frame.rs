@@ -60,15 +60,16 @@ impl VoxelRenderer {
                     });
         }
         let cabin = self.spaces.cabin();
+        let (fog_rgb, fog_range) = self.fog(sky.fog, self.fog);
         let globals = Globals {
             view_proj: view.raster.to_cols_array(),
             inv_view_proj: view.raster.inverse().to_cols_array(),
             eye_time: eye.extend(seconds).to_array(),
             sun: f(sky.sun_dir, sky.daylight),
-            fog: f(sky.fog, self.effects.packed()),
+            fog: f(fog_rgb, self.effects.packed()),
             range: [
-                self.fog[0],
-                self.fog[1],
+                fog_range[0],
+                fog_range[1],
                 f32::from(view.encoding as u8),
                 view.mip_bias,
             ],

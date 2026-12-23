@@ -64,3 +64,33 @@ fn starvation_ticks_every_4s_and_respects_floor() {
     assert!(hits[1].died);
     assert_eq!((lethal.health(), lethal.is_dead()), (0, true));
 }
+
+#[test]
+fn breath_override_extends_air_pool_and_clamps_when_removed() {
+    let mut v = Vitals::default();
+    let gear_air = Surroundings {
+        head_in_water: false,
+        max_air_ms: 45_000,
+        ..Default::default()
+    };
+    v.tick(&gear_air, 10_000);
+    assert_eq!(v.air_ms(), 45_000);
+
+    let gear_dive = Surroundings {
+        head_in_water: true,
+        max_air_ms: 45_000,
+        ..Default::default()
+    };
+    assert!(run(&mut v, &gear_dive, 30_000).is_empty());
+    assert_eq!(v.air_ms(), 15_000);
+    assert!(run(&mut v, &gear_dive, 15_000).is_empty());
+    assert_eq!(v.air_ms(), 0);
+    assert!(!run(&mut v, &gear_dive, 1_000).is_empty());
+
+    // 卸下呼吸装备后上限回到默认 15_000 ms。
+    v.restore("20 45000");
+    assert_eq!(v.air_ms(), 45_000);
+    let plain = Surroundings::default();
+    v.tick(&plain, 50);
+    assert_eq!(v.air_ms(), 15_000);
+}

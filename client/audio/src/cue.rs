@@ -159,7 +159,10 @@ pub enum Sound {
     Place(Surface),
     Land,
     Splash,
+    SplashOut,
+    Swim,
     Hurt,
+    Drown,
     Death,
     Eat,
     Click,
@@ -189,7 +192,10 @@ impl Sound {
             Self::Place(s) => format!("place.{}", s.key()),
             Self::Land => "land".into(),
             Self::Splash => "splash".into(),
+            Self::SplashOut => "splash_out".into(),
+            Self::Swim => "swim".into(),
             Self::Hurt => "hurt".into(),
+            Self::Drown => "drown".into(),
             Self::Death => "death".into(),
             Self::Eat => "eat".into(),
             Self::Click => "click".into(),
@@ -211,7 +217,9 @@ impl Sound {
     /// 混音分类，分别有自己的音量。
     pub fn category(self) -> crate::Category {
         match self {
-            Self::Step(_) | Self::Land | Self::Splash => crate::Category::Movement,
+            Self::Step(_) | Self::Land | Self::Splash | Self::SplashOut | Self::Swim => {
+                crate::Category::Movement
+            }
             Self::Dig(_)
             | Self::Break(_)
             | Self::Place(_)
@@ -220,7 +228,7 @@ impl Sound {
             | Self::Turbine
             | Self::Blast
             | Self::BlastFar => crate::Category::Blocks,
-            Self::Hurt | Self::Death | Self::Eat => crate::Category::Player,
+            Self::Hurt | Self::Drown | Self::Death | Self::Eat => crate::Category::Player,
             Self::Click => crate::Category::Ui,
             Self::Rain | Self::Thunder => crate::Category::Ambient,
         }

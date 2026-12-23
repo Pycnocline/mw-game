@@ -45,6 +45,23 @@ impl VoxelRenderer {
         }
     }
 
+    /// 镜头是否浸在熔岩里；为真时雾效切换为橙红色极短视距。
+    pub fn set_in_lava(&mut self, in_lava: bool) {
+        self.water.in_lava = in_lava;
+    }
+
+    pub fn is_in_lava(&self) -> bool {
+        self.water.in_lava
+    }
+
+    pub(in crate::voxel) fn fog(&self, sky_fog: [f32; 3], range: [f32; 2]) -> ([f32; 3], [f32; 2]) {
+        if self.water.in_lava {
+            ([0.72, 0.16, 0.02], [0.25, 2.5])
+        } else {
+            (sky_fog, range)
+        }
+    }
+
     pub(in crate::voxel) fn is_sunk(&self) -> bool {
         self.water.sunk.is_some()
     }
@@ -112,5 +129,9 @@ mod tests {
         voxels.set_submerged(None);
         assert!(voxels.water.over.is_none());
         assert!(!voxels.is_sunk());
+        voxels.set_in_lava(true);
+        assert!(voxels.is_in_lava());
+        voxels.set_in_lava(false);
+        assert!(!voxels.is_in_lava());
     }
 }

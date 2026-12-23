@@ -198,13 +198,14 @@ impl Vitals {
         );
         self.repeat_hit(&mut hits, DamageSource::Fire, cfg.burn_damage, n);
         // 氧气：头在水里才消耗，耗尽后每个间隔受一次伤；出水后快速恢复。
+        let max_air = env.effective_max_air(&cfg);
         if env.head_in_water {
-            self.air_ms = self.air_ms.saturating_sub(dt_ms);
+            self.air_ms = self.air_ms.min(max_air).saturating_sub(dt_ms);
         } else {
             self.air_ms = self
                 .air_ms
                 .saturating_add(dt_ms.saturating_mul(cfg.air_refill))
-                .min(cfg.max_air_ms);
+                .min(max_air);
         }
         let drowning = env.head_in_water && self.air_ms == 0;
         let n = due(
@@ -277,7 +278,7 @@ impl Vitals {
         if let (Some(h), Some(a)) = (it.next(), it.next()) {
             if h > 0 {
                 self.health = h.min(self.cfg.max_health);
-                self.air_ms = a.min(self.cfg.max_air_ms);
+                self.air_ms = a.min(self.cfg.max_air_ms.saturating_mul(10));
             }
         }
     }

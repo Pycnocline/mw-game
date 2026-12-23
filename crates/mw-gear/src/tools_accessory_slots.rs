@@ -91,12 +91,18 @@ pub const CLASS_SHIELD: &str = "shield";
 pub const CLASS_REACH: &str = "reach";
 /// 效果类：饿了自动进食（冷却规则在魔法玩法包）。
 pub const CLASS_NOURISH: &str = "nourish";
+/// 效果类：水下呼吸时长百分比倍率（如 300 表示 3 倍，200 表示 2 倍）。
+pub const CLASS_BREATH: &str = "breath";
 /// 能戴进护符槽的魔法护符物品与效果。
-const MAGIC_CHARMS: [(&str, &str, u32); 3] = [
+const MAGIC_CHARMS: [(&str, &str, u32); 4] = [
     ("base:charm_shield", CLASS_SHIELD, 1),
     ("base:charm_reach", CLASS_REACH, 2),
     ("base:charm_nourish", CLASS_NOURISH, 1),
+    ("base:potion_breath", CLASS_BREATH, 200),
 ];
+/// 戴进头部饰品槽的呼吸装备与倍率。
+const BREATH_HEAD_GEAR: [(&str, u32); 2] =
+    [("base:module_gill", 300), ("base:armor_mod_breath", 300)];
 
 /// 本组 11 件首版饰品的数值表：（id 后缀，槽，效果类，数值）。
 const TABLE: [(&str, SlotKind, &str, u32); 11] = [
@@ -120,6 +126,14 @@ pub fn trinket(id: &str) -> Option<Trinket> {
             id: id.to_owned(),
             slot: SlotKind::Charm,
             class: class.to_owned(),
+            value,
+        });
+    }
+    if let Some(&(_, value)) = BREATH_HEAD_GEAR.iter().find(|c| c.0 == id) {
+        return Some(Trinket {
+            id: id.to_owned(),
+            slot: SlotKind::Head,
+            class: CLASS_BREATH.to_owned(),
             value,
         });
     }
@@ -231,6 +245,16 @@ impl Loadout {
     /// 是否戴着滋养护符。
     pub fn nourished(&self) -> bool {
         self.effective(CLASS_NOURISH).is_some()
+    }
+
+    /// 水下呼吸时长百分比倍率（默认 100）。
+    pub fn breath_scale_pct(&self) -> u32 {
+        self.effective(CLASS_BREATH).unwrap_or(100)
+    }
+
+    /// 按呼吸装备倍率折算后的憋气上限（毫秒）。
+    pub fn breath_ms(&self, base: u32) -> u32 {
+        (u64::from(base) * u64::from(self.breath_scale_pct()) / 100).min(u64::from(u32::MAX)) as u32
     }
 
     /// 吸取半径（格），没有吸取饰品为 0。

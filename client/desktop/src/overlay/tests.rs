@@ -168,6 +168,7 @@ pub(super) fn frame_with2(
         fps: 0.,
         prompt_hint: None,
         dash: Vec::new(),
+        in_lava: false,
         extra: Vec::new(),
     };
     let raw = egui::RawInput {
@@ -247,16 +248,14 @@ fn update_explores_the_map_and_right_click_adds_a_waypoint() {
         fps: 0.,
         prompt_hint: None,
         dash: Vec::new(),
+        in_lava: false,
         extra: Vec::new(),
     };
     o.map.hover = Some((640., 400.));
     let note = o.waypoint_at_hover((1280., 800.), &info).expect("added");
     assert!(note.contains("路标1"));
     o.map.hover = Some((1.0, 1.0));
-    assert!(
-        o.waypoint_at_hover((1280., 800.), &info).is_none(),
-        "outside the map"
-    );
+    assert!(o.waypoint_at_hover((1280., 800.), &info).is_none());
 }
 
 #[test]

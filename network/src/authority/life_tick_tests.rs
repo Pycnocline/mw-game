@@ -227,3 +227,23 @@ fn client_and_server_agree_on_fluid_class_for_water_lava_and_solids() {
         assert_eq!(c, s, "客户端与服务端对 {name} 的流体分类应一致");
     }
 }
+
+#[test]
+fn server_breath_gear_extends_max_air_to_45_seconds() {
+    let mut st = host(Intensity::Standard, 20);
+    let reg = mw_items::ItemRegistry::from_json(
+        r#"{"items":[{"key":"module_gill","name":"水行模块","category":"other"}]}"#,
+    )
+    .unwrap();
+    let gill = reg.id("module_gill").unwrap();
+    let recipes = mw_items::RecipeRegistry::from_json(&reg, r#"{"recipes":[]}"#).unwrap();
+    let mut core = st.players.state.core(P.0).unwrap().clone();
+    st.players =
+        super::players::Players::new(std::sync::Arc::new(reg), std::sync::Arc::new(recipes));
+    core.active_mut()
+        .trinkets
+        .set(0, Some(mw_items::ItemStack::new(gill, 1)));
+    st.players.state.insert(P.0, core, 0);
+    let env = st.surroundings(P);
+    assert_eq!(env.max_air_ms, 45_000);
+}

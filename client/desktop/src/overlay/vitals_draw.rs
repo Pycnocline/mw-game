@@ -213,6 +213,21 @@ impl Overlay {
         }
     }
 
+    /// 镜头浸在熔岩里时的橙红遮罩与深色热浪边框。
+    pub(super) fn draw_lava_veil(&self, p: &Painter, screen: Rect) {
+        p.rect_filled(
+            screen,
+            0.,
+            Color32::from_rgba_unmultiplied(208, 56, 12, 218),
+        );
+        p.rect_stroke(
+            screen,
+            0.,
+            egui::Stroke::new(24.0_f32, Color32::from_rgba_unmultiplied(120, 18, 4, 150)),
+            egui::StrokeKind::Inside,
+        );
+    }
+
     /// 死亡画面：压暗、写死因和重生提示。
     pub(super) fn draw_death(&self, p: &Painter, screen: Rect) {
         p.rect_filled(

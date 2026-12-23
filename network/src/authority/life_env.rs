@@ -26,16 +26,24 @@ impl AuthorityState {
             regen: true,
             ..Surroundings::default()
         };
+        let base_air = self.vitals.state.config().max_air_ms;
+        let max_air_ms = self.players.state.core(player.0).map_or(base_air, |c| {
+            c.active()
+                .loadout(self.players.registry())
+                .breath_ms(base_air)
+        });
         let creative = self
             .players
             .state
             .core(player.0)
             .is_none_or(|c| c.mode == Mode::Creative);
         let here = self.cur_dim.is_main() && self.dims.current(player).dim.is_main();
-        match (self.player_position(player), creative, here) {
+        let mut env = match (self.player_position(player), creative, here) {
             (Some(feet), false, true) => self.surroundings_at(feet).unwrap_or(calm),
             _ => calm,
-        }
+        };
+        env.max_air_ms = max_air_ms;
+        env
     }
 
     /// 脚底在 `feet` 的玩家周围的情况。地形或方块参考表不可用时没有结论。
@@ -70,6 +78,7 @@ impl AuthorityState {
             regen: true,
             fast_regen: false,
             starving: false,
+            max_air_ms: 0,
         })
     }
 }

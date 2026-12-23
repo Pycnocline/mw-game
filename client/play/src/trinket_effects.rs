@@ -39,6 +39,9 @@ impl VoxelGame {
         }
         let bonus = survival.map_or(0, |s| s.inv.loadout(s.items).reach_bonus());
         self.player.cfg.reach = mw_player::PlayerConfig::default().reach + bonus as f32;
+        let base_air = self.life.dom.vitals.config().max_air_ms;
+        self.life.max_air_ms =
+            survival.map_or(base_air, |s| s.inv.loadout(s.items).breath_ms(base_air));
     }
 }
 

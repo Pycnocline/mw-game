@@ -166,12 +166,64 @@ def _bell(rng):
     return fade(warm_shape(mix_norm((body, 0.96, 0.0), (mallet, 0.24, 0.0)), 1.08), 0.002, 0.45)
 
 
+def _splash_out(rng):
+    n = samples_of(0.30)
+    t = np.arange(n, dtype=np.float64) / RATE
+    layers = []
+    for i in range(6):
+        b = bubble_chirp(
+            samples_of(0.08),
+            float(rng.uniform(420, 960)),
+            float(rng.uniform(8.5, 13.5)),
+            float(rng.uniform(0.022, 0.036)),
+        )
+        layers.append((b, float(rng.uniform(0.30, 0.58)) * (0.92 ** i), 0.01 + i * 0.030))
+    spray_env = (1.0 - np.exp(-t / 0.010)) * np.exp(-t / 0.11)
+    layers.append((soft_brush(n, 480, 2600, spray_env, rng), 0.72, 0.0))
+    return fade(mix_norm(*layers), 0.003, 0.07)
+
+
+def _swim(rng):
+    n = samples_of(0.26)
+    t = np.arange(n, dtype=np.float64) / RATE
+    layers = []
+    for i in range(4):
+        b = bubble_chirp(
+            samples_of(0.08),
+            float(rng.uniform(240, 560)),
+            float(rng.uniform(7.0, 11.5)),
+            float(rng.uniform(0.026, 0.042)),
+        )
+        layers.append((b, float(rng.uniform(0.28, 0.50)), 0.012 + i * 0.044))
+    brush_env = (1.0 - np.exp(-t / 0.018)) * np.exp(-t / 0.10)
+    layers.append((soft_brush(n, 280, 1450, brush_env, rng), 0.62, 0.0))
+    return fade(mix_norm(*layers), 0.012, 0.09)
+
+
+def _drown(rng):
+    n = samples_of(0.34)
+    thud = pitch_tone(n, rng.uniform(260, 300), 105, 0.13, harm2=0.22, attack_ms=4.0)
+    layers = [(thud, 0.72, 0.0)]
+    for i in range(5):
+        b = bubble_chirp(
+            samples_of(0.09),
+            float(rng.uniform(220, 520)),
+            float(rng.uniform(7.5, 12.0)),
+            float(rng.uniform(0.028, 0.046)),
+        )
+        layers.append((b, float(rng.uniform(0.36, 0.60)), 0.02 + i * 0.046))
+    return fade(warm_shape(mix_norm(*layers), 1.06), 0.005, 0.07)
+
+
 def build_event_sounds():
     """生成全部非材质事件音效，返回 {音效键: ([片段...], 目标响度dB)}。"""
     return {
         "land": ([_land(rng_for(f"land:{i}")) for i in range(2)], -19),
         "splash": ([_splash(rng_for(f"splash:{i}")) for i in range(2)], -20),
+        "splash_out": ([_splash_out(rng_for(f"splash_out:{i}")) for i in range(2)], -20),
+        "swim": ([_swim(rng_for(f"swim:{i}")) for i in range(3)], -23),
         "hurt": ([_hurt(rng_for(f"hurt:{i}")) for i in range(2)], -18),
+        "drown": ([_drown(rng_for(f"drown:{i}")) for i in range(2)], -18),
         "death": ([_death(rng_for("death:0"))], -18),
         "eat": ([_eat(rng_for(f"eat:{i}")) for i in range(3)], -22),
         "click": ([_click(rng_for("click:0"))], -23),

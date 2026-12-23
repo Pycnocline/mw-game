@@ -116,6 +116,48 @@ fn hunger_bar_draws_more_than_none() {
 }
 
 #[test]
+fn lava_veil_draws_when_head_in_lava() {
+    let (o, _g, _u) = rig();
+    let ctx = egui::Context::default();
+    let mut info = super::hud::HudInfo {
+        pos: Vec3::ZERO,
+        biome: "",
+        yaw: 0.,
+        pitch: 0.,
+        creative: false,
+        flying: false,
+        sprinting: false,
+        speed: 0.,
+        speed_scale: 1.,
+        cruise: None,
+        loaded: 0,
+        meshes: 0,
+        notice: None,
+        build: "",
+        present: "",
+        frame_ms: 0.,
+        gpu_ms: None,
+        vitals: None,
+        hunger: None,
+        hotbar: None,
+        gui_scale: 1.,
+        fps_line: None,
+        fps: 0.,
+        prompt_hint: None,
+        dash: Vec::new(),
+        in_lava: false,
+        extra: Vec::new(),
+    };
+    let count = |info: &super::hud::HudInfo| {
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| o.draw(ui.ctx(), info));
+        std::mem::take(&mut out.shapes).len()
+    };
+    let clear = count(&info);
+    info.in_lava = true;
+    assert!(count(&info) > clear, "熔岩遮罩应额外绘制全屏橙红层");
+}
+
+#[test]
 fn gravity_command_switches_feel_behind_cheats() {
     let (mut o, mut g, mut u) = rig();
     assert!(say(&mut o, &mut g, &mut u, "/gravity 32").contains("/cheats on"));

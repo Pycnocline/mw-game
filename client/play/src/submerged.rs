@@ -37,6 +37,16 @@ impl VoxelGame {
             lamp: f32::from(light.block) / 15.,
         })
     }
+    /// 镜头 `eye` 是否浸在熔岩里（用于橙红色遮罩与极短可视距离）。
+    pub fn head_in_lava(&self, eye: glam::Vec3) -> bool {
+        let world = self.dim.streamer.world();
+        let Some(info) = fluid::submerged_in(world, self.registry(), eye.to_array()) else {
+            return false;
+        };
+        self.registry()
+            .fluid_kind(info.kind)
+            .is_some_and(|k| k.class == mw_world::FluidClass::Lava)
+    }
 }
 
 fn clear_liquid(

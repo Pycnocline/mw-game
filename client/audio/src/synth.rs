@@ -40,7 +40,10 @@ pub fn placeholder_variant(key: &str, variant: u32) -> Clip {
         "thunder" => thunder(&mut rng),
         "land" => land(&mut rng),
         "splash" => splash(&mut rng),
+        "splash_out" => splash_out(&mut rng),
+        "swim" => swim(&mut rng),
         "hurt" => hurt(&mut rng),
+        "drown" => drown(&mut rng),
         "death" => death(),
         "eat" => eat(&mut rng),
         "click" => click(),
@@ -70,6 +73,47 @@ fn splash(rng: &mut Rng) -> Vec<f32> {
     }
     add_grains(&mut out, 22, 12.0, 26.0, 340.0, 2200.0, 0.55, rng);
     finish(&mut out, 0.004, 0.08, 0.52);
+    out
+}
+
+fn splash_out(rng: &mut Rng) -> Vec<f32> {
+    let mut out = vec![0.0f32; len_of(0.30)];
+    for i in 0..6 {
+        let off = len_of(0.01 + i as f32 * 0.028);
+        add_bubble(&mut out, off, 0.46, rng.range(420.0, 960.0), 11.5, 0.028);
+    }
+    add_grains(&mut out, 16, 10.0, 20.0, 480.0, 2400.0, 0.45, rng);
+    finish(&mut out, 0.003, 0.07, 0.48);
+    out
+}
+
+fn swim(rng: &mut Rng) -> Vec<f32> {
+    let mut out = vec![0.0f32; len_of(0.26)];
+    for i in 0..4 {
+        let off = len_of(0.01 + i as f32 * 0.045);
+        add_bubble(&mut out, off, 0.36, rng.range(240.0, 560.0), 9.5, 0.035);
+    }
+    add_grains(&mut out, 12, 12.0, 22.0, 280.0, 1400.0, 0.36, rng);
+    finish(&mut out, 0.012, 0.09, 0.38);
+    out
+}
+
+fn drown(rng: &mut Rng) -> Vec<f32> {
+    let mut out = vec![0.0f32; len_of(0.34)];
+    add_tone(
+        &mut out,
+        0,
+        0.58,
+        rng.range(260.0, 300.0),
+        105.0,
+        0.13,
+        0.22,
+    );
+    for i in 0..5 {
+        let off = len_of(0.02 + i as f32 * 0.045);
+        add_bubble(&mut out, off, 0.50, rng.range(220.0, 520.0), 10.0, 0.04);
+    }
+    finish(&mut out, 0.005, 0.07, 0.54);
     out
 }
 

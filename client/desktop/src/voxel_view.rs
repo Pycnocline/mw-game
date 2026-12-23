@@ -267,6 +267,7 @@ pub fn precipitation_near(game: &mw_play::VoxelGame, eye: Vec3) -> Precipitation
 pub fn set_submerged(gpu: &mut Renderer, game: &mw_play::VoxelGame, eye: Vec3) {
     if let Some((voxels, _)) = gpu.voxels() {
         voxels.set_submerged(game.submerged_at(eye));
+        voxels.set_in_lava(game.head_in_lava(eye));
     }
 }
 

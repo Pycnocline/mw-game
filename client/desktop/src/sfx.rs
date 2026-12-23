@@ -28,6 +28,8 @@ pub struct Sfx {
     stepper: Stepper,
     last_pos: Option<Vec3>,
     was_ground: bool,
+    was_liquid: bool,
+    swim_dist: f32,
     fall_speed: f32,
     mining: mining::MiningSound,
     weather: weather::WeatherSound,
@@ -143,6 +145,8 @@ impl Sfx {
             stepper: Stepper::default(),
             last_pos: None,
             was_ground: true,
+            was_liquid: false,
+            swim_dist: 0.0,
             fall_speed: 0.0,
             mining: mining::MiningSound::default(),
             weather: weather::WeatherSound::default(),
@@ -206,6 +210,7 @@ impl Sfx {
                 self.emit(Cue::new(Sound::Bell).at(bell));
             }
         }
+        let moved_3d = self.last_pos.map_or(0.0, |p| (at - p).length());
         let moved = self
             .last_pos
             .map_or(0.0, |p| (at.x - p.x).hypot(at.z - p.z));
@@ -240,16 +245,38 @@ impl Sfx {
             self.fall_speed = 0.0;
         }
         self.was_ground = body.on_ground;
+        if !body.in_liquid && self.was_liquid {
+            self.emit(Cue::new(Sound::SplashOut).at(eye));
+            self.swim_dist = 0.0;
+        }
+        if body.in_liquid && !body.flying {
+            self.swim_dist += moved_3d;
+            let stride = if body.sprinting { 1.4 } else { 2.0 };
+            if self.swim_dist >= stride {
+                self.swim_dist -= stride;
+                let vol = if body.sprinting { 0.85 } else { 0.65 };
+                self.emit(Cue::new(Sound::Swim).volume(vol).at(eye));
+            }
+        }
+        self.was_liquid = body.in_liquid;
         self.mining.update(&out.fx_events, dt, &mut |cue| {
             self.mixer.emit(cue, &mut self.backend);
         });
         for ev in &out.fx_events {
             match ev {
                 mw_play::FxEvent::WaterEnter { at, .. } => {
+                    self.swim_dist = 0.0;
                     self.emit(Cue::new(Sound::Splash).at(*at));
                 }
                 mw_play::FxEvent::EatFinish { .. } => self.emit(Cue::new(Sound::Eat)),
-                mw_play::FxEvent::Hurt { .. } => self.emit(Cue::new(Sound::Hurt)),
+                mw_play::FxEvent::Hurt { .. } => {
+                    let s = if out.vitals.air_ms == 0 && body.head_in_liquid && !body.head_in_lava {
+                        Sound::Drown
+                    } else {
+                        Sound::Hurt
+                    };
+                    self.emit(Cue::new(s));
+                }
                 mw_play::FxEvent::Death { .. } => self.emit(Cue::new(Sound::Death)),
                 _ => {}
             }
