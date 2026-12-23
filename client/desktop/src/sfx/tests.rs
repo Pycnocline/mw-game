@@ -180,6 +180,28 @@ fn breaking_vehicle_block_plays_wood_dig_and_break_at_world_pos() {
     g.player_mut().look.pitch = way.y.asin();
     log.borrow_mut().clear();
 
+    // 放置阶段：选快捷栏第 4 格（base:log，木质）放在载具旁边，应发出带三维坐标的 Place(Wood)。
+    g.player_mut().hotbar.select(4);
+    let place = FrameInput {
+        use_pressed: true,
+        use_held: true,
+        ..idle
+    };
+    let out = g.frame(&place, dt);
+    sfx.update(&g, &out, dt);
+    let place_play = log
+        .borrow()
+        .iter()
+        .find(|p| p.sound == Some(Sound::Place(Surface::Wood)))
+        .cloned()
+        .expect("在载具上放置木头应播放木质放置音效");
+    let place_at = place_play.at.expect("放置音效须带三维声源位置");
+    assert!(
+        (glam::Vec3::from_array(place_at) - center).length() < 1.8,
+        "放置声源应位于载具方块主世界位置附近: at={place_at:?}, center={center:?}"
+    );
+    log.borrow_mut().clear();
+
     // 挖掘阶段：应触发 Wood 的 Dig 音效，位置靠近主世界木板中心。
     let dig = FrameInput {
         attack_held: true,

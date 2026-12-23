@@ -203,6 +203,7 @@ impl VoxelGame {
         if !self.reweigh(key, at, old, survival.as_deref_mut()) {
             return;
         }
+        self.dim.spaces.note_place(key, at, block);
         if let Some(s) = survival {
             s.consume_from(hand);
         }

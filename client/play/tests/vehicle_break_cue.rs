@@ -144,6 +144,7 @@ fn vehicle_dig_and_break_emit_world_positioned_cues() {
                     break_cue = Some(cue);
                     break;
                 }
+                SpaceBlockAction::Place => panic!("挖掘过程中不应产生 Place 提示"),
             }
         }
     }

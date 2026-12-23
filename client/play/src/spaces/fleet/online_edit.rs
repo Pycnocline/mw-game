@@ -70,6 +70,7 @@ impl VoxelGame {
         if !self.dim.spaces.spaces.get(key).is_some_and(stands) || !self.guess(key, at, block) {
             return true;
         }
+        self.dim.spaces.note_place(key, at, block);
         self.push_remote_use(RemoteCmd::Deck(DeckEdit {
             space: key.0,
             pos: hit.cell.to_array(),

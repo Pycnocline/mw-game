@@ -72,16 +72,20 @@ impl MiningSound {
 
     fn emit_space_cue(&mut self, game: &VoxelGame, cue: SpaceBlockCue, emit: &mut impl FnMut(Cue)) {
         let surface = surface_of_block(game, cue.block);
-        self.surface = surface;
         match cue.action {
             SpaceBlockAction::Dig => {
+                self.surface = surface;
                 if self.timer == 0.0 {
                     self.timer = DIG_EVERY;
                     emit(Cue::new(Sound::Dig(surface)).at(cue.at));
                 }
             }
             SpaceBlockAction::Break => {
+                self.surface = surface;
                 emit(Cue::new(Sound::Break(surface)).at(cue.at));
+            }
+            SpaceBlockAction::Place => {
+                emit(Cue::new(Sound::Place(surface)).at(cue.at));
             }
         }
     }

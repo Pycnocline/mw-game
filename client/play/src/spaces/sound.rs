@@ -1,4 +1,4 @@
-//! 附着空间（载具、大环）里挖掘和破坏方块的音效提示。
+//! 附着空间（载具、大环）里挖掘、破坏和放置方块的音效提示。
 
 use super::SpaceHost;
 use mw_space_store::SpaceKey;
@@ -11,9 +11,11 @@ pub enum SpaceBlockAction {
     Dig,
     /// 附着空间中的方块已被破坏。
     Break,
+    /// 附着空间中放下了方块。
+    Place,
 }
 
-/// 本帧附着空间里的方块挖掘或破坏提示，供客户端按材质与主世界位置播放音效。
+/// 本帧附着空间里的方块挖掘、破坏或放置提示，供客户端按材质与主世界位置播放音效。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SpaceBlockCue {
     /// 动作类型。
@@ -70,7 +72,21 @@ impl SpaceHost {
         }
     }
 
-    /// 取出本帧记录的附着空间挖掘/破坏音效提示。
+    /// 记录在附着空间中放下的方块及其主世界坐标。
+    pub(super) fn note_place(&mut self, key: SpaceKey, at: BlockPos, block: BlockId) {
+        if block == AIR {
+            return;
+        }
+        if let Some(world_at) = self.world_center(key, at) {
+            self.block_cue = Some(SpaceBlockCue {
+                action: SpaceBlockAction::Place,
+                block,
+                at: world_at,
+            });
+        }
+    }
+
+    /// 取出本帧记录的附着空间方块音效提示。
     pub(crate) fn take_block_cue(&mut self) -> Option<SpaceBlockCue> {
         self.block_cue.take()
     }
