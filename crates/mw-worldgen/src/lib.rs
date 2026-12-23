@@ -24,6 +24,7 @@ pub mod guarantee;
 mod harvest;
 pub mod hash;
 pub mod land;
+pub mod landforms;
 pub mod late_caves;
 pub mod late_landmarks;
 pub mod late_terrain;
