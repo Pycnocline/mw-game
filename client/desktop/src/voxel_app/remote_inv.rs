@@ -1,6 +1,4 @@
-//! 联机背包与拾取的转发：本机操作变成服务端命令，服务端背包回来后覆盖本机预测。
-//! 命令都经同一条有序队列发出，所以背包操作不带修订核对。只要还有命令在途，就先攒着服务端
-//! 背包，等全部落定后再装上，避免把尚未执行的操作画回去。
+//! 联机背包与拾取转发：命令按序发出；只要仍有命令在途就暂存服务端背包，落定后再覆盖预测。
 
 #[cfg(feature = "factory")]
 mod machine;
@@ -104,6 +102,7 @@ fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
             offer,
         },
         RemoteCmd::FeedHound { actor_id } => SessionCmd::FeedHound { actor_id },
+        RemoteCmd::TendAnimal { actor_id } => SessionCmd::TendAnimal { actor_id },
         RemoteCmd::Inv {
             kind,
             slot,

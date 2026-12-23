@@ -27,11 +27,12 @@ fn cell(terrain: &TerrainSnapshot, grass: Option<u32>, pos: PenPos) -> Option<Ce
     })
 }
 
-/// 推进用的宿主：生物读写落到 [`Wildlife`]。产出一律暂存在畜栏，等玩家点饲槽取走。
+/// 推进用的宿主：生物读写落到 [`Wildlife`]；畜栏产出暂存，散养掉落收集后由推进步骤写入掉落域。
 pub(super) struct ServerPasture<'a> {
     pub terrain: &'a TerrainSnapshot,
     pub wildlife: &'a mut Wildlife,
     pub land: Land,
+    pub pending_drops: Vec<(PenPos, String, u32)>,
 }
 
 impl PastureHost for ServerPasture<'_> {
@@ -58,7 +59,11 @@ impl PastureHost for ServerPasture<'_> {
     fn spawn(&mut self, species: &str, pos_mm: [i32; 3]) -> Option<u64> {
         self.wildlife.spawn_kind(species, pos_mm)
     }
-    fn drop_item(&mut self, _: PenPos, _: &str, _: u32) {}
+    fn drop_item(&mut self, pos: PenPos, item: &str, count: u32) {
+        if count > 0 {
+            self.pending_drops.push((pos, item.to_owned(), count));
+        }
+    }
     fn auto_collect(&self) -> bool {
         false
     }

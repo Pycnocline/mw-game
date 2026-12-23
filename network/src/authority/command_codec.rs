@@ -17,6 +17,23 @@ pub(super) fn read_pos(input: &[u8]) -> Result<[i32; 3]> {
     ])
 }
 
+fn actor_cmd(tag: u8, actor_id: u64) -> Result<Vec<u8>> {
+    let mut out = Vec::with_capacity(9);
+    out.push(tag);
+    out.extend_from_slice(&actor_id.to_le_bytes());
+    Ok(out)
+}
+
+fn decode_actor(tag: u8, input: &[u8]) -> Result<AuthorityCommand> {
+    ensure!(input.len() == 8, "bad actor command length");
+    let actor_id = u64::from_le_bytes(input.try_into()?);
+    Ok(match tag {
+        7 => AuthorityCommand::Attack { actor_id },
+        9 => AuthorityCommand::FeedHound { actor_id },
+        _ => AuthorityCommand::TendAnimal { actor_id },
+    })
+}
+
 impl AuthorityCommand {
     /// 编码为规范小端载荷字节。
     pub fn encode(&self) -> Result<Vec<u8>> {
@@ -87,11 +104,7 @@ impl AuthorityCommand {
                 out.extend_from_slice(&expect_rev.to_le_bytes());
                 Ok(out)
             }
-            Self::Attack { actor_id } => {
-                let mut out = vec![7];
-                out.extend_from_slice(&actor_id.to_le_bytes());
-                Ok(out)
-            }
+            Self::Attack { actor_id } => actor_cmd(7, *actor_id),
             Self::Boat { op, id, pos_mm } => {
                 let mut out = vec![21, *op];
                 out.extend_from_slice(&id.to_le_bytes());
@@ -106,11 +119,8 @@ impl AuthorityCommand {
                 Ok(out)
             }
             Self::Deck(edit) => Ok(super::command_deck::encode(edit)),
-            Self::FeedHound { actor_id } => {
-                let mut out = vec![9];
-                out.extend_from_slice(&actor_id.to_le_bytes());
-                Ok(out)
-            }
+            Self::FeedHound { actor_id } => actor_cmd(9, *actor_id),
+            Self::TendAnimal { actor_id } => actor_cmd(28, *actor_id),
             Self::Eat { .. } | Self::Door { .. } | Self::Sleep { .. } | Self::Respawn => {
                 Ok(self.encode_life())
             }
@@ -236,22 +246,11 @@ impl AuthorityCommand {
                     expect_rev: u64::from_le_bytes(input[19..27].try_into()?),
                 })
             }
-            7 => {
-                ensure!(input.len() == 8, "bad attack command length");
-                Ok(Self::Attack {
-                    actor_id: u64::from_le_bytes(input.try_into()?),
-                })
-            }
+            7 | 9 | 28 => decode_actor(tag, input),
             8 => {
                 ensure!(input.len() == 12, "bad interact command length");
                 Ok(Self::Interact {
                     pos: read_pos(input)?,
-                })
-            }
-            9 => {
-                ensure!(input.len() == 8, "bad feed command length");
-                Ok(Self::FeedHound {
-                    actor_id: u64::from_le_bytes(input.try_into()?),
                 })
             }
             10..=12 | 17 => Self::decode_life(tag, input),

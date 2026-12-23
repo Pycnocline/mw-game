@@ -105,6 +105,10 @@ pub(super) fn execute_command(
         AuthorityCommand::FeedHound { .. } => {
             super::exec_attack::run_feed(st, ticket, (player, op, digest), cmd, now)
         }
+        AuthorityCommand::TendAnimal { .. } => {
+            let done = super::husbandry::tend::run(st, ticket, (player, op, now, digest), cmd);
+            super::exec_life::settle(st, (player, op, digest), now, done)
+        }
         AuthorityCommand::Craft { .. }
         | AuthorityCommand::GridClear
         | AuthorityCommand::Throw { .. }

@@ -14,13 +14,14 @@ pub(in crate::authority) mod hunt;
 pub(in crate::authority) mod plan;
 mod specs;
 mod step;
+pub(in crate::authority) mod tend;
 mod world;
 
 use crate::authority::block_table::BlockTable;
 use anyhow::{Context, Result};
 use mw_items::ItemRegistry;
 use mw_mod_husbandry::host::{
-    HusbandryHost, FODDER_ITEM, HUSBANDRY_DOMAIN, LEGACY_PENS_DOMAIN, TROUGH_BLOCK,
+    HusbandryHost, FLEECE_ITEM, FODDER_ITEM, HUSBANDRY_DOMAIN, LEGACY_PENS_DOMAIN, TROUGH_BLOCK,
 };
 use mw_runtime::{PackPlan, StateStore};
 use mw_world::ChunkPos;
@@ -61,7 +62,14 @@ pub(in crate::authority) fn open(
     if !plan.contains(HUSBANDRY_PACK) {
         return Ok(None);
     }
-    let known = [FODDER_ITEM, "milk", "egg", "trough", "pen_fence"];
+    let known = [
+        FODDER_ITEM,
+        "milk",
+        "egg",
+        "trough",
+        "pen_fence",
+        FLEECE_ITEM,
+    ];
     if known.iter().any(|key| items.id(key).is_none()) {
         eprintln!("mw-network: 物品表缺少畜牧物品，畜牧玩法包本次不接线");
         return Ok(None);

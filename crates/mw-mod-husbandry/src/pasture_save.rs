@@ -12,15 +12,15 @@ fn count(d: &mut Dec<'_>, max: usize, what: &str) -> Result<usize, String> {
     }
     Ok(n)
 }
-fn bounded_species(pen: &Pen) -> Result<(), String> {
+fn bounded_species(pen: &Pen, max_species: usize) -> Result<(), String> {
     match pen.max_species() {
-        Some(s) if usize::from(s) >= PASTURE_SPECIES.len() => Err(format!("未知物种下标 {s}")),
+        Some(s) if usize::from(s) >= max_species => Err(format!("未知物种下标 {s}")),
         _ => Ok(()),
     }
 }
-fn read_entry(d: &mut Dec<'_>) -> Result<PenEntry, String> {
+fn read_entry(d: &mut Dec<'_>, max_species: usize) -> Result<PenEntry, String> {
     let pen = Pen::decode(d)?;
-    bounded_species(&pen)?;
+    bounded_species(&pen, max_species)?;
     let mut trough = Trough::default();
     for _ in 0..d.u32()? {
         trough.0.insert(d.str()?.to_owned(), d.u32()?);
@@ -55,10 +55,10 @@ fn write_entry(e: &mut Enc, entry: &PenEntry) {
         e.str(k).u32(v);
     }
 }
-fn read_pens(d: &mut Dec<'_>, p: &mut Pasture) -> Result<(), String> {
+fn read_pens(d: &mut Dec<'_>, p: &mut Pasture, max_species: usize) -> Result<(), String> {
     for _ in 0..d.u32()? {
         let pos: PenPos = [d.u32()? as i32, d.u32()? as i32, d.u32()? as i32];
-        if p.pens.insert(pos, read_entry(d)?).is_some() {
+        if p.pens.insert(pos, read_entry(d, max_species)?).is_some() {
             return Err(format!("畜栏坐标重复 {pos:?}"));
         }
     }
@@ -78,19 +78,19 @@ impl Pasture {
             write_entry(e, entry);
         }
     }
-    /// 读取 v2 牧场段。物种表与当前规则不一致即报错，不做猜测映射。
+    /// 读取 v2 牧场段。接受当前物种表及其历史前缀，顺序不一致即报错，不做猜测映射。
     pub fn decode(d: &mut Dec<'_>) -> Result<Self, String> {
         let n = count(d, PASTURE_SPECIES.len(), "物种表")?;
+        if n == 0 {
+            return Err("牧场物种表与当前规则不一致".into());
+        }
         for i in 0..n {
             if species_index(d.str()?) != Some(i as u16) {
                 return Err("牧场物种表与当前规则不一致".into());
             }
         }
-        if n != PASTURE_SPECIES.len() {
-            return Err("牧场物种表与当前规则不一致".into());
-        }
         let mut p = Self::new();
-        read_pens(d, &mut p)?;
+        read_pens(d, &mut p, n)?;
         Ok(p)
     }
     /// 读取单机旧域 `husbandry_pens` v1。坐标重复或物种下标越界即报错，迁移停止。
@@ -101,7 +101,7 @@ impl Pasture {
             return Err(format!("不支持的畜栏存档版本 {version}"));
         }
         let mut p = Self::new();
-        read_pens(&mut d, &mut p)?;
+        read_pens(&mut d, &mut p, 2)?;
         d.finish()?;
         Ok(p)
     }

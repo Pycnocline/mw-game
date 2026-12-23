@@ -1,7 +1,10 @@
 //! 牧场宿主：存读、饲槽交互与每步推进的规则，两个宿主共用同一份。
 
 use super::iface::{PastureHost, PenPos};
-use crate::{HusbandryModule, HusbandrySystem, Pasture};
+use crate::{
+    species_index, AnimalStatus, AnimalUse, HusbandryModule, HusbandrySystem, Pasture,
+    DIRECT_JUVENILE_MS,
+};
 use mw_runtime::local::Interval;
 use mw_world::{BlockPos, ChunkPos, WorldEvent};
 use std::collections::BTreeSet;
@@ -126,6 +129,52 @@ impl HusbandryHost {
             .unwrap_or_default()
     }
 
+    /// 对指定牲畜使用手持物品（挤奶、剪毛、手喂繁殖或催熟幼体）。
+    pub fn interact_animal(
+        &mut self,
+        actor_id: u64,
+        species: &str,
+        held_item: &str,
+        now_ms: u64,
+        host: &mut dyn PastureHost,
+    ) -> AnimalUse {
+        self.sys
+            .pasture_mut()
+            .livestock
+            .interact(actor_id, species, held_item, now_ms, host)
+    }
+
+    /// 在事务提交后把新生幼体登记进个体状态表。
+    pub fn register_juvenile(&mut self, actor_id: u64, species: &str, now_ms: u64) {
+        if species_index(species).is_some() {
+            self.sys.pasture_mut().livestock.register_juvenile(
+                actor_id,
+                now_ms,
+                DIRECT_JUVENILE_MS,
+            );
+        }
+    }
+
+    /// 在事务提交后记录一对成年牲畜完成配对繁殖并登记幼体。
+    pub fn mark_bred_pair(&mut self, a: u64, b: u64, baby_id: u64, species: &str, now_ms: u64) {
+        if species_index(species).is_some() {
+            self.sys
+                .pasture_mut()
+                .livestock
+                .mark_bred_pair(a, b, baby_id, now_ms);
+        }
+    }
+
+    /// 生物移除时清理其个体状态与畜栏绑定。
+    pub fn on_actor_removed(&mut self, actor_id: u64) {
+        self.sys.pasture_mut().remove_actor(actor_id);
+    }
+
+    /// 查询指定牲畜在 `now_ms` 的状态摘要。
+    pub fn animal_status(&self, actor_id: u64, now_ms: u64) -> AnimalStatus {
+        self.sys.pasture().livestock.status(actor_id, now_ms)
+    }
+
     /// 推进一步：先吸收区块装入，把生物绑定到畜栏，再把已加载的畜栏推进到 `now`。
     /// 返回这一步是否检查过畜栏。
     pub fn step(
@@ -159,6 +208,7 @@ impl HusbandryHost {
         for pos in keys {
             self.sys.pasture_mut().advance_pen(pos, now, host);
         }
+        self.sys.pasture_mut().advance_livestock(now, host);
         true
     }
 }

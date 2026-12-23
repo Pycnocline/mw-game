@@ -1879,6 +1879,30 @@
       "texture": "item/creature_dairy_under"
     },
     {
+      "key": "base:creature_fleece_accent",
+      "texture": "item/creature_fleece_accent"
+    },
+    {
+      "key": "base:creature_fleece_coat",
+      "texture": "item/creature_fleece_coat"
+    },
+    {
+      "key": "base:creature_fleece_dark",
+      "texture": "item/creature_fleece_dark"
+    },
+    {
+      "key": "base:creature_fleece_eye",
+      "texture": "item/creature_fleece_eye"
+    },
+    {
+      "key": "base:creature_fleece_trim",
+      "texture": "item/creature_fleece_trim"
+    },
+    {
+      "key": "base:creature_fleece_under",
+      "texture": "item/creature_fleece_under"
+    },
+    {
       "key": "base:creature_fowl_accent",
       "texture": "item/creature_fowl_accent"
     },

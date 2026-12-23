@@ -26,16 +26,18 @@ pub enum Species {
     /// 带鞍的乳畜，坐骑。
     Mount,
     Fowl,
+    Fleece,
     Shocker,
     Blinker,
 }
 
 impl Species {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Hound,
         Self::Dairy,
         Self::Mount,
         Self::Fowl,
+        Self::Fleece,
         Self::Shocker,
         Self::Blinker,
     ];
@@ -47,6 +49,7 @@ impl Species {
             "base:animal_dairy" => Some(Self::Dairy),
             "base:mount" => Some(Self::Mount),
             "base:animal_fowl" => Some(Self::Fowl),
+            "base:animal_fleece" => Some(Self::Fleece),
             "base:mob_shocker" => Some(Self::Shocker),
             "base:mob_blinker" => Some(Self::Blinker),
             _ => None,
@@ -59,6 +62,7 @@ impl Species {
             Self::Hound => "hound",
             Self::Dairy | Self::Mount => "dairy",
             Self::Fowl => "fowl",
+            Self::Fleece => "fleece",
             Self::Shocker => "shocker",
             Self::Blinker => "blinker",
         };

@@ -5,7 +5,11 @@ use mw_husbandry::{AnimalDef, Pen, PenEvent, Trough};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 牧场物种稳定名称，下标即 `Pen` 内的物种号，顺序不得变动。
-pub const PASTURE_SPECIES: [&str; 2] = ["base:animal_dairy", "base:animal_fowl"];
+pub const PASTURE_SPECIES: [&str; 3] = [
+    "base:animal_dairy",
+    "base:animal_fowl",
+    "base:animal_fleece",
+];
 /// 饲料物品键。
 pub const FODDER: &str = "fodder";
 /// 喂一份饲料补入饲槽的微份。
@@ -41,19 +45,21 @@ impl PenEntry {
 
 /// 牧场规则表，下标与 [`PASTURE_SPECIES`] 一致。
 pub fn pasture_defs() -> Vec<AnimalDef> {
-    let def = |id: &str, cycle_ms, feed_micro, item: &str, gestation_ms, juvenile_ms| AnimalDef {
-        id: id.into(),
-        cycle_ms,
-        feed_item: FODDER.into(),
-        feed_micro,
-        products: vec![(item.into(), 1_000)],
-        gestation_ms,
-        juvenile_ms,
-        cull: Vec::new(),
-    };
+    let def =
+        |id: &str, cycle_ms, feed_micro, item: &str, qty, gestation_ms, juvenile_ms| AnimalDef {
+            id: id.into(),
+            cycle_ms,
+            feed_item: FODDER.into(),
+            feed_micro,
+            products: vec![(item.into(), qty)],
+            gestation_ms,
+            juvenile_ms,
+            cull: Vec::new(),
+        };
     vec![
-        def("dairy", 10_000, 1_000, "milk", 8_000, 6_000),
-        def("fowl", 8_000, 500, "egg", 6_000, 4_000),
+        def("dairy", 10_000, 1_000, "milk", 1_000, 8_000, 6_000),
+        def("fowl", 8_000, 500, "egg", 1_000, 6_000, 4_000),
+        def("fleece", 12_000, 1_000, "fleece", 2_000, 8_000, 6_000),
     ]
 }
 
@@ -75,10 +81,11 @@ fn dist_sq_mm(pos: PenPos, mm: [i32; 3]) -> i64 {
     dx * dx + dy * dy + dz * dz
 }
 
-/// 牧场全部畜栏。
+/// 牧场全部畜栏与个体畜牧状态。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Pasture {
     pub(crate) pens: BTreeMap<PenPos, PenEntry>,
+    pub(crate) livestock: crate::Livestock,
     defs: Vec<AnimalDef>,
 }
 
@@ -117,8 +124,28 @@ impl Pasture {
     pub fn new() -> Self {
         Self {
             pens: BTreeMap::new(),
+            livestock: crate::Livestock::default(),
             defs: pasture_defs(),
         }
+    }
+    /// 全部已归属畜栏的生物编号。
+    pub(crate) fn penned_ids(&self) -> BTreeSet<u64> {
+        self.pens
+            .values()
+            .flat_map(|e| e.actors.iter().copied())
+            .collect()
+    }
+    /// 移除生物的个体状态及畜栏绑定。
+    pub fn remove_actor(&mut self, actor_id: u64) {
+        self.livestock.remove(actor_id);
+        for entry in self.pens.values_mut() {
+            entry.actors.remove(&actor_id);
+        }
+    }
+    /// 推进全部个体畜牧状态（过期、配对繁殖、散养产蛋）。
+    pub(crate) fn advance_livestock(&mut self, now_ms: u64, host: &mut dyn PastureHost) {
+        let penned = self.penned_ids();
+        self.livestock.advance(now_ms, &penned, host);
     }
     /// 全部畜栏，按坐标有序。
     pub fn pens(&self) -> &BTreeMap<PenPos, PenEntry> {
@@ -202,6 +229,7 @@ impl Pasture {
         let Some(e) = self.pens.get_mut(&pos) else {
             return;
         };
+        let mut born = Vec::new();
         let events = e
             .pen
             .advance_to(now_ms, defs, &mut e.trough, 100, &Capacity(u32::MAX));
@@ -215,6 +243,8 @@ impl Pasture {
                     let at = [pos[0] * 1_000 + 1_500, pos[1] * 1_000, pos[2] * 1_000 + 500];
                     if let Some(id) = host.spawn(name, at) {
                         e.actors.insert(id);
+                        let juvenile_ms = defs.get(species as usize).map_or(0, |d| d.juvenile_ms);
+                        born.push((id, juvenile_ms));
                     }
                 }
                 PenEvent::Paused { .. } | PenEvent::Matured { .. } => {}
@@ -224,6 +254,9 @@ impl Pasture {
             for (item, n) in std::mem::take(&mut e.produced) {
                 host.drop_item([pos[0], pos[1] + 1, pos[2]], &item, n);
             }
+        }
+        for (id, juvenile_ms) in born {
+            self.livestock.register_juvenile(id, now_ms, juvenile_ms);
         }
     }
 }

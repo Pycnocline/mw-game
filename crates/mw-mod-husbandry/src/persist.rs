@@ -10,6 +10,53 @@ fn flag(d: &mut Dec<'_>) -> Result<bool, String> {
         _ => Err("布尔值错误".into()),
     }
 }
+fn wr_opt(e: &mut Enc, v: Option<u64>) {
+    e.u8(u8::from(v.is_some()));
+    if let Some(t) = v {
+        e.u64(t);
+    }
+}
+fn rd_opt(d: &mut Dec<'_>) -> Result<Option<u64>, String> {
+    match d.u8()? {
+        0 => Ok(None),
+        1 => Ok(Some(d.u64()?)),
+        _ => Err("畜牧可选时间戳标记错误".into()),
+    }
+}
+impl crate::Livestock {
+    /// 写入 v7 个体状态段。
+    pub fn encode(&self, e: &mut Enc) {
+        e.u32(self.records.len() as u32);
+        for (&id, r) in &self.records {
+            e.u64(id);
+            wr_opt(e, r.juvenile_until_ms);
+            wr_opt(e, r.love_until_ms);
+            e.u64(r.breed_cooldown_ms)
+                .u64(r.milk_cooldown_ms)
+                .u64(r.shear_cooldown_ms);
+            wr_opt(e, r.next_egg_ms);
+        }
+    }
+    /// 读取 v7 个体状态段。
+    pub fn decode(d: &mut Dec<'_>) -> Result<Self, String> {
+        let mut records = std::collections::BTreeMap::new();
+        for _ in 0..d.u32()? {
+            let id = d.u64()?;
+            let rec = crate::AnimalRecord {
+                juvenile_until_ms: rd_opt(d)?,
+                love_until_ms: rd_opt(d)?,
+                breed_cooldown_ms: d.u64()?,
+                milk_cooldown_ms: d.u64()?,
+                shear_cooldown_ms: d.u64()?,
+                next_egg_ms: rd_opt(d)?,
+            };
+            if records.insert(id, rec).is_some() {
+                return Err(format!("重复的牲畜记录编号 {id}"));
+            }
+        }
+        Ok(Self { records })
+    }
+}
 impl HusbandrySystem {
     pub(super) fn encode(&self) -> Vec<u8> {
         let mut e = Enc::new();
@@ -47,6 +94,7 @@ impl HusbandrySystem {
         }
         self.frames.encode(&mut e);
         self.herds.encode(&mut e);
+        self.pasture.livestock.encode(&mut e);
         e.finish()
     }
     pub(super) fn decode(&self, b: &[u8], v: u32) -> Result<Self, String> {
@@ -135,6 +183,11 @@ impl HusbandrySystem {
         if v >= 6 {
             s.herds = crate::Herds::decode(&mut d)?;
         }
+        s.pasture.livestock = if v >= 7 {
+            crate::Livestock::decode(&mut d)?
+        } else {
+            crate::Livestock::default()
+        };
         d.finish()?;
         used += s.apiary.offspring.len() as u64;
         if used > u64::from(s.capacity) || s.progress >= s.rules.pod.cycle_ms {

@@ -74,9 +74,11 @@ impl VoxelGame {
         self.run_build(&out, survival.as_deref_mut(), &mut notes);
         #[cfg(feature = "factory")]
         self.run_remote_jobs((dt.max(0.) * 1000.) as u32);
-        // 喂到工作犬上的这次按键不再开门、开窗或放方块。
-        let holding = survival.as_deref().is_some_and(|s| s.inv.held().is_some());
-        if self.pick_remote_feed(&input, &out, holding) {
+        // 喂到工作犬或照料牲畜上的这次按键不再开门、开窗或放方块。
+        let held_key = survival
+            .as_deref()
+            .and_then(|s| s.inv.held().map(|st| s.items.get(st.item).key.as_str()));
+        if self.pick_remote_feed(&input, &out, held_key) {
             out.action = None;
         }
         #[cfg(feature = "factory")]

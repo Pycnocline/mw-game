@@ -100,3 +100,19 @@ pub(in crate::authority) mod hunt {
         None
     }
 }
+
+pub(in crate::authority) mod tend {
+    use crate::authority::command::{AuthorityCommand, CommandReceipt};
+    use crate::authority::state::AuthorityState;
+    use anyhow::{bail, Result};
+    use mw_session::{Digest, OpId, PlayerId};
+
+    pub(in crate::authority) fn run(
+        _: &mut AuthorityState,
+        _: &[u8; 32],
+        _: (PlayerId, OpId, u64, Digest),
+        _: &AuthorityCommand,
+    ) -> Result<CommandReceipt> {
+        bail!("husbandry unavailable")
+    }
+}

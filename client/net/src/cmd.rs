@@ -58,6 +58,11 @@ pub enum SessionCmd {
         /// 工作犬编号。
         actor_id: u64,
     },
+    /// 照料牲畜：挤奶、剪毛、手喂繁殖或催熟幼体。
+    TendAnimal {
+        /// 牲畜编号。
+        actor_id: u64,
+    },
     /// 村民的请来、买卖和送走。见 [`AuthorityCommand::Village`]。
     Village {
         /// 操作号。
@@ -239,6 +244,7 @@ impl SessionCmd {
             Self::Chip { pos, from } => AuthorityCommand::Chip { pos, from },
             Self::Area(corners, sneak) => AuthorityCommand::Area { corners, sneak },
             Self::FeedHound { actor_id } => AuthorityCommand::FeedHound { actor_id },
+            Self::TendAnimal { actor_id } => AuthorityCommand::TendAnimal { actor_id },
             Self::Inv {
                 kind,
                 slot,

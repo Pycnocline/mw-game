@@ -2,7 +2,9 @@
 
 use crate::refs::active_count;
 use anyhow::Result;
-use mw_mod_husbandry::host::{PenPos, HUSBANDRY_DOMAIN, ITEMS_JSON, RECIPES_JSON};
+use mw_mod_husbandry::host::{
+    PenPos, FLEECE_ITEM, FLEECE_ITEM_JSON, HUSBANDRY_DOMAIN, ITEMS_JSON, RECIPES_JSON,
+};
 use mw_network::authority::{
     hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService, CommandPerm,
     LiveClient,
@@ -178,12 +180,29 @@ impl Rig {
         .await
     }
 
+    pub async fn tend(&self, actor_id: u64) -> Result<()> {
+        self.cmd(AuthorityCommand::TendAnimal { actor_id }).await
+    }
+
     pub async fn block(&self, at: (u8, u8, u8)) -> Result<BlockId> {
         let (_, _, view) = self
             .client
             .fetch_scene(Mode::Tcp, self.next(), POS, None, &self.blocks, None)
             .await?;
         Ok(view.scene().chunk.get(LocalPos::new(at.0, at.1, at.2)))
+    }
+
+    pub async fn drop_sum(&self, item: &str) -> Result<u32> {
+        let (_, _, view) = self
+            .client
+            .fetch_scene(Mode::Tcp, self.next(), POS, None, &self.blocks, None)
+            .await?;
+        let full = format!("base:{item}");
+        Ok(view
+            .drops()
+            .filter(|d| d.item == item || d.item == full)
+            .map(|d| d.count)
+            .sum())
     }
 
     pub fn tick(&self, n: u32) -> Result<()> {
@@ -199,6 +218,11 @@ impl Rig {
         let mut catalog = mw_items::Catalog::default();
         mw_sandbox::append_items(&mut catalog).unwrap();
         catalog.append(ITEMS_JSON, RECIPES_JSON).unwrap();
+        if !catalog.has_item(FLEECE_ITEM) {
+            catalog
+                .append(FLEECE_ITEM_JSON, r#"{"recipes":[]}"#)
+                .unwrap();
+        }
         let (items, _) = catalog.build().unwrap();
         // 玩家从没连过时没有分片，件数都是零。
         let state = mw_network::authority::load_saved_player(&mut store, &items, PlayerId(7))

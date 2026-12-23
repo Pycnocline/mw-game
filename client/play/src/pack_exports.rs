@@ -25,8 +25,9 @@ pub use crate::packs::{
 };
 #[cfg(feature = "husbandry")]
 pub use crate::packs::{
-    husbandry_pack, HusbandryPack, ANIMAL_DAIRY_KIND, ANIMAL_FOWL_KIND, EGG_ITEM, FODDER_ITEM,
-    HUSBANDRY_DOMAIN, HUSBANDRY_PACK_ID, MILK_ITEM, PEN_FENCE_BLOCK, TROUGH_BLOCK,
+    husbandry_pack, HusbandryPack, ANIMAL_DAIRY_KIND, ANIMAL_FLEECE_KIND, ANIMAL_FOWL_KIND,
+    EGG_ITEM, FLEECE_ITEM, FODDER_ITEM, HUSBANDRY_DOMAIN, HUSBANDRY_PACK_ID, MILK_ITEM,
+    PEN_FENCE_BLOCK, TROUGH_BLOCK,
 };
 #[cfg(feature = "factory")]
 pub use crate::tank_api::fluid_label;

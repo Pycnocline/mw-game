@@ -286,14 +286,14 @@ impl System for HusbandrySystem {
         }
     }
     fn version(&self) -> u32 {
-        6
+        7
     }
     fn save(&self) -> Vec<u8> {
         self.encode()
     }
     fn restore(&self, v: u32, b: &[u8]) -> Result<Self, String> {
         match v {
-            1..=6 => self.decode(b, v),
+            1..=7 => self.decode(b, v),
             _ => Err("未知养殖版本".into()),
         }
     }

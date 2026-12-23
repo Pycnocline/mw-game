@@ -34,10 +34,19 @@ pub fn actors(cows: usize) -> (Vec<(&'static str, Vec<u8>)>, Vec<u64>) {
 
 /// 同 [`actors`]，指定出生位置。
 pub fn actors_at(cows: usize, pos_mm: [i32; 3]) -> (Vec<(&'static str, Vec<u8>)>, Vec<u64>) {
+    actors_of(ANIMAL_DAIRY_KIND, cows, pos_mm)
+}
+
+/// 生成指定物种与数量的生物域，返回（三个旧域字节，生物编号）。
+pub fn actors_of(
+    species: &str,
+    count: usize,
+    pos_mm: [i32; 3],
+) -> (Vec<(&'static str, Vec<u8>)>, Vec<u64>) {
     let mut state = ActorsState::new(SEED as u64, &kinds()).unwrap();
-    for _ in 0..cows {
+    for _ in 0..count {
         let op = ActorOp::SpawnWith {
-            kind: ANIMAL_DAIRY_KIND.into(),
+            kind: species.into(),
             pos_mm,
             residency: Residency::Persistent,
         };
@@ -49,6 +58,23 @@ pub fn actors_at(cows: usize, pos_mm: [i32; 3]) -> (Vec<(&'static str, Vec<u8>)>
     }
     let ids = state.book().active().map(|r| r.id).collect();
     (encode_group(&state).to_vec(), ids)
+}
+
+/// 读存档里的全部活动与停放个体编号。
+pub fn actor_list(store: &mut DirStore) -> Result<Vec<u64>> {
+    let template = ActorsState::new(SEED as u64, &kinds()).unwrap();
+    let raw: std::collections::BTreeMap<_, _> =
+        [ACTORS_DOMAIN, ACTOR_NAMES_DOMAIN, ACTOR_CLOCK_DOMAIN]
+            .into_iter()
+            .filter_map(|d| store.read_state(d).ok().flatten().map(|b| (d, b)))
+            .collect();
+    let state = decode_group(&template, |d| raw.get(d).cloned()).map_err(anyhow::Error::msg)?;
+    Ok(state
+        .book()
+        .active()
+        .chain(state.book().parked())
+        .map(|r| r.id)
+        .collect())
 }
 
 /// 读存档里的个体总数，含因游走出了已装入区块而停放的。

@@ -162,16 +162,22 @@ fn feeding_breeds_births_and_collects() {
 }
 
 #[test]
-fn system_v4_roundtrip_and_v1_loads_empty() {
+fn system_v7_roundtrip_and_v1_v6_load_compat() {
     let mut sys = HusbandryModule::system(7).unwrap();
     sys.pasture_mut().ensure([1, 2, 3]).trough = Trough(Default::default());
     let bytes = sys.save();
-    let back = sys.restore(6, &bytes).unwrap();
+    let back = sys.restore(7, &bytes).unwrap();
     assert_eq!(back.pasture(), sys.pasture());
-    assert!(sys.restore(7, &bytes).is_err());
-    // v1 载荷是 v3 去掉牧场段与场地段，旧档仍可读且牧场为空。
+    assert!(sys.restore(8, &bytes).is_err());
+    // v6 载荷是 v7 去掉个体状态段，旧档可读且个体表为空。
     let empty = HusbandryModule::system(7).unwrap();
-    let mut v1 = empty.save();
+    let mut v6 = empty.save();
+    let mut livestock_tail = Enc::default();
+    mw_mod_husbandry::Livestock::default().encode(&mut livestock_tail);
+    v6.truncate(v6.len() - livestock_tail.finish().len());
+    assert!(empty.restore(6, &v6).unwrap().pasture().pens().is_empty());
+    // v1 载荷是 v7 去掉牧场段、场地段、蜂场段、巢框段、兽群段与个体状态段。
+    let mut v1 = v6;
     let mut tail = Enc::default();
     Pasture::new().encode(&mut tail);
     mono_site(&empty).encode(&mut tail);
@@ -184,11 +190,42 @@ fn system_v4_roundtrip_and_v1_loads_empty() {
 }
 
 #[test]
+fn pasture_decode_accepts_two_species_prefix_and_rejects_invalid() {
+    let mut pen = Pen::new(32);
+    pen.add_adult(0, 0).unwrap();
+    pen.add_adult(1, 0).unwrap();
+    let mut enc = Enc::default();
+    enc.u32(2)
+        .str("base:animal_dairy")
+        .str("base:animal_fowl")
+        .u32(1)
+        .u32(1)
+        .u32(2)
+        .u32(3);
+    pen.encode(&mut enc);
+    enc.u32(0).u32(0).u32(0);
+    let p = Pasture::decode(&mut Dec::new(&enc.finish())).unwrap();
+    assert_eq!(p.pen([1, 2, 3]).unwrap().pen, pen);
+
+    let mut wrong_order = Enc::default();
+    wrong_order
+        .u32(2)
+        .str("base:animal_fowl")
+        .str("base:animal_dairy")
+        .u32(0);
+    assert!(Pasture::decode(&mut Dec::new(&wrong_order.finish())).is_err());
+
+    let mut empty_table = Enc::default();
+    empty_table.u32(0).u32(0);
+    assert!(Pasture::decode(&mut Dec::new(&empty_table.finish())).is_err());
+}
+
+#[test]
 fn domain_framing_roundtrips_and_rejects_unknown_versions() {
     let mut sys = HusbandryModule::system(1).unwrap();
     sys.pasture_mut().ensure([4, 5, 6]);
     let bytes = sys.to_domain();
-    assert_eq!(&bytes[..4], &6u32.to_le_bytes());
+    assert_eq!(&bytes[..4], &7u32.to_le_bytes());
     let back = sys.from_domain(&bytes).unwrap();
     assert_eq!(back.pasture(), sys.pasture());
     let mut bad = bytes.clone();

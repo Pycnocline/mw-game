@@ -12,9 +12,7 @@ use glam::IVec3;
 use mw_items::{Catalog, DataError, ItemRegistry};
 use mw_mod_husbandry::host::{hunt_yield, HusbandryHost, TroughUse, RAW_MEAT_ITEM};
 use mw_runtime::local::Interval;
-use mw_runtime::Residency;
 use mw_runtime::StateStore;
-use mw_transport::{MOUNT_HOST_KIND, MOUNT_KIND, SADDLE_ITEM};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World, WorldEvent};
 
 /// 畜牧包在共享注册表里的内容声明，与服务端同一份。
@@ -31,6 +29,7 @@ pub fn husbandry_pack() -> Box<dyn GameplayPack> {
 pub struct HusbandryPack {
     host: HusbandryHost,
     graze: Grazing,
+    last_now_ms: u64,
 }
 
 impl Default for HusbandryPack {
@@ -45,6 +44,7 @@ impl HusbandryPack {
         Self {
             host: HusbandryHost::new(),
             graze: Grazing::default(),
+            last_now_ms: 0,
         }
     }
 }
@@ -70,7 +70,7 @@ impl GameplayPack for HusbandryPack {
         actor_regs()
     }
 
-    fn load(&mut self, _now_ms: u64, store: &mut dyn StateStore) -> Result<(), String> {
+    fn load(&mut self, now_ms: u64, store: &mut dyn StateStore) -> Result<(), String> {
         let state = store
             .read_state(HUSBANDRY_DOMAIN)
             .map_err(|e| e.to_string())?;
@@ -81,7 +81,9 @@ impl GameplayPack for HusbandryPack {
         } else {
             None
         };
-        self.host.load(state.as_deref(), legacy.as_deref())
+        self.host.load(state.as_deref(), legacy.as_deref())?;
+        self.last_now_ms = now_ms;
+        Ok(())
     }
 
     fn save(&mut self, store: &mut dyn StateStore) -> Vec<String> {
@@ -99,6 +101,7 @@ impl GameplayPack for HusbandryPack {
         time: Interval,
     ) -> bool {
         let now = ctx.now_ms;
+        self.last_now_ms = now;
         self.graze.step(ctx, time);
         self.host.step(now, events, time, &mut CtxHost(ctx))
     }
@@ -121,6 +124,7 @@ impl GameplayPack for HusbandryPack {
         }
         let key = [pos.x, pos.y, pos.z];
         let now = ctx.now_ms;
+        self.last_now_ms = now;
         let used = if ctx.held_key() == Some(FODDER_ITEM) && ctx.consume_held(1) {
             self.host.feed(key, now, &mut CtxHost(&mut *ctx))
         } else {
@@ -155,30 +159,15 @@ impl GameplayPack for HusbandryPack {
         let [x, y, z] = rec.pose.pos_mm.map(|v| v.div_euclid(1_000));
         if ctx.drop_by_key(BlockPos::new(x, y, z), RAW_MEAT_ITEM, meat) {
             ctx.actors.remove(actor_id);
+            self.host.on_actor_removed(actor_id);
             self.graze.scare(rec.pose.pos_mm, ctx.now_ms);
         }
         InteractionOutcome::Consumed
     }
 
     fn on_use_actor(&mut self, actor_id: u64, ctx: &mut PackContext<'_>) -> InteractionOutcome {
-        // 手持鞍对野生奶畜：鞍扣一件，牲畜换成可以骑的坐骑。
-        if ctx.held_key() != Some(SADDLE_ITEM) || self.host.penned(actor_id) {
-            return InteractionOutcome::Ignored;
-        }
-        let Some(rec) = ctx.actors.record(actor_id) else {
-            return InteractionOutcome::Ignored;
-        };
-        if ctx.actors.kind_name(rec.kind) != Some(MOUNT_HOST_KIND) || !ctx.consume_held(1) {
-            return InteractionOutcome::Ignored;
-        }
-        if ctx
-            .actors
-            .spawn_kind(MOUNT_KIND, rec.pose.pos_mm, Some(Residency::Persistent))
-            .is_some()
-        {
-            ctx.actors.remove(actor_id);
-        }
-        InteractionOutcome::Consumed
+        self.last_now_ms = ctx.now_ms;
+        super::husbandry_tend::use_actor(&mut self.host, actor_id, ctx)
     }
 
     fn on_break_block(
@@ -215,6 +204,6 @@ impl GameplayPack for HusbandryPack {
         _world: &World,
         _items: &ItemRegistry,
     ) -> Vec<LookLine> {
-        format_look_actor(self.host.pasture(), actor_id, kind_name)
+        format_look_actor(&self.host, actor_id, kind_name, self.last_now_ms)
     }
 }

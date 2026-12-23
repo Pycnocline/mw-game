@@ -11,10 +11,19 @@ use mw_player::{FrameInput, FrameOutput as PlayerOutput};
 /// 工作犬：可喂食，挨打只倒下。
 const HOUND_KIND: &str = "base:fauna_work_hound";
 
-/// 可近战的生物种类：战斗包敌怪与畜牧包牲畜。不依赖对应特性，没装的包注册表里查不到，也就不会命中。
-const TARGET_KINDS: [&str; 6] = [
+/// 畜牧照料可交互的牲畜种类与工具物品键。
+const LIVESTOCK_KINDS: [&str; 3] = [
     "base:animal_dairy",
     "base:animal_fowl",
+    "base:animal_fleece",
+];
+const TEND_ITEMS: [&str; 3] = ["bucket", "shears", "fodder"];
+
+/// 可近战的生物种类：战斗包敌怪与畜牧包牲畜。不依赖对应特性，没装的包注册表里查不到，也就不会命中。
+const TARGET_KINDS: [&str; 7] = [
+    "base:animal_dairy",
+    "base:animal_fowl",
+    "base:animal_fleece",
     "base:mob_wanderer",
     "base:mob_wanderer_ranged",
     "base:mob_shocker",
@@ -56,21 +65,30 @@ impl VoxelGame {
         wanted(kind).then_some(hit.id)
     }
 
-    /// 手里拿着东西对工作犬按使用键：排一条喂食命令。返回这次按键是否已有去处。
+    /// 手里拿着东西对工作犬、或手持桶/剪刀/饲料对牲畜按使用键：排一条对应命令。返回这次按键是否已有去处。
     pub(crate) fn pick_remote_feed(
         &mut self,
         input: &FrameInput,
         out: &PlayerOutput,
-        holding: bool,
+        held_key: Option<&str>,
     ) -> bool {
-        if !input.use_pressed || !holding {
-            return false;
-        }
-        let Some(actor_id) = self.aimed_actor(out, |k| k == HOUND_KIND) else {
+        let Some(key) = held_key else {
             return false;
         };
-        self.push_remote_use(RemoteCmd::FeedHound { actor_id });
-        true
+        if !input.use_pressed {
+            return false;
+        }
+        if let Some(actor_id) = self.aimed_actor(out, |k| k == HOUND_KIND) {
+            self.push_remote_use(RemoteCmd::FeedHound { actor_id });
+            return true;
+        }
+        if TEND_ITEMS.contains(&key) {
+            if let Some(actor_id) = self.aimed_actor(out, |k| LIVESTOCK_KINDS.contains(&k)) {
+                self.push_remote_use(RemoteCmd::TendAnimal { actor_id });
+                return true;
+            }
+        }
+        false
     }
 
     /// 取走本帧选中的攻击目标；没有则不发命令。

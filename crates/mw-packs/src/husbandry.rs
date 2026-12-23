@@ -18,7 +18,14 @@ impl PackContent for Husbandry {
     }
 
     fn append_items(&self, catalog: &mut Catalog) -> Result<(), DataError> {
-        catalog.append(host::ITEMS_JSON, host::RECIPES_JSON)
+        catalog.append(host::ITEMS_JSON, host::RECIPES_JSON)?;
+        if !catalog.has_item(host::FLEECE_ITEM) {
+            catalog.append(host::FLEECE_ITEM_JSON, r#"{"recipes":[]}"#)?;
+        }
+        if catalog.has_item(host::FLEECE_ITEM) && catalog.has_item("fiber") {
+            catalog.append(r#"{"items":[]}"#, host::FLEECE_RECIPES_JSON)?;
+        }
+        Ok(())
     }
 
     fn actor_kinds(&self) -> Vec<ActorKind> {

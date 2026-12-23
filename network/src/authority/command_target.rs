@@ -31,6 +31,7 @@ impl AuthorityCommand {
             | Self::Vehicle { .. }
             | Self::Deck(_)
             | Self::FeedHound { .. }
+            | Self::TendAnimal { .. }
             | Self::Craft { .. }
             | Self::GridClear
             | Self::Throw { .. }
@@ -60,6 +61,7 @@ impl AuthorityCommand {
             self,
             Self::Pickup { .. }
                 | Self::Attack { .. }
+                | Self::TendAnimal { .. }
                 | Self::Boat { .. }
                 | Self::Vehicle { .. }
                 | Self::Deck(_)
@@ -90,6 +92,7 @@ impl AuthorityCommand {
             | Self::Vehicle { .. }
             | Self::Deck(_)
             | Self::FeedHound { .. }
+            | Self::TendAnimal { .. }
             | Self::Craft { .. }
             | Self::GridClear
             | Self::Throw { .. }

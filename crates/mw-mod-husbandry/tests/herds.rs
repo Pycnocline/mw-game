@@ -63,11 +63,12 @@ fn herd_appears_once_per_chosen_column() {
 }
 
 #[test]
-fn herds_are_sparse_and_both_species_occur() {
+fn herds_are_sparse_and_all_three_species_occur() {
     let found: Vec<_> = columns()
         .filter_map(|(x, z)| herd_species(7, x, z))
         .collect();
     assert!(found.len() > 10 && found.len() < 80, "{}", found.len());
     assert!(found.contains(&"base:animal_dairy"));
     assert!(found.contains(&"base:animal_fowl"));
+    assert!(found.contains(&"base:animal_fleece"));
 }

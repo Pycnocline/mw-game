@@ -13,6 +13,7 @@ pub mod host;
 mod hosted;
 mod individual;
 mod io;
+mod livestock;
 mod pasture;
 mod pasture_save;
 mod persist;
@@ -26,6 +27,11 @@ pub use hosted::{
     ApiarySite, ApiarySitesModule, ApiarySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK,
 };
 pub use individual::{bee_from_item, bee_item, DRONE_ITEM, QUEEN_ITEM};
+pub use livestock::{
+    AnimalRecord, AnimalStatus, AnimalUse, Livestock, BREED_COOLDOWN_MS, BREED_RADIUS_MM,
+    DIRECT_JUVENILE_MS, EGG_LAY_INTERVAL_MS, LOVE_DURATION_MS, MILK_COOLDOWN_MS, SHEAR_COOLDOWN_MS,
+    SHEAR_YIELD,
+};
 pub use mw_husbandry::{bee_genome_bytes, bee_genome_from_hex, bee_mutations, bee_schema};
 pub use site::Site;
 pub use snapshot::HusbandrySnapshot;

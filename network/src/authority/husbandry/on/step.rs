@@ -1,14 +1,17 @@
-//! 模拟线程每刻推进牧场：吸收区块装入，把活动生物绑定到畜栏，按世界毫秒时钟结算产出与出生。
+//! 模拟线程每刻推进牧场：吸收区块装入，把活动生物绑定到畜栏，按世界毫秒时钟结算产出、出生与散养产蛋。
 
 use super::world::ServerPasture;
+use crate::authority::death_scatter::table_index;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
+use crate::authority::writers;
 use anyhow::{Context, Result};
+use mw_runtime::action::ResKey;
 use mw_runtime::local::Interval;
 use mw_world::WorldEvent;
 
 impl AuthorityState {
-    /// 把畜牧推进到世界时钟。新装载的区块里补放野生牲畜群。没有接线时什么都不做。
+    /// 把畜牧推进到世界时钟。新装载的区块里补放野生牲畜群；散养产蛋写入掉落域。没有接线时什么都不做。
     pub(in crate::authority) fn step_husbandry(&mut self) -> Result<()> {
         let now = self.world.now_ms();
         let Some(pens) = self.husbandry.as_mut() else {
@@ -35,9 +38,16 @@ impl AuthorityState {
             terrain: snap,
             wildlife: &mut self.wildlife,
             land: pens.land,
+            pending_drops: Vec::new(),
         };
         pens.host.step(time.to, &events, time, &mut world);
+        let drops = world.pending_drops;
         pens.last_ms = time.to;
+        for (pos, item, count) in drops {
+            if let Some(idx) = table_index(self, &ResKey::plain(item)) {
+                self.land_spoil_as(writers::HUSBANDRY, pos, (idx, count))?;
+            }
+        }
         Ok(())
     }
 }

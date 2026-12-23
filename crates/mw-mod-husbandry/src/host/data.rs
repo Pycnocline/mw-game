@@ -17,12 +17,20 @@ pub const PEN_FENCE_BLOCK: &str = "base:pen_fence";
 pub const ANIMAL_DAIRY_KIND: &str = "base:animal_dairy";
 /// 家禽生物种类名称。
 pub const ANIMAL_FOWL_KIND: &str = "base:animal_fowl";
+/// 绒羊生物种类名称。
+pub const ANIMAL_FLEECE_KIND: &str = "base:animal_fleece";
 /// 饲料物品键名。
 pub const FODDER_ITEM: &str = "fodder";
 /// 牛奶物品键名。
 pub const MILK_ITEM: &str = "milk";
 /// 鸡蛋物品键名。
 pub const EGG_ITEM: &str = "egg";
+/// 绒毛物品键名。
+pub const FLEECE_ITEM: &str = "fleece";
+/// 空桶物品键名。
+pub const BUCKET_ITEM: &str = "bucket";
+/// 剪刀物品键名。
+pub const SHEARS_ITEM: &str = "shears";
 /// 打猎所得的生肉物品键名。
 pub const RAW_MEAT_ITEM: &str = "raw_meat";
 
@@ -31,6 +39,7 @@ pub fn hunt_yield(species: &str) -> Option<u32> {
     match species {
         ANIMAL_DAIRY_KIND => Some(2),
         ANIMAL_FOWL_KIND => Some(1),
+        ANIMAL_FLEECE_KIND => Some(2),
         _ => None,
     }
 }
@@ -97,6 +106,25 @@ pub const RECIPES_JSON: &str = r#"{
   ]
 }"#;
 
+/// 绒毛物品声明，仅在物品表中尚未登记 `fleece` 时追加。
+pub const FLEECE_ITEM_JSON: &str = r#"{
+  "items": [
+    {"key": "fleece", "name": "绒毛", "category": "material", "max_stack": 64, "color": 15657704}
+  ]
+}"#;
+
+/// 绒毛手工配方声明，仅在 `fleece` 与 `fiber` 都已登记时追加。
+pub const FLEECE_RECIPES_JSON: &str = r#"{
+  "recipes": [
+    {
+      "id": "fleece_to_fiber",
+      "station": "hand",
+      "shapeless": ["fleece"],
+      "output": {"item": "fiber", "count": 2}
+    }
+  ]
+}"#;
+
 /// 牲畜自己走动时的半身宽与平时步速（毫米每秒）；不是牲畜返回 `None`。
 pub fn walker(species: &str) -> Option<(i32, i64)> {
     actor_specs()
@@ -105,8 +133,8 @@ pub fn walker(species: &str) -> Option<(i32, i64)> {
         .map(|(_, s)| (s.half_width_mm, i64::from(s.speed_mm_s)))
 }
 
-/// 牧场两个物种的生物规格，顺序与登记顺序一致：乳牛、家禽。
-pub fn actor_specs() -> [(&'static str, ActorSpec); 2] {
+/// 牧场三个物种的生物规格，顺序与登记顺序一致：乳牛、家禽、绒羊。
+pub fn actor_specs() -> [(&'static str, ActorSpec); 3] {
     [
         (
             ANIMAL_DAIRY_KIND,
@@ -123,6 +151,15 @@ pub fn actor_specs() -> [(&'static str, ActorSpec); 2] {
                 half_width_mm: 250,
                 height_mm: 600,
                 speed_mm_s: 1_000,
+                residency: Residency::Persistent,
+            },
+        ),
+        (
+            ANIMAL_FLEECE_KIND,
+            ActorSpec {
+                half_width_mm: 350,
+                height_mm: 1_050,
+                speed_mm_s: 850,
                 residency: Residency::Persistent,
             },
         ),
