@@ -10,6 +10,7 @@ use mw_logistics::logistics_transfer_nodes::{interval_ms, NODE_INTERVAL_MS};
 use mw_logistics::tier::{Class, Material, PipeRules, Size, TierRules};
 use mw_logistics::Stack;
 use mw_machine::Dropped;
+use mw_world::{put_pos, take_pos};
 
 const FLIGHT_VERSION: u8 = 1;
 
@@ -107,11 +108,7 @@ impl<'a> Cur<'a> {
         ))
     }
     fn pos(&mut self) -> Result<BlockPos, String> {
-        let mut c = [0i32; 3];
-        for v in &mut c {
-            *v = self.u32()? as i32;
-        }
-        Ok(BlockPos::new(c[0], c[1], c[2]))
+        take_pos(&mut self.0)
     }
 }
 
@@ -177,9 +174,7 @@ impl Pipes {
         out.extend((rows.len() as u32).to_le_bytes());
         for (node, f, key) in rows {
             for p in [node, f.dest] {
-                for v in [p.x, p.y, p.z] {
-                    out.extend(v.to_le_bytes());
-                }
+                put_pos(&mut out, p);
             }
             out.extend((key.len() as u16).to_le_bytes());
             out.extend(key.as_bytes());
@@ -188,9 +183,7 @@ impl Pipes {
             out.extend(f.arrive_ms.to_le_bytes());
             out.extend((f.path.len() as u16).to_le_bytes());
             for p in &f.path {
-                for v in [p.x, p.y, p.z] {
-                    out.extend(v.to_le_bytes());
-                }
+                put_pos(&mut out, *p);
             }
         }
         out

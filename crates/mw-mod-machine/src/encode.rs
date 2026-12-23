@@ -29,7 +29,7 @@ pub(crate) struct SavedRack {
 }
 
 fn write_pos(w: &mut Writer, p: BlockPos) {
-    w.u32(p.x as u32).u32(p.y as u32).u32(p.z as u32);
+    w.pos(p);
 }
 
 fn write_pairs(w: &mut Writer, pairs: &[(u32, u32)]) {

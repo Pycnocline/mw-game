@@ -4,8 +4,8 @@ use crate::STRUCTURE_ID;
 use mw_runtime::{Context, Reader, Stage, System, Wake, Writer};
 use mw_structure::{Blueprint, StructureEvent, Structures};
 use mw_world::{
-    BlockPos, BlockRegistry, Chunk, ChunkPos, Registry as WorldRegistry, World as VoxelWorld,
-    WorldEvent, AIR,
+    BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, Registry as WorldRegistry,
+    World as VoxelWorld, WorldEvent, AIR,
 };
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -159,7 +159,7 @@ impl System for StructureSystem {
         let text = std::str::from_utf8(payload).map_err(|_| "结构命令须为 UTF-8")?;
         let mut parts = text.split_ascii_whitespace();
         let op = parts.next().ok_or("缺少操作类型")?;
-        let mut coord = || -> Result<i32, String> {
+        let mut coord = || -> Result<Coord, String> {
             parts
                 .next()
                 .and_then(|s| s.parse().ok())
@@ -203,7 +203,7 @@ impl System for StructureSystem {
         w.u8(u8::from(self.pending_emit))
             .u32(self.placed.len() as u32);
         for (pos, name) in &self.placed {
-            w.i32(pos.x).i32(pos.y).i32(pos.z).str(name);
+            w.pos(*pos).str(name);
         }
         w.finish()
     }
@@ -222,11 +222,9 @@ impl System for StructureSystem {
         let count = r.u32()? as usize;
         let mut next = Self::new(Arc::clone(&self.reg), self.blueprints.clone());
         for _ in 0..count {
-            let x = r.i32()?;
-            let y = r.i32()?;
-            let z = r.i32()?;
+            let pos = r.pos()?;
             let name = r.str()?.to_owned();
-            next.write_block(BlockPos::new(x, y, z), Some(&name))?;
+            next.write_block(pos, Some(&name))?;
         }
         next.rebuild();
         if !r.is_empty() {

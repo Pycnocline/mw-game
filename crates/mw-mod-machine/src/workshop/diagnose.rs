@@ -2,7 +2,7 @@
 
 use super::Workshop;
 use mw_machine::Diagnosis;
-use mw_world::BlockPos;
+use mw_world::{delta, BlockPos};
 
 impl Workshop {
     /// 该位置机器的停工诊断；没有机器为 `None`。
@@ -13,8 +13,11 @@ impl Workshop {
     /// `center` 水平 `radius`、竖直一半距离内的机器位置。
     fn near(&self, center: BlockPos, radius: i32) -> impl Iterator<Item = BlockPos> + '_ {
         let near = move |p: &BlockPos| {
-            p.x.abs_diff(center.x).max(p.z.abs_diff(center.z)) <= radius.unsigned_abs()
-                && p.y.abs_diff(center.y) <= radius.unsigned_abs() / 2
+            delta(p.x, center.x)
+                .unsigned_abs()
+                .max(delta(p.z, center.z).unsigned_abs())
+                <= radius.unsigned_abs()
+                && delta(p.y, center.y).unsigned_abs() <= radius.unsigned_abs() / 2
         };
         self.factory.machines.positions().into_iter().filter(near)
     }

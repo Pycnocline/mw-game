@@ -180,13 +180,15 @@ pub(crate) fn parse_cmd(payload: &[u8]) -> Result<MachineCmd, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mw_world::{from_i64, Coord};
 
     #[test]
     fn check_pos_uses_unified_horizontal_limit() {
+        let edge = from_i64(mw_world::HORIZONTAL_LIMIT).unwrap();
         assert!(check_pos(BlockPos::new(40_000_000, 0, -40_000_000)).is_ok());
-        assert!(check_pos(BlockPos::new(i32::MAX, 0, -i32::MAX)).is_ok());
-        assert!(check_pos(BlockPos::new(i32::MIN, 0, 0)).is_err());
-        assert!(check_pos(BlockPos::new(0, 0, i32::MIN)).is_err());
+        assert!(check_pos(BlockPos::new(edge, 0, -edge)).is_ok());
+        assert!(check_pos(BlockPos::new(Coord::MIN, 0, 0)).is_err());
+        assert!(check_pos(BlockPos::new(0, 0, Coord::MIN)).is_err());
         assert!(parse_cmd(b"remove_machine 99999999999999 0 0").is_err());
         assert!(parse_cmd(b"remove_machine nan 0 0").is_err());
         assert!(parse_cmd(b"remove_machine inf 0 0").is_err());

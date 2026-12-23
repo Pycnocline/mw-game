@@ -1,13 +1,13 @@
 //! 增量重扫的固定场景：随机操作不容易碰到、但真实可达的顺序。
 
 use super::*;
-use mw_world::WorldEvent;
+use mw_world::{coord, WorldEvent};
 
 /// 几棵跨区块的分叉管网：源箱、岔口和两个目标。
 pub(super) fn plant_trees(site: &mut Site) {
     for (z, fork) in [(12, 8), (16, 9), (20, 0)] {
         let mut put = |x: i32, dz: i32, kind: usize| {
-            let at = BlockPos::new(x, 1, z + dz);
+            let at = BlockPos::new(coord(x), 1, coord(z + dz));
             site.world.set_block(at, site.ids[kind]);
         };
         put(12, 0, 3);
@@ -28,7 +28,7 @@ pub(super) fn is_terrain(world: &World, event: &WorldEvent) -> bool {
 }
 
 fn at(x: i32, z: i32) -> BlockPos {
-    BlockPos::new(x, 1, z)
+    BlockPos::new(coord(x), 1, coord(z))
 }
 
 /// 源箱在 (2,5)，主线到 (7,5) 的箱子，从 (4,5) 分出一条支路。

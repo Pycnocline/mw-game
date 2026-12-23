@@ -229,18 +229,15 @@ pub(super) fn save<S: Payload>(
     w.u32(1).u32((parked.len() + rows.len()) as u32);
     for (row, state) in parked.iter().chain(rows.iter()) {
         for pos in [row.src, row.dst] {
-            w.i32(pos.x).i32(pos.y).i32(pos.z);
+            w.pos(pos);
         }
         w.u32(row.pipe.len() as u32);
         for (p, t) in &row.pipe {
-            w.i32(p.x).i32(p.y).i32(p.z).u8(*t);
+            w.pos(*p).u8(*t);
         }
         state.encode(&mut w, &name)?;
     }
     Ok(w.finish())
-}
-fn read_pos(r: &mut Reader<'_>) -> Result<BlockPos, String> {
-    Ok(BlockPos::new(r.i32()?, r.i32()?, r.i32()?))
 }
 
 pub(super) fn load<S: Payload>(
@@ -254,11 +251,11 @@ pub(super) fn load<S: Payload>(
     let mut result = Parked::new();
     let mut used = BTreeSet::new();
     for _ in 0..r.u32()? {
-        let src = read_pos(&mut r)?;
-        let dst = read_pos(&mut r)?;
+        let src = r.pos()?;
+        let dst = r.pos()?;
         let mut pipe = Vec::new();
         for _ in 0..r.u32()? {
-            let p = read_pos(&mut r)?;
+            let p = r.pos()?;
             if !used.insert(p) {
                 return Err("同一管段重复装货".into());
             }

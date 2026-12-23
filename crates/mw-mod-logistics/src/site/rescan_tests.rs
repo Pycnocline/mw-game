@@ -5,7 +5,7 @@ use super::*;
 use mw_logistics::Stack;
 use mw_machine::{Dropped, Factory, MachineKind, Plant};
 use mw_power::{FlowAllocator, Grid, GridSpec};
-use mw_world::{BlockDef, BlockId, BlockPos, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{coord, BlockDef, BlockId, BlockPos, Chunk, ChunkPos, Registry, World, AIR};
 
 mod cases;
 use cases::plant_trees;
@@ -65,7 +65,11 @@ const WIDE: usize = 9;
 fn cell(d: &mut Dice) -> BlockPos {
     // 跨过四个区块的交界。
     let at = |v: usize| v as i32 + 12;
-    BlockPos::new(at(d.roll(WIDE)), d.roll(2) as i32 + 1, at(d.roll(WIDE)))
+    BlockPos::new(
+        coord(at(d.roll(WIDE))),
+        coord(d.roll(2) as i32 + 1),
+        coord(at(d.roll(WIDE))),
+    )
 }
 
 impl Site {
@@ -162,7 +166,7 @@ impl Site {
             _ => match self.away.pop() {
                 Some((pos, chunk)) => self.world.insert_chunk(pos, chunk),
                 None => {
-                    let pos = ChunkPos::new(d.roll(2) as i32, 0, d.roll(2) as i32);
+                    let pos = ChunkPos::new(coord(d.roll(2) as i32), 0, coord(d.roll(2) as i32));
                     let chunk = self.world.remove_chunk(pos).unwrap();
                     self.away.push((pos, chunk));
                 }

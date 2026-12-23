@@ -60,13 +60,13 @@ fn random_scenarios_match_the_reference() {
         for step in 0..300 {
             match rng.below(8) {
                 0 => {
-                    let at = [rng.below(12) as i32, 0, 0];
+                    let at = [rng.below(12) as mw_coord::Coord, 0, 0];
                     let r = &recipes[rng.below(6) as usize];
                     let id = fast.add_device(at, "tool", r, 0).unwrap();
                     slow.add_device(at, id, r);
                 }
                 1 => {
-                    let at = [rng.below(12) as i32, 0, 0];
+                    let at = [rng.below(12) as mw_coord::Coord, 0, 0];
                     assert_eq!(fast.remove_device(at), slow.remove_device(at));
                 }
                 2 => {

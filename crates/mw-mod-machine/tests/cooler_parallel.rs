@@ -5,7 +5,7 @@ use mw_content::chem_fluid_id;
 use mw_content::shard_blocks::register_shell_blocks;
 use mw_machine::{register_machine_blocks, ItemIo};
 use mw_mod_machine::Workshop;
-use mw_world::{BlockPos, BlockRegistry, Chunk, Registry, World, AIR};
+use mw_world::{BlockPos, BlockRegistry, Chunk, Coord, Registry, World, AIR};
 
 /// 放一台 `tier` 档冷却器，灌 `hot` 块热铁锭与足量冷却液，返回推进 `secs` 秒后的 (冷却后铁锭, 剩余热锭, 冷却液毫升)。
 fn cool(tier: u8, hot: u32, secs: u64) -> (u32, u32, u32) {
@@ -74,7 +74,7 @@ fn the_tier_four_cooler_has_four_stations() {
     world.drain_events();
     for (i, tier) in [2u8, 3, 4].into_iter().enumerate() {
         let name = format!("base:cooler_t{tier}");
-        world.set_block(BlockPos::new(i as i32, 1, 1), reg.lookup(&name).unwrap());
+        world.set_block(BlockPos::new(i as Coord, 1, 1), reg.lookup(&name).unwrap());
     }
     let events = world.drain_events();
     shop.factory.on_events(&world, &events);

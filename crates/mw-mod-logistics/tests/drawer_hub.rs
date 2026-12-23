@@ -3,9 +3,9 @@
 use mw_logistics::store::ItemStore;
 use mw_logistics::Stack;
 use mw_mod_logistics::site::{ChestAccess, Containers};
-use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, Registry, World, AIR};
 
-fn world_with(blocks: &[(&str, (i32, i32, i32))]) -> (Registry, World) {
+fn world_with(blocks: &[(&str, (Coord, Coord, Coord))]) -> (Registry, World) {
     let mut reg = Registry::new();
     for name in ["base:drawer_1", "base:drawer_hub", "base:drawer_hub_relay"] {
         reg.register(BlockDef::solid(name, 1)).unwrap();

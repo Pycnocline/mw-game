@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use mw_enclosure::Interior;
-use mw_world::BlockPos;
+use mw_world::{coord, BlockPos, Coord};
 
 /// 四个走向；平局时靠前的优先，路线因此唯一。
 const SIDES: [[i32; 2]; 4] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -26,11 +26,11 @@ pub(crate) struct Aisles {
 
 /// 从一个口探出去的结果。
 struct Field {
-    level: i32,
-    start: (i32, i32),
+    level: Coord,
+    start: (Coord, Coord),
     /// 厂房占地的西北角与东西向列数，`from` 按行铺开。
-    corner: (i32, i32),
-    width: i32,
+    corner: (Coord, Coord),
+    width: Coord,
     /// 每一列是朝哪个走向走到的（[`SIDES`] 的下标），或 [`FRESH`]、[`SHUT`]。
     from: Vec<u8>,
 }
@@ -41,7 +41,7 @@ const FRESH: u8 = 4;
 const SHUT: u8 = 5;
 
 impl Field {
-    fn slot(&self, (x, z): (i32, i32)) -> Option<usize> {
+    fn slot(&self, (x, z): (Coord, Coord)) -> Option<usize> {
         let (dx, dz) = (x - self.corner.0, z - self.corner.1);
         if !(0..self.width).contains(&dx) || dz < 0 {
             return None;
@@ -86,7 +86,7 @@ impl Aisles {
         self.fields.clear();
     }
 
-    fn walkable(&self, interior: &Interior, (x, z): (i32, i32), level: i32) -> bool {
+    fn walkable(&self, interior: &Interior, (x, z): (Coord, Coord), level: Coord) -> bool {
         let mut runs = interior.column(x, z).iter();
         let fits = runs.any(|&(lo, hi)| lo == level && hi > lo);
         let clear = |y| !self.blocked.contains(&BlockPos::new(x, y, z));
@@ -99,7 +99,7 @@ impl Aisles {
             let run = runs.find(|&&(lo, hi)| (lo..=hi.min(lo + 1)).contains(&port.y));
             run.map(|&(lo, _)| lo)
         };
-        let beside = SIDES.map(|[dx, dz]| (port.x + dx, port.z + dz));
+        let beside = SIDES.map(|[dx, dz]| (port.x + coord(dx), port.z + coord(dz)));
         let (start, level) = beside.into_iter().find_map(|at| {
             let level = ground(at)?;
             self.walkable(interior, at, level).then_some((at, level))
@@ -119,7 +119,7 @@ impl Aisles {
         let mut seen = 1;
         while let Some((x, z)) = queue.pop_front() {
             for (side, [dx, dz]) in SIDES.into_iter().enumerate() {
-                let next = (x + dx, z + dz);
+                let next = (x + coord(dx), z + coord(dz));
                 let Some(slot) = field.slot(next).filter(|&s| field.from[s] == FRESH) else {
                     continue;
                 };
@@ -150,10 +150,10 @@ impl Aisles {
         if !(field.level..=field.level + 1).contains(&device.y) {
             return None;
         }
-        let paths = SIDES.map(|[dx, dz]| field.back((device.x + dx, device.z + dz)));
+        let paths = SIDES.map(|[dx, dz]| field.back((device.x + coord(dx), device.z + coord(dz))));
         let path = paths.into_iter().flatten().min_by_key(Vec::len)?;
         let steps = path.len() as u64 - 1;
-        let mut stops: Vec<(i32, i32)> = Vec::new();
+        let mut stops: Vec<(Coord, Coord)> = Vec::new();
         for at in path.into_iter().rev() {
             if let [.., a, b] = stops[..] {
                 let straight = (a.0 == b.0 && b.0 == at.0) || (a.1 == b.1 && b.1 == at.1);
@@ -170,11 +170,11 @@ impl Aisles {
 
 impl Field {
     /// 从 `at` 一路退回起点；没探到为 `None`。
-    fn back(&self, mut at: (i32, i32)) -> Option<Vec<(i32, i32)>> {
+    fn back(&self, mut at: (Coord, Coord)) -> Option<Vec<(Coord, Coord)>> {
         let mut path = vec![at];
         while at != self.start {
             let [dx, dz] = *SIDES.get(usize::from(self.from[self.slot(at)?]))?;
-            at = (at.0 - dx, at.1 - dz);
+            at = (at.0 - coord(dx), at.1 - coord(dz));
             path.push(at);
         }
         Some(path)

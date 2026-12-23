@@ -6,8 +6,10 @@
 
 use super::filter::FilterError;
 use super::lists::MAX_EXITS;
+use super::route_codec::In;
 use super::*;
 use mw_logistics::junction::NOTHING;
+use mw_world::put_pos;
 
 /// 名单位置：这一格所在线的入口。出口名单用出口序号。
 pub const ENTRY_SLOT: u8 = u8::MAX;
@@ -61,9 +63,7 @@ impl Pipes {
         let mut out = vec![VERSION];
         out.extend((self.rules.len() as u32).to_le_bytes());
         for (&(p, slot), text) in &self.rules {
-            for v in [p.x, p.y, p.z] {
-                out.extend(v.to_le_bytes());
-            }
+            put_pos(&mut out, p);
             out.push(slot);
             out.extend((text.len() as u16).to_le_bytes());
             out.extend(text.as_bytes());
@@ -75,31 +75,20 @@ impl Pipes {
     /// 而且要在过滤和分拣名单读回之后（那两步整表替换）。读档时管格还没流入，
     /// 所以放回用 [`Pipes::restore_rule`]。
     pub fn decode_rules(bytes: &[u8]) -> Result<Vec<(BlockPos, u8, String)>, String> {
-        let mut r = bytes;
-        let mut take = |n: usize| -> Result<&[u8], String> {
-            if r.len() < n {
-                return Err("管线规则存档被截断".into());
-            }
-            let (a, b) = r.split_at(n);
-            r = b;
-            Ok(a)
-        };
-        if take(1)?[0] != VERSION {
+        let mut r = In(bytes);
+        if r.u8()? != VERSION {
             return Err("管线规则存档版本不认识".into());
         }
-        let n = u32::from_le_bytes(take(4)?.try_into().map_err(|_| "长度")?);
+        let n = r.u32()?;
         let mut rows = Vec::new();
         for _ in 0..n {
-            let mut c = [0i32; 3];
-            for v in &mut c {
-                *v = i32::from_le_bytes(take(4)?.try_into().map_err(|_| "长度")?);
-            }
-            let slot = take(1)?[0];
-            let len = u16::from_le_bytes(take(2)?.try_into().map_err(|_| "长度")?) as usize;
-            let text = std::str::from_utf8(take(len)?).map_err(|_| "规则不是文本")?;
-            rows.push((BlockPos::new(c[0], c[1], c[2]), slot, text.to_owned()));
+            let pos = r.pos()?;
+            let slot = r.u8()?;
+            let len = r.u16()? as usize;
+            let text = std::str::from_utf8(r.take(len)?).map_err(|_| "规则不是文本")?;
+            rows.push((pos, slot, text.to_owned()));
         }
-        if !r.is_empty() {
+        if !r.0.is_empty() {
             return Err("管线规则存档有多余数据".into());
         }
         Ok(rows)

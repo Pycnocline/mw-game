@@ -58,7 +58,7 @@ python3 -B -m unittest discover -s tools
 | `mw-structure` | `mw-world`，仅测试可引用 `mw-content` |
 | `mw-enclosure` | `mw-world` |
 | `mw-plant-hall` | `mw-enclosure`、`mw-world` |
-| `mw-plant-line` | `mw-machine` |
+| `mw-plant-line` | `mw-coord`、`mw-machine` |
 | `mw-zone` | 无 |
 | `mw-ring` | 无 |
 | `mw-motion` | 无 |

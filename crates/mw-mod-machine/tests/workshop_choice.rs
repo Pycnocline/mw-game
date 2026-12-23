@@ -2,11 +2,11 @@
 use mw_machine::{register_machine_blocks, ItemIo, Machine};
 use mw_mod_machine::Workshop;
 use mw_runtime::MemoryStore;
-use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, Registry, World, AIR, CHUNK_SIZE};
+use mw_world::{coord, BlockDef, BlockPos, BlockRegistry, Chunk, Registry, World, AIR, CHUNK_SIZE};
 
 fn at(x: i32) -> BlockPos {
     // 电缆和发电机留在前一个区块，单独验证机器卸载后的查配方行为。
-    BlockPos::new(CHUNK_SIZE - 2 + x, 0, 0)
+    BlockPos::new(coord(CHUNK_SIZE - 2 + x), 0, 0)
 }
 
 fn setup(device: &str, saved: Option<(u64, &mut MemoryStore)>) -> (Workshop, World) {

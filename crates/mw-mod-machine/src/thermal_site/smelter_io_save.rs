@@ -37,7 +37,7 @@ impl ThermalSite {
         w.u8(VERSION).u32(busy.len() as u32);
         for (pos, h) in busy {
             let io: &Io = &h.io;
-            w.u32(pos.x as u32).u32(pos.y as u32).u32(pos.z as u32);
+            w.pos(*pos);
             w.u64(io.want).u32(io.deg).u32(io.queue.len() as u32);
             io.queue.iter().for_each(|&k| {
                 w.u8(k);
@@ -59,7 +59,7 @@ impl ThermalSite {
         }
         let mut staged = Vec::new();
         for _ in 0..r.u32()? {
-            let pos = BlockPos::new(r.u32()? as i32, r.u32()? as i32, r.u32()? as i32);
+            let pos = r.pos()?;
             let (want, deg) = (r.u64()?, r.u32()?);
             let mut queue = std::collections::VecDeque::new();
             for _ in 0..r.u32()? {

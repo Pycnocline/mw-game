@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use mw_enclosure::{Formed, RoomId};
 use mw_plant_hall::{chips_per_batch, Air, Assessment, Capability};
 use mw_plant_line::{Conditions, Line, Port, Res, Stock, TICK_MS};
-use mw_world::{BlockId, BlockPos};
+use mw_world::{BlockId, BlockPos, Coord};
 
 use crate::aisle::Aisles;
 use crate::catalog::Catalog;
@@ -134,7 +134,7 @@ impl Hall {
             return;
         };
         // 每种设备先临时放一台，让每一批都有工位组可回；撤掉时多出来的批次自动退料。
-        let stand_in = |i: usize| [i as i32, i32::MIN, 0];
+        let stand_in = |i: usize| [i as Coord, Coord::MIN, 0];
         for (i, spec) in catalog.devices.iter().enumerate() {
             let _ = self
                 .line

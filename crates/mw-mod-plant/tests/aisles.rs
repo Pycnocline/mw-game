@@ -3,7 +3,7 @@
 mod plant_kit;
 
 use mw_mod_plant::{PlantSite, Trip};
-use mw_world::{BlockId, BlockPos, WorldEvent, AIR};
+use mw_world::{BlockId, BlockPos, Coord, WorldEvent, AIR};
 use plant_kit::*;
 
 /// 不是厂房部件的普通方块，如一只箱子。
@@ -73,12 +73,12 @@ fn a_blocked_floor_sends_the_goods_overhead() {
     world.set(&mut site, p(1, 0, 4), AIR);
     // 从南头绕：(0,2) 往南 2、往东 2、往北 1，到近处设备南侧 (2,0,2) 要再绕过远处那台。
     let trip = first(&world, &mut site);
-    let steps: i32 = trip.route.windows(2).map(|w| far(w[0], w[1])).sum();
+    let steps: Coord = trip.route.windows(2).map(|w| far(w[0], w[1])).sum();
     assert_eq!(trip.route.last(), Some(&p(3, 0, 1)));
     assert_eq!((steps, trip.total_ms), (8, 2_500));
 }
 
-fn far(a: BlockPos, b: BlockPos) -> i32 {
+fn far(a: BlockPos, b: BlockPos) -> Coord {
     (a.x - b.x).abs() + (a.y - b.y).abs() + (a.z - b.z).abs()
 }
 

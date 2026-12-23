@@ -1864,6 +1864,7 @@ dependencies = [
 name = "mw-plant-line"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-machine",
 ]
 

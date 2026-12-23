@@ -5,8 +5,10 @@
 //! （`mw_logistics::tree_link::TreeLink::set_list`）。
 
 use super::filter::FilterError;
+use super::route_codec::In;
 use super::*;
 use mw_logistics::tag::MAX_FILTER;
+use mw_world::put_pos;
 
 /// 一个岔口至多有这么多出口。
 pub const MAX_EXITS: u8 = 6;
@@ -81,9 +83,7 @@ impl Pipes {
         let mut out = vec![VERSION];
         out.extend((rows.len() as u32).to_le_bytes());
         for ((p, exit), names) in rows {
-            for v in [p.x, p.y, p.z] {
-                out.extend(v.to_le_bytes());
-            }
+            put_pos(&mut out, p);
             out.push(exit);
             out.push(names.len() as u8);
             for n in names {
@@ -100,41 +100,30 @@ impl Pipes {
         bytes: &[u8],
         id: impl Fn(&str) -> Option<u32>,
     ) -> Result<(), String> {
-        let mut r = bytes;
-        let mut take = |n: usize| -> Result<&[u8], String> {
-            if r.len() < n {
-                return Err("分拣名单存档被截断".into());
-            }
-            let (a, b) = r.split_at(n);
-            r = b;
-            Ok(a)
-        };
-        if take(1)?[0] != VERSION {
+        let mut r = In(bytes);
+        if r.u8()? != VERSION {
             return Err("分拣名单存档版本不认识".into());
         }
-        let n = u32::from_le_bytes(take(4)?.try_into().map_err(|_| "长度")?);
+        let n = r.u32()?;
         let mut map = BTreeMap::new();
         for _ in 0..n {
-            let mut c = [0i32; 3];
-            for v in &mut c {
-                *v = i32::from_le_bytes(take(4)?.try_into().map_err(|_| "长度")?);
-            }
-            let exit = take(1)?[0];
-            let count = take(1)?[0] as usize;
+            let pos = r.pos()?;
+            let exit = r.u8()?;
+            let count = r.u8()? as usize;
             let mut list = Vec::new();
             for _ in 0..count {
-                let len = u16::from_le_bytes(take(2)?.try_into().map_err(|_| "长度")?) as usize;
-                let name = std::str::from_utf8(take(len)?).map_err(|_| "物品名不是文本")?;
+                let len = r.u16()? as usize;
+                let name = std::str::from_utf8(r.take(len)?).map_err(|_| "物品名不是文本")?;
                 if let Some(i) = id(name).filter(|i| !list.contains(i)) {
                     list.push(i);
                 }
             }
             list.truncate(MAX_FILTER);
             if !list.is_empty() && exit < MAX_EXITS {
-                map.insert((BlockPos::new(c[0], c[1], c[2]), exit), list);
+                map.insert((pos, exit), list);
             }
         }
-        if !r.is_empty() {
+        if !r.0.is_empty() {
             return Err("分拣名单存档有多余数据".into());
         }
         self.lists = map;

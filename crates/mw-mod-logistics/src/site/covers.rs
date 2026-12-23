@@ -11,7 +11,7 @@ use super::tanks::Tanks;
 use mw_logistics::client::Shared;
 use mw_logistics::logistics_machine_covers::{MAX_COVER_TIER, SIGNAL_MAX};
 use mw_machine::Factory;
-use mw_world::{BlockPos, PosMap, World};
+use mw_world::{BlockPos, Coord, PosMap, World};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -39,7 +39,7 @@ pub struct Covers {
     fluids: Shared<pump::FluidSet>,
     signals: Shared<signal::SignalSet>,
     /// 上一次取走的强度变化。
-    changes: Vec<([i32; 3], u8, u8)>,
+    changes: Vec<([Coord; 3], u8, u8)>,
     /// 还没重建的部分。
     pending: dirty::Pending,
     item_count: u32,
@@ -187,7 +187,7 @@ impl Covers {
     /// 取走上次调用以来强度变过的格子：坐标、旧强度、新强度，按坐标升序。
     ///
     /// 取走即清，只应有一个取走方（宿主），其他使用者从它那里分发。
-    pub fn take_signal_changes(&mut self) -> &[([i32; 3], u8, u8)] {
+    pub fn take_signal_changes(&mut self) -> &[([Coord; 3], u8, u8)] {
         let mut changes = std::mem::take(&mut self.changes);
         self.signals_mut().take_changes(&mut changes);
         self.changes = changes;

@@ -11,15 +11,11 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
 pub(crate) fn write_pos(w: &mut Writer, p: BlockPos) {
-    w.u32(p.x as u32).u32(p.y as u32).u32(p.z as u32);
+    w.pos(p);
 }
 
 pub(crate) fn read_pos(r: &mut Reader<'_>) -> Result<BlockPos, String> {
-    Ok(BlockPos::new(
-        r.u32()? as i32,
-        r.u32()? as i32,
-        r.u32()? as i32,
-    ))
+    r.pos()
 }
 
 pub(crate) fn encode_system(s: &LogisticsSystem) -> Vec<u8> {

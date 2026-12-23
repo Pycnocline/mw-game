@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 
 use mw_enclosure::Interior;
 use mw_plant_line::{Ledger, Line, Res, Stock, TICK_MS};
-use mw_world::BlockPos;
+use mw_world::{coord, BlockPos, Coord};
 
 use crate::aisle::Aisles;
 use crate::catalog::Catalog;
@@ -273,7 +273,7 @@ impl PlantSite {
     }
 
     /// 全部在途货，连同车平走的高度：贴着顶棚，但不高出两头太多。
-    pub fn carts(&self) -> impl Iterator<Item = (&Trip, i32)> + '_ {
+    pub fn carts(&self) -> impl Iterator<Item = (&Trip, Coord)> + '_ {
         self.halls.values().flat_map(|hall| {
             hall.haul.trips.iter().map(|trip| {
                 let high = trip.from.y.max(trip.to.y);
@@ -284,7 +284,7 @@ impl PlantSite {
                     .iter()
                     .find(|&&(lo, hi)| (lo..=hi).contains(&device.y));
                 let roof = run.map_or(high, |&(_, hi)| hi);
-                (trip, roof.min(high + RISE).max(high))
+                (trip, roof.min(high + coord(RISE)).max(high))
             })
         })
     }

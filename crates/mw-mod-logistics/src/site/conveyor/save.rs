@@ -2,7 +2,7 @@
 
 use super::Conveyor;
 use mw_logistics::conveyor::Cell;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 impl Conveyor {
     /// 格子、朝向和带上的货。
@@ -45,12 +45,13 @@ impl Conveyor {
             let [x, y, z, kind, dx, dz, back, front] = words[..] else {
                 return Err(bad());
             };
-            let num = |w: &str| w.parse::<i32>().map_err(|_| bad());
+            let num = |w: &str| w.parse::<Coord>().map_err(|_| bad());
+            let step = |w: &str| w.parse::<i32>().map_err(|_| bad());
             let item = |w: &str| match w {
                 "-" => Ok(None),
                 _ => id(w).map(Some).ok_or_else(|| format!("未知物品 {w}")),
             };
-            let mut cell = Cell::new(kind != "belt", [num(dx)?, 0, num(dz)?]);
+            let mut cell = Cell::new(kind != "belt", [step(dx)?, 0, step(dz)?]);
             (cell.digs, cell.dug) = (kind == "quarry", dug);
             cell.slots = [item(back)?, item(front)?];
             cells.push((BlockPos::new(num(x)?, num(y)?, num(z)?), cell));

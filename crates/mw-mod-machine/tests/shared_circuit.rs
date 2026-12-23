@@ -4,12 +4,12 @@ use mw_machine::{Mode, Plant, Recipe};
 use mw_mod_machine::{AllocStrategy, MachineSystem};
 use mw_power::{Grid, GridSpec, Link, LinkKind, Port, Source, SourceKind};
 use mw_runtime::System;
-use mw_world::BlockPos;
+use mw_world::{coord, BlockPos};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 fn pos(x: i32) -> BlockPos {
-    BlockPos::new(x, 210, -32)
+    BlockPos::new(coord(x), 210, -32)
 }
 
 fn command(system: &mut MachineSystem, text: &str) {

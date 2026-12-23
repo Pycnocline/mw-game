@@ -5,7 +5,7 @@
 //! 与从头逐格扫描的次序一致。
 
 use mw_logistics::conduit::Family;
-use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, World, CHUNK_SIZE};
+use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, Coord, World, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::ops::RangeInclusive;
 
@@ -64,7 +64,7 @@ fn around_chunk(chunk: ChunkPos) -> (BlockPos, BlockPos) {
 /// 与一个区块同一 x 段（两边各多一格）的坐标范围，用来从有序表里取候选格子。
 pub(super) fn slab(chunk: ChunkPos) -> RangeInclusive<BlockPos> {
     let (low, high) = around_chunk(chunk);
-    BlockPos::new(low.x, i32::MIN, i32::MIN)..=BlockPos::new(high.x, i32::MAX, i32::MAX)
+    BlockPos::new(low.x, Coord::MIN, Coord::MIN)..=BlockPos::new(high.x, Coord::MAX, Coord::MAX)
 }
 
 /// 一类管子的全部分组，只存格子归属。

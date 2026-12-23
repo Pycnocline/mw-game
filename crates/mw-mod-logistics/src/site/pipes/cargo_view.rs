@@ -3,16 +3,17 @@
 use super::*;
 use mw_logistics::view::place;
 use mw_logistics::Blocked;
+use mw_world::Coord;
 
 /// 一包在途货在某格管里的位置，纯整数，客户端自己换算成坐标。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CargoPlace {
     /// 货所在的管格。
-    pub cell: [i32; 3],
+    pub cell: [Coord; 3],
     /// 来的一侧相邻格；`None` 表示入口。
-    pub from: Option<[i32; 3]>,
+    pub from: Option<[Coord; 3]>,
     /// 去的一侧相邻格；`None` 表示出口。
-    pub to: Option<[i32; 3]>,
+    pub to: Option<[Coord; 3]>,
     /// 在这一格里走了千分之几。
     pub permille: u32,
     /// 每秒往前走多少千分。
@@ -23,7 +24,7 @@ pub struct CargoPlace {
     pub count: u32,
 }
 
-fn arr(p: BlockPos) -> [i32; 3] {
+fn arr(p: BlockPos) -> [Coord; 3] {
     [p.x, p.y, p.z]
 }
 
@@ -34,7 +35,7 @@ impl Pipes {
         let links = self.links.read().unwrap_or_else(|e| e.into_inner());
         let mut out = Vec::new();
         for (run, link) in self.runs.iter().zip(&links.items) {
-            let route: Vec<[i32; 3]> = run.chain.cells.iter().copied().map(arr).collect();
+            let route: Vec<[Coord; 3]> = run.chain.cells.iter().copied().map(arr).collect();
             let stuck = place(&link.line, &route)
                 .into_iter()
                 .filter(|p| p.to.is_none() && p.permille >= 1000);
@@ -60,7 +61,7 @@ impl Pipes {
         links.materialize();
         let mut out = Vec::new();
         for (run, link) in self.runs.iter().zip(&links.items) {
-            let route: Vec<[i32; 3]> = run.chain.cells.iter().copied().map(arr).collect();
+            let route: Vec<[Coord; 3]> = run.chain.cells.iter().copied().map(arr).collect();
             out.extend(place(&link.line, &route).into_iter().map(|p| CargoPlace {
                 cell: p.cell,
                 from: p.from,

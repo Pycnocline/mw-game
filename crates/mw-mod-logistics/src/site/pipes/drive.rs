@@ -4,11 +4,13 @@
 //! 不会扣货。发条圈数和下次脉冲时间随线重建保留，随 `pipes_drives` 域存档。
 //! 小型动力机的电网口与取电在 `motor.rs`。
 
+use super::route_codec::In;
 use super::*;
 use mw_logistics::conduit::Part;
 use mw_logistics::grid::Granted;
 use mw_logistics::pump::{Drive, Pump, MAX_TURNS};
 use mw_power::PowerClient;
+use mw_world::put_pos;
 
 const DRIVE_VERSION: u8 = 1;
 const HAND: u8 = 0;
@@ -139,9 +141,7 @@ impl Pipes {
         let mut out = vec![DRIVE_VERSION];
         out.extend((rows.len() as u32).to_le_bytes());
         for (p, s) in rows {
-            for v in [p.x, p.y, p.z] {
-                out.extend(v.to_le_bytes());
-            }
+            put_pos(&mut out, p);
             out.push(s.kind);
             out.extend(s.turns.to_le_bytes());
             out.extend(s.next_ms.to_le_bytes());
@@ -151,30 +151,19 @@ impl Pipes {
 
     /// 读回驱动状态，线下次重建时接上。
     pub fn load_drives(&mut self, bytes: &[u8]) -> Result<(), String> {
-        let mut r = bytes;
-        let mut take = |n: usize| -> Result<&[u8], String> {
-            if r.len() < n {
-                return Err("管线驱动存档被截断".into());
-            }
-            let (a, b) = r.split_at(n);
-            r = b;
-            Ok(a)
-        };
-        if take(1)?[0] != DRIVE_VERSION {
+        let mut r = In(bytes);
+        if r.u8()? != DRIVE_VERSION {
             return Err("管线驱动存档版本不认识".into());
         }
-        let n = u32::from_le_bytes(take(4)?.try_into().map_err(|_| "长度")?);
+        let n = r.u32()?;
         let mut map = BTreeMap::new();
         for _ in 0..n {
-            let mut c = [0i32; 3];
-            for v in &mut c {
-                *v = i32::from_le_bytes(take(4)?.try_into().map_err(|_| "长度")?);
-            }
-            let kind = take(1)?[0];
-            let turns = u32::from_le_bytes(take(4)?.try_into().map_err(|_| "长度")?);
-            let next_ms = u64::from_le_bytes(take(8)?.try_into().map_err(|_| "长度")?);
+            let pos = r.pos()?;
+            let kind = r.u8()?;
+            let turns = r.u32()?;
+            let next_ms = r.u64()?;
             map.insert(
-                BlockPos::new(c[0], c[1], c[2]),
+                pos,
                 DriveState {
                     kind,
                     turns,
@@ -182,7 +171,7 @@ impl Pipes {
                 },
             );
         }
-        if !r.is_empty() {
+        if !r.0.is_empty() {
             return Err("管线驱动存档有多余数据".into());
         }
         self.drive_state = map;

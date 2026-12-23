@@ -14,7 +14,9 @@ use mw_structure::array_blueprint::{
     array_block_names, array_blueprint_json, ARRAY_CONTROLLER, ARRAY_SHELLS,
 };
 use mw_structure::{check, Blueprint};
-use mw_world::{BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, Registry, World, WorldEvent};
+use mw_world::{
+    coord, BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, Registry, World, WorldEvent,
+};
 use std::collections::BTreeSet;
 use std::hint::black_box;
 use std::time::Instant;
@@ -38,9 +40,9 @@ fn place(i: usize, n: usize) -> BlockPos {
     let side = ((n as f64 / 2.0).sqrt().ceil() as usize).max(1);
     let (x, z, y) = (i / 2 % side, i / 2 / side, i % 2);
     BlockPos::new(
-        x as i32 * PITCH + 2,
-        y as i32 * PITCH + 2,
-        z as i32 * PITCH + 2,
+        coord(x as i32 * PITCH + 2),
+        coord(y as i32 * PITCH + 2),
+        coord(z as i32 * PITCH + 2),
     )
 }
 
@@ -165,7 +167,7 @@ fn restore(n: usize) {
     let mut w = mw_runtime::Writer::new();
     w.u8(0).u32(cells.len() as u32);
     for (p, name) in &cells {
-        w.i32(p.x).i32(p.y).i32(p.z).str(name);
+        w.pos(*p).str(name);
     }
     let bytes = w.finish();
     sample("整份读档", n, 5, |_| {

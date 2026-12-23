@@ -3,9 +3,9 @@
 use super::Conveyor;
 use crate::site::pipes::CargoPlace;
 use mw_logistics::conveyor::{Cell, Cells, PERIOD_MS};
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
-fn arr(p: BlockPos) -> [i32; 3] {
+fn arr(p: BlockPos) -> [Coord; 3] {
     [p.x, p.y, p.z]
 }
 

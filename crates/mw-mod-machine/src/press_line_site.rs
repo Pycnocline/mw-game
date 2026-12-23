@@ -5,12 +5,10 @@
 
 use mw_machine::press_line::{Found, Line, Part, Parts, MAX_LENGTH, MAX_STANDS};
 use mw_machine::Factory;
-use mw_world::{BlockPos, BlockRegistry, World, WorldEvent, CHUNK_SIZE};
+use mw_world::{delta, put_pos, take_pos, BlockPos, BlockRegistry, World, WorldEvent};
 use std::collections::{BTreeMap, BTreeSet};
 
 const VERSION: u8 = 1;
-/// 存档里一条线占几个字节。
-const ROW: usize = 15;
 
 /// 全部压板线。
 #[derive(Debug, Default)]
@@ -64,8 +62,7 @@ impl PressLineSite {
                         let Some((part, _)) = self.parts.of(id) else {
                             continue;
                         };
-                        let cell = |c: i32, l: u8| c * CHUNK_SIZE + i32::from(l);
-                        let pos = BlockPos::new(cell(at.x, p.x), cell(at.y, p.y), cell(at.z, p.z));
+                        let pos = at.origin().offset([p.x, p.y, p.z].map(i32::from));
                         touched.push(pos);
                         if part == Part::Press {
                             self.presses.insert(pos);
@@ -79,7 +76,11 @@ impl PressLineSite {
             return;
         }
         let near = |a: BlockPos, b: BlockPos| {
-            a.y == b.y && a.x.abs_diff(b.x) + a.z.abs_diff(b.z) <= MAX_LENGTH as u32
+            a.y == b.y
+                && delta(a.x, b.x)
+                    .unsigned_abs()
+                    .saturating_add(delta(a.z, b.z).unsigned_abs())
+                    <= MAX_LENGTH as u32
         };
         let look = self.presses.iter().copied();
         let look = look.filter(|p| touched.iter().any(|t| near(*p, *t)));
@@ -112,9 +113,7 @@ impl PressLineSite {
         let mut out = vec![VERSION];
         out.extend((self.formed.len() as u32).to_le_bytes());
         for line in self.formed.values() {
-            for v in [line.start.x, line.start.y, line.start.z] {
-                out.extend(v.to_le_bytes());
-            }
+            put_pos(&mut out, line.start);
             out.extend([line.stands, line.main, line.turn]);
         }
         out
@@ -126,25 +125,28 @@ impl PressLineSite {
         if version != VERSION || rest.len() < 4 {
             return Err("压板线状态版本不对".into());
         }
-        let (count, body) = rest.split_at(4);
+        let (count, mut body) = rest.split_at(4);
         let count = u32::from_le_bytes([count[0], count[1], count[2], count[3]]) as usize;
-        if count.checked_mul(ROW) != Some(body.len()) {
-            return Err("压板线状态长度不对".into());
-        }
         let mut formed = BTreeMap::new();
-        for row in body.chunks_exact(ROW) {
-            let int = |i: usize| i32::from_le_bytes([row[i], row[i + 1], row[i + 2], row[i + 3]]);
+        for _ in 0..count {
+            let start = take_pos(&mut body)?;
+            let (&[stands, main, turn], rest) =
+                body.split_first_chunk().ok_or("压板线状态长度不对")?;
+            body = rest;
             let line = Line {
-                start: BlockPos::new(int(0), int(4), int(8)),
-                stands: row[12],
-                main: row[13],
-                turn: row[14],
+                start,
+                stands,
+                main,
+                turn,
             };
             let fits = usize::from(line.stands) <= MAX_STANDS && line.main < line.stands;
             if !fits || line.turn > 3 {
                 return Err("压板线的机架不对".into());
             }
             formed.insert(line.press(), line);
+        }
+        if !body.is_empty() {
+            return Err("压板线状态长度不对".into());
         }
         self.presses.extend(formed.keys());
         self.formed = formed;

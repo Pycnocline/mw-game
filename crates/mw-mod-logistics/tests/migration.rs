@@ -9,21 +9,29 @@ use mw_machine::register_machine_blocks;
 use mw_mod_logistics::site::{Conduits, Containers};
 use mw_mod_logistics::{LogisticsModule, LogisticsSnapshot, LOGISTICS_ID};
 use mw_runtime::{MemoryStore, ModuleSet, RawCmd, StateStore, World as RtWorld, WorldConfig};
-use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{
+    put_pos, BlockPos, BlockRegistry, Chunk, ChunkPos, Coord, Registry, World, AIR, WIDE,
+};
 
 fn u32s(vals: &[u32]) -> Vec<u8> {
     vals.iter().flat_map(|v| v.to_le_bytes()).collect()
 }
 
-fn i32s(vals: &[i32]) -> Vec<u8> {
-    vals.iter().flat_map(|v| v.to_le_bytes()).collect()
+/// 一格的位置。32 位坐标下就是三个小端整数；换成 64 位后写法随坐标统一格式走。
+fn at(x: Coord, y: Coord, z: Coord) -> Vec<u8> {
+    let mut b = Vec::new();
+    put_pos(&mut b, BlockPos::new(x, y, z));
+    if !WIDE {
+        assert_eq!(b, [x, y, z].map(|v| v.to_le_bytes()).concat());
+    }
+    b
 }
 
 /// 版本 1：每个箱子固定 27 格，一格写（物品，数量），空格写 0、0。
 fn chests_v1() -> Vec<u8> {
     let mut b = vec![1];
     b.extend(u32s(&[1]));
-    b.extend(i32s(&[1, 2, 3]));
+    b.extend(at(1, 2, 3));
     for slot in 0..27u32 {
         match slot {
             0 => b.extend(u32s(&[7, 12])),
@@ -38,7 +46,7 @@ fn chests_v1() -> Vec<u8> {
 fn chests_v2() -> Vec<u8> {
     let mut b = vec![2];
     b.extend(u32s(&[2]));
-    b.extend(i32s(&[1, 2, 3]));
+    b.extend(at(1, 2, 3));
     b.extend(u32s(&[27]));
     for slot in 0..27u32 {
         b.extend(if slot == 0 {
@@ -47,7 +55,7 @@ fn chests_v2() -> Vec<u8> {
             u32s(&[0, 0])
         });
     }
-    b.extend(i32s(&[10, 0, 0]));
+    b.extend(at(10, 0, 0));
     b.extend(u32s(&[36]));
     for slot in 0..36u32 {
         b.extend(if slot == 35 {
@@ -63,18 +71,23 @@ fn chests_v2() -> Vec<u8> {
 fn tanks_v1() -> Vec<u8> {
     let mut b = vec![1];
     b.extend(u32s(&[2]));
-    b.extend(i32s(&[0, 5, 0]));
+    b.extend(at(0, 5, 0));
     b.extend(u32s(&[12_000, 3, 4_500]));
-    b.extend(i32s(&[1, 5, 0]));
+    b.extend(at(1, 5, 0));
     b.extend(u32s(&[12_000, 0, 0]));
     b
 }
 
 /// 两格标签：(1,2,3) 是 5 号，(-4,0,7) 是 9 号。
-const TAGS_V1: [u8; 33] = [
-    1, 2, 0, 0, 0, 252, 255, 255, 255, 0, 0, 0, 0, 7, 0, 0, 0, 9, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3, 0,
-    0, 0, 5, 0,
-];
+fn tags_v1() -> Vec<u8> {
+    let mut b = vec![1];
+    b.extend(u32s(&[2]));
+    b.extend(at(-4, 0, 7));
+    b.extend(9u16.to_le_bytes());
+    b.extend(at(1, 2, 3));
+    b.extend(5u16.to_le_bytes());
+    b
+}
 
 /// 5 号标签的外观：名称“铜线”、图标 3、颜色 2。
 const LOOKS_V1: [u8; 19] = [
@@ -85,7 +98,7 @@ const LOOKS_V1: [u8; 19] = [
 fn arrows_v1() -> Vec<u8> {
     let mut b = vec![1];
     b.extend(u32s(&[1]));
-    b.extend(i32s(&[0, 0, 0, 1, 0, 0]));
+    b.extend([at(0, 0, 0), at(1, 0, 0)].concat());
     b
 }
 
@@ -99,7 +112,7 @@ fn put(store: &mut MemoryStore, domain: &str, bytes: &[u8]) {
     store.write_state(domain, bytes).unwrap();
 }
 
-fn chest_total(c: &mut Containers, world: &World, x: i32, y: i32, z: i32) -> Option<u32> {
+fn chest_total(c: &mut Containers, world: &World, x: Coord, y: Coord, z: Coord) -> Option<u32> {
     c.chest_at(world, BlockPos::new(x, y, z))
         .map(|c| c.read().unwrap_or_else(|e| e.into_inner()).total())
 }
@@ -158,7 +171,7 @@ fn an_old_tank_save_keeps_capacity_fluid_and_amount() {
 fn old_tags_looks_and_arrows_load_and_a_broken_domain_changes_only_itself() {
     let reg = registry();
     let mut store = MemoryStore::default();
-    put(&mut store, "conduit-tags", &TAGS_V1);
+    put(&mut store, "conduit-tags", &tags_v1());
     put(&mut store, "conduit-looks", &LOOKS_V1);
     put(&mut store, "conduit-arrows", &arrows_v1());
     let mut c = Conduits::new(&reg);
@@ -177,7 +190,7 @@ fn old_tags_looks_and_arrows_load_and_a_broken_domain_changes_only_itself() {
 
     // 标签域被截断：报告一次，标签保持原样，外观和箭头照常读。
     let mut store = MemoryStore::default();
-    put(&mut store, "conduit-tags", &TAGS_V1[..10]);
+    put(&mut store, "conduit-tags", &tags_v1()[..10]);
     put(&mut store, "conduit-looks", &LOOKS_V1);
     let mut c = Conduits::new(&reg);
     let problems = c.load_state(&mut store);

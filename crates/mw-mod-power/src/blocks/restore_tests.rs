@@ -1,5 +1,6 @@
 //! 对照逐条接线和批量恢复，覆盖跨区块、遮挡、电量核对及安装次序。
 use super::*;
+use mw_world::from_i64;
 
 #[test]
 fn batch_restore_matches_individual_edits_through_rewiring_and_sunlight() {
@@ -63,16 +64,17 @@ fn malformed_or_overcharged_records_cannot_partially_replace_a_live_grid() {
 #[test]
 fn power_block_bounds_follow_world_horizontal_limit() {
     let live = Blocks::new().unwrap();
+    let edge = from_i64(mw_world::HORIZONTAL_LIMIT).unwrap();
     assert!(check(BlockPos::new(40_000_000, 0, -40_000_000)).is_ok());
-    assert!(check(BlockPos::new(i32::MAX, 0, -i32::MAX)).is_ok());
-    assert!(check(BlockPos::new(i32::MIN, 0, 0)).is_err());
-    assert!(check(BlockPos::new(0, 0, i32::MIN)).is_err());
+    assert!(check(BlockPos::new(edge, 0, -edge)).is_ok());
+    assert!(check(BlockPos::new(Coord::MIN, 0, 0)).is_err());
+    assert!(check(BlockPos::new(0, 0, Coord::MIN)).is_err());
     for bad in [
-        b"place -2147483648 0 0 base:cable".as_slice(),
-        b"place 99999999999999 0 0 base:cable".as_slice(),
-        b"place nan 0 0 base:cable".as_slice(),
-        b"place inf 0 0 base:cable".as_slice(),
+        &format!("place {} 0 0 base:cable", -edge - 1),
+        "place 99999999999999 0 0 base:cable",
+        "place nan 0 0 base:cable",
+        "place inf 0 0 base:cable",
     ] {
-        assert!(live.parse_command(bad).is_err());
+        assert!(live.parse_command(bad.as_bytes()).is_err());
     }
 }

@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use mw_enclosure::{digest, Formed, Interior, Run};
 use mw_plant_hall::Air;
 use mw_plant_line::Res;
-use mw_world::{BlockAccess, BlockPos};
+use mw_world::{put_coord, put_pos, take_coord, take_pos, BlockAccess, BlockPos, Coord};
 
 use crate::aisle::MAX_STOPS;
 use crate::crew::Crew;
@@ -35,8 +35,8 @@ impl Reader<'_> {
         Some(*head)
     }
 
-    fn i32(&mut self) -> Option<i32> {
-        self.take().map(i32::from_le_bytes)
+    fn coord(&mut self) -> Option<Coord> {
+        take_coord(&mut self.0).ok()
     }
 
     fn u32(&mut self) -> Option<u32> {
@@ -48,7 +48,7 @@ impl Reader<'_> {
     }
 
     fn pos(&mut self) -> Option<BlockPos> {
-        Some(BlockPos::new(self.i32()?, self.i32()?, self.i32()?))
+        take_pos(&mut self.0).ok()
     }
 
     fn saved(&mut self) -> Option<Saved> {
@@ -58,8 +58,8 @@ impl Reader<'_> {
             [1] => {
                 let mut runs = Vec::new();
                 for _ in 0..self.u32()? {
-                    let (x, z) = (self.i32()?, self.i32()?);
-                    let (lo, hi) = (self.i32()?, self.i32()?);
+                    let (x, z) = (self.coord()?, self.coord()?);
+                    let (lo, hi) = (self.coord()?, self.coord()?);
                     if lo > hi {
                         return None;
                     }
@@ -122,12 +122,6 @@ impl Reader<'_> {
     }
 }
 
-fn put_pos(out: &mut Vec<u8>, p: BlockPos) {
-    for v in [p.x, p.y, p.z] {
-        out.extend(v.to_le_bytes());
-    }
-}
-
 fn put(out: &mut Vec<u8>, pos: BlockPos, saved: &Saved) {
     put_pos(out, pos);
     out.extend(saved.air.to_le_bytes());
@@ -138,7 +132,7 @@ fn put(out: &mut Vec<u8>, pos: BlockPos, saved: &Saved) {
             out.extend((runs.len() as u32).to_le_bytes());
             for r in runs {
                 for v in [r.x, r.z, r.lo, r.hi] {
-                    out.extend(v.to_le_bytes());
+                    put_coord(out, v);
                 }
             }
             out.extend((doors.len() as u32).to_le_bytes());

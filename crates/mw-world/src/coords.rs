@@ -1,8 +1,9 @@
 //! 世界坐标。x、z 为水平轴，y 向上。区块为 16 × 16 × 16 的立方体，向上下无限延伸。
 
 pub use mw_coord::{
-    coord, coord3, delta, delta3, from_i64, hash_bits, Coord, HORIZONTAL_LIMIT, WORLD_LIMIT,
+    coord, coord3, delta, delta3, from_i64, hash_bits, Coord, HORIZONTAL_LIMIT, WIDE, WORLD_LIMIT,
 };
+pub use mw_coord::{put as put_coord, take as take_coord};
 
 /// 单精度浮点位置下可无损落入 [`HORIZONTAL_LIMIT`] 的最大水平绝对值。
 ///
@@ -52,6 +53,17 @@ pub fn pos_in_horizontal_f32(pos: [f32; 3]) -> bool {
     pos.iter().all(|v| v.is_finite())
         && pos[0].abs() <= HORIZONTAL_LIMIT_F32
         && pos[2].abs() <= HORIZONTAL_LIMIT_F32
+}
+
+/// 把方块坐标接在 `out` 末尾，依次为 x、y、z，格式见 [`mw_coord::put`]。
+pub fn put_pos(out: &mut Vec<u8>, p: BlockPos) {
+    mw_coord::put3(out, [p.x, p.y, p.z]);
+}
+
+/// 从 `input` 开头读 [`put_pos`] 写的方块坐标，并把 `input` 移到其后。
+pub fn take_pos(input: &mut &[u8]) -> Result<BlockPos, String> {
+    let [x, y, z] = mw_coord::take3(input).map_err(|e| e.to_string())?;
+    Ok(BlockPos::new(x, y, z))
 }
 
 /// 把双精度世界坐标向下取整为整数格坐标；非有限或超出 [`HORIZONTAL_LIMIT`] 时返回 `None`。

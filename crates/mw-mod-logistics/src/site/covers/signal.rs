@@ -14,7 +14,7 @@ use mw_logistics::logistics_machine_covers::{SignalReading, TICK_MS};
 use mw_logistics::store::{ItemStore, Tank};
 use mw_machine::{Factory, MachineProbe};
 use mw_power::{Grid, LoadReq, Power, PowerClient};
-use mw_world::{BlockPos, PosMap, World};
+use mw_world::{BlockPos, Coord, PosMap, World};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 enum Source {
@@ -111,7 +111,7 @@ impl SignalSet {
     }
 
     /// `out` 换成这批变化。容量由调用方留着，下一批翻转不用重新分配。
-    pub(super) fn take_changes(&mut self, out: &mut Vec<([i32; 3], u8, u8)>) {
+    pub(super) fn take_changes(&mut self, out: &mut Vec<([Coord; 3], u8, u8)>) {
         // 清空但留着容量，下一批翻转不用从零长起。
         let cells = &self.cells;
         out.clear();

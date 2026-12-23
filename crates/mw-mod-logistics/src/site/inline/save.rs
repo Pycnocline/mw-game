@@ -1,7 +1,7 @@
 //! 直插方块的存档：一行一项，物品按登记键。
 
 use super::Inline;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 
 impl Inline {
     /// 格子、设置与分配方块的轮次。
@@ -43,7 +43,7 @@ impl Inline {
         for line in text.lines() {
             let bad = || format!("直插方块存档行不认识：{line}");
             let mut words = line.split(' ');
-            let mut num = || words.next().and_then(|w| w.parse::<i32>().ok());
+            let mut num = || words.next().and_then(|w| w.parse::<Coord>().ok());
             let (Some(x), Some(y), Some(z)) = (num(), num(), num()) else {
                 return Err(bad());
             };

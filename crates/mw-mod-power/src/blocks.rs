@@ -6,7 +6,7 @@ use mw_items::ItemRegistry;
 use mw_machine::{register_machine_blocks, Factory, Plant};
 use mw_power::{FlowAllocator, Grid, GridSpec};
 use mw_runtime::{BuildError, Builder, Context, Module, Reader, System, Wake, Writer};
-use mw_world::{BlockPos, BlockRegistry, Chunk, Registry, World, AIR};
+use mw_world::{BlockPos, BlockRegistry, Chunk, Coord, Registry, World, AIR};
 use std::collections::BTreeMap;
 
 #[cfg(test)]
@@ -105,7 +105,7 @@ impl Blocks {
         else {
             return Err("缺少操作和坐标".into());
         };
-        let coord = |s: &str| s.parse::<i32>().map_err(|_| "坐标无效");
+        let coord = |s: &str| s.parse::<Coord>().map_err(|_| "坐标无效");
         let p = BlockPos::new(coord(x)?, coord(y)?, coord(z)?);
         match (op, words.next(), words.next(), words.next()) {
             ("place", Some(key), None, None) => {

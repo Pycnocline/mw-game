@@ -6,7 +6,7 @@ use mw_logistics::logistics_drawers::HUB_MAX_CABINETS;
 use mw_logistics::logistics_drawers_later::relay_reach;
 use mw_logistics::store::{Chest, ItemStore};
 use mw_logistics::Stack;
-use mw_world::{BlockAccess, BlockId, BlockPos, World};
+use mw_world::{coord, BlockAccess, BlockId, BlockPos, World};
 use std::sync::{Arc, RwLock, RwLockWriteGuard, TryLockError};
 
 /// 拿得到就上写锁；正被占着返回 `None`。
@@ -33,7 +33,7 @@ impl HubStore {
                 .abs()
                 .max((p.y - self.hub.y).abs())
                 .max((p.z - self.hub.z).abs())
-                <= self.reach
+                <= coord(self.reach)
         };
         let roster = self.roster.read().unwrap_or_else(|e| e.into_inner());
         roster

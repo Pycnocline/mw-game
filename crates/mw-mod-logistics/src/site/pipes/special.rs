@@ -5,8 +5,10 @@
 //! 超出的货留在源端，不会丢，也不会挡住别的物品。
 
 use super::super::nets::slab;
+use super::route_codec::In;
 use super::*;
 use mw_logistics::conduit::{Part, Special};
+use mw_world::put_pos;
 
 const LIMIT_VERSION: u8 = 1;
 
@@ -166,9 +168,7 @@ impl Pipes {
         let mut out = vec![LIMIT_VERSION];
         out.extend((self.limits.len() as u32).to_le_bytes());
         for (p, cap) in &self.limits {
-            for v in [p.x, p.y, p.z] {
-                out.extend(v.to_le_bytes());
-            }
+            put_pos(&mut out, *p);
             out.extend(cap.to_le_bytes());
         }
         out
@@ -176,31 +176,20 @@ impl Pipes {
 
     /// 读回上限。
     pub fn load_limits(&mut self, bytes: &[u8]) -> Result<(), String> {
-        let mut r = bytes;
-        let mut take = |n: usize| -> Result<&[u8], String> {
-            if r.len() < n {
-                return Err("管线限量存档被截断".into());
-            }
-            let (a, b) = r.split_at(n);
-            r = b;
-            Ok(a)
-        };
-        if take(1)?[0] != LIMIT_VERSION {
+        let mut r = In(bytes);
+        if r.u8()? != LIMIT_VERSION {
             return Err("管线限量存档版本不认识".into());
         }
-        let n = u32::from_le_bytes(take(4)?.try_into().map_err(|_| "长度")?);
+        let n = r.u32()?;
         let mut map = BTreeMap::new();
         for _ in 0..n {
-            let mut c = [0i32; 3];
-            for v in &mut c {
-                *v = i32::from_le_bytes(take(4)?.try_into().map_err(|_| "长度")?);
-            }
-            let cap = u32::from_le_bytes(take(4)?.try_into().map_err(|_| "长度")?);
+            let pos = r.pos()?;
+            let cap = r.u32()?;
             if cap > 0 {
-                map.insert(BlockPos::new(c[0], c[1], c[2]), cap);
+                map.insert(pos, cap);
             }
         }
-        if !r.is_empty() {
+        if !r.0.is_empty() {
             return Err("管线限量存档有多余数据".into());
         }
         self.limits = map;

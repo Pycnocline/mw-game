@@ -3,10 +3,12 @@
 //! 名单记在格子上（和标签、箭头一样不占方块编号），线重建后照常生效。名单为空等于不过滤。
 //! 管线入口拒收的物品根本不进管子，也就不会停在末端挡住后面的货。已经在管里的货不受影响。
 
+use super::route_codec::In;
 use super::*;
 use mw_logistics::conduit::Special;
 use mw_logistics::logistics_transfer_nodes::FILTER_MAX;
 use mw_logistics::tag::MAX_FILTER;
+use mw_world::put_pos;
 
 /// 设置过滤时被拒绝的原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -104,9 +106,7 @@ impl Pipes {
             .collect();
         out.extend((rows.len() as u32).to_le_bytes());
         for (p, names) in rows {
-            for v in [p.x, p.y, p.z] {
-                out.extend(v.to_le_bytes());
-            }
+            put_pos(&mut out, p);
             out.push(names.len() as u8);
             for n in names {
                 out.extend((n.len() as u16).to_le_bytes());
@@ -122,40 +122,29 @@ impl Pipes {
         bytes: &[u8],
         id: impl Fn(&str) -> Option<u32>,
     ) -> Result<(), String> {
-        let mut r = bytes;
-        let mut take = |n: usize| -> Result<&[u8], String> {
-            if r.len() < n {
-                return Err("管线过滤存档被截断".into());
-            }
-            let (a, b) = r.split_at(n);
-            r = b;
-            Ok(a)
-        };
-        if take(1)?[0] != VERSION {
+        let mut r = In(bytes);
+        if r.u8()? != VERSION {
             return Err("管线过滤存档版本不认识".into());
         }
-        let n = u32::from_le_bytes(take(4)?.try_into().map_err(|_| "长度")?);
+        let n = r.u32()?;
         let mut map = BTreeMap::new();
         for _ in 0..n {
-            let mut c = [0i32; 3];
-            for v in &mut c {
-                *v = i32::from_le_bytes(take(4)?.try_into().map_err(|_| "长度")?);
-            }
-            let count = take(1)?[0] as usize;
+            let pos = r.pos()?;
+            let count = r.u8()? as usize;
             let mut list = Vec::new();
             for _ in 0..count {
-                let len = u16::from_le_bytes(take(2)?.try_into().map_err(|_| "长度")?) as usize;
-                let name = std::str::from_utf8(take(len)?).map_err(|_| "物品名不是文本")?;
+                let len = r.u16()? as usize;
+                let name = std::str::from_utf8(r.take(len)?).map_err(|_| "物品名不是文本")?;
                 if let Some(i) = id(name).filter(|i| !list.contains(i)) {
                     list.push(i);
                 }
             }
             list.truncate(FILTER_MAX);
             if !list.is_empty() {
-                map.insert(BlockPos::new(c[0], c[1], c[2]), list);
+                map.insert(pos, list);
             }
         }
-        if !r.is_empty() {
+        if !r.0.is_empty() {
             return Err("管线过滤存档有多余数据".into());
         }
         self.filters = map;

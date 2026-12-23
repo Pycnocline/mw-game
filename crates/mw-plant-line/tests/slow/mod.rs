@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use mw_machine::{FluidId, Recipe};
 use mw_plant_line::{Conditions, GroupId, Ledger, Line, Res, Stock, TICK_MS};
 
-type Key = [i32; 3];
+type Key = [mw_coord::Coord; 3];
 /// (组, 开工刻, 进度, 产出)
 pub type Item = (GroupId, u64, u64, Vec<(Res, u64)>);
 

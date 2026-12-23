@@ -3,7 +3,7 @@
 use mw_mod_structure::{kiln_blueprint_json, kiln_bricks, StructureModule, StructureSite};
 use mw_mod_structure::{StructureSystem, KILN_BLOCKS};
 use mw_runtime::System;
-use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{coord, BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 
 fn system() -> StructureSystem {
     StructureModule::new(
@@ -20,7 +20,7 @@ fn kilns(n: i32) -> Vec<(BlockPos, &'static str)> {
     let [ctrl, brick, port] = KILN_BLOCKS;
     let mut out = Vec::new();
     for i in 0..n {
-        let at = BlockPos::new(i * 7 - 20, 5, 0);
+        let at = BlockPos::new(coord(i * 7 - 20), 5, 0);
         out.extend([(at, ctrl), (at.offset([-1, 0, 0]), port)]);
         let missing = usize::from(i % 3 == 0);
         let bricks = kiln_bricks().into_iter().skip(missing);

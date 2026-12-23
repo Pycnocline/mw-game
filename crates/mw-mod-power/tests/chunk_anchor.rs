@@ -4,7 +4,7 @@ use mw_mod_power::{
     AnchorError, AnchorState, ChunkAnchors, CHUNK_ANCHOR_GRACE_MS, CHUNK_ANCHOR_RADIUS_H,
     CHUNK_ANCHOR_RADIUS_V, LOCAL_OWNER_ID,
 };
-use mw_world::{BlockPos, ChunkPos, LoadTickets, TicketBudget, TicketSource};
+use mw_world::{coord, BlockPos, ChunkPos, Coord, LoadTickets, TicketBudget, TicketSource};
 
 const DIM: &str = "overworld";
 
@@ -49,7 +49,7 @@ fn place_opens_3x3x3_ticket_and_remove_revokes_immediately() {
     assert!(matches!(
         anchors.place(
             DIM,
-            BlockPos::new(i32::MIN, 0, 0),
+            BlockPos::new(Coord::MIN, 0, 0),
             2,
             1_000,
             true,
@@ -191,7 +191,7 @@ fn budget_limits_reject_place_atomically_and_block_recovery() {
     let mut world_tickets = LoadTickets::new(TicketBudget::default());
     let mut world_anchors = ChunkAnchors::new();
     for i in 0..9u64 {
-        let p = BlockPos::new((i as i32) * 160, 0, 0);
+        let p = BlockPos::new(coord((i as i32) * 160), 0, 0);
         world_anchors
             .place(DIM, p, i + 1, 0, true, &mut world_tickets)
             .unwrap();

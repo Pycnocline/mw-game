@@ -1,10 +1,10 @@
 //! 默认配方：放什么料就按该料的默认配方加工，不用先选；手动选中后锁定。
 use mw_machine::{register_machine_blocks, Block, ItemIo, MachineView, Status};
 use mw_mod_machine::Workshop;
-use mw_world::{BlockPos, BlockRegistry, Chunk, Registry, World, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, Registry, World, AIR};
 
 fn at(x: i32) -> BlockPos {
-    BlockPos::new(mw_world::CHUNK_SIZE - 2 + x, 0, 0)
+    BlockPos::new(coord(mw_world::CHUNK_SIZE - 2 + x), 0, 0)
 }
 
 fn powered(device: &str) -> (Workshop, World) {

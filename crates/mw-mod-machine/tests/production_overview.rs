@@ -10,7 +10,7 @@ use mw_runtime::{
     BuildError, Builder, Context, MemoryStore, Module, ModuleSet, RawCmd, System, Wake, World,
     WorldConfig,
 };
-use mw_world::BlockPos;
+use mw_world::{coord, BlockPos};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -19,7 +19,7 @@ const SUPPLY: &str = "base:test_supply";
 
 // Installation order controls priority. Positions control display order.
 fn position(id: usize) -> BlockPos {
-    BlockPos::new(((id * 11 + 7) % COUNT) as i32, 0, 0)
+    BlockPos::new(coord(((id * 11 + 7) % COUNT) as i32), 0, 0)
 }
 
 struct Supply;

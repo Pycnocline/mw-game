@@ -7,7 +7,9 @@
 
 use mw_machine::Factory;
 use mw_plant_parts::{Module, Piece, Rig, Rigs, Role, Span};
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent, CHUNK_SIZE};
+use mw_world::{
+    put_pos, take_pos, BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 const VERSION: u8 = 1;
@@ -126,8 +128,7 @@ impl RigSite {
                     }
                     seen = true;
                     for (p, id) in chunk.iter().filter(|(_, id)| self.parts.contains_key(id)) {
-                        let cell = |c: i32, l: u8| c * CHUNK_SIZE + i32::from(l);
-                        let pos = BlockPos::new(cell(at.x, p.x), cell(at.y, p.y), cell(at.z, p.z));
+                        let pos = at.origin().offset([p.x, p.y, p.z].map(i32::from));
                         touched |= self.pieces.insert(pos, id) != Some(id);
                     }
                 }
@@ -195,9 +196,7 @@ impl RigSite {
             let Some(part) = self.parts.get(id) else {
                 continue;
             };
-            for v in [pos.x, pos.y, pos.z] {
-                out.extend(v.to_le_bytes());
-            }
+            put_pos(&mut out, *pos);
             let off = self.off.contains(pos);
             out.extend([part.turn, off.into(), part.name.len() as u8]);
             out.extend(part.name.as_bytes());
@@ -213,19 +212,19 @@ impl RigSite {
         }
         let (mut pieces, mut off) = (BTreeMap::new(), BTreeSet::new());
         while !rest.is_empty() {
-            let (row, tail) = rest.split_at_checked(15).ok_or("组件机器状态长度不对")?;
-            let int = |i: usize| i32::from_le_bytes([row[i], row[i + 1], row[i + 2], row[i + 3]]);
-            let pos = BlockPos::new(int(0), int(4), int(8));
+            let pos = take_pos(&mut rest)?;
+            let (&[turn, shut, len], tail) =
+                rest.split_first_chunk().ok_or("组件机器状态长度不对")?;
             let (name, tail) = tail
-                .split_at_checked(row[14].into())
+                .split_at_checked(len.into())
                 .ok_or("组件机器状态长度不对")?;
             rest = tail;
-            let same = |p: &Part| p.turn == row[12] && p.name.as_bytes() == name;
+            let same = |p: &Part| p.turn == turn && p.name.as_bytes() == name;
             let Some((&id, _)) = self.parts.iter().find(|(_, p)| same(p)) else {
                 continue;
             };
             pieces.insert(pos, id);
-            if row[13] != 0 {
+            if shut != 0 {
                 off.insert(pos);
             }
         }

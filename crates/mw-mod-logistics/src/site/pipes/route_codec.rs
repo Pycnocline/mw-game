@@ -1,8 +1,9 @@
-//! 调度网存档的字节编码：位置、物品名、模块。物品按稳定名称存，认不出名称的丢掉。
+//! 管线各存档共用的读写：位置、数字、物品名，以及调度网的模块。物品按稳定名称存，认不出名称的丢掉。
 
 use super::*;
 use mw_pathfind::logistics_routed_pipes::Module;
 use mw_pathfind::logistics_routed_pipes_later::Plug;
+use mw_world::{put_pos, take_pos};
 
 pub(super) const NONE: u16 = u16::MAX;
 
@@ -10,9 +11,7 @@ pub(super) struct Out(pub(super) Vec<u8>);
 
 impl Out {
     pub(super) fn pos(&mut self, p: BlockPos) {
-        for v in [p.x, p.y, p.z] {
-            self.0.extend(v.to_le_bytes());
-        }
+        put_pos(&mut self.0, p);
     }
     pub(super) fn key(&mut self, k: Option<&str>) {
         match k {
@@ -36,7 +35,7 @@ pub(super) struct In<'a>(pub(super) &'a [u8]);
 impl<'a> In<'a> {
     pub(super) fn take(&mut self, n: usize) -> Result<&'a [u8], String> {
         if self.0.len() < n {
-            return Err("调度网存档被截断".into());
+            return Err("管线存档被截断".into());
         }
         let (a, b) = self.0.split_at(n);
         self.0 = b;
@@ -61,8 +60,7 @@ impl<'a> In<'a> {
         ))
     }
     pub(super) fn pos(&mut self) -> Result<BlockPos, String> {
-        let (x, y, z) = (self.u32()? as i32, self.u32()? as i32, self.u32()? as i32);
-        Ok(BlockPos::new(x, y, z))
+        take_pos(&mut self.0)
     }
     /// 物品名；`None` 编码为空，名称认不出为 `Some(None)`。
     pub(super) fn item(

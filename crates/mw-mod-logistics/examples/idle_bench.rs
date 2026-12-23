@@ -8,7 +8,9 @@ use mw_logistics::Stack;
 use mw_machine::{Factory, Plant};
 use mw_mod_logistics::site::{Conduits, Containers, Pipes};
 use mw_power::{FlowAllocator, Grid, GridSpec};
-use mw_world::{BlockDef, BlockPos, Chunk, ChunkPos, Registry, World, AIR, CHUNK_SIZE};
+use mw_world::{
+    coord, BlockDef, BlockPos, Chunk, ChunkPos, Coord, Registry, World, AIR, CHUNK_SIZE,
+};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
@@ -59,14 +61,14 @@ fn build(nets: usize, forked: bool) -> Site {
     let (wide, deep) = (27, 100);
     let at = |i: usize| {
         let (x, z, y) = (i % wide, i / wide % deep, i / wide / deep);
-        BlockPos::new(x as i32 * 12 + 2, y as i32 * 2 + 2, z as i32 * 4 + 2)
+        BlockPos::new(x as Coord * 12 + 2, y as Coord * 2 + 2, z as Coord * 4 + 2)
     };
     let sources: Vec<BlockPos> = (0..nets).map(at).collect();
     let far = at(nets.max(wide * deep) - 1);
-    let chunks = |v: i32| (v + 14) / CHUNK_SIZE + 2;
-    for x in 0..chunks(wide as i32 * 12) {
+    let chunks = |v: Coord| (v + 14) / coord(CHUNK_SIZE) + 2;
+    for x in 0..chunks(wide as Coord * 12) {
         for y in 0..chunks(far.y) {
-            for z in 0..chunks(deep as i32 * 4) {
+            for z in 0..chunks(deep as Coord * 4) {
                 world.insert_chunk(ChunkPos::new(x, y, z), Chunk::filled(AIR));
             }
         }

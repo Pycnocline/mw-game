@@ -7,6 +7,7 @@ use mw_machine::{FluidIo, Mode, Recipe};
 use mw_mod_plant::{Catalog, DeviceSpec, HallIo, Part, PlantSite, PortKind};
 use mw_plant_hall::{Capability, HallType};
 use mw_plant_line::Res;
+use mw_world::coord;
 use mw_world::{BlockAccess, BlockId, BlockPos, WorldEvent, AIR};
 use std::cell::Cell;
 use std::collections::HashMap;
@@ -96,14 +97,14 @@ impl BlockAccess for Box3 {
         }
         let [x, y, z] = self.size;
         let edge = [(p.x, x), (p.y, y), (p.z, z)];
-        let shell = edge.iter().all(|&(v, n)| v >= -1 && v <= n)
-            && edge.iter().any(|&(v, n)| v == -1 || v == n);
+        let shell = edge.iter().all(|&(v, n)| v >= -1 && v <= coord(n))
+            && edge.iter().any(|&(v, n)| v == -1 || v == coord(n));
         if shell {
             return Some(WALL);
         }
         // 地面上每隔三格一台设备。
         let tool = p.y == 0 && p.x % 3 == 1 && p.z % 3 == 1;
-        let inside = edge.iter().all(|&(v, n)| v >= 0 && v < n);
+        let inside = edge.iter().all(|&(v, n)| v >= 0 && v < coord(n));
         Some(if tool && inside { TOOL } else { AIR })
     }
 }
@@ -165,11 +166,17 @@ fn main() {
         };
         let p = BlockPos::new;
         // 出入口和过滤机组嵌在墙上，铺满半面天花板。
-        for (at, b) in [(p(-1, 0, 2), IN), (p(x, 0, 2), OUT), (p(-1, 0, 4), POWER)] {
+        for (at, b) in [
+            (p(-1, 0, 2), IN),
+            (p(coord(x), 0, 2), OUT),
+            (p(-1, 0, 4), POWER),
+        ] {
             world.edits.insert(at, b);
         }
         for i in 0..x * z / 2 {
-            world.edits.insert(p(i % x, y, i / x), FILTER);
+            world
+                .edits
+                .insert(p(coord(i % x), coord(y), coord(i / x)), FILTER);
         }
         let mut site = PlantSite::new(catalog());
         println!("内部 {x}×{y}×{z}，{} 格", x * y * z);

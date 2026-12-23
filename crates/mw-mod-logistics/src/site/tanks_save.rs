@@ -2,8 +2,8 @@
 
 use super::tanks::Tanks;
 use mw_logistics::store::Tank;
-use mw_runtime::{read_records, write_records, StateStore};
-use mw_world::BlockPos;
+use mw_runtime::{read_records, write_records, Reader, StateStore};
+use mw_world::{put_pos, BlockPos};
 
 const VERSION: u8 = 1;
 const DOMAIN: &str = "tanks";
@@ -12,9 +12,7 @@ fn records(t: &Tanks) -> Vec<(BlockPos, Vec<u8>)> {
     let mut records = Vec::new();
     for (p, tank) in t.all() {
         let mut out = Vec::new();
-        for v in [p.x, p.y, p.z] {
-            out.extend_from_slice(&v.to_le_bytes());
-        }
+        put_pos(&mut out, *p);
         let tank = tank.read().unwrap_or_else(|e| e.into_inner());
         let (fluid, amount) = tank.contents().unwrap_or((0, 0));
         for v in [tank.capacity(), fluid, amount] {
@@ -26,26 +24,15 @@ fn records(t: &Tanks) -> Vec<(BlockPos, Vec<u8>)> {
 }
 
 fn decode(bytes: &[u8]) -> Result<Vec<(BlockPos, Tank)>, String> {
-    let mut at = 0usize;
-    let mut next = |n: usize| -> Result<&[u8], String> {
-        let end = at + n;
-        let part = bytes.get(at..end).ok_or("储罐存档被截断")?;
-        at = end;
-        Ok(part)
-    };
-    let word = |b: &[u8]| u32::from_le_bytes([b[0], b[1], b[2], b[3]]);
-    if next(1)?[0] != VERSION {
+    let mut r = Reader::new(bytes);
+    if r.u8()? != VERSION {
         return Err("储罐存档版本不认识".into());
     }
-    let n = word(next(4)?);
+    let n = r.u32()?;
     let mut out = Vec::new();
     for _ in 0..n {
-        let pos = BlockPos::new(
-            word(next(4)?) as i32,
-            word(next(4)?) as i32,
-            word(next(4)?) as i32,
-        );
-        let (cap, fluid, amount) = (word(next(4)?), word(next(4)?), word(next(4)?));
+        let pos = r.pos()?;
+        let (cap, fluid, amount) = (r.u32()?, r.u32()?, r.u32()?);
         if cap == 0 {
             return Err("储罐存档里的容量不合理".into());
         }
@@ -53,7 +40,7 @@ fn decode(bytes: &[u8]) -> Result<Vec<(BlockPos, Tank)>, String> {
         tank.restore((amount > 0).then_some((fluid, amount)));
         out.push((pos, tank));
     }
-    if at != bytes.len() {
+    if !r.is_empty() {
         return Err("储罐存档末尾有多余的字节".into());
     }
     Ok(out)

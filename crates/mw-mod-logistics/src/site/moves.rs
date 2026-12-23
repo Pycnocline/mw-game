@@ -6,7 +6,7 @@
 use super::conduits::Conduits;
 use super::transit::{Parked, Route};
 use mw_logistics::net::Chain;
-use mw_world::BlockPos;
+use mw_world::{delta3, BlockPos};
 use std::collections::BTreeMap;
 
 /// 一批方块从哪里搬到哪里，一起转过几个直角（每个直角把 +x 转到 -z）。
@@ -32,7 +32,7 @@ impl Moves {
 
     /// 从 `cell` 指向邻格 `next` 的方向，搬过去以后指着谁。
     fn toward(&self, cell: BlockPos, next: BlockPos) -> Option<BlockPos> {
-        let way = [next.x - cell.x, next.y - cell.y, next.z - cell.z];
+        let way = delta3([next.x, next.y, next.z], [cell.x, cell.y, cell.z]);
         let way = (0..self.turn).fold(way, |[x, y, z], _| [z, y, -x]);
         Some(self.at(cell)?.offset(way))
     }

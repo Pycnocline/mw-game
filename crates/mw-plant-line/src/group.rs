@@ -7,7 +7,7 @@ use mw_machine::{Mode, Recipe};
 use crate::ledger::{Res, Stock};
 
 /// 设备坐标，只用作身份与固定顺序。
-pub type DeviceKey = [i32; 3];
+pub type DeviceKey = [mw_coord::Coord; 3];
 
 /// 工位组身份：设备型号与配方编号。
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]

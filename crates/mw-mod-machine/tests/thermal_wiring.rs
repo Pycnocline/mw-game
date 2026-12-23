@@ -4,10 +4,12 @@
 use mw_machine::{CableKind, Factory, Plant};
 use mw_mod_machine::ThermalSite;
 use mw_power::{FlowAllocator, Grid, GridSpec};
-use mw_world::{BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, Face, Registry, World, AIR};
+use mw_world::{
+    coord, BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, Face, Registry, World, AIR,
+};
 
 fn at(x: i32, z: i32) -> BlockPos {
-    BlockPos::new(x, 15, z)
+    BlockPos::new(coord(x), 15, coord(z))
 }
 
 struct Site {

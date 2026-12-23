@@ -7,7 +7,9 @@ use mw_logistics::Stack;
 use mw_machine::{Factory, Plant};
 use mw_mod_logistics::site::{Conduits, Containers, FluidPipes, Pipes};
 use mw_power::{FlowAllocator, Grid, GridSpec};
-use mw_world::{BlockDef, BlockId, BlockPos, Chunk, ChunkPos, Registry, World, AIR, CHUNK_SIZE};
+use mw_world::{
+    coord, BlockDef, BlockId, BlockPos, Chunk, ChunkPos, Coord, Registry, World, AIR, CHUNK_SIZE,
+};
 use std::time::Instant;
 
 const PIPE: usize = 8;
@@ -48,13 +50,13 @@ impl Site {
         let deep = 160;
         let at = |i: usize| {
             let (x, z, y) = (i % wide, i / wide % deep, i / wide / deep);
-            BlockPos::new((x * (LINE + 2)) as i32, y as i32 * 2, z as i32 * 2)
+            BlockPos::new((x * (LINE + 2)) as Coord, y as Coord * 2, z as Coord * 2)
         };
         let lines: Vec<BlockPos> = (0..lines).map(at).collect();
         let far = lines
             .iter()
             .fold([0; 3], |m, p| [m[0].max(p.x), m[1].max(p.y), m[2].max(p.z)]);
-        let chunks = |v: i32| v / CHUNK_SIZE + 2;
+        let chunks = |v: Coord| v / coord(CHUNK_SIZE) + 2;
         for x in 0..chunks(far[0]) {
             for y in 0..chunks(far[1]) {
                 for z in 0..chunks(far[2]) {

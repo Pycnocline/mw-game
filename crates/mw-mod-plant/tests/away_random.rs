@@ -2,6 +2,7 @@
 mod plant_kit;
 
 use mw_mod_plant::PlantSite;
+use mw_world::coord;
 use mw_world::{BlockId, BlockPos, ChunkPos, WorldEvent, AIR};
 use plant_kit::*;
 
@@ -74,9 +75,9 @@ fn play(seed: u64, partitions: bool, mut check: impl FnMut(&Side, &Side, u32)) {
         match rng.below(6) {
             0 | 1 => {
                 let c = ChunkPos::new(
-                    rng.below(2) as i32 - 1,
-                    rng.below(2) as i32 - 1,
-                    rng.below(2) as i32 - 1,
+                    coord(rng.below(2) as i32 - 1),
+                    coord(rng.below(2) as i32 - 1),
+                    coord(rng.below(2) as i32 - 1),
                 );
                 match away.world.1.iter().position(|&x| x == c) {
                     Some(i) => {

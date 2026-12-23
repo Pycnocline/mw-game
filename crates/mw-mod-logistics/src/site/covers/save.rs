@@ -8,7 +8,7 @@
 
 use super::link::Heard;
 use super::{CoverCfg, Covers, MeterMode, SignalSource};
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use std::collections::BTreeMap;
 
 fn dir(pull: bool) -> &'static str {
@@ -150,7 +150,7 @@ fn parse_heard<'a>(words: impl Iterator<Item = &'a str>) -> Option<Heard> {
 fn parse_line(line: &str, id_of: &impl Fn(&str) -> Option<u32>) -> Option<Line> {
     let mut f = line.split(' ');
     let mut next = || f.next();
-    let mut coord = || next()?.parse::<i32>().ok();
+    let mut coord = || next()?.parse::<Coord>().ok();
     let pos = BlockPos::new(coord()?, coord()?, coord()?);
     let face: u8 = next()?.parse().ok()?;
     let mut level = None;

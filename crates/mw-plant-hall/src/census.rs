@@ -1,9 +1,9 @@
 //! 汇总厂房能力点。
 
+use mw_world::{coord, BlockPos};
 use std::collections::BTreeMap;
 
 use mw_enclosure::{Interior, Run};
-use mw_world::BlockPos;
 
 /// 过滤器等级，从低到高。下标加一即等级。
 pub const FILTER_GRADES: [u8; 3] = [95, 99, 100];
@@ -86,7 +86,7 @@ impl Census {
                 spent = look(x, y, z);
             }
             for [dx, dz] in SIDES {
-                let (x, z) = (x + dx, z + dz);
+                let (x, z) = (x + coord(dx), z + coord(dz));
                 let mut y = lo;
                 for &(from, to) in interior.column(x, z) {
                     for y in y..from.min(hi + 1) {

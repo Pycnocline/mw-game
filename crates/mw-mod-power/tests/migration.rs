@@ -7,7 +7,7 @@ use mw_machine::{register_machine_blocks, Factory, Plant};
 use mw_mod_power::{site, BlockPowerModule, PowerReading, BLOCK_POWER_ID};
 use mw_power::{FlowAllocator, Grid, GridSpec};
 use mw_runtime::{MemoryStore, ModuleSet, RawCmd, StateStore, World, WorldConfig};
-use mw_world::{BlockPos, BlockRegistry, Chunk, Registry, AIR};
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, Registry, AIR};
 use std::collections::BTreeMap;
 
 /// 迁移前的做法：宿主自己持有世界与工厂，按事件接线。
@@ -90,7 +90,7 @@ fn both() -> (Legacy, World) {
     let mut old = Legacy::new();
     let mut new = runtime();
     for (i, (x, name)) in SETUP.into_iter().enumerate() {
-        old.set(0, BlockPos::new(x, 0, 0), Some(name));
+        old.set(0, BlockPos::new(coord(x), 0, 0), Some(name));
         submit(&mut new, i as u64 + 1, &format!("place {x} 0 0 {name}"));
     }
     let gen = BlockPos::new(3, 0, 0);
@@ -135,7 +135,7 @@ fn old_save(now: u64, energy: &BTreeMap<BlockPos, u64>) -> Vec<u8> {
     let mut w = mw_runtime::Writer::new();
     w.u64(now).u32(SETUP.len() as u32);
     for (x, name) in SETUP {
-        let p = BlockPos::new(x, 0, 0);
+        let p = BlockPos::new(coord(x), 0, 0);
         w.pos(p).str(name).u64(energy.get(&p).copied().unwrap_or(0));
     }
     w.finish()

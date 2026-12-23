@@ -2,11 +2,11 @@
 use mw_machine::{register_machine_blocks, ItemIo, MACHINES_DOMAIN, POWER_DOMAIN};
 use mw_mod_machine::Workshop;
 use mw_runtime::{MemoryStore, SimPool, StateStore};
-use mw_world::{BlockPos, BlockRegistry, Chunk, Registry, World, AIR, CHUNK_SIZE};
+use mw_world::{coord, BlockPos, BlockRegistry, Chunk, Registry, World, AIR, CHUNK_SIZE};
 
 const COUNT: i32 = 521;
 fn at(row: i32, offset: i32) -> BlockPos {
-    BlockPos::new(row * 4 + offset, 32, 0)
+    BlockPos::new(coord(row * 4 + offset), 32, 0)
 }
 
 fn workshop() -> Workshop {

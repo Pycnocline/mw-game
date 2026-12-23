@@ -1,6 +1,7 @@
 //! 一间小厂房与它的宿主替身。
 #![allow(dead_code)]
 
+use mw_world::coord;
 use std::collections::{BTreeMap, HashMap};
 
 use mw_machine::{FluidIo, Mode, Recipe};
@@ -121,7 +122,7 @@ impl HallIo for Io {
 }
 
 pub fn p(x: i32, y: i32, z: i32) -> BlockPos {
-    BlockPos::new(x, y, z)
+    BlockPos::new(coord(x), coord(y), coord(z))
 }
 
 pub const TERM: BlockPos = BlockPos::new(0, 0, 0);
