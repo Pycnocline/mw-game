@@ -43,8 +43,12 @@ impl SpaceHost {
         all.map(|n| (n.key, Deck(n.placed))).collect()
     }
 
-    /// 载具上的机器有多亮，0..=255：方块光、天光。整辆一样亮。
-    pub(crate) fn lit(&self, key: SpaceKey) -> [u8; 2] {
-        self.light_of(key)
+    /// 一格有多亮，0..=255：方块光、天光。载具整辆一样亮。
+    pub(crate) fn lit(&self, key: SpaceKey, at: BlockPos) -> [u8; 2] {
+        if !self.rings.contains_key(&key) {
+            return self.light_of(key);
+        }
+        let light = self.cell_light(key, at);
+        light.map_or([0, 255], |l| [l.block * 17, l.sky * 17])
     }
 }

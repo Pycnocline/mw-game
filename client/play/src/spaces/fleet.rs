@@ -26,6 +26,7 @@ pub use online::DeckPose;
 pub(super) use outside::hide;
 pub(crate) use sight::DeckFeet;
 pub(super) use windows::Opened;
+pub(super) use works::Works;
 
 #[cfg(not(feature = "factory"))]
 use works_none as works;
@@ -61,7 +62,6 @@ pub(super) struct Yard {
     online: online::Online,
     outside: outside::Outside,
     lean: lean::Lean,
-    pub works: works::Works,
     craft: dash::Kind,
     /// 上一帧潜行键是否按着：按下的那一下才下车。
     sneak_down: bool,
@@ -90,7 +90,6 @@ impl Yard {
             online: Default::default(),
             outside: Default::default(),
             lean: Default::default(),
-            works: Default::default(),
             craft: Default::default(),
             sneak_down: false,
             yaw: 0.0,
@@ -99,9 +98,7 @@ impl Yard {
 
     /// 认领读出来的载具并校验维度标识，返回读不懂或跨维度的编号。
     pub fn restore_in(&mut self, spaces: &Spaces, expected_dim: &str) -> Vec<SpaceKey> {
-        let unread = self.fleet.restore_in(spaces, &self.catalog, expected_dim);
-        self.works = works::Works::restored(self.fleet.keys());
-        unread
+        self.fleet.restore_in(spaces, &self.catalog, expected_dim)
     }
 
     /// 这种方块能不能带着里面的东西离开主世界，载具和大环上都一样。

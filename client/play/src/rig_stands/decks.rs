@@ -27,8 +27,11 @@ impl VoxelGame {
                     let (key, cell) = pocketed(at)?;
                     seats.get(&key)?.seat(cell.offset(kind.corner), kind.span)
                 },
-                |at, _| {
-                    let light = pocketed(at).map_or([0, 255], |(key, _)| host.lit(key));
+                |at, lit_from| {
+                    let light = pocketed(at).map_or([0, 255], |(key, cell)| {
+                        let lit = lit_from.map(|off| host.lit(key, cell.offset(off)));
+                        std::array::from_fn(|i| lit[0][i].max(lit[1][i]))
+                    });
                     (self.machine_look(at), light)
                 },
             );

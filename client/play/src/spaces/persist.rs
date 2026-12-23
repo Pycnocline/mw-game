@@ -97,6 +97,7 @@ impl SpaceHost {
                 host.rider = rider;
             }
         }
+        host.works = fleet::Works::restored(spaces.iter().map(|(k, _)| k));
         (host.spaces, host.ledger) = (spaces, ledger);
         Ok(host)
     }

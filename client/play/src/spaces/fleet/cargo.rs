@@ -8,7 +8,7 @@ use crate::pockets::{self, pocket, pocketed};
 use crate::survival::Survival;
 use mw_fleet::{Moved, Outcome, Place, PINNED};
 use mw_items::ItemStack;
-use mw_mod_drops::DROPS_ID;
+use mw_mod_drops::{DropLocation, DEFAULT_DIM, DROPS_ID};
 use mw_space_store::SpaceKey;
 use mw_world::{BlockId, BlockPos, BlockRegistry, AIR};
 use std::collections::BTreeSet;
@@ -153,13 +153,14 @@ impl VoxelGame {
         out
     }
 
-    /// 取出来的东西给人：带附加数据的先进背包，`bag` 为真时其余的也先进背包，放不下的落在 `at`。
+    /// 取出来的东西给人：带附加数据的先进背包，`bag` 为真时其余的也先进背包，放不下的落在 `at`，
+    /// 也就是哪个空间里的哪一点；`None` 是主世界。
     ///
     /// 掉落物存不下附加数据，返回还没处放的那些。
     pub(in crate::spaces) fn hand_out(
         &mut self,
         mut stacks: Vec<ItemStack>,
-        at: [f32; 3],
+        (space, at): (Option<SpaceKey>, [f32; 3]),
         bag: bool,
         mut survival: Option<&mut Survival<'_>>,
     ) -> Vec<ItemStack> {
@@ -178,7 +179,12 @@ impl VoxelGame {
             }
             match rest {
                 Some(r) if r.data.is_some() => left.push(r),
-                Some(r) => self.drop_item(at, r, items.max_stack(r.item), 0.5),
+                Some(r) => {
+                    let loc = space.map_or_else(DropLocation::default, |k| {
+                        DropLocation::in_space(DEFAULT_DIM, k.0)
+                    });
+                    self.drop_item_in(loc, at, r, items.max_stack(r.item), 0.5);
+                }
                 None => {}
             }
         }
@@ -250,7 +256,7 @@ impl VoxelGame {
         survival: Option<&mut Survival<'_>>,
     ) {
         let stacks = self.take_pocket(at);
-        let left = self.hand_out(stacks, to, false, survival);
+        let left = self.hand_out(stacks, (None, to), false, survival);
         if left.is_empty() {
             return;
         }

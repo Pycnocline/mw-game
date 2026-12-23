@@ -3,7 +3,7 @@ use crate::base_state::{CHESTS_ID, FURNACES_ID};
 use crate::game::{FrameOutput, VoxelGame};
 use crate::pockets::pocketed;
 use mw_space_store::SpaceKey;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_world::{body::home_of, BlockId, BlockPos, BlockRegistry};
 
 /// 载具上能打开的一格。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -21,6 +21,10 @@ fn yard_core(game: &VoxelGame, key: SpaceKey) -> Option<BlockPos> {
 impl VoxelGame {
     /// 右键了载具或大环上的一格，能打开就记下来，由这一帧的结果交给界面。
     pub(in crate::spaces) fn open_aboard(&mut self, key: SpaceKey, cell: BlockPos) -> bool {
+        // 点在整机的占位格上算点主格。
+        let space = self.dim.spaces.spaces.get(key);
+        let home = space.and_then(|s| home_of(s, &*self.registry, cell));
+        let cell = home.map_or(cell, |(home, _)| home);
         let Some(block) = self.space_block(key, cell) else {
             return false;
         };

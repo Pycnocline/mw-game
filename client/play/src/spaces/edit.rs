@@ -1,4 +1,4 @@
-//! 在附着空间里挖和放。只认不需要后台运转的普通方块。
+//! 在附着空间里挖和放。大环上还认箱子、熔炉、工作台和能离开地面运转的机器。
 mod drops;
 
 use super::SpaceHost;
@@ -6,6 +6,7 @@ use crate::game::VoxelGame;
 use crate::survival::{Hand, Mode, Survival};
 use mw_player::{FrameInput, FrameOutput, MiningEvent, UseAction};
 use mw_space_store::SpaceKey;
+use mw_world::body::home_of;
 use mw_world::{can_harvest, can_stand, BlockId, BlockPos, BlockRegistry, AIR};
 
 impl SpaceHost {
@@ -64,15 +65,12 @@ impl VoxelGame {
         if space.get(at) == AIR {
             return;
         }
-        let vehicle = self.dim.spaces.yard.as_ref();
-        let at = match vehicle.is_some_and(|y| y.fleet.pose(key).is_some()) {
-            true => self.strip_body(key, at),
-            false => at,
-        };
-        if !self.can_unpack(key, at, survival.as_deref()) {
+        let home = home_of(&*space, &*self.registry, at).map_or(at, |(home, _)| home);
+        if !self.can_unpack(key, home, survival.as_deref()) {
             notices.push(crate::i18n::tr("play.vehicle.bag_full"));
             return;
         }
+        let at = self.strip_body(key, at);
         let feet = self.dim.spaces.rider.outer_feet(&self.player);
         let feet = feet.map(|v| v as f32);
         let world_at = self.dim.spaces.world_center(key, at);
@@ -92,7 +90,11 @@ impl VoxelGame {
             self.dim.spaces.note_break(old, world_at);
         }
         let inside = self.unpack(key, at);
-        self.hand_out(inside, feet, true, survival.as_deref_mut());
+        // 装不下的留在原处；最后一格挖掉、空间没了，就落在人脚下。
+        let mid = [at.x, at.y, at.z].map(|v| v as f32 + 0.5);
+        let here = self.dim.spaces.spaces.get(key).is_some();
+        let spot = if here { (Some(key), mid) } else { (None, feet) };
+        self.hand_out(inside, spot, true, survival.as_deref_mut());
         let Some(space) = self.dim.spaces.spaces.get_mut(key) else {
             return;
         };
@@ -134,8 +136,9 @@ impl VoxelGame {
         mut survival: Option<&mut Survival<'_>>,
         notices: &mut Vec<String>,
     ) {
-        if !self.dim.spaces.accepts(&*self.registry, key, block) {
-            let ring = self.dim.spaces.rings.contains_key(&key);
+        let ring = self.dim.spaces.rings.contains_key(&key);
+        let fits = self.dim.spaces.accepts(&*self.registry, key, block);
+        if !(fits || ring && self.works_on_ring(block)) {
             notices.push(crate::i18n::tr(match ring {
                 true => "play.space.not_yet",
                 false => "play.vehicle.no_fit",
@@ -155,17 +158,25 @@ impl VoxelGame {
         let Some(space) = self.dim.spaces.spaces.get_mut(key) else {
             return;
         };
-        if self.dim.spaces.rings.contains_key(&key) {
+        if ring {
             if let Err(msg) = super::ring::check_ring_place(space, at) {
                 notices.extend(msg);
                 return;
             }
         }
         let old = space.get(at);
-        if old == block
-            || !can_stand(&*space, &*self.registry, at, block)
-            || space.set(at, block).is_none()
-        {
+        if old == block || !can_stand(&*space, &*self.registry, at, block) {
+            return;
+        }
+        let Some(fills) = self.body_room(key, at, block) else {
+            notices.push(crate::i18n::tr("play.space.no_room"));
+            return;
+        };
+        for (cell, fill) in fills {
+            self.dim.spaces.put_cell(key, cell, fill);
+        }
+        let space = self.dim.spaces.spaces.get_mut(key);
+        if space.and_then(|s| s.set(at, block)).is_none() {
             return;
         }
         if !self.reweigh(key, at, old, survival.as_deref_mut()) {
@@ -177,7 +188,7 @@ impl VoxelGame {
         }
     }
 
-    /// 载具上改过一格后重算重量，挖断的部分分出去。改不了时把那一格换回 `old`，返回假。
+    /// 改过一格后告诉工厂；载具还要重算重量，挖断的部分分出去。改不了时把那一格换回 `old`，返回假。
     pub(super) fn reweigh(
         &mut self,
         key: SpaceKey,
@@ -187,9 +198,10 @@ impl VoxelGame {
     ) -> bool {
         let host = &mut self.dim.spaces;
         let Some(yard) = host.yard.as_mut().filter(|y| y.fleet.pose(key).is_some()) else {
+            host.note_cell(key, at);
             return true;
         };
-        yard.works.touch(key);
+        host.works.touch(key);
         match yard.fleet.edited(&mut host.spaces, &yard.catalog, key, at) {
             Some(out) => {
                 self.settle_outcome(out, survival);

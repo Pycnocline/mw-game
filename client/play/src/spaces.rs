@@ -6,6 +6,7 @@
 //! 载具也在这里，见 `fleet`：单机的姿态由 `mw-fleet` 的物理给出，联机的由服务端给。联机的大环见 `remote`。
 
 mod aim;
+mod bodies;
 mod draw;
 mod edit;
 mod fleet;
@@ -95,6 +96,8 @@ pub(crate) struct SpaceHost {
     told: Option<remote::Told>,
     /// 车队。
     yard: Option<fleet::Yard>,
+    /// 载具和大环上的机器，工厂知道哪些。
+    works: fleet::Works,
     painter: draw::Painter,
     outlook: Outlook,
     /// 本维度里建好的双塔天桥，各自的建造原点。
