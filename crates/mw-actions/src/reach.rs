@@ -123,8 +123,42 @@ fn samples(target: [i32; 3]) -> impl Iterator<Item = Vec3> {
     OFFSETS.iter().map(move |&p| base + Vec3::from_array(p))
 }
 
+/// 细粒度面边界采样网格：全部严格落在目标格 `[0.01, 0.99]^3` 内。
+const EDGE_GRID: [f32; 5] = [0.01, 0.25, 0.5, 0.75, 0.99];
+
+/// 细粒度面边界采样点，仅在 15 点粗采样全部未命中时兜底。
+///
+/// `Sight::Block` 仅取朝向眼位的 1–3 个正面；`Sight::Place` 取背向眼位、
+/// 朝向相邻支撑方块的面，以覆盖狭缝或距边缘不足 `0.1` 的可见窄条。
+fn edge_samples(origin: Vec3, target: [i32; 3], mode: Sight) -> impl Iterator<Item = Vec3> {
+    let lo = IVec3::from_array(target).as_vec3();
+    let faces = (0..3).flat_map(move |axis| {
+        let (emit_lo, emit_hi) = match mode {
+            Sight::Block => (origin[axis] < lo[axis], origin[axis] > lo[axis] + 1.0),
+            Sight::Place => (origin[axis] >= lo[axis], origin[axis] <= lo[axis] + 1.0),
+        };
+        [(emit_lo, 0.01_f32), (emit_hi, 0.99_f32)]
+            .into_iter()
+            .filter_map(move |(emit, coord)| emit.then_some((axis, coord)))
+    });
+    faces.flat_map(move |(axis, coord)| {
+        let u_axis = (axis + 1) % 3;
+        let v_axis = (axis + 2) % 3;
+        EDGE_GRID.into_iter().flat_map(move |u| {
+            EDGE_GRID.into_iter().map(move |v| {
+                let mut off = [0.0_f32; 3];
+                off[axis] = coord;
+                off[u_axis] = u;
+                off[v_axis] = v;
+                lo + Vec3::from_array(off)
+            })
+        })
+    })
+}
+
 /// 视线：从眼位沿射线走 `solid`，首个命中符合 `mode` 才通过，否则 `NoLineOfSight`。
-/// 射线射向目标格内的若干采样点，任一条通过即可（放置再加一格余量）；先过 [`check_reach`] 再调用。
+/// 先尝试目标格内的 15 个粗采样点，全部失败后再兜底细粒度面边界采样（放置再加一格余量）；
+/// 先过 [`check_reach`] 再调用。
 pub fn check_sight(
     eye: [f32; 3],
     target: [i32; 3],
@@ -154,15 +188,15 @@ pub fn check_sight_shaped(
         Sight::Block => 1e-3,
         Sight::Place => 1.75,
     };
-    let seen = samples(target).any(|point| {
+    let hits = |point: Vec3| {
         let to = point - origin;
         let hit = raycast(&Shaped(boxes), origin.as_dvec3(), to, to.length() + slack);
         hit.is_some_and(|h| match mode {
             Sight::Block => h.cell.to_array() == target,
             Sight::Place => h.cell.to_array() != target && h.adjacent().to_array() == target,
         })
-    });
-    if seen {
+    };
+    if samples(target).any(hits) || edge_samples(origin, target, mode).any(hits) {
         Ok(())
     } else {
         Err(Reject::NoLineOfSight)
