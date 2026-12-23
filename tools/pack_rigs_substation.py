@@ -1,12 +1,7 @@
-"""Power that fills more than a block: an accumulator rack, and transformers from a riveted steam-age
-tank to a full-size switchyard bay, a gas-insulated station and a floating superconducting ring."""
-import math
-
-from pack_rig_kit import box, curve, drum, group, lamp, puffs, rig, slide, spin, swell, swing
+"""Power that fills more than a block: an accumulator rack and the riveted and oil-filled transformers."""
+from pack_rig_kit import box, curve, drum, group, lamp, puffs, rig, spin, swell, swing
 from pack_rigs_chip import cabinet
-from pack_rigs_heavy import desk
 from pack_rigs_power import bushing, pulse
-from pack_rigs_works import rail
 
 RUN = ["run"]
 
@@ -77,93 +72,7 @@ def oil_transformer():
     return rig((6, 5, 4), group(still), fans, arcs, beads, lamp(26, 46, 46))
 
 
-def switchyard_bay():
-    """A grid transformer between fire walls, a gantry carrying three lines and arms that reach up to them. 13 x 10 x 11."""
-    mid = 104
-    phases = (64, 104, 144)
-    still = [
-        box(0, 0, 0, 208, 1, 176, "gray"), box(0, 1, 14, 208, 1.3, 16, "hazard"),
-        # gravel pit, fire walls
-        box(34, 1, 84, 174, 3, 172, "stone"), *[box(x, 1, 80, x + 10, 96, 174, "white") for x in (14, 184)], *[box(x, 96, 79, x + 12, 99, 175, "graphite") for x in (13, 183)], *[box(x, 40, 79.4, x + 10, 44, 80, "red") for x in (14, 184)],
-        # tank
-        *[box(44, 3, z, 164, 8, z + 6, "graphite") for z in (106, 144)], box(52, 8, 100, 156, 66, 156, "white"), box(49, 64, 97, 159, 69, 159, "gray"), *[box(x, 9, 98.6, x + 3, 64, 157.4, "gray") for x in (68, 90, 115, 137)], box(51, 14, 99, 157, 16.4, 157, "gray"), box(76, 26, 98, 132, 42, 99.6, "graphite"), box(78, 32, 97.4, 130, 33.4, 98.2, "cyan", glow=True),
-        # cooler banks at both ends
-        *[s for a, b in ((28, 46), (162, 180)) for s in fins(a, b, 14, 62, 102, 154, 3, "light", 1.4)], *[drum("x", (0, h, 128), 2.6, (a, a + 8), "bright", sides=12) for a in (45, 155) for h in (20, 57)],
-        # conservator over the back edge
-        drum("x", (0, 90, 160), 8, (62, 130), "white", "gray", sides=22), *[drum("x", (0, 90, 160), 8.4, (x, x + 2), "cyan", sides=22) for x in (72, 118)], *[box(x, 66, 152, x + 4, 84, 166, "gray") for x in (74, 112)], drum("y", (96, 0, 158), 1.6, (68, 84), "bright", sides=10),
-        # high side bushings with grading rings, low side bushings
-        *[s for x in phases for s in bushing(x, 116, 69, 122, 5, "brick", step=4)], *[drum("y", (x, 0, 116), 6.6, (116, 117.6), "bright", hollow=5.6, sides=20) for x in phases], *[s for x in (76, 92, 108, 124) for s in bushing(x, 142, 69, 84, 3, step=2.8)],
-        # gantry
-        *[box(x + a, 1, z, x + a + 3, 150, z + 3, "gray") for x in (22, 176) for a in (0, 9) for z in (56, 65)], *[box(x, 14 + 17 * k, z, x + 12, 15.6 + 17 * k, z + 3, "gray") for x in (22, 176) for k in range(8) for z in (56, 65)], *[box(18, h, z, 192, h + 3, z + 3, "gray") for h in (146, 156) for z in (56, 65)], *[box(26 + 13 * k, 146, 56.6, 27.6 + 13 * k, 159, 67.4, "gray") for k in range(13)],
-        *[drum("y", (x, 0, 62), 3 - .7 * (k % 2), (118 + 3.4 * k, 121.4 + 3.4 * k), "brick", sides=12) for x in phases for k in range(8)], *[box(x - 2, 114, 60, x + 2, 118, 64, "bright") for x in phases],
-        # the lines overhead, down to the bushings
-        *[drum("z", (x, 115, 0), 1.1, (62, 117), "bright", sides=8) for x in phases],
-        # circuit breakers in front, each on two legs
-        *[box(x + s - 1.6, 1, 38, x + s + 1.6, 30, 42, "gray") for x in phases for s in (-7, 7)], *[box(x - 10, 30, 35, x + 10, 36, 45, "white") for x in phases], *[s for x in phases for s in bushing(x, 40, 36, 66, 3.6, "brick", step=3.4)], *[box(x - 4, 66, 37, x + 4, 70, 43, "bright") for x in phases],
-        # control house on the east, desk and rails
-        *cabinet(160, 1, 22, 204, 52, 50), box(166, 28, 21.4, 182, 42, 22.1, "screen", glow=True), box(162, 46, 21.4, 202, 47.4, 22.1, "cyan", glow=True), *desk(96), *rail(14, 90, 24, 1), *rail(116, 156, 24, 1),
-    ]
-    # breaker arms fold down between switching and stand up to the line while power flows
-    arms = []
-    for k, x in enumerate(phases):
-        arms.append(group([box(x - 1.4, 70, 38.6, x + 1.4, 113, 41.4, "copper", turn=("x", 26, (x, 70, 40))), box(x - 5, 111, 39, x + 5, 113, 41, "bright", turn=("x", 26, (x, 70, 40)))]))
-        arms.append(corona(x, 114, 61, 2.4, 3, k))
-    fans = [f for a in (37, 171) for h in (26, 48) for f in fan("z", (a, h, 0), 9, 99, .7, 6)]
-    flow = [group([box(x - 1.6, 113.4, 64, x + 1.6, 116.6, 68, "cyan", glow=True)], slide((0, 0, 1), curve(1.8, [(0, 0), (1.8, 46)], phase=.6 * k)), swell((x, 115, 66), curve(1.8, [(0, 0), (.3, 1), (1.5, 1), (1.8, 0)], phase=.6 * k)), when=RUN) for k, x in enumerate(phases)]
-    return rig((13, 10, 11), group(still), arms, fans, flow, lamp(mid, 45, 98), lamp(28, 159, 61), lamp(182, 159, 61))
-
-
-def gas_station():
-    """Gas-insulated switchgear of the intelligent age: three sealed tubes over a walkway into a round core. 17 x 9 x 12."""
-    tubes, core = (56, 80, 104), (216, 0, 112)
-    still = [
-        box(0, 0, 0, 272, 1.4, 192, "white"), box(0, 1.4, 14, 272, 1.7, 15.4, "cyan", glow=True),
-        *[drum("x", (0, 74, z), 9, (12, 206), "bright", "white", sides=24) for z in tubes], *[drum("x", (0, 74, z), 11, (x, x + 3), "white", sides=24) for z in tubes for x in (12, 60, 108, 156)], *[drum("x", (0, 74, z), 9.4, (x, x + 1.6), "cyan", sides=24, glow=True) for z in tubes for x in (36, 84, 132)],
-        # switch towers under the tubes
-        *[drum("y", (x, 0, z), 7.6, (14, 66), "white", sides=20) for x in (38, 86, 134) for z in tubes], *[drum("y", (x, 0, z), 9, (h, h + 3), "gray", sides=20) for x in (38, 86, 134) for z in tubes for h in (12, 38)], *[box(x - 12, 1.4, 46, x + 12, 12, 114, "graphite") for x in (38, 86, 134)],
-        # feeders rising at the back
-        *[drum("y", (x, 0, 150), 7, (1.4, 100), "bright", sides=20) for x in (38, 86, 134)], *[drum("y", (x, 0, 150), 9, (h, h + 3), "white", sides=20) for x in (38, 86, 134) for h in (30, 66, 97)], *[drum("z", (x, 90, 0), 6, (tubes[k], 150), "bright", sides=18) for k, x in enumerate((38, 86, 134))], *[drum("y", (x, 0, tubes[k]), 6, (80, 92), "bright", sides=18) for k, x in enumerate((38, 86, 134))], *[s for x in (38, 86, 134) for s in bushing(x, 150, 100, 140, 5, "white", "cyan", step=4)],
-        # the core: a drum of polished rings on a plinth
-        drum("y", core, 46, (1.4, 10), "graphite", sides=36), drum("y", core, 40, (10, 16), "white", sides=36), drum("y", core, 28, (16, 98), "white", sides=32), *[drum("y", core, 33, (h, h + 7), "copper", sides=32) for h in (24, 40, 72, 88)], *[drum("y", core, 34, (h, h + 1.6), "cyan", sides=32, glow=True) for h in (34, 66, 83)], drum("y", core, 38, (98, 106), "white", sides=36), drum("y", core, 30, (106, 110), "graphite", sides=36),
-        *[box(core[0] - 4 + 44 * math.cos(math.tau * (k + .5) / 6), 10, core[2] - 4 + 44 * math.sin(math.tau * (k + .5) / 6), core[0] + 4 + 44 * math.cos(math.tau * (k + .5) / 6), 102, core[2] + 4 + 44 * math.sin(math.tau * (k + .5) / 6), "white") for k in range(6)],
-        # control wall, desk, rails
-        *cabinet(12, 1.4, 164, 168, 52, 184), *[box(20 + 36 * k, 26, 163.4, 46 + 36 * k, 42, 164.1, "screen", glow=True) for k in range(4)], *desk(128), *rail(8, 122, 26, 1.4), *rail(150, 264, 26, 1.4),
-    ]
-    flow = [group([drum("x", (0, 74, z), 9.8, (14, 20), "cyan", sides=24, glow=True)], slide((1, 0, 0), curve(2.4, [(0, 0), (2.4, 180)], phase=.8 * k + 1.2 * n)), when=RUN) for k, z in enumerate(tubes) for n in range(2)]
-    halo = [group([drum("y", core, 36, (112, 115), "cyan", hollow=33, sides=36, glow=True)], slide((0, -1, 0), curve(3, [(0, 0), (3, 94)], phase=p)), when=RUN) for p in (0, 1.5)]
-    top = group([drum("y", core, 12, (110, 120), "bright", sides=20), *[box(core[0] + 6, 112, core[2] - 3, core[0] + 30, 116, core[2] + 3, "gray", turn=("y", 60 * k, core)) for k in range(6)]], spin("y", core, 6))
-    robot = group([box(20, 1.8, 30, 36, 9, 40, "white"), box(22, 9, 32, 34, 12, 38, "graphite"), box(27, 12, 34, 29, 30, 36, "gray"), box(24, 30, 32, 32, 36, 38, "white"), box(25, 32, 31.4, 31, 34.6, 32.1, "cyan", glow=True)], slide((1, 0, 0), curve(24, [(0, 0), (4, 0), (10, 118), (14, 118), (20, 0), (24, 0)], ease=True)))
-    return rig((17, 9, 12), group(still), flow, halo, top, robot, lamp(20, 52, 174))
-
-
-def ring_transformer():
-    """A levitated superconducting ring: two halos of coil float round a violet column between pylons. 19 x 17 x 19."""
-    c, w = (152, 0, 152), 304
-    at = lambda r, deg: (c[0] + r * math.cos(math.radians(deg)), c[2] + r * math.sin(math.radians(deg)))
-    still = [box(0, 0, 0, w, 1.6, w, "graphite"), box(0, 1.6, 14, w, 2, 15.4, "violet"), drum("y", c, 118, (1.6, 6), "white", sides=48), drum("y", c, 110, (6, 7), "cyan", hollow=106, sides=48, glow=True), drum("y", c, 60, (6, 16), "white", sides=40), drum("y", c, 44, (16, 28), "graphite", sides=36), drum("y", c, 30, (28, 34), "bright", sides=32), drum("y", c, 46, (246, 258), "graphite", sides=36), drum("y", c, 30, (238, 246), "bright", sides=32), drum("y", c, 60, (258, 264), "white", sides=40)]
-    for k in range(4):
-        x, z = at(134, 45 + 90 * k)
-        still += [box(x - 14, 1.6, z - 14, x + 14, 14, z + 14, "white"), box(x - 9, 14, z - 9, x + 9, 236, z + 9, "white"), box(x - 10, 60, z - 10, x + 10, 63, z + 10, "cyan", glow=True), box(x - 10, 180, z - 10, x + 10, 183, z + 10, "cyan", glow=True), box(x - 12, 236, z - 12, x + 12, 252, z + 12, "graphite"), box(c[0] + 50, 252, c[2] - 6, c[0] + 146, 260, c[2] + 6, "white", turn=("y", 45 + 90 * k, c))]
-        for h in (92, 150):
-            still.append(box(c[0] + 104, h - 6, c[2] - 9, c[0] + 128, h + 6, c[2] + 9, "copper", turn=("y", 45 + 90 * k, c)))
-    still += [*desk(144), *rail(20, 136, 26, 1.6), *rail(168, 284, 26, 1.6)]
-    column = group([drum("y", c, 15, (34, 238), "violet", sides=24, glow=True)], swell((c[0], 136, c[2]), curve(2, [(0, 1), (1, 1), (2, 1)])), when=RUN)
-    cold = group([drum("y", c, 13, (34, 238), "gray", sides=24)])
-    rings = []
-    for h, r, p, way in ((92, 94, 16, 1), (150, 80, 11, -1)):
-        hang = slide((0, 1, 0), curve(6, [(0, -2), (3, 2), (6, -2)], ease=True, phase=h / 40))
-        coil = [drum("y", c, r, (h - 11, h + 11), "white", hollow=r - 14, sides=48), drum("y", c, r + 1, (h - 7, h - 2), "copper", hollow=r - 15, sides=48), drum("y", c, r + 1, (h + 2, h + 7), "copper", hollow=r - 15, sides=48), *[box(c[0] + r - 18, h - 14, c[2] - 7, c[0] + r + 4, h + 14, c[2] + 7, "graphite", turn=("y", 30 * k, c)) for k in range(12)], *[box(c[0] + r + 3.4, h - 1, c[2] - 5, c[0] + r + 4.4, h + 1, c[2] + 5, "cyan", turn=("y", 30 * k, c), glow=True) for k in range(12)]]
-        rings.append(group(coil, spin("y", c, p * way), hang))
-    waves = [group([drum("y", c, 26, (36, 40), "cyan", hollow=20, sides=32, glow=True)], slide((0, 1, 0), curve(2.4, [(0, 0), (2.4, 196)], phase=.8 * k)), when=RUN) for k in range(3)]
-    links = []
-    for k in range(4):
-        for n, h in enumerate((92, 150)):
-            r = 96 if n == 0 else 82
-            links.append(group([box(c[0] + r, h - 1.6, c[2] - 1.6, c[0] + 106, h + 1.6, c[2] + 1.6, "cyan", turn=("y", 45 + 90 * k, c), glow=True)], swell((*at(104, 45 + 90 * k)[:1], h, at(104, 45 + 90 * k)[1]), curve(1.6, [(0, 1), (.2, .3), (.4, 1), (.7, 0), (1.4, 0), (1.6, 1)], phase=.4 * k + .2 * n)), when=RUN))
-    return rig((19, 17, 19), group(still), cold, column, rings, waves, links, lamp(c[0], 264, c[2]))
-
-
-RIGS = {f.__name__: f for f in (accumulator_rack, riveted_transformer, oil_transformer, switchyard_bay, gas_station, ring_transformer)}
+RIGS = {f.__name__: f for f in (accumulator_rack, riveted_transformer, oil_transformer)}
 BLOCKS = {
-    "battery_t3": "accumulator_rack", "transformer_t3": "riveted_transformer", "transformer_t4": "oil_transformer", "transformer_t5": "switchyard_bay", "transformer_t6": "gas_station", "transformer_t7": "ring_transformer",
+    "battery_t3": "accumulator_rack", "transformer_t3": "riveted_transformer", "transformer_t4": "oil_transformer",
 }

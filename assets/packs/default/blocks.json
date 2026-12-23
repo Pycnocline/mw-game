@@ -2986,6 +2986,17 @@
       },
       "render": "cutout"
     },
+    "base:breaker_bay": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "breaker_bay"
+    },
     "base:brew_cauldron": {
       "emission": 0.35,
       "faces": {
@@ -8409,6 +8420,17 @@
         "up": "tech_pearl_top_t1"
       },
       "model": "faces"
+    },
+    "base:cold_station": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cold_station"
     },
     "base:collector_t1": {
       "emission": 0.35,
@@ -16497,6 +16519,17 @@
         "level": 2
       },
       "model": "faces"
+    },
+    "base:gas_breakers": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "gas_breakers"
     },
     "base:gas_generator_t1": {
       "emission": 0.35,
@@ -46308,7 +46341,7 @@
         "up": "tech_hull_top_t5"
       },
       "model": "faces",
-      "rig": "switchyard_bay"
+      "rig": "yard_transformer"
     },
     "base:transformer_t6": {
       "emission": 0.35,
@@ -46319,7 +46352,7 @@
         "up": "tech_hull_top_t6"
       },
       "model": "faces",
-      "rig": "gas_station"
+      "rig": "gas_core"
     },
     "base:transformer_t7": {
       "emission": 0.35,

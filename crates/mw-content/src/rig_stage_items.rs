@@ -3,7 +3,7 @@
 use crate::whole_machines::{parts, Entry, Topic};
 
 /// 编号、名字和配料。
-const STAGES: [Entry; 16] = [
+const STAGES: [Entry; 19] = [
     ("cast_moulder", "砂型造型机", &parts(12, 6, 1)),
     ("cast_cooler", "铸型冷却隧道", &parts(10, 4, 1)),
     ("cast_shaker", "落砂开箱机", &parts(12, 6, 1)),
@@ -20,6 +20,9 @@ const STAGES: [Entry; 16] = [
     ("slurry_tank", "调浆搅拌槽", &parts(10, 4, 1)),
     ("scrap_conveyor", "废料上料带", &parts(12, 6, 1)),
     ("scrap_sorter", "废料分选段", &parts(20, 8, 2)),
+    ("breaker_bay", "断路器构架", &parts(14, 6, 1)),
+    ("gas_breakers", "封闭式开关段", &parts(20, 8, 2)),
+    ("cold_station", "低温制冷站", &parts(24, 10, 4)),
 ];
 
 /// 登记用的一份，列在 [`crate::whole_machines`] 的总表里。

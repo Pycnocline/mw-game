@@ -1,7 +1,7 @@
 //! 不进厂房的大机器：每个工位自己是一台机器，旁边要挨着控制柜和配电柜才开工。
 //!
 //! 分组和名额归 `mw-plant-parts`，这里只记世界里有哪些件、把缺配套的机器停下
-//! （[`mw_machine::Machine::set_unserved`]）。进出料、供电和配方都还是机器自己的事。
+//! （[`mw_machine::Machine::set_unserved`]）；变压器不是机器，缺配套时断开两边的电网。进出料、供电和配方都还是机器自己的事。
 //! 见过的件写进存档，读档后旁边区块还没载入时照样开工。
 
 use mw_machine::Factory;
@@ -162,11 +162,16 @@ impl RigSite {
 
     /// 把缺不缺配套告诉每台机器；机器晚于存档出现时靠它补上。
     pub fn relink(&self, factory: &mut Factory) {
-        for &pos in self.pieces.keys() {
+        let mut transformers = Vec::new();
+        for (&pos, &block) in &self.pieces {
             let Some(rig) = self.rigs.of(pos).filter(|r| r.stations.contains_key(&pos)) else {
                 continue;
             };
             let unserved = rig.lacking.contains_key(&pos);
+            if factory.cables.is_transformer(block) {
+                transformers.push((pos, unserved));
+                continue;
+            }
             let Some(id) = factory.machines.machine_at(pos) else {
                 continue;
             };
@@ -174,6 +179,7 @@ impl RigSite {
                 factory.plant.machine_mut(id).set_unserved(unserved);
             }
         }
+        factory.hold_transformers(transformers);
     }
 
     /// 存档字节：版本，然后每件一行：主格坐标、朝向、是否关着、名字长度和名字。

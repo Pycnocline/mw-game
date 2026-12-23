@@ -1,13 +1,13 @@
 //! Transformer blocks: one block between two cable groups of adjacent tiers. It
 //! is not a node. It links the cable touching it at the high tier to the cable
 //! touching it at the tier below, so a high tier source can feed low tier loads.
-//! One that fills several cells may be touched on any of them.
+//! One that fills several cells may be touched on any of them. A held one links nothing.
 
 use super::skeleton::{chunk_span, CableIndex};
 use super::CableKind;
 use mw_power::{rated_power, Link, LinkKind};
 use mw_world::{body::Cell, BlockId, BlockPos, Chunk, ChunkPos, Face};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 /// Its higher tier and the cells it fills besides its own.
@@ -36,6 +36,8 @@ impl Kind {
 pub(super) struct Transformers {
     kinds: BTreeMap<BlockId, Kind>,
     at: BTreeMap<BlockPos, Kind>,
+    /// Told to stay open; kept while its chunk is away.
+    held: BTreeSet<BlockPos>,
 }
 
 impl Transformers {
@@ -58,8 +60,17 @@ impl Transformers {
         self.at.contains_key(&pos)
     }
 
+    /// Hold the one at `pos` open or let it work. Returns whether that changed.
+    pub(super) fn hold(&mut self, pos: BlockPos, held: bool) -> bool {
+        match held {
+            true => self.held.insert(pos),
+            false => self.held.remove(&pos),
+        }
+    }
+
     pub(super) fn is_joined(&self, pos: BlockPos, wires: &BTreeMap<BlockPos, CableKind>) -> bool {
-        self.at.get(&pos).is_some_and(|kind| {
+        let working = self.at.get(&pos).filter(|_| !self.held.contains(&pos));
+        working.is_some_and(|kind| {
             [kind.high, kind.high.saturating_sub(1)]
                 .iter()
                 .all(|&t| kind.touching(pos, t, wires).next().is_some())
@@ -77,7 +88,10 @@ impl Transformers {
     pub(super) fn set(&mut self, pos: BlockPos, block: BlockId) -> bool {
         match self.kinds.get(&block) {
             Some(kind) => self.at.insert(pos, kind.clone()).as_ref() != Some(kind),
-            None => self.at.remove(&pos).is_some(),
+            None => {
+                self.held.remove(&pos);
+                self.at.remove(&pos).is_some()
+            }
         }
     }
 
@@ -107,6 +121,7 @@ impl Transformers {
         for p in stale {
             if !found.contains_key(&p) {
                 self.at.remove(&p);
+                self.held.remove(&p);
                 changed = true;
             }
         }
@@ -125,7 +140,7 @@ impl Transformers {
         wires: &BTreeMap<BlockPos, CableKind>,
     ) -> Vec<Link> {
         let mut out = Vec::new();
-        for (&pos, kind) in &self.at {
+        for (&pos, kind) in self.at.iter().filter(|(p, _)| !self.held.contains(p)) {
             let high = kind.high;
             let side = |tier: u8| kind.touching(pos, tier, wires).find_map(|p| index.get(p));
             if let (Some(a), Some(b)) = (side(high), side(high.saturating_sub(1))) {

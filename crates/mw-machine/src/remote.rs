@@ -96,6 +96,18 @@ impl Factory {
         Some(flipped)
     }
 
+    /// Hold these transformers open (`true`) or let them work, and rebuild the network once
+    /// if any of them changed. A held one joins nothing until it is let go.
+    pub fn hold_transformers(&mut self, which: impl IntoIterator<Item = (BlockPos, bool)>) {
+        let mut changed = false;
+        for (pos, held) in which {
+            changed |= self.cables.hold_transformer(pos, held);
+        }
+        if changed {
+            self.rewire_all();
+        }
+    }
+
     pub(crate) fn rewire_all(&mut self) {
         let mut all = self.machines.positions();
         all.extend(self.power.positions());

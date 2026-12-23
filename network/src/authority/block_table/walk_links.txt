@@ -405,6 +405,7 @@ link	base:boiler_small_t0	3ff
 link	base:boiler_water_tank_t2	c00003ff
 link	base:bonsai	c00003ff
 link	base:bounce_pad	3ff
+link	base:breaker_bay	3ff
 link	base:brew_cauldron	c00003ff
 link	base:brick	c00003ff
 link	base:bridge_arm	c00003ff
@@ -544,6 +545,7 @@ link	base:coal_block	c00003ff
 link	base:cobble	c00003ff
 link	base:cobble_slab:double	c0000000
 link	base:cold_cabinet_t1	c00003ff
+link	base:cold_station	3ff
 link	base:collector_t1	c00003ff
 link	base:combustion_chamber_controller_t3	c00003ff
 link	base:combustion_chamber_liner_t3	c00003ff
@@ -910,6 +912,7 @@ link	base:fusion_ring_segment_t6_ready	c00003ff
 link	base:fusion_ring_segment_t7	c00003ff
 link	base:fusion_ring_segment_t7_lit	c00003ff
 link	base:fusion_ring_segment_t7_ready	c00003ff
+link	base:gas_breakers	3ff
 link	base:gas_generator_t1	3ff
 link	base:gas_generator_t2	3ff
 link	base:gate_segment	c00003ff

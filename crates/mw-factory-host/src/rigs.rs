@@ -18,8 +18,15 @@ macro_rules! stages {
     };
 }
 
-/// 工位方块（不带 `base:`）和它要的工序段；控制柜和配电柜都要，不用写。
-const STATIONS: [(&str, &[Module]); 13] = [
+/// 控制柜，再加这几段工序。
+macro_rules! grid {
+    ($($name:literal),*) => {
+        &[Module::Control, $(Module::Stage($name)),*]
+    };
+}
+
+/// 工位方块（不带 `base:`）和它要的配套。变压器自己就是电网的一段，不要配电柜。
+const STATIONS: [(&str, &[Module]); 16] = [
     ("assembler_t5", stages!()),
     ("assembler_t6", stages!()),
     ("assembler_t7", stages!()),
@@ -39,12 +46,22 @@ const STATIONS: [(&str, &[Module]); 13] = [
     ("separator_t5", stages!("slurry_tank")),
     ("separator_t6", stages!("slurry_tank")),
     ("recycler_t5", stages!("scrap_conveyor", "scrap_sorter")),
+    ("transformer_t5", grid!("breaker_bay")),
+    ("transformer_t6", grid!("gas_breakers")),
+    ("transformer_t7", grid!("cold_station")),
 ];
 
-/// `name`（不带 `base:`）是不是某种大机器的工序段。
-pub(crate) fn is_stage(name: &str) -> bool {
+/// `name`（不带 `base:`）是不是某种大机器的工序段，或没有机器窗口的工位（变压器）。
+pub(crate) fn has_page(name: &str) -> bool {
     let named = |m: &Module| matches!(m, Module::Stage(stage) if *stage == name);
-    STATIONS.iter().any(|(_, needs)| needs.iter().any(named))
+    STATIONS
+        .iter()
+        .any(|(block, needs)| is_grid(needs) && *block == name || needs.iter().any(named))
+}
+
+/// 这种工位是变压器：不要配电柜。
+fn is_grid(needs: &[Module]) -> bool {
+    !needs.contains(&Module::Power)
 }
 
 /// 按方块表认出工位和柜子。
@@ -64,11 +81,18 @@ pub(crate) fn site(blocks: &dyn BlockRegistry) -> RigSite {
 }
 
 impl FactoryState {
-    /// `pos` 这台柜子的状态；工位有自己的机器窗口，不在这里说。
+    /// `pos` 这台柜子、工序段或变压器的状态；别的工位有自己的机器窗口，不在这里说。
     pub(crate) fn rig_piece(&self, pos: BlockPos) -> Option<PieceView> {
         let rig = self.rigs.rig(pos)?;
-        let module = *rig.modules.get(&pos)?;
+        let module = rig.modules.get(&pos).copied();
         let shop = &self.industry.shop;
+        if module.is_none() && shop.read_machine(pos, |_| ()).is_some() {
+            return None;
+        }
+        let lacking = match module {
+            Some(_) => rig.lacking.values().flatten().copied().collect(),
+            None => rig.lacking.get(&pos).cloned().unwrap_or_default(),
+        };
         let busy = rig.stations.keys().filter(|p| self.works(**p)).count();
         let mut modules: BTreeMap<Module, usize> = BTreeMap::new();
         for &m in rig.modules.values() {
@@ -80,14 +104,14 @@ impl FactoryState {
         };
         Some(PieceView {
             terminal: pos,
-            module: Some(module),
-            running: busy > 0,
+            module,
+            running: module.map_or_else(|| self.works(pos), |_| busy > 0),
             stations: rig.stations.len(),
             busy,
             modules: modules.into_iter().collect(),
             on: self.rigs.switch(pos),
             off: rig.off.len(),
-            lacking: rig.lacking.values().flatten().copied().collect(),
+            lacking,
             demand: rig.stations.keys().filter_map(draw).sum(),
             inputs: Vec::new(),
             outputs: Vec::new(),
@@ -95,7 +119,8 @@ impl FactoryState {
     }
 
     fn works(&self, station: BlockPos) -> bool {
-        self.industry.shop.diagnose(station) == Some(Diagnosis::Running)
+        let shop = &self.industry.shop;
+        shop.diagnose(station) == Some(Diagnosis::Running) || shop.factory.cables.is_joined(station)
     }
 
     /// `pos` 是配套，而且它那一组里有工位在干活。
