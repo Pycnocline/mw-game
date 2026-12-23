@@ -26,8 +26,8 @@ use super::{
     hash_ticket, state::AuthorityState, PlayerMove, PlayerPath, PlayerPose, Presence, VisiblePlayer,
 };
 use anyhow::Result;
+pub(in crate::authority) use motion::{chunk as chunk_of, clear, TerrainView};
 use motion::{chunk, in_view, Budget};
-pub(in crate::authority) use motion::{clear, TerrainView};
 use mw_session::PlayerId;
 use mw_wire::MAX_VISIBLE_PLAYERS;
 use std::collections::BTreeMap;

@@ -63,6 +63,8 @@ where
         }
     }
 
+    // 掉落物只是挪了位置时不通知，照旧由客户端复查；多了、少了才通知。
+    let mut news = dirty.clone();
     let new_drops: Option<BTreeMap<ChunkPos, BTreeMap<u64, Entity>>> = if drops_changed {
         let grouped = if st.drops_enabled {
             let now_ms = st.world.now_ms();
@@ -85,13 +87,18 @@ where
             BTreeMap::new()
         };
         for (&pos, ents) in &grouped {
-            if st.published_drops.get(&pos) != Some(ents) {
+            let old = st.published_drops.get(&pos);
+            if old != Some(ents) {
                 dirty.insert(pos);
+                if !old.is_some_and(|old| old.keys().eq(ents.keys())) {
+                    news.insert(pos);
+                }
             }
         }
         for &pos in st.published_drops.keys() {
             if !grouped.contains_key(&pos) && terrain.chunks.contains_key(&pos) {
                 dirty.insert(pos);
+                news.insert(pos);
             }
         }
         Some(grouped)
@@ -103,6 +110,7 @@ where
         for pos in beams.keys().chain(st.published_beams.keys()) {
             if beams.get(pos) != st.published_beams.get(pos) && terrain.chunks.contains_key(pos) {
                 dirty.insert(*pos);
+                news.insert(*pos);
             }
         }
     }
@@ -131,6 +139,12 @@ where
             .map(|&pos| (pos, guard.get(&pos).map(Arc::clone)))
             .collect()
     };
+    // 新载入的区块客户端自己会来取。
+    for (pos, base) in &bases {
+        if base.is_none() {
+            news.remove(pos);
+        }
+    }
 
     // 不持任何锁执行全部脏区块编码；任一失败即刻返回，整轮不生效、修订号不前进。
     let mut staged = Vec::with_capacity(bases.len());
@@ -171,6 +185,7 @@ where
     }
 
     st.next_scene_rev = next_scene_rev;
+    st.news.note(&st.cur_dim, rev, news.into_iter());
     st.published_beams = beams;
     st.last_terrain_rev = cur_terrain;
     st.last_drops_rev = cur_drops;

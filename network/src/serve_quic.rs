@@ -3,7 +3,7 @@ use crate::{
     error::RequestError,
     limiter::{ConnPermit, Handshake, Limiter},
     limits::MAX_REQUEST,
-    serve::{intake_closed, ticket_of, Handlers, Reply},
+    serve::{intake_closed, is_parked, ticket_of, Handlers, Reply},
 };
 use quinn::{RecvStream, SendStream, VarInt};
 use std::{net::IpAddr, sync::Arc, time::Duration};
@@ -74,7 +74,7 @@ async fn serve_stream(
         Ok(Err(_)) => return status_only(send, RequestError::Rejected, limits.handle).await,
         Err(_) => return status_only(send, RequestError::Timeout, limits.handle).await,
     };
-    let Some(_permit) = limiter.request(ip, ticket_of(&request)) else {
+    let Some(_permit) = limiter.request(ip, ticket_of(&request), is_parked(&request)) else {
         return status_only(send, RequestError::Busy, limits.handle).await;
     };
     // 处理与写回复共用一个期限；名额（`_permit`）保持到本函数结束，

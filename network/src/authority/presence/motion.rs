@@ -114,7 +114,7 @@ impl Budget {
     }
 }
 
-pub(super) fn chunk(feet: [f32; 3]) -> ChunkPos {
+pub(in crate::authority) fn chunk(feet: [f32; 3]) -> ChunkPos {
     let [x, y, z] = feet.map(|x| x.floor() as i32);
     BlockPos::new(x, y, z).chunk()
 }

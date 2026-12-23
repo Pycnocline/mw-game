@@ -62,23 +62,31 @@ impl Worker {
     /// 装上后台取回来的区块。
     pub(super) async fn install_fetched(&mut self) {
         while self.connected {
-            let Some(Done { pos, op, result }) =
-                self.fetcher.as_mut().and_then(|f| f.done.try_recv().ok())
-            else {
+            let Some(done) = self.fetcher.as_mut().and_then(|f| f.done.try_recv().ok()) else {
                 return;
             };
-            match result {
-                Ok(_) if self.barriers.get(&pos).is_some_and(|&b| op <= b) => {}
-                Ok(found) => self.install(pos, Ok(found)).await,
-                // 加载申请被拒：服务端多半还没收到新位置，后台自己会过一会儿再要。
-                Err(err) if op == 0 => {
-                    let code = RequestError::of(&err);
-                    if !self.recover_dimension(code).await {
-                        self.stop_on_protocol_error(code);
-                    }
-                }
-                Err(err) => self.install(pos, Err(err)).await,
+            self.install_one(done).await;
+        }
+    }
+
+    pub(super) async fn install_one(&mut self, Done { pos, op, result }: Done) {
+        if !self.connected {
+            return;
+        }
+        match result {
+            Ok(_) if self.barriers.get(&pos).is_some_and(|&b| op <= b) => {}
+            Ok(found) => {
+                self.install(pos, Ok(found)).await;
+                self.catch_up(pos, true);
             }
+            // 加载申请被拒：服务端多半还没收到新位置，后台自己会过一会儿再要。
+            Err(err) if op == 0 => {
+                let code = RequestError::of(&err);
+                if !self.recover_dimension(code).await {
+                    self.stop_on_protocol_error(code);
+                }
+            }
+            Err(err) => self.install(pos, Err(err)).await,
         }
     }
 
@@ -87,7 +95,7 @@ impl Worker {
         let Some(fetcher) = &self.fetcher else {
             return;
         };
-        let count = self.loaded.len().min(16);
+        let count = self.loaded.len().min(self.rotation());
         let near = self.player_chunk().into_iter().flat_map(|c| {
             [
                 [0, 0, 0],

@@ -1,5 +1,5 @@
 //! `Session` 的 TCP 通道：几条持久 TLS 连接。每条连接同一时刻只有一个请求在途，后来的请求
-//! 排队，跨国线路上每个要等一个往返。所以移动上报、挖放命令、延迟探测各占一条，不排在
+//! 排队，跨国线路上每个要等一个往返。所以移动上报、挖放命令、延迟探测、变化通知各占一条，不排在
 //! 周期查询后面；大回复（区块、演员）另走一条。
 use crate::{
     error::RequestError,
@@ -36,7 +36,9 @@ const MOVES: usize = 2;
 const EDITS: usize = 3;
 /// 延迟探测：单独走，量到的是线路往返，不含排队。
 const PROBE: usize = 4;
-const LANES: usize = 5;
+/// 变化通知：服务端会扣住它，不能占着别的通道。
+const NEWS: usize = 5;
+const LANES: usize = 6;
 
 /// 请求走哪条通道。
 pub(crate) fn lane_of(query: &[u8]) -> usize {
@@ -45,6 +47,9 @@ pub(crate) fn lane_of(query: &[u8]) -> usize {
     }
     if query.starts_with(crate::authority::CMD_REQUEST) {
         return EDITS;
+    }
+    if query.starts_with(crate::authority::news::NEWS_REQUEST) {
+        return NEWS;
     }
     if query.starts_with(REQUEST) {
         return PROBE;
@@ -210,7 +215,14 @@ mod tests {
             lane_of(crate::authority::PRESENCE_REQUEST),
             lane_of(crate::authority::CMD_REQUEST),
             lane_of(REQUEST),
+            lane_of(crate::authority::news::NEWS_REQUEST),
         ];
-        assert_eq!(lanes, [POLLS, BULK, MOVES, EDITS, PROBE]);
+        assert_eq!(lanes, [POLLS, BULK, MOVES, EDITS, PROBE, NEWS]);
+    }
+
+    #[test]
+    fn four_players_behind_one_address_fit_the_peer_limit() {
+        let most = crate::limits::Limits::default().peer_connections;
+        assert!(most >= 4 * LANES, "每人 {LANES} 条，上限 {most}");
     }
 }

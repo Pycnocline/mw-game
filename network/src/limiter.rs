@@ -86,29 +86,32 @@ impl Limiter {
         })
     }
 
-    /// 申请一个在途请求名额。`ticket` 为 `None` 时占用未鉴权池。
+    /// 申请一个在途请求名额。`ticket` 为 `None` 时占用未鉴权池。`parked` 是扣着等变化的请求：
+    /// 每名在线玩家常有一个，不占全服名额，否则名额数就成了人数上限。
     pub(crate) fn request(
         self: &Arc<Self>,
         ip: IpAddr,
         ticket: Option<[u8; 32]>,
+        parked: bool,
     ) -> Option<ReqPermit> {
         let key = peer_key(ip);
         let mut st = self.state();
         let l = &self.limits;
-        let ok = st.requests < l.requests
+        let parked = parked && ticket.is_some();
+        let ok = (parked || st.requests < l.requests)
             && st.peers.get(&key).map_or(0, |p| p.1) < l.peer_requests
             && match &ticket {
                 Some(t) => st.players.get(t).copied().unwrap_or(0) < l.player_requests,
                 None => st.unauthenticated < l.unauthenticated,
             };
         ok.then(|| {
-            st.requests += 1;
+            st.requests += usize::from(!parked);
             st.peers.entry(key).or_default().1 += 1;
             match &ticket {
                 Some(t) => *st.players.entry(*t).or_default() += 1,
                 None => st.unauthenticated += 1,
             }
-            ReqPermit(self.clone(), key, ticket)
+            ReqPermit(self.clone(), key, ticket, parked)
         })
     }
 
@@ -145,11 +148,11 @@ impl Drop for ConnPermit {
 }
 
 /// 在途请求名额。
-pub(crate) struct ReqPermit(Arc<Limiter>, IpAddr, Option<[u8; 32]>);
+pub(crate) struct ReqPermit(Arc<Limiter>, IpAddr, Option<[u8; 32]>, bool);
 impl Drop for ReqPermit {
     fn drop(&mut self) {
         let mut st = self.0.state();
-        st.requests -= 1;
+        st.requests -= usize::from(!self.3);
         Limiter::release_peer(&mut st, self.1, false);
         match self.2 {
             Some(t) => {
@@ -176,15 +179,17 @@ mod tests {
     #[test]
     fn per_peer_requests_cannot_fill_the_server() {
         let l = Limiter::new(Limits::default());
-        let held: Vec<_> = (0..32).filter_map(|_| l.request(ip(1), None)).collect();
+        let held: Vec<_> = (0..32)
+            .filter_map(|_| l.request(ip(1), None, false))
+            .collect();
         assert_eq!(held.len(), 32);
-        assert!(l.request(ip(1), None).is_none(), "peer cap");
+        assert!(l.request(ip(1), None, false).is_none(), "peer cap");
         assert!(
-            l.request(ip(2), Some([7; 32])).is_some(),
+            l.request(ip(2), Some([7; 32]), false).is_some(),
             "others unaffected"
         );
         drop(held);
-        assert!(l.request(ip(1), None).is_some(), "released");
+        assert!(l.request(ip(1), None, false).is_some(), "released");
     }
 
     #[test]
@@ -193,27 +198,46 @@ mod tests {
             peer_requests: 1000,
             ..Limits::default()
         });
-        let held: Vec<_> = (0..64).filter_map(|_| l.request(ip(1), None)).collect();
+        let held: Vec<_> = (0..64)
+            .filter_map(|_| l.request(ip(1), None, false))
+            .collect();
         assert_eq!(held.len(), 64);
-        assert!(l.request(ip(2), None).is_none());
-        assert!(l.request(ip(2), Some([1; 32])).is_some());
+        assert!(l.request(ip(2), None, false).is_none());
+        assert!(l.request(ip(2), Some([1; 32]), false).is_some());
+    }
+
+    #[test]
+    fn parked_requests_leave_the_server_pool_alone() {
+        let l = Limiter::new(Limits {
+            requests: 1,
+            ..Limits::default()
+        });
+        let held: Vec<_> = (0..9u8)
+            .filter_map(|n| l.request(ip(n), Some([n; 32]), true))
+            .collect();
+        assert_eq!((held.len(), l.requests_in_flight()), (9, 0));
+        let one = l.request(ip(1), Some([1; 32]), false);
+        assert!(one.is_some() && l.request(ip(2), Some([2; 32]), false).is_none());
+        assert!(l.request(ip(3), None, true).is_none(), "没有票据照常计数");
+        drop((held, one));
+        assert_eq!(l.requests_in_flight(), 0);
     }
 
     #[test]
     fn player_cap_and_ipv6_bucket() {
         let l = Limiter::new(Limits::default());
         let held: Vec<_> = (0..24)
-            .filter_map(|_| l.request(ip(1), Some([9; 32])))
+            .filter_map(|_| l.request(ip(1), Some([9; 32]), false))
             .collect();
         assert_eq!(held.len(), 24);
-        assert!(l.request(ip(2), Some([9; 32])).is_none());
+        assert!(l.request(ip(2), Some([9; 32]), false).is_none());
         let a: IpAddr = "2001:db8::1".parse().unwrap();
         let b: IpAddr = "2001:db8::ffff".parse().unwrap();
         assert_eq!(peer_key(a), peer_key(b));
-        let conns: Vec<_> = (0..16)
+        let conns: Vec<_> = (0..24)
             .filter_map(|_| l.connection(a, usize::MAX))
             .collect();
-        assert_eq!(conns.len(), 16);
+        assert_eq!(conns.len(), 24);
         assert!(l.connection(b, usize::MAX).is_none());
     }
 }

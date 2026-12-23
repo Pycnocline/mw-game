@@ -12,6 +12,12 @@ pub(super) struct DeathSeen {
     status: String,
 }
 
+impl DeathSeen {
+    pub(super) fn status(&self) -> &str {
+        &self.status
+    }
+}
+
 impl Worker {
     /// 只在序号严格大于已见过的最大序号时发出事件。
     pub(super) fn note_death(&mut self, notice: DeathNotice) {

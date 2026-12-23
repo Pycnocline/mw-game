@@ -240,6 +240,7 @@ impl Worker {
         self.install_fetched().await;
         if self.connected && self.last_sync_at.elapsed() >= SYNC_INTERVAL {
             self.last_sync_at = Instant::now();
+            self.fetch_changed();
             self.refresh_loaded();
             self.start_polls(true);
         } else if self.connected {

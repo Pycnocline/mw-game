@@ -110,6 +110,15 @@ impl ChatHub {
         Ok(seq)
     }
 
+    /// 有没有 `since_seq` 之后、这名玩家看得到的消息。
+    pub(super) fn has_since(&self, viewer: PlayerId, since_seq: u64) -> bool {
+        self.history
+            .iter()
+            .rev()
+            .take_while(|m| m.seq > since_seq)
+            .any(|m| self.private.get(&m.seq).is_none_or(|&p| p == viewer))
+    }
+
     /// 按 `since_seq` 增量拉取广播消息，最多返回 `max_count.min(MAX_CHAT_POLL)` 条。
     pub(super) fn poll_since(
         &self,

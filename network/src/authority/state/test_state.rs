@@ -19,6 +19,7 @@ impl AuthorityState {
             casting: Default::default(),
             area: Default::default(),
             sculpt: Default::default(),
+            news: Default::default(),
             angling: super::super::fishing::Angling::new(0, true),
             world_info: (0, 1, "standard".into()),
             dims: Default::default(),

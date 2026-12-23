@@ -58,8 +58,9 @@ pub(crate) fn run(
         let _vehicles = w.watch_vehicles(vehicle_rx);
         let _motions = w.watch_motions(motion_rx);
         w.emit(SessionEvent::StateChanged(SessionState::Connecting));
+        let (mut first, mut closed) = (None, false);
         loop {
-            while let Ok(msg) = cmd_rx.try_recv() {
+            while let Some(msg) = first.take().or_else(|| cmd_rx.try_recv().ok()) {
                 if matches!(msg, WorkerMsg::Hold(true) | WorkerMsg::Finish) {
                     w.flush_ops().await;
                 }
@@ -97,9 +98,22 @@ pub(crate) fn run(
                     w.fetch_urgent().await;
                     w.sync_chunks().await;
                 }
-                w.finish_polls().await;
             }
-            tokio::time::sleep(LOOP_TICK).await;
+            // 有命令或有查询回来就马上再走一圈；别的活按固定间隔看一眼。
+            tokio::select! {
+                msg = cmd_rx.recv(), if !closed => match msg {
+                    Some(msg) => first = Some(msg),
+                    None => closed = true,
+                },
+                arrival = w.next_landed() => {
+                    match arrival {
+                        polls::Arrival::Poll(done) => w.land(done).await,
+                        polls::Arrival::Chunk(done) => w.install_one(done).await,
+                    }
+                    w.finish_polls().await;
+                }
+                _ = tokio::time::sleep(LOOP_TICK) => {}
+            }
         }
     });
 }

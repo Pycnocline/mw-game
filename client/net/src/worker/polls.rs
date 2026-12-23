@@ -5,7 +5,8 @@
 use super::decks::Decks;
 use super::{Duration, Instant, SessionEvent, SessionState, Worker};
 use mw_network::authority::{
-    ChatBatch, DeathNotice, InvSnapshot, LiveClient, RosterSnapshot, WildlifeClient, WorkshopMarks,
+    ChatBatch, DeathNotice, InvSnapshot, LiveClient, News, RosterSnapshot, WildlifeClient,
+    WorkshopMarks,
 };
 use mw_network::{Mode, RequestError, Transport};
 use mw_world::ChunkPos;
@@ -13,6 +14,8 @@ use std::collections::BTreeSet;
 use std::future::Future;
 use std::sync::Arc;
 use tokio::task::JoinSet;
+
+mod news;
 
 /// 多久量一次往返。
 const LATENCY_INTERVAL: Duration = Duration::from_secs(2);
@@ -27,6 +30,7 @@ pub(super) enum Kind {
     Inventory,
     Death,
     Latency,
+    News,
 }
 
 pub(super) enum Polled {
@@ -43,6 +47,7 @@ pub(super) enum Polled {
     Inventory(anyhow::Result<InvSnapshot>),
     Death(anyhow::Result<(DeathNotice, String)>),
     Latency(Option<(Transport, u32)>),
+    News(anyhow::Result<News>),
 }
 
 #[derive(Default)]
@@ -54,9 +59,17 @@ pub(super) struct Polls {
     /// 清空场景后加一，早于它的结果作废。
     pub(super) epoch: u64,
     last_latency: Option<Instant>,
+    news: news::NewsState,
 }
 
 impl Polls {
+    /// 场景清空了：在途的结果和通知进度都作废。
+    pub(super) fn restart(&mut self) {
+        self.epoch += 1;
+        self.forgotten.clear();
+        self.news = Default::default();
+    }
+
     fn start(&mut self, kind: Kind, job: impl Future<Output = Polled> + Send + 'static) {
         self.busy.insert(kind);
         let epoch = self.epoch;
@@ -66,6 +79,15 @@ impl Polls {
     fn idle(&self, kind: Kind) -> bool {
         !self.busy.contains(&kind)
     }
+}
+
+/// 一个查询的种类、发出时的代次和结果。
+pub(super) type Landed = Option<(Kind, u64, Polled)>;
+
+/// 后台回来的东西。
+pub(super) enum Arrival {
+    Poll(Landed),
+    Chunk(super::fetcher::Done),
 }
 
 /// 忙或超时只是这一次没取到，下一轮再问，不必清空世界重连。
@@ -113,14 +135,15 @@ impl Worker {
                 Polled::Roster(c.fetch_roster(mode).await.map(|(_, v)| v))
             });
         }
-        if self.last_inv_at.elapsed() >= super::INV_INTERVAL && self.polls.idle(Kind::Inventory) {
+        let quick = self.poll_every(super::INV_INTERVAL);
+        if self.last_inv_at.elapsed() >= quick && self.polls.idle(Kind::Inventory) {
             self.last_inv_at = Instant::now();
             let c = client.clone();
             self.polls.start(Kind::Inventory, async move {
                 Polled::Inventory(c.fetch_inventory(mode).await.map(|(_, v)| v))
             });
         }
-        if self.last_death_at.elapsed() >= super::INV_INTERVAL && self.polls.idle(Kind::Death) {
+        if self.last_death_at.elapsed() >= quick && self.polls.idle(Kind::Death) {
             self.last_death_at = Instant::now();
             let (c, seq) = (client.clone(), self.death_seen.seq);
             self.polls.start(Kind::Death, async move {
@@ -135,19 +158,40 @@ impl Worker {
             self.polls.last_latency = Some(Instant::now());
             self.polls.start(Kind::Latency, latency(client, mode));
         }
+        self.ask_news();
+    }
+
+    /// 等下一个查询或后台下载回来；一个都没有时一直等。取消安全。
+    pub(super) async fn next_landed(&mut self) -> Arrival {
+        let chunk = async {
+            match self.fetcher.as_mut() {
+                Some(fetcher) => fetcher.done.recv().await,
+                None => None,
+            }
+        };
+        tokio::select! {
+            Some(done) = self.polls.tasks.join_next() => Arrival::Poll(done.ok()),
+            Some(done) = chunk => Arrival::Chunk(done),
+            else => std::future::pending().await,
+        }
     }
 
     /// 应用已经回来的查询。
     pub(super) async fn finish_polls(&mut self) {
         while let Some(done) = self.polls.tasks.try_join_next() {
-            let Ok((kind, epoch, polled)) = done else {
-                self.polls.busy.clear();
-                continue;
-            };
-            self.polls.busy.remove(&kind);
-            if epoch == self.polls.epoch && self.connected {
-                self.apply_polled(polled).await;
-            }
+            self.land(done.ok()).await;
+        }
+    }
+
+    /// 应用一个回来的查询；任务崩了时为空。
+    pub(super) async fn land(&mut self, done: Landed) {
+        let Some((kind, epoch, polled)) = done else {
+            self.polls.busy.clear();
+            return;
+        };
+        self.polls.busy.remove(&kind);
+        if epoch == self.polls.epoch && self.connected {
+            self.apply_polled(polled).await;
         }
     }
 
@@ -172,6 +216,7 @@ impl Worker {
             }
             Polled::Chat(Ok(batch)) => self.apply_chat_batch(batch),
             Polled::Chat(Err(err)) => {
+                self.delay_news();
                 if !passing(&err) && self.probe_alive().await.is_err() {
                     self.enter_reconnect(err.to_string());
                 }
@@ -192,10 +237,12 @@ impl Worker {
                 }));
             }
             Polled::Latency(None) => {}
+            Polled::News(news) => self.apply_news(news),
         }
     }
 
     fn poll_failed(&mut self, err: anyhow::Error) {
+        self.delay_news();
         if !passing(&err) && !self.stop_on_protocol_error(RequestError::of(&err)) {
             self.enter_reconnect(err.to_string());
         }

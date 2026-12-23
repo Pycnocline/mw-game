@@ -81,7 +81,7 @@ impl Worker {
     }
 
     pub(super) fn chat_poll_due(&self) -> bool {
-        self.connected && self.last_chat_at.elapsed() >= CHAT_POLL_INTERVAL
+        self.connected && self.last_chat_at.elapsed() >= self.poll_every(CHAT_POLL_INTERVAL)
     }
 
     pub(super) async fn flush_srv_cmds(&mut self) {

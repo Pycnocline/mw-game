@@ -166,9 +166,10 @@ fn client_session_accepts_matching_and_rejects_mismatch_before_entering_world() 
             }
             let events = collect_until(&ok_session, Duration::from_secs(10), |evs| {
                 evs.iter()
+                    .skip_while(|e| !matches!(e, SessionEvent::HandshakeAccepted { .. }))
                     .any(|e| matches!(e, SessionEvent::ChunkUpdated { .. }))
             });
-            let stages: Vec<_> = events
+            let mut stages: Vec<_> = events
                 .iter()
                 .filter_map(|e| match e {
                     SessionEvent::HandshakeAccepted { .. } => Some("accepted"),
@@ -181,6 +182,12 @@ fn client_session_accepts_matching_and_rejects_mismatch_before_entering_world() 
                     _ => None,
                 })
                 .collect();
+            // 连上之后每次量完延迟会再报一次“已连上”，不算新的阶段。
+            // 重连时上一次连接的那份也可能还排在最前面。
+            let fresh = stages.iter().position(|s| *s == "accepted").unwrap_or(0);
+            stages.drain(..fresh);
+            stages.dedup();
+            stages.truncate(4);
             assert_eq!(stages, ["accepted", "spawn", "connected", "terrain"]);
         }
         ok_session.disconnect();

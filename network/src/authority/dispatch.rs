@@ -90,10 +90,26 @@ pub(super) enum SimRequest {
     DecksQuery(super::decks_query::Query),
     VehicleQuery(super::vehicle_query::Query),
     MotionQuery(super::motion_query::Query),
+    Watch(super::news::Watch),
 }
 
 pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
+    let changes = matches!(
+        req,
+        SimRequest::Tick(_)
+            | SimRequest::Command { .. }
+            | SimRequest::ServerCommand { .. }
+            | SimRequest::ChatSend { .. }
+    );
+    respond(st, req);
+    if changes {
+        super::news::tell_all(st);
+    }
+}
+
+fn respond(st: &mut AuthorityState, req: SimRequest) {
     match req {
+        SimRequest::Watch(watch) => watch.register(st),
         SimRequest::Mount(m) => m.apply(st),
         SimRequest::Read(query) => query.reply(st),
         SimRequest::Presence(query) => query.respond(st),

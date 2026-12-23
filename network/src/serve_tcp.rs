@@ -7,7 +7,7 @@ use crate::{
     frame::{self, CLOSE, CLOSE_NORMAL, CLOSE_OVERLOAD, CLOSE_SHUTDOWN, PING, PONG, REQ},
     limiter::{ConnPermit, Limiter},
     limits::MAX_REQUEST,
-    serve::{intake_closed, ticket_of, Handlers},
+    serve::{intake_closed, is_parked, ticket_of, Handlers},
     ALPN,
 };
 use std::{net::IpAddr, sync::Arc, time::Duration};
@@ -93,7 +93,7 @@ pub(crate) async fn answer(
     limiter: &Arc<Limiter>,
 ) -> bool {
     let limits = limiter.limits();
-    let permit = limiter.request(ip, ticket_of(request));
+    let permit = limiter.request(ip, ticket_of(request), is_parked(request));
     let deadline = Instant::now() + limits.handle;
     let outcome = match &permit {
         None => Err(RequestError::Busy),

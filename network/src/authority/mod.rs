@@ -161,6 +161,7 @@ mod mob_hits;
 mod mob_hits_tests;
 mod motion_query;
 mod new_world;
+pub(crate) mod news;
 mod pack_wire;
 mod packs;
 mod players;
@@ -265,8 +266,7 @@ pub use land::FarLand;
 pub use motion_query::MAX_MOTIONS;
 pub(crate) use motion_query::MOTION_REQUEST;
 pub use mw_crew::Order as CrewOrder;
-pub use mw_factory_host::{CargoMark, CartMark, WorkshopMarks};
-pub use mw_factory_host::{FaceMark, Motion};
+pub use mw_factory_host::{CargoMark, CartMark, FaceMark, Motion, WorkshopMarks};
 pub use mw_fleet::{DeckEdit, VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView};
 pub use mw_mod_vitals::DamageSource as DeathCause;
 pub use mw_runtime::{
@@ -277,6 +277,7 @@ pub use mw_vault_host::{
     RemoteDisk, RemoteLine, RemoteOrder, RemotePage, RemotePlan, RemoteProvider, TerminalView,
     VaultOp, MAX_MOVE_QTY, MAX_ORDER_QTY, VAULT_CURSOR,
 };
+pub use news::{News, Seen};
 pub use pack_wire::physics_registry as pack_physics_registry;
 pub use policy::{validate_display_name, BlastAccess, MAX_DISPLAY_NAME_BYTES};
 pub use recovery::{CommandOutcome, Spawn};

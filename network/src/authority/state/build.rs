@@ -233,6 +233,7 @@ pub(in crate::authority) fn build_state(
             casting: crate::authority::hand_use::casting::CastingHost::open(&mut store)?,
             area: crate::authority::area::AreaLog::open(&mut store)?,
             sculpt: Default::default(),
+            news: Default::default(),
             angling: crate::authority::fishing::Angling::new(
                 save.meta.seed,
                 read_pin(&save.meta.records).is_ok_and(|p| p.preset == DEFAULT_PRESET),
