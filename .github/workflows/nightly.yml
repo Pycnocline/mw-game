@@ -64,7 +64,7 @@ jobs:
             echo "- 提交：${{ github.sha }}"
             echo "- 构建时间：$(date -u '+%Y-%m-%d %H:%M') UTC"
             echo
-            echo "玩游戏下载 mw-nightly 包运行 mw-game；只开服下载 mw-server 包，说明在包里。"
+            echo "玩游戏下载 mw-nightly 包运行 mw-game；只开服下载 mw-server 包，说明在包里。开服机和客户端请用同一版一起更新，新旧版本不能混着联机。"
             echo
             echo "最近提交："
             git log -n 15 --pretty='- %h %s' -- client crates apps assets network
