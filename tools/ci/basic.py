@@ -7,7 +7,6 @@
 """
 
 import argparse
-import os
 import subprocess
 import sys
 import tomllib
@@ -16,8 +15,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 FOLDERS = {"root": ".", "client": "client", "network": "network"}
 TABLES = ("dependencies", "dev-dependencies", "build-dependencies")
-# 开一级优化后仍明显拖长整批的单元测试，只在版本标签上随全量测试跑。
-SLOW = ["players::deck_live::", "nuclear_tests::nuclear_zone_generates_power_and_keeps_running_after_reopen"]
+# 把整个世界或厂区搭起来再跑的单元测试，PR 上不跑，由主干每天的完整测试和版本标签覆盖。
+SLOW = ["players::deck_live::", "campus::tests::every_campus_builds_and_reopens",
+        "nuclear_tests::nuclear_zone_generates_power_and_keeps_running_after_reopen",
+        "running_hall::tests::every_sample_runs_and_carts_are_on_the_move",
+        "vista::tests::every_vista_builds_and_reopens"]
+# 单元测试的时间主要花在生成地形上。只给这两个包开优化：全部开优化时 CI 编译慢好几分钟，得不偿失。
+HOT = [arg for name in ("mw-world", "mw-worldgen")
+       for arg in ("--config", f"profile.dev.package.{name}.opt-level=2")]
 
 
 def workspace_of(folder):
@@ -73,7 +78,7 @@ def commands(step, names, known, root=ROOT):
     if not kinds:
         return []
     skips = [arg for name in SLOW for arg in ("--skip", name)]
-    return [["cargo", "test", "--locked", *select, *kinds, "--", *skips]]
+    return [["cargo", "test", "--locked", *HOT, *select, *kinds, "--", *skips]]
 
 
 def main(argv=None):
@@ -88,7 +93,7 @@ def main(argv=None):
     folder = ROOT / FOLDERS[args.workspace]
     if args.all:
         todo = [["cargo", "clippy", "--locked", "--workspace", "--all-targets"] if args.step == "lint"
-                else ["cargo", "test", "--locked", "--workspace", "--lib", "--bins", "--no-run"]]
+                else ["cargo", "test", "--locked", *HOT, "--workspace", "--lib", "--bins", "--no-run"]]
     else:
         diff = subprocess.run(["git", "diff", "--name-only", args.base, "HEAD"], cwd=ROOT,
                               capture_output=True, text=True, check=True).stdout.split()
@@ -104,11 +109,9 @@ def main(argv=None):
         todo = commands(args.step, names, known)
         if args.step == "test" and args.workspace == "client" and any(f.endswith(".wgsl") for f in diff):
             todo.append(["cargo", "test", "--locked", "-p", "mw-graphics", "--test", "builtin_shaders"])
-    # 世界生成这类测试在不优化时要跑几分钟，开一级优化只让编译慢几十秒。
-    env = os.environ | ({"CARGO_PROFILE_DEV_OPT_LEVEL": "1"} if args.step == "test" else {})
     for command in todo:
         print("+ " + " ".join(command), flush=True)
-        done = subprocess.run(command, cwd=folder, env=env)
+        done = subprocess.run(command, cwd=folder)
         if done.returncode:
             return done.returncode
     return 0
