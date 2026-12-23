@@ -38,6 +38,7 @@ impl Factory {
         all.extend(self.cables.extra.keys());
         all.sort();
         all.dedup();
+        self.cables.refresh_skeleton();
         let (mut net, nodes) = self.cables.indexed_network(&all, &self.machines.bodies);
         for (pos, node) in &mut self.cables.extra {
             *node = net.attach[pos];

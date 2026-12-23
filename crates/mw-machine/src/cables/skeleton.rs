@@ -7,6 +7,23 @@ use mw_world::{BlockPos, ChunkPos, Face, CHUNK_SIZE};
 use std::collections::BTreeMap;
 use std::ops::RangeInclusive;
 
+mod splice;
+pub(super) use splice::{Kept, Touched};
+
+/// 每格依次看的正向邻格，决定链路次序。
+const AHEAD: [Face; 3] = [Face::PosX, Face::PosY, Face::PosZ];
+
+fn cable_link((a, from): (usize, &CableKind), (b, to): (usize, &CableKind)) -> Link {
+    Link {
+        a,
+        b,
+        kind: LinkKind::Cable {
+            rated_tier: from.rated_tier.min(to.rated_tier),
+        },
+        capacity: from.capacity.min(to.capacity),
+    }
+}
+
 /// 按坐标升序排列的电缆，下标即节点编号。
 #[derive(Clone, Debug, Default)]
 pub(crate) struct CableIndex(Vec<BlockPos>);
@@ -63,6 +80,10 @@ pub(super) struct Build {
 }
 
 impl CableMap {
+    fn cable_index(&self) -> CableIndex {
+        CableIndex(self.wires.at.keys().copied().collect())
+    }
+
     fn cable_links(&self, index: &CableIndex) -> Vec<Link> {
         let kinds: Vec<&CableKind> = self.wires.at.values().collect();
         let open: Vec<bool> = if self.switches.any_open() {
@@ -71,25 +92,17 @@ impl CableMap {
             Vec::new()
         };
         let cut = |i: usize| open.get(i).copied().unwrap_or(false);
-        let faces = [Face::PosX, Face::PosY, Face::PosZ];
-        let mut ahead = faces.map(|_| index.cursor());
+        let mut ahead = AHEAD.map(|_| index.cursor());
         let mut links = Vec::with_capacity(index.len());
         for (a, pos) in index.0.iter().enumerate() {
-            for (face, cursor) in faces.into_iter().zip(&mut ahead) {
+            for (face, cursor) in AHEAD.into_iter().zip(&mut ahead) {
                 let Some(b) = cursor.seek(pos.neighbor(face)) else {
                     continue;
                 };
                 if cut(a) || cut(b) {
                     continue;
                 }
-                links.push(Link {
-                    a,
-                    b,
-                    kind: LinkKind::Cable {
-                        rated_tier: kinds[a].rated_tier.min(kinds[b].rated_tier),
-                    },
-                    capacity: kinds[a].capacity.min(kinds[b].capacity),
-                });
+                links.push(cable_link((a, kinds[a]), (b, kinds[b])));
             }
         }
         links
@@ -97,8 +110,18 @@ impl CableMap {
 
     /// `bodies` 给出多格机器的其余各格：主格没挨着电缆时，再看这些格子。
     pub(super) fn build_network(&self, terminals: &[BlockPos], bodies: &Bodies) -> Build {
-        let index = CableIndex(self.wires.at.keys().copied().collect());
-        let mut links = self.cable_links(&index);
+        // 开关拉开或又有改动时，留存的部分不再作数。
+        let current = self.wires.touched.is_empty() && !self.switches.any_open();
+        let Kept { index, mut links } = self
+            .kept
+            .as_ref()
+            .filter(|_| current)
+            .cloned()
+            .unwrap_or_else(|| {
+                let index = self.cable_index();
+                let links = self.cable_links(&index);
+                Kept { index, links }
+            });
         links.extend(self.transformers.links(&index, &self.wires.at));
         links.extend(self.diodes.links(&index, &self.wires.at));
         let bus = self.bus.nodes(index.len());
