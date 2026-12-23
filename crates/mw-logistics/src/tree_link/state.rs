@@ -22,10 +22,20 @@ pub struct ForkState {
 }
 
 impl TreeLink {
+    // Lines of a still run lag behind its clock.
+    fn capture_line(&self, line: &Line) -> LineState {
+        if self.still_until == 0 {
+            return line.capture();
+        }
+        let mut line = line.clone();
+        line.coast(self.now_ms - line.now_ms());
+        line.capture()
+    }
+
     /// Captures every line and fork.
     pub fn capture(&self) -> TreeState {
         TreeState {
-            lines: self.lines.iter().map(Line::capture).collect(),
+            lines: self.lines.iter().map(|l| self.capture_line(l)).collect(),
             forks: self
                 .forks
                 .iter()
@@ -46,6 +56,7 @@ impl TreeLink {
         if state.lines.len() != self.lines.len() || state.forks.len() != self.forks.len() {
             return Err("tree shape mismatch");
         }
+        self.rouse();
         for (line, s) in self.lines.iter_mut().zip(state.lines) {
             self.now_ms = self.now_ms.max(s.now_ms);
             line.restore(s)?;

@@ -57,6 +57,7 @@ impl TreeLink {
         if let Some(p) = &mut pump {
             p.whitelist = self.lines[self.root()].whitelist.clone();
         }
+        self.rouse();
         self.pump = pump;
         self.motor = motor;
     }
@@ -79,6 +80,7 @@ impl TreeLink {
     /// One pull by hand at `now_ms`. True when a packet entered the line.
     pub fn hand_pulse(&mut self, now_ms: u64) -> bool {
         self.advance_to(now_ms);
+        self.rouse();
         let root = self.root();
         let Some(mut pump) = self.pump.take() else {
             return false;
@@ -130,6 +132,7 @@ impl TreeLink {
         if self.pump_due() != Some(now_ms) {
             return;
         }
+        self.rouse();
         let root = self.root();
         let mut power = Granted::from_units(granted.first().copied().unwrap_or(0));
         let Some(mut pump) = self.pump.take() else {

@@ -2,7 +2,7 @@
 //! 并与逐台全查的推进方式对照。
 use super::super::*;
 use mw_logistics::belt::{Line, Segment};
-use mw_logistics::client::{ItemLink, Shared};
+use mw_logistics::client::{FluidLink, ItemLink, Shared};
 use mw_logistics::links::{LinkSet, SharedLinks};
 use mw_logistics::store::{Chest, ItemStore};
 use mw_logistics::Stack;
@@ -28,6 +28,8 @@ fn choose(id: usize, m: &Machine) -> Option<(Recipe, u64)> {
     (m.input.count(ORE) >= 2).then_some((r, 2))
 }
 
+type Wiring = fn(Vec<ItemLink>, Vec<FluidLink>) -> LinkSet;
+
 struct Rig {
     f: Factory,
     faces: Vec<Shared<dyn ItemStore>>,
@@ -36,8 +38,8 @@ struct Rig {
     raw: Vec<Shared<Machine>>,
 }
 
-/// 每台机器一条进料线、一条出货线。`links` 为假时端口在，但没有任何外接用电器。
-fn rig(links: bool) -> Rig {
+/// 每台机器一条进料线、一条出货线。`links` 是装线的办法，没有时端口在，但没有任何外接用电器。
+fn rig(links: Option<Wiring>) -> Rig {
     let mut f = factory(9_000);
     let (mut faces, mut sinks, mut lines) = (Vec::new(), Vec::new(), Vec::new());
     for row in 0..ROWS {
@@ -63,8 +65,8 @@ fn rig(links: bool) -> Rig {
         faces.push(face);
         sinks.push(sink);
     }
-    if links {
-        let set = Arc::new(RwLock::new(LinkSet::new(lines, vec![])));
+    if let Some(links) = links {
+        let set = Arc::new(RwLock::new(links(lines, vec![])));
         f.plant.add_client(Box::new(SharedLinks(set)));
     }
     Rig {
@@ -97,7 +99,7 @@ fn check_mirrors(rig: &Rig, gone: &[usize]) {
 fn mirrors_follow_every_machine_through_edits_removals_and_raw_writes() {
     for seed in 1..=2u64 {
         let mut rng = Rng(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15));
-        let mut pair = [rig(true), rig(true)];
+        let mut pair = [rig(Some(LinkSet::polling)), rig(Some(LinkSet::new))];
         let policy: Arc<OrderSelector> = Arc::new(choose);
         let (mut t, mut gone) = (0, Vec::new());
         for step in 0..30 {
@@ -162,7 +164,7 @@ fn mirrors_follow_every_machine_through_edits_removals_and_raw_writes() {
 
 #[test]
 fn ports_without_lines_stay_current_and_join_later() {
-    let mut rig = rig(false);
+    let mut rig = rig(None);
     let policy: Arc<OrderSelector> = Arc::new(choose);
     for t in [0, 60, 200, 900] {
         rig.f.tick_indexed(t, &Reverse, &policy, |_| {}).unwrap();

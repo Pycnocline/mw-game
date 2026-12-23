@@ -1,11 +1,68 @@
 //! 无泵物品线。入口已有货且没有滞留包裹时，下一段到期前两端都不可达。
 //! 这时只记到期时刻，等到期、存档或换线时才补齐进度。
+//! 空线的来源若能报告补货（[`crate::store::ItemStore::supply_watch`]），补货前也不再去取。
 
 use crate::belt::LineState;
 use crate::client::{ItemLink, Shared};
+use crate::store::ItemStore;
 use mw_power::{LoadReq, Power, PowerClient};
 use std::collections::BTreeMap;
 use std::ops::Bound::{Excluded, Unbounded};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
+
+/// 空线对来源的观察。
+#[derive(Default)]
+struct Idle {
+    supply: Option<Arc<AtomicU64>>,
+    // 问过会不会报告补货的来源。线直接换了来源就要重新问。
+    src: Option<Shared<dyn ItemStore>>,
+    // 上次取空之前来源的补货计数。
+    seen: u64,
+    // 线是空的，且上次取货时来源给不出东西。
+    empty: bool,
+}
+
+impl Idle {
+    fn count(&self) -> u64 {
+        let supply = self.supply.as_ref();
+        supply.map_or(0, |s| s.load(Ordering::Acquire))
+    }
+
+    fn knows(&self, link: &ItemLink) -> bool {
+        self.src.as_ref().is_some_and(|s| Arc::ptr_eq(s, &link.src))
+    }
+
+    /// 线仍是空的，也没有装泵。线可以被直接改动，所以每次都看。
+    fn still_empty(&self, link: &ItemLink) -> bool {
+        self.empty && link.pump.is_none() && link.line.is_empty()
+    }
+
+    fn rests(&self, link: &ItemLink) -> bool {
+        self.empty && self.count() == self.seen && self.knows(link) && self.still_empty(link)
+    }
+
+    /// 处理完一条线后记下它是否空着。`before` 是处理前的计数。
+    fn note(&mut self, link: &ItemLink, before: u64) {
+        // 名单和限量随时可能放宽，这两种线照常每次都问。
+        self.empty = link.pump.is_none()
+            && link.line.limit.is_none()
+            && link.line.whitelist.is_empty()
+            && link.line.is_empty();
+        self.seen = before;
+        if !self.empty {
+            return;
+        }
+        if !self.knows(link) {
+            self.src = Some(link.src.clone());
+            let src = link.src.read().unwrap_or_else(|e| e.into_inner());
+            self.supply = src.supply_watch();
+            // 刚拿到计数，不知道取空时是多少，下次再取一回。
+            self.empty = false;
+        }
+        self.empty &= self.supply.is_some();
+    }
+}
 
 /// 休眠索引：每次回调只处理需要尝试取货或重试交付的线，其余线在到期桶里等到期。
 /// 带泵的线永远留在待处理里，由泵的脉冲和供电申请驱动。
@@ -16,6 +73,8 @@ pub(crate) struct Sleepers {
     // 其余线各自在一个到期桶里，换线时整个索引失效。
     due: BTreeMap<u64, Vec<usize>>,
     now: u64,
+    // 与线一一对应。
+    idle: Vec<Idle>,
     // 已索引的线数。线集被直接增删时与实际不符，索引整体重建。
     known: usize,
 }
@@ -27,6 +86,8 @@ impl Sleepers {
         self.ready.extend(0..count);
         self.due.clear();
         self.now = 0;
+        self.idle.clear();
+        self.idle.resize_with(count, Idle::default);
         self.known = count;
     }
 
@@ -47,9 +108,23 @@ impl Sleepers {
         }
         // 同一时刻开工可能腾出空间。没有休眠线时连续扫描，下一次时间推进
         // 再分桶，避免空管或全线堵塞时在每次回调中都重建索引。
+        let last = self.now;
+        let mut visit = |link: &mut ItemLink, idle: &mut Idle| {
+            if idle.rests(link) {
+                return false;
+            }
+            if idle.empty {
+                // 补货前的每次回调都取不到货，从上一次回调的时刻接着走。
+                link.line.coast(last.saturating_sub(link.line.now_ms()));
+            }
+            let before = idle.count();
+            visit(link);
+            idle.note(link, before);
+            true
+        };
         if now == self.now && self.due.is_empty() {
-            for line in lines {
-                visit(line);
+            for (link, idle) in lines.iter_mut().zip(&mut self.idle) {
+                visit(link, idle);
             }
             return;
         }
@@ -66,10 +141,12 @@ impl Sleepers {
             // 可能有多条线抢同一个箱子。到期顺序不替代原有的端口访问顺序。
             self.ready.sort_unstable();
         }
-        let due = &mut self.due;
+        let (due, idle) = (&mut self.due, &mut self.idle);
         self.ready.retain(|&i| {
             let link = &mut lines[i];
-            visit(link);
+            if !visit(link, &mut idle[i]) {
+                return true;
+            }
             if link.pump.is_some() || !link.line.advance_in_flight(0, false) {
                 return true;
             }
@@ -85,7 +162,9 @@ impl Sleepers {
     pub(crate) fn materialize(&mut self, lines: &mut [ItemLink]) {
         for link in lines {
             let dt = self.now.saturating_sub(link.line.now_ms());
-            if dt != 0 && link.pump.is_none() {
+            if link.line.is_empty() {
+                link.line.coast(dt);
+            } else if dt != 0 && link.pump.is_none() {
                 assert!(link.line.advance_in_flight(dt, false));
             }
         }
@@ -99,7 +178,11 @@ impl Sleepers {
             .map(|(&t, _)| t);
         self.ready
             .iter()
-            .filter_map(|&i| lines.get(i)?.next_event_ms(now))
+            .filter_map(|&i| {
+                let link = lines.get(i)?;
+                let still = self.idle[i].still_empty(link);
+                (!still).then(|| link.next_event_ms(now))?
+            })
             .chain(later)
             .min()
     }

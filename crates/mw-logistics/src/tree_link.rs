@@ -12,6 +12,7 @@
 mod fork;
 mod idle;
 mod pump;
+mod run;
 mod settings;
 mod state;
 pub use state::{ForkState, TreeState};
@@ -22,10 +23,10 @@ use crate::grid::MotorPort;
 use crate::junction::Junction;
 use crate::net_tree::{End, Start, Tree};
 use crate::pump::Pump;
-use crate::store::{ItemStore, Nothing};
+use crate::store::ItemStore;
 use crate::tier::{Class, Material, PipeRules, Size, TierRules};
 use crate::{Blocked, ItemId, Stack};
-use fork::{lock, Buf, ForkBuf, ForkIn, ForkOut, Ref};
+use fork::{lock, Buf, ForkBuf};
 use mw_power::{LoadReq, Power as Watts, PowerClient};
 use mw_world::BlockPos;
 use std::sync::{Arc, Mutex};
@@ -34,6 +35,41 @@ use std::sync::{Arc, Mutex};
 struct Joint {
     from: Start,
     to: End,
+    /// Place in the fork list of the fork it starts at, and which exit of it this is.
+    exit: Option<(usize, usize)>,
+    /// Place in the fork list of the fork it ends at, or in the target list of its target.
+    sink: usize,
+}
+
+fn joints(tree: &Tree) -> Result<Vec<Joint>, Blocked> {
+    let fork = |f: BlockPos| tree.forks.iter().position(|x| x.0 == f);
+    let mut exits = vec![0; tree.forks.len()];
+    let mut targets = 0;
+    let mut out = Vec::with_capacity(tree.segments.len());
+    for s in &tree.segments {
+        let exit = match s.from {
+            Start::Root => None,
+            Start::Fork(f) => {
+                let k = fork(f).ok_or(Blocked::NoRoute)?;
+                exits[k] += 1;
+                Some((k, exits[k] - 1))
+            }
+        };
+        let sink = match s.to {
+            End::Fork(f) => fork(f).ok_or(Blocked::NoRoute)?,
+            End::Target(_) => {
+                targets += 1;
+                targets - 1
+            }
+        };
+        out.push(Joint {
+            from: s.from,
+            to: s.to,
+            exit,
+            sink,
+        });
+    }
+    Ok(out)
 }
 
 /// A running branching run.
@@ -48,6 +84,9 @@ pub struct TreeLink {
     pump: Option<Pump>,
     /// Grid port of a motor pump.
     motor: Option<MotorPort>,
+    /// Until this time nothing in the run can move and no store is looked at, so only
+    /// `now_ms` advances and the lines lag behind it. Zero when that is not known.
+    still_until: u64,
     /// Never coast: the reference for tests.
     #[cfg(test)]
     in_full: bool,
@@ -121,14 +160,7 @@ impl TreeLink {
             })
             .collect();
         Ok(Self {
-            segs: tree
-                .segments
-                .iter()
-                .map(|s| Joint {
-                    from: s.from,
-                    to: s.to,
-                })
-                .collect(),
+            segs: joints(tree)?,
             lines,
             forks,
             source,
@@ -136,6 +168,7 @@ impl TreeLink {
             now_ms: 0,
             pump: None,
             motor: None,
+            still_until: 0,
             #[cfg(test)]
             in_full: false,
         })
@@ -175,6 +208,7 @@ impl TreeLink {
 
     /// Takes all cargo out, for a rebuild. Nothing is lost: the caller decides where it goes.
     pub fn drain(&mut self) -> Vec<Stack> {
+        self.rouse();
         let mut out: Vec<Stack> = self.lines.iter_mut().flat_map(Line::drain).collect();
         for (_, b) in &self.forks {
             let mut b = lock(b);
@@ -182,87 +216,6 @@ impl TreeLink {
             b.choice = None;
         }
         out
-    }
-
-    fn fork_of(&self, f: BlockPos) -> &ForkBuf {
-        &self
-            .forks
-            .iter()
-            .find(|x| x.0 == f)
-            .expect("segment ends at a known fork")
-            .1
-    }
-
-    /// Which exit of its fork a segment is (0-based), for segments that start at a fork.
-    fn exit_index(&self, i: usize) -> usize {
-        let Start::Fork(f) = self.segs[i].from else {
-            return 0;
-        };
-        self.segs[..i]
-            .iter()
-            .filter(|s| s.from == Start::Fork(f))
-            .count()
-    }
-
-    /// Moves every line to `t` in segment order, then lets cargo settle across forks at `t`.
-    fn step_to(&mut self, t: u64) {
-        for _ in 0..=self.segs.len() {
-            let before = self.in_transit_signature();
-            // Downstream first: a line that has been idle must reach `t` before upstream cargo
-            // arrives at `t`, or it would take that cargo as if it had been waiting since its old
-            // clock and the trip would depend on how often the tree is stepped.
-            for i in (0..self.segs.len()).rev() {
-                self.refresh_free();
-                let dt = t.saturating_sub(self.lines[i].now_ms());
-                let mut src: Box<dyn ItemStore> = match self.segs[i].from {
-                    Start::Root if self.pump.is_some() => Box::new(Nothing),
-                    Start::Root => Box::new(Ref(self.source.clone())),
-                    Start::Fork(f) => {
-                        Box::new(ForkOut(self.fork_of(f).clone(), self.exit_index(i)))
-                    }
-                };
-                let mut dst: Box<dyn ItemStore> = match self.segs[i].to {
-                    End::Fork(f) => Box::new(ForkIn(self.fork_of(f).clone())),
-                    End::Target(_) => {
-                        let k = self.target_index(i).expect("target segment");
-                        Box::new(Ref(self.targets[k].clone()))
-                    }
-                };
-                self.lines[i].advance(dt, &mut *src, &mut *dst);
-            }
-            if self.in_transit_signature() == before {
-                break;
-            }
-        }
-        self.now_ms = t;
-    }
-
-    fn in_transit_signature(&self) -> (u32, Vec<Option<Stack>>) {
-        (
-            self.in_transit(),
-            self.forks.iter().map(|f| lock(&f.1).held).collect(),
-        )
-    }
-
-    fn advance_to(&mut self, now: u64) {
-        if self.coast_to(now) {
-            return;
-        }
-        // Settle first: cargo that became available since the last call starts moving now,
-        // which creates the events the loop below walks through.
-        self.step_to(self.now_ms);
-        while let Some(t) = self.next_event().filter(|&t| t <= now) {
-            self.step_to(t);
-        }
-        self.step_to(now.max(self.now_ms));
-    }
-
-    fn next_event(&self) -> Option<u64> {
-        self.lines
-            .iter()
-            .filter_map(Line::next_event_ms)
-            .filter(|&t| t > self.now_ms)
-            .min()
     }
 }
 

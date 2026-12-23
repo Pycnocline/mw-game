@@ -12,7 +12,7 @@ use crate::machine::Machine;
 use crate::recipe::ItemId;
 use mw_logistics::Stack;
 pub(super) use plant::Ports;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 
 /// Machine ids whose port has transfers to apply or a mirror to renew, in
@@ -90,6 +90,8 @@ struct Port {
     state: RwLock<PortState>,
     pending: AtomicBool,
     dirty: AtomicBool,
+    /// Renewals of the mirror: the only thing that makes an empty output give again.
+    supply: Arc<AtomicU64>,
 }
 
 impl PortHandle {
@@ -100,6 +102,7 @@ impl PortHandle {
             state: RwLock::new(PortState::from_machine(machine)),
             pending: AtomicBool::new(false),
             dirty: AtomicBool::new(false),
+            supply: Arc::default(),
         }))
     }
 
@@ -132,6 +135,10 @@ impl PortHandle {
         }
     }
 
+    pub(crate) fn supply(&self) -> Arc<AtomicU64> {
+        self.0.supply.clone()
+    }
+
     pub(super) fn retire(&self) -> Deltas {
         let mut s = write_lock(&self.0.state);
         s.alive = false;
@@ -147,6 +154,7 @@ impl PortHandle {
             s.output.copy_from(&machine.output);
             s.faces = machine.faces();
             self.0.dirty.store(false, Ordering::Release);
+            self.0.supply.fetch_add(1, Ordering::AcqRel);
         } else if s.alive {
             // Transfers still wait to be applied. The next flush applies them
             // and renews the mirror; until then the port refuses more.

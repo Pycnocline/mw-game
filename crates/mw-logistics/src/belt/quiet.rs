@@ -18,6 +18,10 @@ impl Line {
         true
     }
 
+    pub(crate) fn is_empty(&self) -> bool {
+        self.slots.iter().all(Option::is_none)
+    }
+
     /// No packet waits for its next segment or gets there within `dt`.
     pub(crate) fn quiet_for(&self, dt: u64) -> bool {
         let mut slots = self.slots.iter().zip(&self.segs);

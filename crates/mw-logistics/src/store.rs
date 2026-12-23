@@ -4,6 +4,7 @@ use crate::changes::Mark;
 pub use crate::tank::Tank;
 use crate::{ItemId, Stack};
 use std::collections::BTreeMap;
+use std::sync::atomic::AtomicU64;
 use std::sync::Arc;
 
 /// Something that can give and take items. `give` returns how many items
@@ -33,6 +34,12 @@ pub trait ItemStore: Send + Sync {
     /// input side and only the output side can be taken from.
     fn takeable(&self, item: ItemId) -> Option<u32> {
         self.held(item)
+    }
+    /// A counter that has gone up whenever a `take` that came back empty might now bring
+    /// something. While it stands still nobody needs to ask again. Stores that cannot
+    /// promise this say `None` and are asked every time.
+    fn supply_watch(&self) -> Option<Arc<AtomicU64>> {
+        None
     }
     /// Items held and the most the store can hold, for stock signals. Stores
     /// that cannot tell say `None`.

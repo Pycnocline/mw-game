@@ -30,29 +30,20 @@ impl TreeLink {
         }
     }
 
-    /// Index among the target segments of segment `i`, when it ends at a target.
-    pub(super) fn target_index(&self, i: usize) -> Option<usize> {
-        matches!(self.segs[i].to, End::Target(_)).then(|| {
-            self.segs[..i]
-                .iter()
-                .filter(|s| matches!(s.to, End::Target(_)))
-                .count()
-        })
-    }
-
     /// Whether a limiter on segment `i` still lets one more `item` in.
     pub(super) fn has_room(&self, i: usize, item: ItemId) -> bool {
         let Some(cap) = self.lines[i].limit else {
             return true;
         };
-        let held = self
-            .target_index(i)
-            .and_then(|k| {
-                self.targets[k]
+        let seg = &self.segs[i];
+        let held = matches!(seg.to, End::Target(_))
+            .then(|| {
+                self.targets[seg.sink]
                     .read()
                     .unwrap_or_else(|e| e.into_inner())
                     .held(item)
             })
+            .flatten()
             .unwrap_or(0);
         cap > held.saturating_add(self.lines[i].cargo_of(item))
     }
