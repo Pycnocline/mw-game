@@ -12,6 +12,11 @@ const SIDE = 32;
 const BOX = vec3(25.6, 20., 25.6);
 const SPEED = 19.;
 const LENGTH = 0.75;
+// 最高档的雨丝更短，也不画贴着镜头的：那几根在画面上又长又直，像划痕。
+const FINE_LENGTH = 0.34;
+const FINE_GLINT = 4.5;
+// 风也把它吹得更斜。
+const FINE_SLANT = 2.2;
 const HALF_WIDTH = 0.007;
 const SPLASH_SECONDS = 0.35;
 const SNOW_SPEED = 1.6;
@@ -25,6 +30,8 @@ struct Drop {
     // 0 雨丝，1 水花，2 雪花。
     @location(2) @interpolate(flat) shape: f32,
 }
+
+fn fine() -> bool { return rain.info.w < 0.9; }
 
 fn random(i: u32, k: i32) -> f32 {
     return cell_hash(vec2(i32(i), k));
@@ -60,19 +67,22 @@ fn rain_vs(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Dr
     let eye = g.eye_time.xyz;
     let fall = g.eye_time.w * SPEED * (0.85 + 0.3 * random(i, 3)) / BOX.y;
     var p = around(vec3(random(i, 0), random(i, 1) - fract(fall), random(i, 2)) * BOX);
-    let slant = vec3(rain.info.y, 1., rain.info.z);
+    let blown = rain.info.yz * select(1., FINE_SLANT, fine());
+    let slant = vec3(blown.x, 1., blown.y);
     p = around(vec3(p.x + slant.x * p.y, p.y, p.z + slant.z * p.y));
     let low = ground(p.xz);
-    if snowy(p.xz) || p.y + LENGTH <= low { return hidden(); }
-    let along = max(corner.y, (low - p.y) / LENGTH);
+    let long = select(LENGTH, FINE_LENGTH, fine());
+    if snowy(p.xz) || p.y + long <= low { return hidden(); }
+    let along = max(corner.y, (low - p.y) / long);
     let toward = p - eye;
     let far = length(toward.xz);
     // 至少约一个像素宽，细过它就改为变淡，远处不闪。
     let thin = HALF_WIDTH * rain.info.w;
     let wide = max(thin, length(toward) * 0.0007);
     let side = normalize(cross(toward, slant));
-    let at = p + slant * along * LENGTH + side * (corner.x * 2. - 1.) * wide;
-    let fade = smoothstep(0.5, 1.6, far) * (1. - smoothstep(8., 12., far)) * thin / wide;
+    let at = p + slant * along * long + side * (corner.x * 2. - 1.) * wide;
+    let near = select(vec2(0.5, 1.6), vec2(2., 4.5), fine());
+    let fade = smoothstep(near.x, near.y, far) * (1. - smoothstep(8., 12., far)) * thin / wide;
     return Drop(on_film(at), vec2(corner.x * 2. - 1., along), fade, 0.);
 }
 
@@ -121,7 +131,7 @@ fn opacity(d: Drop) -> f32 {
         let r = length(d.at);
         return 0.45 * d.fade * smoothstep(0.45, 0.75, r) * (1. - smoothstep(0.75, 1., r));
     }
-    return 0.62 * d.fade * (1. - d.at.x * d.at.x) * smoothstep(1., 0.3, d.at.y);
+    return select(0.62, 0.38, fine()) * d.fade * (1. - d.at.x * d.at.x) * smoothstep(1., 0.3, d.at.y);
 }
 
 @fragment
@@ -134,7 +144,9 @@ fn rain_fs(d: Drop) -> @location(0) vec4<f32> {
         let white = max(vec3(0.95, 0.97, 1.) * min(g.sun.w * 1.2, 1.), vec3(0.4, 0.43, 0.5));
         return vec4(encode(white).rgb, opacity(d));
     }
-    return vec4(encode(max(c, vec3(0.34, 0.37, 0.42))).rgb, opacity(d) * (1. - 0.6 * night * night));
+    // 水珠把整片天空的光聚过来，衬着亮云也是亮的，不是一根根灰线。
+    let gather = select(1., 1. + FINE_GLINT * g.sun.w, fine());
+    return vec4(encode(max(c, vec3(0.34, 0.37, 0.42))).rgb * gather, opacity(d) * (1. - 0.6 * night * night));
 }
 
 // 时域超分的反应遮罩：雨丝每帧都换地方，不能和上一帧混合。

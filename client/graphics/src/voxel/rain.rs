@@ -63,7 +63,7 @@ fn rain_left(tier: Tier, height: f32) -> f32 {
 
 impl Rain {
     fn count(&self) -> u32 {
-        let dense = if self.fine { 1.7 } else { 1. };
+        let dense = if self.fine { 3.4 } else { 1. };
         (self.amount * DROPS * dense) as u32
     }
 
@@ -94,7 +94,7 @@ impl Parts {
             label: Some("rain"),
             entries: &[
                 entry(0, ShaderStages::VERTEX_FRAGMENT),
-                entry(1, ShaderStages::VERTEX),
+                entry(1, ShaderStages::VERTEX_FRAGMENT),
             ],
         });
         let buffer = device.create_buffer(&BufferDescriptor {

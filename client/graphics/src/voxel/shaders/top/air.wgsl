@@ -80,9 +80,10 @@ struct Ray {
     thin: f32, // 低处的雾留几成，近处的雨雾薄
 }
 
-// 清晨贴着水面和谷底的雾一团浓一团淡，`p` 是视线尽头。平均仍是 1。
+// 清晨和雨天贴着水面和谷底的雾一团浓一团淡，`p` 是视线尽头。平均仍是 1。
 fn drifts(p: vec2<f32>, d: f32) -> f32 {
-    let part = smoothstep(0.002, 0.006, day.haze.x) * (1. - day.cloud.w) * (1. - day.haze.z) * day.haze.w * smoothstep(40., 140., d);
+    let dawn = smoothstep(0.002, 0.006, day.haze.x) * (1. - day.cloud.w) * (1. - day.haze.z) * day.haze.w * smoothstep(40., 140., d);
+    let part = max(dawn, day.cloud.w * (1. - under_clouds()) * smoothstep(80., 220., d));
     if part <= 0. { return 1.; }
     return mix(1., 0.45 + 1.1 * smoothstep(0.3, 0.7, flat_grain(GRAIN_SLIT, p, 0.3).r), part);
 }
@@ -122,7 +123,8 @@ fn air_clear(ray: Ray, low: f32) -> f32 {
 
 // 云层里的细缝：同一束日光经过的点取到同一处，所以连成一道道光柱。
 fn slit(p: vec3<f32>) -> f32 {
-    return smoothstep(0.41, 0.62, flat_grain(GRAIN_SLIT, shade_place(p), 0.6).r);
+    let at = shade_place(p);
+    return smoothstep(0.42, 0.62, flat_grain(GRAIN_SLIT, at, 0.6).r * 0.6 + flat_grain(GRAIN_SLIT_FINE, at, 0.2).r * 0.4);
 }
 
 // 朝 `dir` 看去雾有多亮：四面的光，和日月直接照到时另加的光。

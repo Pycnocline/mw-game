@@ -139,7 +139,7 @@ fn cloud_sun() -> vec3<f32> {
     let warm = (1. - smoothstep(0.12, 0.40, g.sun.y)) * smoothstep(0., 0.05, g.sun.y) * day.sun_light.w;
     let gold = max(mix(pale, day.cloud.rgb, 1. + 0.55 * low), vec3(0.)) * mix(vec3(1.), mix(vec3(1., 1.19, 0.48), vec3(0.97, 1.22, 0.32), low), warm);
     // 雨天高太阳时，云洞里直接晒着的云边仍是暖白的，青灰的是云腹。
-    let creamy = mix(vec3(1.), vec3(1.08, 1., 0.88), day.cloud.w * (1. - under_clouds()));
+    let creamy = mix(vec3(1.), vec3(1.17, 1., 0.82), day.cloud.w * (1. - under_clouds()));
     return through_grey(gold) * creamy * (1. - 0.35 * day.cloud.w) * (1. - 0.75 * day.weather.x);
 }
 
