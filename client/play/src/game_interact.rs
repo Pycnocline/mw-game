@@ -14,6 +14,7 @@ pub(crate) struct StepFrameEnv<'a> {
     pub env: &'a EnvironmentView,
     pub player_pos: Vec3,
     pub player_eye: Vec3,
+    pub player_sprinting: bool,
     pub drops: &'a mut Vec<Dropped>,
     pub notices: &'a mut Vec<String>,
     pub pending_damage: &'a mut Vec<(DamageSource, u32)>,
@@ -32,6 +33,7 @@ impl StepFrameEnv<'_> {
             env: self.env,
             player_pos: self.player_pos,
             player_eye: self.player_eye,
+            player_sprinting: self.player_sprinting,
         }
     }
 }

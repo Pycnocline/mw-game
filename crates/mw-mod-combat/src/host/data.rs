@@ -156,3 +156,18 @@ pub fn weapon_damage(key: Option<&str>) -> u32 {
         _ => FIST_DAMAGE,
     }
 }
+
+/// 铁剑击退参数：比木剑略强。
+pub const IRON_SWORD_KNOCKBACK: mw_combat::KnockbackProfile = mw_combat::KnockbackProfile {
+    horiz_mm_s: 6_800,
+    vert_mm_s: 3_800,
+    sprint_horiz_mm_s: 2_000,
+};
+
+/// 手持物品对应的基础击退参数（数据驱动，默认约水平 6 m/s、竖直 3.5 m/s）。
+pub fn weapon_knockback(key: Option<&str>) -> mw_combat::KnockbackProfile {
+    match key {
+        Some(IRON_SWORD) => IRON_SWORD_KNOCKBACK,
+        _ => mw_combat::DEFAULT_WEAPON_KNOCKBACK,
+    }
+}

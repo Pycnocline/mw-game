@@ -105,6 +105,15 @@ pub(super) fn advance(
     combat.last_ms = now;
     if players.is_empty() {
         combat.host.sync_gone(now, &wildlife.live_ids());
+        let ground = ServerGround {
+            terrain,
+            flags: &combat.flags,
+            penalty,
+        };
+        let mobs = wildlife.active_of_any(&MOB_KINDS);
+        for (id, pose) in combat.host.step_knockback(now, &mobs, &ground) {
+            wildlife.set_pose(id, pose);
+        }
         return;
     }
     let ground = ServerGround {

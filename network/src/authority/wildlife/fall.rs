@@ -87,12 +87,13 @@ impl Wildlife {
             .book()
             .active()
             .filter(|r| {
-                !self.riders.values().any(|&id| id == r.id)
-                    && !self
-                        .actors
-                        .names()
-                        .name(r.kind)
-                        .is_some_and(|n| still.contains(&n))
+                let name = self.actors.names().name(r.kind);
+                let knocked = r.pose.vel_mm_s[1] != 0
+                    || (r.pose.vel_mm_s != [0; 3]
+                        && name.is_some_and(|n| n.starts_with("base:mob_")));
+                !knocked
+                    && !self.riders.values().any(|&id| id == r.id)
+                    && !name.is_some_and(|n| still.contains(&n))
             })
             .filter_map(|r| {
                 let pos_mm = fall(cells, r.pose.pos_mm, drop);

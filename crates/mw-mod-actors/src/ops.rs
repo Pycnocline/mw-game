@@ -93,7 +93,38 @@ pub(crate) fn run_op(
             for c in &loaded {
                 out.extend(events(book.load_chunk(*c)));
             }
+            // 敌怪的速度由战斗击退物理（含碰撞、重力与地面摩擦）独占推进，避免被动游走无碰撞重复积分。
+            let held_vels: Vec<(u64, ActorPose)> = book
+                .active()
+                .filter(|r| {
+                    r.pose.vel_mm_s != [0; 3]
+                        && v.names()
+                            .name(r.kind)
+                            .is_some_and(|n| n.starts_with("base:mob_"))
+                })
+                .map(|r| (r.id, r.pose))
+                .collect();
+            for &(id, pose) in &held_vels {
+                book.set_pose(
+                    id,
+                    ActorPose {
+                        vel_mm_s: [0; 3],
+                        ..pose
+                    },
+                );
+            }
             let ds = book.step_passive(*clock, *until_ms - *clock, v.seed(), v.specs());
+            for (id, pose) in held_vels {
+                if let Some(cur) = book.get(id).copied() {
+                    book.set_pose(
+                        id,
+                        ActorPose {
+                            vel_mm_s: pose.vel_mm_s,
+                            ..cur.pose
+                        },
+                    );
+                }
+            }
             out.extend(events(ds));
             *clock = *until_ms;
             Ok(out)

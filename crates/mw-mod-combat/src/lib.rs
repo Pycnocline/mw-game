@@ -143,6 +143,10 @@ impl CombatSystem {
     pub fn view(&self) -> &CombatSnapshot {
         &self.state
     }
+    /// 内置怪物表的只读借用。
+    pub fn mob_table(&self) -> &MobTable {
+        &self.table
+    }
 }
 impl CombatSnapshot {
     fn wake(&self) -> Wake {

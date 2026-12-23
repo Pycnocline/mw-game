@@ -23,12 +23,16 @@ pub enum PackEvent {
         /// 离基地的水平距离（格）。
         dist: u32,
     },
-    /// 宿主发出：生物被冲击波扫到，由管着它生命的包扣血。
+    /// 宿主发出：生物被冲击波扫到，由管着它生命的包扣血并施加击退冲量。
     Blasted {
         /// 生物编号。
         actor_id: u64,
-        /// 伤害点数。
+        /// 伤害点数，0 表示只被推开。
         damage: u32,
+        /// 冲击波推开方向（未归一化，复用 `mw_mod_blast::Hit::push`）。
+        push: [i32; 3],
+        /// 冲击波到达强度（复用 `mw_mod_blast::Hit::force`）。
+        force: u16,
     },
     /// 宿主发出：本机玩家死后复活了。
     PlayerRevived,
@@ -82,6 +86,8 @@ pub struct PackContext<'a> {
     pub weather: &'a WeatherRegistry,
     pub player_pos: Vec3,
     pub player_eye: Vec3,
+    /// 当前帧玩家是否处于疾跑状态，供近战击退加成使用。
+    pub player_sprinting: bool,
     pub seed: i64,
     pub now_ms: u64,
     /// 本次派发结束后广播给全部玩法包的事件。

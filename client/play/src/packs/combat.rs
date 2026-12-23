@@ -5,22 +5,21 @@ use crate::look_extra::LookLine;
 use crate::pack::{ActorTypeReg, GameplayPack};
 use crate::pack_ctx::{InteractionOutcome, PackContext, PackEvent};
 use crate::packs::combat_data::{
-    actor_regs, BONE_ITEM, COMBAT_PACK_ID, COMBAT_STATE_DOMAIN, HOUND_KIND, HOUND_TAME_ITEM,
-    MOB_KINDS, SHOCK_POWDER_ITEM,
+    actor_regs, COMBAT_PACK_ID, COMBAT_STATE_DOMAIN, HOUND_KIND, HOUND_TAME_ITEM, MOB_KINDS,
 };
+use crate::packs::combat_hit::{finish_kill, handle_blasted};
 use crate::packs::combat_look::look_lines;
 use crate::packs::combat_ops::{clear_around, step_mob_ai, try_spawn_mob, ActorBook};
 use crate::packs::combat_sites;
 use mw_combat::tools_hostile_fauna_later::HOUND_MIN_STAGE;
 use mw_items::{Catalog, DataError, ItemRegistry};
 use mw_mod_combat::host::{
-    is_current_layout, mob_steps, validate, weapon_damage, Calm, CombatHost, Feed, Strike,
-    MOB_STEP_MS,
+    is_current_layout, mob_steps, validate, Calm, CombatHost, Feed, Strike, MOB_STEP_MS,
 };
 use mw_runtime::local::Interval;
-use mw_runtime::{ActorPose, StateStore};
+use mw_runtime::StateStore;
 use mw_sandbox::opening::{CALM_ARCHER_PERCENT, CALM_MS, REVIVE_CLEAR_BLOCKS, REVIVE_SHELTER_MS};
-use mw_world::{BlockPos, World, WorldEvent};
+use mw_world::{World, WorldEvent};
 
 /// 构建一个默认的战斗玩法包实例。
 pub fn combat_pack() -> Box<dyn GameplayPack> {
@@ -78,33 +77,9 @@ impl CombatPack {
 }
 
 impl CombatPack {
-    /// 敌怪挨了 `damage` 点伤害；倒下时移除个体并留下战利品。
-    fn hurt(&mut self, actor_id: u64, pose: &ActorPose, damage: u32, ctx: &mut PackContext<'_>) {
-        let now = ctx.now_ms;
-        let Strike::Killed {
-            loot,
-            powder,
-            affixes,
-        } = self.core(ctx).hurt(now, actor_id, pose, damage)
-        else {
-            return;
-        };
-        ctx.actors.remove(actor_id);
-        let drop_pos = BlockPos::new(
-            pose.pos_mm[0].div_euclid(1_000),
-            pose.pos_mm[1].div_euclid(1_000),
-            pose.pos_mm[2].div_euclid(1_000),
-        );
-        let _ = ctx.drop_by_key(drop_pos, BONE_ITEM, loot);
-        let _ = ctx.drop_by_key(drop_pos, SHOCK_POWDER_ITEM, powder);
-        if affixes > 0 {
-            ctx.emit(PackEvent::EliteKilled {
-                actor_id,
-                affixes,
-                pos: drop_pos,
-                dist: mw_mod_economy::host::horizontal_blocks(pose.pos_mm.map(i64::from)),
-            });
-        }
+    /// 获取宿主可变引用并确保已装入存档。
+    fn core_mut(&mut self, ctx: &mut PackContext<'_>) -> &mut CombatHost {
+        self.core(ctx)
     }
 }
 
@@ -219,16 +194,46 @@ impl GameplayPack for CombatPack {
         {
             return InteractionOutcome::Ignored;
         }
-        let damage = weapon_damage(ctx.held_key());
         let now = ctx.now_ms;
+        let held = ctx.held_key().map(str::to_owned);
+        let attacker_pos_mm = ctx
+            .player_pos
+            .to_array()
+            .map(|v| (v * 1_000.0).round() as i32);
+        let sprinting = ctx.player_sprinting;
         self.core(ctx).player_struck(now, 0);
-        self.hurt(actor_id, &rec.pose, damage, ctx);
+        let (strike, pushed) = self.core(ctx).melee_strike(
+            now,
+            actor_id,
+            &rec.pose,
+            held.as_deref(),
+            attacker_pos_mm,
+            sprinting,
+        );
+        match strike {
+            Strike::Void | Strike::Immune => {}
+            Strike::Hit => {
+                if let Some(pose) = pushed {
+                    ctx.actors.set_pose(actor_id, pose);
+                }
+            }
+            Strike::Killed {
+                loot,
+                powder,
+                affixes,
+            } => finish_kill(actor_id, &rec.pose, loot, powder, affixes, ctx),
+        }
         InteractionOutcome::Consumed
     }
 
     fn on_event(&mut self, event: &PackEvent, ctx: &mut PackContext<'_>) {
-        let (actor_id, damage) = match *event {
-            PackEvent::Blasted { actor_id, damage } => (actor_id, damage),
+        let (actor_id, damage, push, force) = match *event {
+            PackEvent::Blasted {
+                actor_id,
+                damage,
+                push,
+                force,
+            } => (actor_id, damage, push, force),
             PackEvent::PlayerRevived => {
                 clear_around(ctx, REVIVE_CLEAR_BLOCKS);
                 let now = ctx.now_ms;
@@ -240,13 +245,15 @@ impl GameplayPack for CombatPack {
                 return self.core(ctx).siren_power(now, [pos.x, pos.y, pos.z], on);
             }
         };
-        let Some(rec) = ctx.actors.record(actor_id) else {
-            return;
-        };
-        let kind = ctx.actors.kind_name(rec.kind);
-        if kind.is_some_and(|k| MOB_KINDS.contains(&k)) {
-            self.hurt(actor_id, &rec.pose, damage, ctx);
+        let mut host = std::mem::take(&mut self.host);
+        if host.is_none() {
+            let _ = self.core_mut(ctx);
+            host = self.host.take();
         }
+        if let Some(ref mut h) = host {
+            handle_blasted(h, actor_id, damage, push, force, ctx);
+        }
+        self.host = host;
     }
 
     fn actor_down(&self, actor_id: u64, now_ms: u64) -> bool {

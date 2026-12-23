@@ -31,8 +31,11 @@ impl VoxelGame {
         let fallen: Vec<(u64, ActorPose)> = actors
             .active_iter()
             .filter(|r| {
-                Some(r.id) != riding
-                    && !matches!(actors.kind_name(r.kind), Some(BOAT_KIND | CART_KIND))
+                let kind = actors.kind_name(r.kind);
+                let knocked = r.pose.vel_mm_s[1] != 0
+                    || (r.pose.vel_mm_s != [0; 3]
+                        && kind.is_some_and(|k| k.starts_with("base:mob_")));
+                Some(r.id) != riding && !knocked && !matches!(kind, Some(BOAT_KIND | CART_KIND))
             })
             .filter_map(|r| {
                 let drop = FALL_MM_PER_S * (steps * STEP_MS) as i64 / 1_000;

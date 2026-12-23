@@ -96,6 +96,7 @@ async fn killing_a_mob_removes_it_counts_the_kill_and_hands_over_bones() -> Resu
         r.attack(id).await?;
         swings += 1;
         assert!(swings < 30, "铁剑总能在三十下内打倒一只怪");
+        r.tick(2)?;
     }
     let (_, count) = r.saved()?;
     assert!(count("bone") >= 1);
@@ -113,6 +114,7 @@ async fn economy_ledger_is_saved_and_a_plain_kill_issues_no_elite_bag() -> Resul
     r.select(0).await?;
     while r.mobs().await?.iter().any(|m| m.id == id) {
         r.attack(id).await?;
+        r.tick(2)?;
     }
     // 近基地刷出的是普通怪：击倒不发袋，账本域在，且该怪的签发键还没用过。
     let mut ledger = r.economy()?.expect("计划里有经济包，账本域应已落盘");

@@ -10,6 +10,7 @@ mod driver;
 mod ground;
 mod hound;
 mod idle;
+mod knockback;
 mod save;
 mod sites;
 mod spawn;
@@ -29,6 +30,8 @@ mod tests_idle;
 #[cfg(test)]
 mod tests_kinds;
 #[cfg(test)]
+mod tests_knockback;
+#[cfg(test)]
 mod tests_sites;
 
 pub use ai::{AiOutput, MobHit, Target};
@@ -40,6 +43,10 @@ pub use ground::{
 };
 pub use hound::{Feed, HoundBark, HoundOutput};
 pub use mw_combat::tools_hostile_fauna_later::{Bark, Compass, HOUND_MIN_STAGE};
+pub use mw_combat::{
+    blast_impulse, melee_impulse, KnockbackProfile, DEFAULT_WEAPON_KNOCKBACK, KNOCKBACK_STEP_MS,
+    KNOCKBACK_STUN_MS, MELEE_INVULN_MS, PLAYER_ATTACK_COOLDOWN_MS,
+};
 pub use save::{is_current_layout, validate, version_of};
 pub use sites::{site_of, Settled, SiteKind, MAX_CATCH_UP_STEPS};
 pub use spawn::{roll_elite, Calm, SpawnPlan};

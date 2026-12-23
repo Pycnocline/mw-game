@@ -248,10 +248,16 @@ impl VoxelGame {
         for rec in self.dim.actors.domain.book().active() {
             let at = rec.pose.pos_mm.map(|v| v.div_euclid(1000));
             let seen = blast.actors.entry(rec.id).or_default();
-            if let Some(hit) = blast.state.expose(seen, at).filter(|h| h.damage > 0) {
+            if let Some(hit) = blast
+                .state
+                .expose(seen, at)
+                .filter(|h| h.damage > 0 || h.force > 0)
+            {
                 blast.struck.push(PackEvent::Blasted {
                     actor_id: rec.id,
                     damage: hit.damage,
+                    push: hit.push,
+                    force: hit.force,
                 });
             }
         }

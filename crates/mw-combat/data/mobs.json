@@ -39,6 +39,7 @@
     {
       "id": "base:mob_crawler",
       "tier": 1,
+      "knockback_resistance_permille": 250,
       "variants": [
         {
           "id": "base:mob_crawler_leap",
@@ -57,6 +58,7 @@
     {
       "id": "base:mob_lurker",
       "tier": 2,
+      "knockback_resistance_permille": 400,
       "variants": [
         {
           "id": "base:mob_lurker_ranged",
@@ -75,6 +77,7 @@
     {
       "id": "base:mob_burrower",
       "tier": 2,
+      "knockback_resistance_permille": 350,
       "variants": [
         {
           "id": "base:mob_burrower_leap",

@@ -23,6 +23,7 @@ pub(crate) struct PackStepIO<'a, 'b> {
     pub env: &'a EnvironmentView,
     pub player_pos: Vec3,
     pub player_eye: Vec3,
+    pub player_sprinting: bool,
 }
 
 impl VoxelGame {
@@ -71,6 +72,7 @@ impl VoxelGame {
                     weather: &self.env.weather,
                     player_pos: io.player_pos,
                     player_eye: io.player_eye,
+                    player_sprinting: io.player_sprinting,
                     seed: self.admin.seed,
                     now_ms,
                     events: $events,

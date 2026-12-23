@@ -118,7 +118,9 @@ impl VoxelGame {
             state.revision = revision;
         }
         let previous = std::mem::take(&mut state.records);
-        state.motions.clear();
+        let prev_alpha = state.alpha;
+        let prev_motions: BTreeMap<u64, ActorMotion> =
+            state.motions.drain(..).map(|m| (m.id, m)).collect();
         state.alpha = 0.;
         state.crew.begin();
         for a in actors {
@@ -136,7 +138,19 @@ impl VoxelGame {
                 vel_mm_s: a.vel_mm_s,
                 yaw_mdeg: a.yaw_mdeg,
             };
-            let prev = previous.get(&a.id).map_or(pose, |old| old.pose);
+            let prev_pos_mm = match prev_motions.get(&a.id) {
+                Some(m) if prev_alpha < 1.0 => std::array::from_fn(|i| {
+                    let from = i64::from(m.prev_pos_mm[i]);
+                    let to = i64::from(m.curr_pos_mm[i]);
+                    (from + ((to - from) as f32 * prev_alpha).round() as i64) as i32
+                }),
+                _ => previous
+                    .get(&a.id)
+                    .map_or(pose.pos_mm, |old| old.pose.pos_mm),
+            };
+            let prev_yaw_mdeg = previous
+                .get(&a.id)
+                .map_or(pose.yaw_mdeg, |old| old.pose.yaw_mdeg);
             state.records.insert(
                 a.id,
                 ActorRecord {
@@ -150,9 +164,9 @@ impl VoxelGame {
             state.motions.push(ActorMotion {
                 id: a.id,
                 kind_name: a.kind,
-                prev_pos_mm: prev.pos_mm,
+                prev_pos_mm,
                 curr_pos_mm: a.pos_mm,
-                prev_yaw_mdeg: prev.yaw_mdeg,
+                prev_yaw_mdeg,
                 curr_yaw_mdeg: a.yaw_mdeg,
                 half_width_mm: spec.half_width_mm,
                 height_mm: spec.height_mm,

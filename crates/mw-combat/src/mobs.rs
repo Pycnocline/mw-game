@@ -20,6 +20,9 @@ pub enum Ability {
 pub struct MobKind {
     pub id: String,
     pub tier: u8,
+    /// 击退抗性（千分比 `0..=1000`），缺省为 `0`。
+    #[serde(default)]
+    pub knockback_resistance_permille: u16,
     pub variants: Vec<Variant>,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -60,7 +63,11 @@ impl MobTable {
             serde_json::from_str(text).map_err(|e| DataError::Invalid(e.to_string()))?;
         let mut ids = BTreeSet::new();
         for kind in &table.kinds {
-            if kind.id.is_empty() || !ids.insert(&kind.id) || kind.variants.len() > 3 {
+            if kind.id.is_empty()
+                || !ids.insert(&kind.id)
+                || kind.variants.len() > 3
+                || kind.knockback_resistance_permille > 1_000
+            {
                 return Err(DataError::Invalid(format!("invalid mob {}", kind.id)));
             }
             let mut abilities = BTreeSet::new();
@@ -86,5 +93,13 @@ impl MobTable {
     }
     pub fn kind(&self, id: &str) -> Option<&MobKind> {
         self.kinds.iter().find(|k| k.id == id)
+    }
+
+    /// 按生物或其变体标识查询击退抗性（千分比 `0..=1000`），未知标识返回 `0`。
+    pub fn knockback_resistance(&self, id: &str) -> u16 {
+        self.kinds
+            .iter()
+            .find(|k| k.id == id || k.variants.iter().any(|v| v.id == id))
+            .map_or(0, |k| k.knockback_resistance_permille)
     }
 }

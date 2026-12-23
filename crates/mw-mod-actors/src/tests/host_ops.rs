@@ -95,3 +95,33 @@ fn resume_lifts_the_clock_without_stepping() {
     run(&mut s, Op::Resume { clock_ms: 10 }).unwrap();
     assert_eq!(s.clock_ms, 50_000, "不倒退");
 }
+
+#[test]
+fn advance_skips_passive_velocity_integration_for_combat_mobs() {
+    let mut s = ActorsState::new(1, &[("base:mob_wanderer", spec(Residency::Ephemeral))]).unwrap();
+    spawn(&mut s, "base:mob_wanderer", [0, 5_000, 0]);
+    let id = s.book.active().next().unwrap().id;
+    let kb_pose = ActorPose {
+        pos_mm: [0, 5_000, 0],
+        vel_mm_s: [6_000, 3_500, 0],
+        yaw_mdeg: 0,
+    };
+    run(&mut s, Op::SetPose { id, pose: kb_pose }).unwrap();
+    run(
+        &mut s,
+        Op::SetNextTurn {
+            id,
+            next_turn_ms: u64::MAX,
+        },
+    )
+    .unwrap();
+    run(
+        &mut s,
+        Op::Advance {
+            until_ms: 1_000,
+            loaded_regions: vec![mw_runtime::ChunkPos { x: 0, y: 0, z: 0 }],
+        },
+    )
+    .unwrap();
+    assert_eq!(s.book.get(id).unwrap().pose, kb_pose);
+}
