@@ -191,5 +191,6 @@ pub fn register_construction_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, 
         reg.register(carpet)?;
     }
     crate::glass::register(reg)?;
+    crate::ice::register(reg)?;
     Ok((start..reg.len() as u32).map(BlockId).collect())
 }

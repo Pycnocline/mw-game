@@ -40,7 +40,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"(wet_)?sponge", grain(60, 20, 3)),
     (r"snow|biome_surface_snow_ridge", drifts(18, 80)),
     (r"grass_top|grass_side_overlay|biome_surface_[a-z_]+", grain(14, 44)),
-    (r"volcanic_glass|ice", flat(232)),
+    (r"volcanic_glass|(pack_|blue_)?ice", flat(232)),
     (r"glassy_rock", rock(24, 170)),
     # built
     (r"rubble|deco_aged_cobble", jointed(84, 44, joint=0.2, lift=26, vary=36, fiber=1)),

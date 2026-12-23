@@ -2796,6 +2796,17 @@
       "render": "cutout",
       "texture": "bloom_white"
     },
+    "base:blue_ice": {
+      "faces": {
+        "all": "blue_ice"
+      },
+      "inside": {
+        "cloudy": 0.4,
+        "tint": "#5aa2ee"
+      },
+      "model": "faces",
+      "render": "translucent"
+    },
     "base:boardwalk_plank": {
       "faces": {
         "all": "planks"
@@ -21490,6 +21501,17 @@
         "all": "outcrop_tungsten"
       },
       "model": "faces"
+    },
+    "base:pack_ice": {
+      "faces": {
+        "all": "pack_ice"
+      },
+      "inside": {
+        "cloudy": 0.85,
+        "tint": "#cfe6f3"
+      },
+      "model": "faces",
+      "render": "translucent"
     },
     "base:panel": {
       "faces": {

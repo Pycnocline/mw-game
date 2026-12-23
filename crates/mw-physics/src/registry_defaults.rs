@@ -48,6 +48,8 @@ const DEFAULT_MATERIALS: &[(&str, MaterialDef)] = &[
 
 const DEFAULT_BLOCK_BINDINGS: &[(&str, &str)] = &[
     ("base:ice", "base:ice"),
+    ("base:pack_ice", "base:ice"),
+    ("base:blue_ice", "base:ice"),
     ("base:sand", "base:sand"),
     ("base:red_sand", "base:sand"),
     ("base:gravel", "base:sand"),

@@ -1,0 +1,73 @@
+{
+ "items": [
+  {
+   "key": "pack_ice",
+   "name": "浮冰",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13952752
+  },
+  {
+   "key": "blue_ice",
+   "name": "蓝冰",
+   "category": "block",
+   "max_stack": 64,
+   "color": 6070240
+  }
+ ],
+ "recipes": [
+  {
+   "id": "pack_ice",
+   "station": "hand",
+   "shape": [
+    "II",
+    "II"
+   ],
+   "key": {
+    "I": "ice"
+   },
+   "output": {
+    "item": "pack_ice",
+    "count": 4
+   }
+  },
+  {
+   "id": "blue_ice",
+   "station": "hand",
+   "shape": [
+    "II",
+    "II"
+   ],
+   "key": {
+    "I": "pack_ice"
+   },
+   "output": {
+    "item": "blue_ice",
+    "count": 4
+   }
+  },
+  {
+   "id": "pack_ice_to_ice",
+   "station": "hand",
+   "shapeless": [
+    "pack_ice"
+   ],
+   "output": {
+    "item": "ice",
+    "count": 1
+   }
+  },
+  {
+   "id": "blue_ice_to_pack_ice",
+   "station": "hand",
+   "shapeless": [
+    "blue_ice"
+   ],
+   "output": {
+    "item": "pack_ice",
+    "count": 1
+   }
+  }
+ ],
+ "sources": {}
+}

@@ -224,7 +224,8 @@ def terrain_tiles_hd(size):
         "leaves": leaves(size),
     }
     tiles.update({"cactus_side": cactus_side(size), "cactus_top": cactus_top(size), "clay": clay(size),
-                  "deep_stone": deep_stone(size), "ice": ice(size)})
+                  "deep_stone": deep_stone(size), "ice": ice(size),
+                  **{kind: clear_ice(size, max(size // 32, 1), kind) for kind in ("pack_ice", "blue_ice")}})
     for name in ORES:
         tiles["ore_" + name] = ore(size, name)
     return tiles

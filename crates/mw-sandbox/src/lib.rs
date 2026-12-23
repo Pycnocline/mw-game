@@ -15,6 +15,7 @@ pub mod enchant;
 pub mod fishing;
 mod glass;
 pub mod hopper;
+mod ice;
 pub mod mapping;
 pub mod opening;
 pub mod rail;

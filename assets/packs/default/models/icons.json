@@ -735,6 +735,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:blue_ice",
+      "texture": "item/blue_ice"
+    },
+    {
       "key": "base:blueprint",
       "texture": "item/parcel"
     },
@@ -5369,6 +5373,10 @@
     {
       "key": "base:pack_hose",
       "texture": "item/iron_tube"
+    },
+    {
+      "key": "base:pack_ice",
+      "texture": "item/pack_ice"
     },
     {
       "key": "base:pack_leather",

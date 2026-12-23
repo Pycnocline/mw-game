@@ -63,7 +63,7 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
             .and_then(|id| self.registry.def(id));
         let name = def.map_or("", |d| d.name.as_str());
         match name.strip_prefix("base:").unwrap_or(name) {
-            "ice" => Surface::Ice,
+            "ice" | "pack_ice" | "blue_ice" => Surface::Ice,
             "sand" | "red_sand" | "gravel" => Surface::Sand,
             "clay" | "silt" => Surface::Mud,
             "snow" => Surface::Snow,

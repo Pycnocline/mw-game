@@ -201,6 +201,7 @@ link	base:biome_surface_redwood	c0000000
 link	base:biome_surface_riverbank	c0000000
 link	base:biome_surface_snow_ridge	c0000000
 link	base:biome_surface_wetland	c0000000
+link	base:blue_ice	80000000
 link	base:boardwalk_plank	3ff
 link	base:body_0_0_0	3ff
 link	base:body_0_0_1	3ff
@@ -692,13 +693,7 @@ link	base:display_rack	3ff
 link	base:disposal_bin	c00003ff
 link	base:disposal_sink	c00003ff
 link	base:dock_in	3ff
-link	base:dock_in:east	3ff
-link	base:dock_in:south	3ff
-link	base:dock_in:west	3ff
 link	base:dock_out	3ff
-link	base:dock_out:east	3ff
-link	base:dock_out:south	3ff
-link	base:dock_out:west	3ff
 link	base:door_airlock	3ff
 link	base:door_bars	3ff
 link	base:door_bars_open	3ff
@@ -1150,6 +1145,7 @@ link	base:ore_uranium	c00003ff
 link	base:ore_zinc	c0000000
 link	base:outage_recorder	c00003ff
 link	base:outcrop_tungsten	c0000000
+link	base:pack_ice	80000000
 link	base:panel	c00003ff
 link	base:parcel_packer	c00003ff
 link	base:parcel_unpacker	c00003ff

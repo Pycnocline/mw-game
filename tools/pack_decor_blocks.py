@@ -26,6 +26,7 @@ def decor_blocks():
         b[name] = {"model": "faces", "faces": {"all": name}}
     b["clay"] = {"model": "faces", "faces": {"all": "clay"}}
     b["deep_stone"] = {"model": "faces", "faces": {"all": "deep_stone"}}
-    b["ice"] = {"model": "faces", "render": "translucent", "faces": {"all": "ice"},
-                "inside": {"tint": "#b6dff5", "cloudy": 0.2}}
+    for name, tint, cloudy in (("ice", "#b6dff5", 0.2), ("pack_ice", "#cfe6f3", 0.85), ("blue_ice", "#5aa2ee", 0.4)):
+        b[name] = {"model": "faces", "render": "translucent", "faces": {"all": name},
+                   "inside": {"tint": tint, "cloudy": cloudy}}
     return b
