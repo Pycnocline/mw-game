@@ -1,7 +1,8 @@
 //! 不进厂房的大机器：每个工位自己是一台机器，旁边要挨着控制柜和配电柜才开工。
 //!
 //! 分组和名额归 `mw-plant-parts`，这里只记世界里有哪些件、把缺配套的机器停下
-//! （[`mw_machine::Machine::set_unserved`]）；变压器不是机器，缺配套时断开两边的电网。进出料、供电和配方都还是机器自己的事。
+//! （[`mw_machine::Machine::set_unserved`]）；变压器不是机器，缺配套时断开两边的电网；
+//! 批量钻机由宿主拿 [`RigSite::is_unserved`] 去停。进出料、供电和配方都还是机器自己的事。
 //! 见过的件写进存档，读档后旁边区块还没载入时照样开工。
 
 use mw_machine::Factory;
@@ -68,6 +69,11 @@ impl RigSite {
     /// `pos` 这一件所在的组；不是这类件为 `None`。
     pub fn rig(&self, pos: BlockPos) -> Option<&Rig> {
         self.rigs.of(pos)
+    }
+
+    /// `pos` 这个工位缺配套，不能开工。
+    pub fn is_unserved(&self, pos: BlockPos) -> bool {
+        self.rig(pos).is_some_and(|r| r.lacking.contains_key(&pos))
     }
 
     /// `pos` 这台控制柜开着没有；不是控制柜为 `None`。

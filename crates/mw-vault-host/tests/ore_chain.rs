@@ -34,9 +34,12 @@ const ROOTS: [&str; 3] = ["ore_root_0", "ore_root_1", "ore_root_3"];
 /// 一层装配：`(产物, 每份配料, 要做几个)`。
 type Step = (&'static str, &'static [(&'static str, u32)], u64);
 
-const TERM: BlockPos = at(4, 4, 3);
+/// 头一台钻机前面的导入口，从它读库存。
+const TERM: BlockPos = at(DRILL_X, 4, 3);
 const RACK: BlockPos = at(1, 5, 2);
-const ASSEMBLER: BlockPos = at(42, 4, 4);
+const ASSEMBLER: BlockPos = at(60, 4, 4);
+/// 钻机主格的横坐标，动力站和振动筛依次贴在东边。
+const DRILL_X: i32 = -22;
 /// 压缩机主格的横坐标。
 const PRESS_X: i32 = 30;
 /// 炉膛段主格的横坐标，加料塔和出锭段依次贴在东边。
@@ -72,11 +75,15 @@ fn layout() -> (BTreeMap<BlockPos, &'static str>, Vec<BlockPos>) {
     let mut sources = Vec::new();
     for (i, root) in ROOTS.into_iter().enumerate() {
         let z = lane(i);
-        out.insert(at(4, 3, z), root);
-        out.insert(at(4, 4, z), "bulk_drill_t1");
-        out.insert(at(3, 4, z - 1), "cable_t5");
-        out.insert(at(4, 4, z - 1), "vault_port_in");
-        sources.push(at(3, 3, z - 1));
+        out.insert(at(DRILL_X, 3, z), root);
+        out.insert(at(DRILL_X, 4, z), "bulk_drill_t1");
+        out.insert(at(DRILL_X + 6, 4, z), "drill_power");
+        out.insert(at(DRILL_X + 12, 4, z), "drill_shaker");
+        out.insert(at(DRILL_X - 1, 4, z + 6), "plant_control:south");
+        out.insert(at(DRILL_X + 2, 4, z + 6), "plant_power:south");
+        out.insert(at(DRILL_X - 1, 4, z - 1), "cable_t5");
+        out.insert(at(DRILL_X, 4, z - 1), "vault_port_in");
+        sources.push(at(DRILL_X - 1, 3, z - 1));
     }
     for i in 0..METALS.len() {
         let z = lane(i);
@@ -90,8 +97,12 @@ fn layout() -> (BTreeMap<BlockPos, &'static str>, Vec<BlockPos>) {
         out.insert(at(HEARTH_X - 1, 4, z - 1), "vault_port_in");
         out.insert(at(HEARTH_X + 1, 4, z - 1), "cable_t5");
         sources.push(at(HEARTH_X + 1, 3, z - 1));
-        // 压缩机：正面导出和电缆，背面导入。
+        // 压缩机：正面导出和电缆，背面导入；东边贴液压站和装料段，柜子贴在背面两头。
         out.insert(at(PRESS_X, 4, z), "dense_compressor");
+        out.insert(at(PRESS_X + 9, 4, z), "press_pump");
+        out.insert(at(PRESS_X + 16, 4, z), "seed_loader");
+        out.insert(at(PRESS_X - 3, 4, z + 11), "plant_control:south");
+        out.insert(at(PRESS_X + 3, 4, z + 11), "plant_power:south");
         out.insert(at(PRESS_X, 4, z - 1), "vault_port_out");
         out.insert(at(PRESS_X, 4, z + 11), "vault_port_in");
         out.insert(at(PRESS_X - 1, 4, z - 1), "cable_t5");
@@ -99,7 +110,7 @@ fn layout() -> (BTreeMap<BlockPos, &'static str>, Vec<BlockPos>) {
     }
     // 每排前面一条干线，后一排的正好接住前一排压缩机的背面。
     for i in 0..=METALS.len() {
-        out.extend((1..=PRESS_X).map(|x| (at(x, 4, lane(i) - 2), "vault_line_trunk")));
+        out.extend((DRILL_X..=PRESS_X).map(|x| (at(x, 4, lane(i) - 2), "vault_line_trunk")));
     }
     out.extend((lane(0) - 2..=lane(5) - 2).map(|z| (at(1, 4, z), "vault_line_trunk")));
     // 没有控制核的网只带 8 台设备。
@@ -107,10 +118,10 @@ fn layout() -> (BTreeMap<BlockPos, &'static str>, Vec<BlockPos>) {
     out.insert(RACK, "vault_rack");
     out.insert(ASSEMBLER, "assembler_t5");
     // 工位背后贴着控制柜和配电柜，缺了不开工。
-    out.insert(at(40, 4, 10), "plant_control:south");
-    out.insert(at(43, 4, 10), "plant_power:south");
-    out.insert(at(42, 3, 4), "cable_t5");
-    sources.push(at(42, 2, 4));
+    out.insert(at(58, 4, 10), "plant_control:south");
+    out.insert(at(61, 4, 10), "plant_power:south");
+    out.insert(at(60, 3, 4), "cable_t5");
+    sources.push(at(60, 2, 4));
     (out, sources)
 }
 
@@ -123,7 +134,7 @@ fn the_first_tier_core_is_built_from_three_drills() {
 
     let mut world = World::new();
     for z in 0..5 {
-        for x in 0..4 {
+        for x in -2..4 {
             world.insert_chunk(ChunkPos::new(x, 0, z), Chunk::filled(AIR));
         }
     }
@@ -168,6 +179,8 @@ fn the_first_tier_core_is_built_from_three_drills() {
         let z = lane(i) - 1;
         let control = state.plant_piece(at(HEARTH_X - 1, 4, z + 7)).unwrap();
         assert!(control.lacking.is_empty(), "第 {i} 排炉子缺配套");
+        let control = state.plant_piece(at(PRESS_X - 3, 4, z + 12)).unwrap();
+        assert!(control.lacking.is_empty(), "第 {i} 排压机缺配套");
         net.use_port(at(HEARTH_X, 4, z), "base:vault_port_out", Some(id(ore)));
         net.use_port(at(PRESS_X, 4, z), "base:vault_port_out", Some(id(ingot)));
     }

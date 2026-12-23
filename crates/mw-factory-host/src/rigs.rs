@@ -26,7 +26,7 @@ macro_rules! grid {
 }
 
 /// 工位方块（不带 `base:`）和它要的配套。变压器自己就是电网的一段，不要配电柜。
-const STATIONS: [(&str, &[Module]); 19] = [
+const STATIONS: [(&str, &[Module]); 25] = [
     ("assembler_t5", stages!()),
     ("assembler_t6", stages!()),
     ("assembler_t7", stages!()),
@@ -49,6 +49,15 @@ const STATIONS: [(&str, &[Module]); 19] = [
     ("bulk_furnace_t1", stages!("bulk_hopper", "bulk_tap")),
     ("bulk_furnace_t2", stages!("bulk_hopper", "bulk_tap")),
     ("bulk_furnace_t3", stages!("bulk_hopper", "bulk_tap")),
+    ("dense_compressor", stages!("press_pump", "seed_loader")),
+    (
+        "star_fuel_synthesizer",
+        stages!("ring_injector", "fuel_canner"),
+    ),
+    ("hot_medium_cooler", stages!("coolant_pump")),
+    ("bulk_drill_t1", stages!("drill_power", "drill_shaker")),
+    ("bulk_drill_t2", stages!("drill_power", "drill_shaker")),
+    ("bulk_drill_t3", stages!("drill_power", "drill_shaker")),
     ("transformer_t5", grid!("breaker_bay")),
     ("transformer_t6", grid!("gas_breakers")),
     ("transformer_t7", grid!("cold_station")),
@@ -121,9 +130,17 @@ impl FactoryState {
         })
     }
 
+    /// 缺配套的批量钻机停下，配齐的接着钻。
+    pub(crate) fn hold_drills(&mut self) {
+        let rigs = &self.rigs;
+        self.drills.hold(|pos| rigs.is_unserved(pos));
+    }
+
     fn works(&self, station: BlockPos) -> bool {
         let shop = &self.industry.shop;
-        shop.diagnose(station) == Some(Diagnosis::Running) || shop.factory.cables.is_joined(station)
+        shop.diagnose(station) == Some(Diagnosis::Running)
+            || shop.factory.cables.is_joined(station)
+            || self.drills.drilling(station)
     }
 
     /// `pos` 是配套，而且它那一组里有工位在干活。

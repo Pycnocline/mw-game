@@ -47,6 +47,14 @@ const FOUNDRY: &str = "cast_moulder@6:-19,caster_t5:-13,cast_cooler@6:-7,cast_sh
     melter_t5:6,melt_teemer@6:11,plant_control:south@14:6,plant_power:south@14:10,\
     alloyer_t5:20,vacuum_pumps@6:24,plant_control:south@13:19,plant_power:south@13:23";
 
+/// 名字不带 `_t5` 却要五档电的机器。
+const TOP: [&str; 4] = [
+    "bulk_furnace",
+    "bulk_drill",
+    "dense_compressor",
+    "star_fuel",
+];
+
 /// `MW_DEMO=assembly`：在玩家南边摆出足尺寸的机器人工位，接上电、放好料开起来。
 /// `MW_BLOCKS=crusher_t5:-10,lathe_t5:6` 换成别的机器，最后一个冒号后面是主格在玩家东边几格；
 /// 名字后面加 `@12` 是往南几格，不写就在前排，写了的不接电也不放料。`MW_FAR=6` 把整排再挪远几格。
@@ -74,7 +82,10 @@ pub(super) fn assembly(game: &mut VoxelGame) {
         let home = at.offset([x, 0, 6]);
         put(game, name, home);
         // 创造电源默认四档，五档机器再点一下升上去；更低档的接上就会烧，只看造型。
-        let top = name.ends_with("_t5") || name.starts_with("bulk_furnace");
+        let top = name.ends_with("_t5") || TOP.iter().any(|t| name.starts_with(t));
+        if name.starts_with("bulk_drill") {
+            put(game, "ore_root_0", home.offset([0, -1, 0]));
+        }
         put(game, "cable_t5", home.offset([0, 0, -1]));
         put(game, "creative_source", home.offset([1, 0, -1]));
         homes.push((home, top));

@@ -30,11 +30,12 @@ impl Site {
         mw_worldgen::palette::Palette::register(&mut reg).unwrap();
         mw_machine::register_machine_blocks(&mut reg).unwrap();
         mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
-        mw_content::whole_machines::register_blocks(&mut reg).unwrap();
         mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
         for name in mw_mod_structure::KILN_BLOCKS {
             reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
         }
+        let endgame = mw_content::shard_items::ENDGAME_GROUPS;
+        mw_content::shard_extra::register_extra_blocks(&mut reg, endgame).unwrap();
         let (items, recipes) = mw_content::default_items().unwrap();
         let (state, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
         let mut world = World::new();
@@ -209,7 +210,7 @@ fn an_empty_table_of_kinds_is_harmless() {
 /// 每台大机器从西到东的一排：工序段照实际宽度首尾相接，工位排在中间。
 #[test]
 fn every_machine_runs_once_its_row_is_complete() {
-    let rows: [&[&str]; 8] = [
+    let rows: [&[&str]; 12] = [
         &["grind_feeder", "crusher_t5", "grind_cyclone"],
         &["lathe_t5", "tool_magazine"],
         &["rod_payoff", "wire_drawer_t5", "rod_spooler"],
@@ -218,6 +219,10 @@ fn every_machine_runs_once_its_row_is_complete() {
         &["scrap_conveyor", "recycler_t5", "scrap_sorter"],
         &["melter_t5", "melt_teemer"],
         &["alloyer_t5", "vacuum_pumps"],
+        &["bulk_furnace_t2", "bulk_hopper", "bulk_tap"],
+        &["press_pump", "dense_compressor", "seed_loader"],
+        &["ring_injector", "star_fuel_synthesizer", "fuel_canner"],
+        &["hot_medium_cooler", "coolant_pump"],
     ];
     for row in rows {
         let mut s = Site::new();
@@ -229,7 +234,7 @@ fn every_machine_runs_once_its_row_is_complete() {
             let home = BlockPos::new(edge - span.min[0], Y, 4);
             s.put(home, name);
             edge = home.x + span.max[0] + 1;
-            if name.ends_with("_t5") {
+            if !mw_factory_host::is_plant_piece(&format!("base:{name}")) {
                 station = Some((home, span));
             }
         }

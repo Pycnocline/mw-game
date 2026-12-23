@@ -9470,6 +9470,17 @@
       },
       "model": "faces"
     },
+    "base:coolant_pump": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "coolant_pump"
+    },
     "base:cooled_basalt": {
       "faces": {
         "all": "cooled_basalt"
@@ -13079,6 +13090,28 @@
       },
       "model": "faces"
     },
+    "base:drill_power": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "drill_power"
+    },
+    "base:drill_shaker": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "drill_shaker"
+    },
     "base:drive_shaft": {
       "faces": {
         "all": "iron_block"
@@ -16099,6 +16132,17 @@
         "level": 2
       },
       "model": "faces"
+    },
+    "base:fuel_canner": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "fuel_canner"
     },
     "base:fuel_cell_controller_t3": {
       "emission": 0.35,
@@ -24216,6 +24260,17 @@
       },
       "rig": "plate_bronze"
     },
+    "base:press_pump": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "press_pump"
+    },
     "base:press_t2": {
       "emission": 0.35,
       "faces": {
@@ -26105,6 +26160,17 @@
       },
       "model": "faces"
     },
+    "base:ring_injector": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "ring_injector"
+    },
     "base:ritual_altar": {
       "emission": 0.35,
       "faces": {
@@ -27692,6 +27758,17 @@
         "up": "tech_pearl_top_t1"
       },
       "model": "faces"
+    },
+    "base:seed_loader": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "seed_loader"
     },
     "base:semifluid_generator_t1": {
       "emission": 0.35,

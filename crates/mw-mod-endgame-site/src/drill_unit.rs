@@ -25,6 +25,8 @@ pub(crate) struct Row {
     /// 电网里锚点储能的下标，端子登记前没有。
     pub index: Option<usize>,
     ready: bool,
+    /// 旁边缺配套，停着。
+    pub unserved: bool,
 }
 
 impl Row {
@@ -47,6 +49,7 @@ impl Row {
             powered: false,
             index: None,
             ready: false,
+            unserved: false,
         }
     }
 
@@ -55,7 +58,7 @@ impl Row {
     }
 
     fn wants(&self) -> bool {
-        self.ready && self.room() > 0
+        self.ready && !self.unserved && self.room() > 0
     }
 
     /// 拿满了电，也还有地方放矿。

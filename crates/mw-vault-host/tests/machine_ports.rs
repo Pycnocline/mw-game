@@ -14,6 +14,13 @@ use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 
 const EXPORT: BlockPos = BlockPos::new(7, 4, 8);
 const PRESS: BlockPos = BlockPos::new(8, 4, 8);
+/// 压机的配套：液压站和装料段往西排，柜子贴在背面。
+const PRESS_PARTS: [(&str, BlockPos); 4] = [
+    ("press_pump", BlockPos::new(0, 4, 8)),
+    ("seed_loader", BlockPos::new(-7, 4, 8)),
+    ("plant_control:south", BlockPos::new(6, 4, 19)),
+    ("plant_power:south", BlockPos::new(9, 4, 19)),
+];
 const IMPORT: BlockPos = BlockPos::new(9, 4, 8);
 const DRILL: BlockPos = BlockPos::new(10, 4, 8);
 const RACK: BlockPos = BlockPos::new(7, 6, 8);
@@ -48,7 +55,11 @@ fn a_compressor_is_fed_and_emptied_through_the_vault_in_whole_batches() {
     let (mut state, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
 
     let mut world = World::new();
-    world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
+    for x in -2..2 {
+        for z in 0..2 {
+            world.insert_chunk(ChunkPos::new(x, 0, z), Chunk::filled(AIR));
+        }
+    }
     world.drain_events();
     let factory = &mut state.industry.shop.factory;
     let spec = SiteSpec {
@@ -67,6 +78,9 @@ fn a_compressor_is_fed_and_emptied_through_the_vault_in_whole_batches() {
     };
     put(BlockPos::new(8, 3, 8), "cable_t5");
     put(PRESS, "dense_compressor");
+    for (name, at) in PRESS_PARTS {
+        put(at, name);
+    }
     put(EXPORT, "vault_port_out");
     put(IMPORT, "vault_port_in");
     put(DRILL, "bulk_drill_t1");

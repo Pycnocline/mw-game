@@ -530,7 +530,12 @@ link	base:climate_hood_humid_up_t2	c00003ff
 link	base:climate_hood_temp_down_t2	c00003ff
 link	base:climate_hood_temp_up_t2	c00003ff
 link	base:climate_probe	c00003ff
-link	base:clock_block	c00003ff
+link	base:clock_block	cf000000
+link	base:clock_block_10	cf000000
+link	base:clock_block_2	cf000000
+link	base:clock_block_30	cf000000
+link	base:clock_block_5	cf000000
+link	base:clock_block_60	cf000000
 link	base:clockwork_box	c00003ff
 link	base:cloth_black	c0000000
 link	base:cloth_blue	c0000000
@@ -571,6 +576,7 @@ link	base:control_console	c00003ff
 link	base:controller	c00003ff
 link	base:conveyor	3ff
 link	base:cookware_slot	c00003ff
+link	base:coolant_pump	3ff
 link	base:cooled_basalt	c0000000
 link	base:cooler_t2	3ff
 link	base:cooler_t3	3ff
@@ -614,7 +620,8 @@ link	base:culture_vat_shell	c00003ff
 link	base:culture_vat_t3	c00003ff
 link	base:dam_wall_block	c00003ff
 link	base:data_press	c00003ff
-link	base:daylight_sensor	3ff
+link	base:daylight_sensor	f000000
+link	base:daylight_sensor_inverted	f000000
 link	base:decay_generator_t1	c00003ff
 link	base:decay_stack	c00003ff
 link	base:deco_aged_brick	c00003ff
@@ -721,6 +728,8 @@ link	base:drawer_hub_relay	c00003ff
 link	base:drawer_slim_2	c00003ff
 link	base:drawer_slim_4	c00003ff
 link	base:drawer_trim	c00003ff
+link	base:drill_power	3ff
+link	base:drill_shaker	3ff
 link	base:drive_shaft	3ff
 link	base:drop_collector	c00003ff
 link	base:dry_store_controller_t6	c00003ff
@@ -881,6 +890,7 @@ link	base:freq_vault_harmony	c00003ff
 link	base:fuel_basin_controller_t6	c00003ff
 link	base:fuel_basin_controller_t6_lit	c00003ff
 link	base:fuel_basin_controller_t6_ready	c00003ff
+link	base:fuel_canner	3ff
 link	base:fuel_cell_controller_t3	c00003ff
 link	base:fuel_cell_stack_t3	c00003ff
 link	base:fuel_cell_stack_t4	c00003ff
@@ -997,6 +1007,9 @@ link	base:incinerator_large_controller_t3_ready	c00003ff
 link	base:incinerator_large_liner_t3	c00003ff
 link	base:incinerator_t1	3ff
 link	base:incubator_t2	c00003ff
+link	base:indicator_lamp	cf000000
+link	base:indicator_lamp_red	cf000000
+link	base:indicator_lamp_yellow	cf000000
 link	base:industrial_lamp	c00003ff
 link	base:info_screen	c00003ff
 link	base:info_screen_lit	c00003ff
@@ -1112,10 +1125,11 @@ link	base:mixer_t1	c00003ff
 link	base:mixer_t2	3ff
 link	base:mixer_t3	3ff
 link	base:mixer_t4	3ff
+link	base:mob_sensor	cf000000
 link	base:mod_bench	3ff
 link	base:mold_press_t5	3ff
 link	base:monitor_screen	c00003ff
-link	base:moon_sensor	3ff
+link	base:moon_sensor	f000000
 link	base:moss_stone	c0000000
 link	base:mutagen_chamber_t4	c00003ff
 link	base:mutagen_maker_t3	c00003ff
@@ -1223,7 +1237,7 @@ link	base:plasma_turbine_controller_t5_ready	c00003ff
 link	base:plasma_vaporizer	c00003ff
 link	base:plate_brick	c00003ff
 link	base:plate_casing	c00003ff
-link	base:player_sensor	c00003ff
+link	base:player_sensor	cf000000
 link	base:pool_core_controller_t6	c00003ff
 link	base:pool_core_controller_t6_lit	c00003ff
 link	base:pool_core_controller_t6_ready	c00003ff
@@ -1264,6 +1278,7 @@ link	base:port_signal	c00003ff
 link	base:port_supply	c00003ff
 link	base:port_void	c00003ff
 link	base:press	3ff
+link	base:press_pump	3ff
 link	base:press_t2	3ff
 link	base:press_t3	3ff
 link	base:press_t4	3ff
@@ -1367,6 +1382,7 @@ link	base:resolver_stab_ring_t1	c00003ff
 link	base:resolver_stab_ring_t2	c00003ff
 link	base:resolver_stab_ring_t3	c00003ff
 link	base:resolver_status_panel	c00003ff
+link	base:ring_injector	3ff
 link	base:ritual_altar	3ff
 link	base:ritual_circle_mark	3ff
 link	base:ritual_circle_r3	3ff
@@ -1402,6 +1418,7 @@ link	base:scarecrow	3ff
 link	base:scrap_conveyor	3ff
 link	base:scrap_sorter	3ff
 link	base:seed_extractor_t1	c00003ff
+link	base:seed_loader	3ff
 link	base:semifluid_generator_t1	c00003ff
 link	base:sensor_stock	c00003ff
 link	base:separator_t3	3ff

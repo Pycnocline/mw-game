@@ -179,6 +179,13 @@ impl DrillSite {
         }
     }
 
+    /// 按 `unserved` 停下缺配套的钻机，配齐的接着钻；进度和攒下的矿都留着。
+    pub fn hold(&mut self, unserved: impl Fn(BlockPos) -> bool) {
+        for (&pos, row) in self.units.rows().iter_mut() {
+            row.unserved = unserved(pos);
+        }
+    }
+
     /// 把各格攒下的矿石交给宿主：`put(位置, 物品, 件数)` 返回放进输出缓冲的件数。
     pub fn drain(&mut self, mut put: impl FnMut(BlockPos, u32, u64) -> u64) {
         let mut rows = self.units.rows();

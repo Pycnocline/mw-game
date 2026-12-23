@@ -84,6 +84,7 @@ impl FactoryState {
         let factory = &mut self.industry.shop.factory;
         // 同一台柜子两套都可能认得，一起开关。
         let own = self.rigs.set_switch(factory, pos, on);
+        self.hold_drills();
         self.plant.site.set_switch(pos, on) || own
     }
 
