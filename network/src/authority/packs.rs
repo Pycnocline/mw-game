@@ -9,6 +9,9 @@ use mw_runtime::{
 };
 use mw_save::{DirStore, StateStore, WorldMeta};
 
+/// 客户端还装配不出来的玩法包：握手要求两边清单一致，开服按存档恢复时带上它就没人能进。
+const CLIENT_UNSUPPORTED: [&str; 1] = ["claims"];
+
 pub(super) struct PackInfo {
     pub requirements: PackRequirements,
     pub dormant: Vec<String>,
@@ -58,7 +61,7 @@ impl Resolved {
                 !cfg.restore_packs || selected.is_some_and(|s| s.version_of(m.id).is_some())
             })
             .collect::<Vec<_>>();
-        let plan = resolve_packs(ENGINE_VERSION, &manifest)
+        let mut plan = resolve_packs(ENGINE_VERSION, &manifest)
             .map_err(|e| anyhow!("invalid authority pack plan: {e:?}"))?;
         if cfg.restore_packs {
             if let Some(required) = selected {
@@ -66,6 +69,8 @@ impl Resolved {
                     .verify_against(&plan, cfg.missing_pack_policy)
                     .map_err(|e| anyhow!("authority pack compatibility error: {e:?}"))?;
             }
+            // 核对过版本再摘掉，存档里的记录留在历史里。
+            plan.ordered.retain(|m| !CLIENT_UNSUPPORTED.contains(&m.id));
             validate_groups(&plan)?;
         }
         let mut history = SavedPacks::default();
