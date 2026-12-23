@@ -42,6 +42,15 @@ pub(super) fn run_act(
     let done = check_and_commit(st, ticket, (player, op, now, digest), cmd);
     match done {
         Ok(receipt) => {
+            if matches!(cmd, AuthorityCommand::Break { .. }) && !st.creative(player) {
+                st.diets.record_activity(
+                    player.0,
+                    mw_mod_diet::Activity {
+                        blocks_broken: 1,
+                        ..mw_mod_diet::Activity::default()
+                    },
+                );
+            }
             super::farm::plan::settle(st, broken, st.world.now_ms());
             super::husbandry::plan::settle(st, pen_broken);
             let saved = st

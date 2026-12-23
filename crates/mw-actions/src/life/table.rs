@@ -50,8 +50,8 @@ static EAT: LifeSpec = LifeSpec {
 };
 static DAMAGE: LifeSpec = LifeSpec {
     kind: LifeKind::Damage,
-    check: &[VITALS],
-    apply: &[VITALS],
+    check: &[VITALS, DIET],
+    apply: &[VITALS, DIET],
     allowed: &[],
 };
 static TICK: LifeSpec = LifeSpec {

@@ -1,7 +1,7 @@
 //! 体征与饮食按游戏时间推进：与每刻步长无关、不补未在线的时间、死亡（熔岩）同批办完，
-//! 以及周围情况的判定。期望值按体征与饮食规则手推：
-//! 自然回复每 1500 ms 一点（受伤已过 4000 ms 的新记录立即可回），标准强度每 240000 ms 掉一格饱腹，
-//! 熔岩每 500 ms 一击 4 点，满生命 20 点。
+//! 期望值按双层饱食与活动消耗规则手推：
+//! 受伤已过 4000 ms 的记录立即可回，满饱食+饱和度每 500 ms 快回 1 点，
+//! 饱和度耗尽后饱食 >= 18 时每 4000 ms 常规回 1 点，熔岩每 500 ms 一击 4 点，满生命 20 点。
 
 use super::state::AuthorityState;
 use super::terrain::TerrainModule;
@@ -74,14 +74,17 @@ fn the_same_game_time_gives_the_same_state_at_any_step_size() {
         let mut st = host(Intensity::Standard, 10);
         run(&mut st, 1000, 1000); // 先让玩家有基线，之后的推进量只看游戏时间。
         let start = st.diets.clock[&P.0];
-        run(&mut st, step, 6000);
-        assert_eq!(st.diets.clock[&P.0] - start, 6, "{step}: 六个整秒");
-        // 10 + 6000/1500 = 14；饱腹 6000 ms 内不掉。
-        assert_eq!(health(&st), 14, "{step}");
-        assert_eq!(st.diets.get(P.0).unwrap().bar(), 20);
-        run(&mut st, step, 234_000);
-        // 饱食不再按时间被动衰减，仍保持 20；生命早已封顶 20。
-        assert_eq!((health(&st), st.diets.get(P.0).unwrap().bar()), (20, 20));
+        run(&mut st, step, 8000);
+        assert_eq!(st.diets.clock[&P.0] - start, 8, "{step}: 八个整秒");
+        // 前 2 秒满饱食+饱和度快速回血（10 -> 12 -> 14，耗光饱和度），随后常规每 4 秒 1 点（14 -> 15）。
+        assert_eq!(health(&st), 15, "{step}");
+        assert!(
+            st.diets.get(P.0).unwrap().bar() < 20,
+            "回血应消耗饱和度与饱食度"
+        );
+        run(&mut st, step, 232_000);
+        // 饱和度耗尽后常规回血至 16 HP（饱食度降至 16，低于 18 停止自然回复），三种步长完全一致。
+        assert_eq!((health(&st), st.diets.get(P.0).unwrap().bar()), (16, 16));
         seen.push((st.diets.get(P.0).unwrap().clone(), st.diets.stable_rev(P.0)));
     }
     assert!(
@@ -104,13 +107,13 @@ fn time_before_a_player_is_online_is_not_made_up_and_dead_players_stop() {
     st.active_players.insert(P, 0);
     run(&mut st, 1000, 1000); // 入线的这一刻只立基线。
     assert_eq!((health(&st), st.diets.stable_rev(P.0)), (10, 0));
-    run(&mut st, 1000, 3000);
+    run(&mut st, 1000, 8000);
     assert_eq!(
         (health(&st), st.diets.stable_rev(P.0)),
-        (12, 3),
-        "之后三秒回两点"
+        (15, 8),
+        "前 2 秒快回至 14，随后常规回血至 15"
     );
-    st.hurt(P, 12, DamageSource::Command).unwrap();
+    st.hurt(P, 15, DamageSource::Command).unwrap();
     assert!(st.vitals.rec(P.0).unwrap().is_dead());
     let rev = st.diets.stable_rev(P.0);
     run(&mut st, 1000, 5000);
@@ -124,7 +127,9 @@ fn standing_in_lava_kills_inside_the_tick_and_the_diet_moves_with_it() {
     assert!(env.in_lava && !env.in_water);
     let mut quanta = 0;
     while !st.vitals.rec(P.0).unwrap().is_dead() {
-        let plan = st.plan_tick(P, 1000, env).unwrap();
+        let plan = st
+            .plan_tick(P, 1000, env, mw_mod_diet::Activity::default())
+            .unwrap();
         let done = st.commit_hurt(
             plan,
             (P, mw_session::OpId(0), 0, mw_session::Digest(0)),
@@ -158,4 +163,43 @@ fn surroundings_follow_the_blocks_around_the_feet() {
     assert!(void.below_void);
     let buried = st.surroundings_at([8.5, -1.0, 8.5]).unwrap();
     assert!(buried.head_in_solid, "头在石板里");
+}
+
+#[test]
+fn server_activity_drains_saturation_and_food_and_clears_pending() {
+    let mut st = host(Intensity::Standard, 20);
+    run(&mut st, 1000, 1000); // 立基线
+    let before = st.diets.get(P.0).unwrap().clone();
+    assert_eq!((before.bar(), before.saturation()), (20, 5_000));
+    // 疾跑 40 m（4.0 消耗）+ 跳跃 20 次（1.0 消耗）= 5.0 消耗，扣减饱和度。
+    st.diets.record_activity(
+        P.0,
+        mw_mod_diet::Activity {
+            sprint_mm: 40_000,
+            jumps: 20,
+            ..Default::default()
+        },
+    );
+    run(&mut st, 1000, 1000);
+    let after = st.diets.get(P.0).unwrap();
+    assert!(
+        after.saturation() < before.saturation(),
+        "权威活动消耗应扣减饱和度"
+    );
+    // 再次推进 1 秒，先前已清空，静止不再额外消耗。
+    let sat_after = after.saturation();
+    let bar_after = after.bar();
+    run(&mut st, 1000, 1000);
+    let idle = st.diets.get(P.0).unwrap();
+    assert_eq!((idle.bar(), idle.saturation()), (bar_after, sat_after));
+}
+
+#[test]
+fn low_food_blocks_sprint_flag() {
+    let mut st = host(Intensity::Standard, 20);
+    assert!(!st.diets.sprint_blocked(P.0));
+    st.diets
+        .state
+        .insert(P.0, PlayerDiet::from_text("standard 6").unwrap());
+    assert!(st.diets.sprint_blocked(P.0));
 }

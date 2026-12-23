@@ -63,6 +63,8 @@ pub struct Death {
 pub struct Outcome {
     /// 实际生效的伤害，先发生的在前。
     pub hits: Vec<Hit>,
+    /// 本次操作自然回复的生命点数。
+    pub healed: u32,
     /// 本次操作中发生的死亡，至多一次。
     pub death: Option<Death>,
 }

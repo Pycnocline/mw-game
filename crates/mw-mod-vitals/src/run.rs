@@ -43,7 +43,9 @@ pub(crate) fn run(
                 let total = carry + dt_ms;
                 carry = total % STEP_MS;
                 for _ in 0..total / STEP_MS {
-                    out.hits.extend(v.tick(&env, STEP_MS));
+                    let (hits, healed) = v.tick_with_heal(&env, STEP_MS);
+                    out.hits.extend(hits);
+                    out.healed = out.healed.saturating_add(healed);
                 }
             }
         }

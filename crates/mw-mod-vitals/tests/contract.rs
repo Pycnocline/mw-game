@@ -12,6 +12,8 @@ const WATER: Surroundings = Surroundings {
     head_in_solid: false,
     below_void: false,
     regen: true,
+    fast_regen: false,
+    starving: false,
 };
 const LAND: Surroundings = Surroundings {
     in_lava: false,
@@ -20,6 +22,8 @@ const LAND: Surroundings = Surroundings {
     head_in_solid: false,
     below_void: false,
     regen: true,
+    fast_regen: false,
+    starving: false,
 };
 
 #[test]

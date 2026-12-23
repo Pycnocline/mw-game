@@ -97,7 +97,27 @@ fn legacy_text_import() {
             (20, false, None)
         );
     }
-    // 与 `Vitals::to_text` 往返一致。
+}
+
+#[test]
+fn starve_timer_round_trips_and_zero_stays_v1_compatible() {
+    let mut st = state_with(&[1]);
+    let starve = Surroundings {
+        starving: true,
+        ..Surroundings::default()
+    };
+    run(&mut st, &intent(1, tick(1_250, starve))).unwrap();
+    assert_eq!(st.rec(1).unwrap().snap.starve_ms, 1_250);
+    let sys = VitalsSystem::with_state(st.clone());
+    let bytes = sys.save();
+    let back = sys.restore(1, &bytes).unwrap();
+    assert_eq!(back.state().rec(1).unwrap().snap.starve_ms, 1_250);
+    assert_eq!(back.save(), bytes);
+}
+
+#[test]
+fn legacy_vitals_to_text_round_trips() {
+    let cfg = VitalsConfig::default();
     let mut v = mw_vitals::Vitals::default();
     v.apply_damage(DamageSource::Other, 5);
     assert_eq!(parse_legacy(&cfg, &v.to_text()).rec.health(), 15);

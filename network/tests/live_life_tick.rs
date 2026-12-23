@@ -1,6 +1,6 @@
 //! 服务端体征与饮食推进：只依赖游戏时间，与每刻步长无关；落盘、重启与崩溃重放后状态一致。
-//! 期望值按规则手推：自然回复每 1500 ms 一点（受伤已过 4000 ms 的记录立即可回），
-//! 标准强度每 240000 ms 掉一格饱腹，每个整游戏秒提交一次（体征与饮食各加一次修订）。
+//! 期望值按双层饱食与活动消耗规则手推：受伤已过 4000 ms 的记录立即可回，满饱食+饱和度每 500 ms 快回 1 点，
+//! 饱和度耗尽后饱食 >= 18 时每 4000 ms 常规回 1 点，每个整游戏秒提交一次（体征与饮食各加一次修订）。
 
 use anyhow::Result;
 use mw_network::identity::Identity;
@@ -50,21 +50,19 @@ async fn regen_and_hunger_follow_game_time_whatever_the_step() -> Result<()> {
         find(&u.client, "berry").await?;
         let step = u64::from(tick_ms);
         run(&u, step, step).await?; // 立基线
-        run(&u, step, 6000).await?;
+        run(&u, step, 8000).await?;
         u.auth.save_at_boundary(&dir)?;
-        // 6 个整秒：生命 10 + 6000/1500 = 14；饱腹还没到掉一格的 240 秒。
-        let (rev6, diet6) = diet_on_disk(&dir, &blocks)?;
-        assert_eq!((health_on_disk(&dir, &blocks)?, rev6), (14, 6), "{tick_ms}");
-        assert!(diet6.starts_with("standard 20"));
-        run(&u, step, 234_000).await?;
+        // 前 2 秒快回（10 -> 12 -> 14），随后常规回血（14 -> 15）。
+        let (rev8, diet8) = diet_on_disk(&dir, &blocks)?;
+        assert_eq!((health_on_disk(&dir, &blocks)?, rev8), (15, 8), "{tick_ms}");
+        assert!(diet8.starts_with("standard "));
+        run(&u, step, 232_000).await?;
         u.auth.save_at_boundary(&dir)?;
         let (rev, diet) = diet_on_disk(&dir, &blocks)?;
-        // 满 240 秒：饱食不再按时间被动衰减，仍保持 20，生命封顶 20。
-        assert_eq!(
-            (health_on_disk(&dir, &blocks)?, rev, diet.as_str()),
-            (20, 240, "standard 20")
-        );
-        seen.push((diet6, diet));
+        // 回血烧干饱和度与饱食度至 16（低于 18 停止回血），两种步长逐字相同。
+        assert_eq!((health_on_disk(&dir, &blocks)?, rev), (16, 240));
+        assert!(diet.starts_with("standard 16"), "{diet}");
+        seen.push((diet8, diet));
         u.handle.abort();
     }
     assert_eq!(seen[0], seen[1], "两种步长的饮食状态逐字相同");
@@ -79,16 +77,16 @@ async fn a_crash_replays_the_ticks_and_a_restart_keeps_the_state() -> Result<()>
     let u = up(&dir, &id, 250).await?;
     find(&u.client, "berry").await?;
     run(&u, 250, 250).await?;
-    run(&u, 250, 6000).await?;
+    run(&u, 250, 8000).await?;
     crash(u).await;
 
-    // 没有边界存档，六个整秒的推进只在日志里：重放后与不崩溃一样。
+    // 没有边界存档，八个整秒的推进只在日志里：重放后与不崩溃一样。
     let u = up(&dir, &id, 250).await?;
     u.auth.save_at_boundary(&dir)?;
-    assert_eq!(health_on_disk(&dir, &blocks)?, 14);
+    assert_eq!(health_on_disk(&dir, &blocks)?, 15);
     let (rev, diet) = diet_on_disk(&dir, &blocks)?;
-    assert_eq!(rev, 6);
-    assert!(diet.starts_with("standard 20"), "{diet}");
+    assert_eq!(rev, 8);
+    assert!(diet.starts_with("standard "), "{diet}");
     crash(u).await;
 
     // 边界之后再崩溃：已含的记录不再重放，状态不变；重启后的新玩家活动从新基线起算，不补停机的时间。
@@ -100,7 +98,7 @@ async fn a_crash_replays_the_ticks_and_a_restart_keeps_the_state() -> Result<()>
             health_on_disk(&dir, &blocks)?,
             diet_on_disk(&dir, &blocks)?.0
         ),
-        (14, 6)
+        (15, 8)
     );
     u.handle.abort();
     Ok(())

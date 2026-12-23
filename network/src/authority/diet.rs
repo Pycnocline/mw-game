@@ -37,6 +37,12 @@ pub(super) struct DietHost {
     pub(super) stored: BTreeMap<u64, Shard>,
     /// 盘上已有分片的玩家，索引域据此写出。
     pub(super) indexed: BTreeSet<u64>,
+    /// 自上一推进格起累计的权威活动量（仅内存）。
+    pending_activity: BTreeMap<u64, mw_mod_diet::Activity>,
+    /// 各玩家上次完成进食的游戏时刻，用于按食物 `eat_ms` 核对最小间隔。
+    last_eat_ms: BTreeMap<u64, u64>,
+    /// 食物键到进食时长（毫秒）的映射。
+    eat_ms: BTreeMap<String, u32>,
 }
 
 impl DietHost {
@@ -47,6 +53,7 @@ impl DietHost {
         stored: BTreeMap<u64, Shard>,
     ) -> Self {
         let mut state = Diets::new();
+        let mut eat_ms = BTreeMap::new();
         for id in items.ids() {
             let def = items.get(id);
             if let Some(food) = &def.food {
@@ -57,6 +64,7 @@ impl DietHost {
                     always_edible: food.always_edible,
                     groups: food.groups.clone(),
                 };
+                eat_ms.insert(def.key.clone(), food.eat_duration_ms());
                 state.set_food(def.key.clone(), info);
             }
         }
@@ -68,6 +76,9 @@ impl DietHost {
             saved: BTreeMap::new(),
             indexed: stored.keys().copied().collect(),
             stored,
+            pending_activity: BTreeMap::new(),
+            last_eat_ms: BTreeMap::new(),
+            eat_ms,
         }
     }
 
@@ -88,6 +99,36 @@ impl DietHost {
 
     pub(super) fn get(&self, player: u64) -> Option<&PlayerDiet> {
         self.state.get(player)
+    }
+
+    pub(super) fn record_activity(&mut self, player: u64, act: mw_mod_diet::Activity) {
+        if act.is_empty() {
+            return;
+        }
+        self.pending_activity.entry(player).or_default().merge(&act);
+    }
+
+    pub(super) fn take_activity(&mut self, player: u64) -> mw_mod_diet::Activity {
+        self.pending_activity.remove(&player).unwrap_or_default()
+    }
+
+    pub(super) fn sprint_blocked(&self, player: u64) -> bool {
+        self.state.limits(player).is_some_and(|l| l.sprint_blocked)
+    }
+
+    pub(super) fn food_eat_ms(&self, item: &str) -> u32 {
+        self.eat_ms.get(item).copied().unwrap_or(1600)
+    }
+
+    pub(super) fn can_eat_at(&self, player: u64, now_ms: u64, eat_ms: u32) -> bool {
+        match self.last_eat_ms.get(&player) {
+            Some(&last) => now_ms.saturating_sub(last) >= u64::from(eat_ms),
+            None => true,
+        }
+    }
+
+    pub(super) fn mark_ate(&mut self, player: u64, now_ms: u64) {
+        self.last_eat_ms.insert(player, now_ms);
     }
 
     /// 跨重启的稳定修订，新玩家为 0。

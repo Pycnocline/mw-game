@@ -26,8 +26,15 @@ pub(crate) fn write_rec(w: &mut Writer, rec: &VitalsRec) {
     ] {
         w.u32(v);
     }
-    w.u8(u8::from(s.dead) | (u8::from(s.invulnerable) << 1) | (u8::from(rec.relic_done) << 2))
+    let has_starve = s.starve_ms > 0;
+    w.u8(u8::from(s.dead)
+        | (u8::from(s.invulnerable) << 1)
+        | (u8::from(rec.relic_done) << 2)
+        | (u8::from(has_starve) << 3))
         .u64(rec.death_seq);
+    if has_starve {
+        w.u32(s.starve_ms);
+    }
 }
 
 pub(crate) fn read_rec(r: &mut Reader<'_>) -> Result<VitalsRec, String> {
@@ -36,10 +43,11 @@ pub(crate) fn read_rec(r: &mut Reader<'_>) -> Result<VitalsRec, String> {
         *v = r.u32()?;
     }
     let flags = r.u8()?;
-    if flags > 7 {
+    if flags > 15 {
         return Err("标志位无效".into());
     }
     let death_seq = r.u64()?;
+    let starve_ms = if flags & 8 != 0 { r.u32()? } else { 0 };
     let snap = Snapshot {
         health: n[0],
         air_ms: n[1],
@@ -52,6 +60,7 @@ pub(crate) fn read_rec(r: &mut Reader<'_>) -> Result<VitalsRec, String> {
         drown_ms: n[8],
         suffocate_ms: n[9],
         void_ms: n[10],
+        starve_ms,
         dead: flags & 1 != 0,
         invulnerable: flags & 2 != 0,
     };

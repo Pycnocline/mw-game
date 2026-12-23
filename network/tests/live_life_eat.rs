@@ -61,9 +61,20 @@ async fn eating_takes_one_item_feeds_by_its_satiety_and_replays_the_same_receipt
     assert_eq!(rev, 5);
     assert!(text.starts_with("standard 13"), "{text}");
 
-    // 烤肉 +6：13 → 19；再吃一份莓果 +3 会超过上限，按单机规则封顶在 20。
-    assert_eq!(eat(&u, 4, "roast_meat", Mode::Tcp).await?, receipt(6));
-    assert_eq!(eat(&u, 5, "berry", Mode::Tcp).await?, receipt(7));
+    // 未满进食时长（1600 ms）就再次发送不同操作号的进食命令应被拒绝。
+    assert!(eat(&u, 99, "roast_meat", Mode::Tcp).await.is_err());
+    assert_eq!(find(&u.client, "roast_meat").await?.1, 1);
+    for _ in 0..40 {
+        u.auth.tick()?;
+    }
+
+    // 等待 40×50 ms = 2000 ms 推进了 2 个体征整秒格，饮食修订由 5 升至 7；
+    // 烤肉 +6：13 → 19，修订 7 → 8；再等待 2000 ms（8 → 10）后吃莓果 +3 封顶在 20，修订 10 → 11。
+    assert_eq!(eat(&u, 4, "roast_meat", Mode::Tcp).await?, receipt(8));
+    for _ in 0..40 {
+        u.auth.tick()?;
+    }
+    assert_eq!(eat(&u, 5, "berry", Mode::Tcp).await?, receipt(11));
     assert_eq!(find(&u.client, "berry").await?.1, 0);
     assert_eq!(find(&u.client, "roast_meat").await?.1, 0);
     u.auth.save_at_boundary(&dir)?;
@@ -144,9 +155,12 @@ async fn the_diet_survives_a_restart_and_a_crash_replays_the_meal_once() -> Resu
     give(&u.client, 1, "berry", 3).await?;
     let first = eat(&u, 2, "berry", Mode::Tcp).await?;
     u.auth.save_at_boundary(&dir)?;
-    // 边界之后再吃一份，然后崩溃：这一份只在日志里。
+    for _ in 0..40 {
+        u.auth.tick()?;
+    }
+    // 边界之后等 2000 ms（推进 2 格：5 → 7）再吃一份，修订 7 → 8，然后崩溃：这一份只在日志里。
     let second = eat(&u, 3, "berry", Mode::Tcp).await?;
-    assert_eq!((first, second), (receipt(5), receipt(6)));
+    assert_eq!((first, second), (receipt(5), receipt(8)));
     crash(u).await;
 
     // 重放：饱腹 10+3+3 = 16，背包 3-2 = 1；原号得原回执，不再扣料。
@@ -157,13 +171,13 @@ async fn the_diet_survives_a_restart_and_a_crash_replays_the_meal_once() -> Resu
     assert_eq!(find(&u.client, "berry").await?.1, 1);
     u.auth.save_at_boundary(&dir)?;
     let (rev, text) = diet_on_disk(&dir, &blocks)?;
-    assert_eq!(rev, 6);
+    assert_eq!(rev, 8);
     assert!(text.starts_with("standard 16"), "{text}");
     crash(u).await;
 
     // 边界之后再崩溃：已含的记录不再重放，饮食不变；新的一餐从 16 接着加到 19。
     let u = up(&dir, &id).await?;
-    assert_eq!(eat(&u, 4, "berry", Mode::Tcp).await?, receipt(7));
+    assert_eq!(eat(&u, 4, "berry", Mode::Tcp).await?, receipt(9));
     u.auth.save_at_boundary(&dir)?;
     assert!(diet_on_disk(&dir, &blocks)?.1.starts_with("standard 19"));
     u.handle.abort();

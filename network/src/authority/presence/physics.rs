@@ -153,8 +153,20 @@ pub(super) fn consume_with_passive(
     passive: [f32; 3],
     creative: bool,
 ) -> Option<Budget> {
+    consume_with_passive_capped(budget, ms, way, passive, creative, 22.)
+}
+
+/// 同 [`consume_with_passive`]，允许收紧主动水平速度上限（如低饱食禁疾跑）。
+pub(super) fn consume_with_passive_capped(
+    budget: &Budget,
+    ms: u64,
+    way: [f32; 3],
+    passive: [f32; 3],
+    creative: bool,
+    horiz_cap: f32,
+) -> Option<Budget> {
     if passive == [0.0; 3] {
-        return budget.consume(ms, [0.0; 3], way, creative);
+        return budget.consume_capped(ms, [0.0; 3], way, creative, horiz_cap);
     }
     // 只有与合法被动滑移同向的分量才抵扣，反向或超出的部分仍全额扣主动预算。
     let active: [f32; 3] = std::array::from_fn(|i| {
@@ -169,7 +181,7 @@ pub(super) fn consume_with_passive(
             way[i]
         }
     });
-    budget.consume(ms, [0.0; 3], active, creative)
+    budget.consume_capped(ms, [0.0; 3], active, creative, horiz_cap)
 }
 
 /// 按实测位移与约束状态推导服务端权威的运动模式和局部速度。

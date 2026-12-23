@@ -15,8 +15,12 @@ pub struct Surroundings {
     pub head_in_solid: bool,
     /// 掉到了世界底部以下。
     pub below_void: bool,
-    /// 允许自然回复。饱腹为 0 时宿主传假。
+    /// 允许自然回复。饱腹低于 18 时宿主传假。
     pub regen: bool,
+    /// 满饱食且有饱和度，启用快速自然回复。
+    pub fast_regen: bool,
+    /// 饱食度归零，周期性触发饥饿扣血。
+    pub starving: bool,
 }
 
 /// 一次实际生效的伤害。

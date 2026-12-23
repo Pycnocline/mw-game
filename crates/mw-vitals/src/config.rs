@@ -27,8 +27,16 @@ pub struct VitalsConfig {
     pub safe_fall: f32,
     /// 受伤后多久开始自然回复。
     pub regen_delay_ms: u32,
-    /// 自然回复每 1 点的间隔。
+    /// 满饱食且有饱和度时快速自然回复每 1 点的间隔。
+    pub fast_regen_interval_ms: u32,
+    /// 常规自然回复每 1 点的间隔。
     pub regen_interval_ms: u32,
+    /// 饱食归零后饥饿扣血的间隔。
+    pub starve_interval_ms: u32,
+    /// 每次饥饿扣血的点数。
+    pub starve_damage: u32,
+    /// 饥饿扣血保留的最低生命值（默认 1 不致死，设为 0 可饿死）。
+    pub starve_floor: u32,
     /// 环境伤害能否致死；为假时最多降到 1 点。
     pub env_can_kill: bool,
 }
@@ -54,7 +62,11 @@ impl Default for VitalsConfig {
             respawn_invuln_ms: 5_000,
             safe_fall: 3.0,
             regen_delay_ms: 4_000,
-            regen_interval_ms: 1_500,
+            fast_regen_interval_ms: 500,
+            regen_interval_ms: 4_000,
+            starve_interval_ms: 4_000,
+            starve_damage: 1,
+            starve_floor: 1,
             env_can_kill: true,
         }
     }

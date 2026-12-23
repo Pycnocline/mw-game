@@ -7,8 +7,8 @@
 //!    掉出世界（脚底低于 y=1）的死亡与单机一样改在世界出生点；
 //! 3. 没有可用落点（或没登记箱子方块）时改走 `death_scatter`，物品作为掉落物散在原地。
 //!
-//! 伤害与遗物合成一份体征差量（一次修订加一），所以崩溃只会看到“没死”或“死了且已办完”，不会有“死了没办”的中间态；区块未加载等无法办完时整次拒绝，没有任何状态被改动。
-//! 体征推进（`plan_tick`）与伤害走同一套规划：推进里发生的死亡（熔岩、溺水、坠入虚空）同样在这一次提交里办完遗物，饮食随体征一起推进，两个域的差量并进同一步。环境域本节点只在睡觉时读，这里按默认空视图传入。
+//! 伤害与遗物合成一份体征差量（修订加一），避免“死了没办”的中间态；无法办完时整次拒绝。
+//! `plan_tick` 与伤害共用这套规划：推进里的死亡同样在本次提交办完遗物，饮食随体征同一步推进。
 
 use super::act_terrain::LocalTerrain;
 use super::act_views::DropsSnap;
@@ -31,6 +31,7 @@ use mw_session::PlayerId;
 use mw_world::environment::{Environment, WeatherRegistry, DEFAULT_DAY_MS};
 
 /// 一次伤害推演的结果，等待提交：按序的若干步，第一步含体征写入。
+#[derive(Default)]
 pub(super) struct HurtPlan {
     pub(super) steps: Vec<Step>,
     pub(super) notice: Option<DeathNotice>,
@@ -83,29 +84,28 @@ impl AuthorityState {
             .core(player.0)
             .ok_or_else(|| anyhow!("player not present"))?;
         if core.mode == Mode::Creative && cause != DamageSource::Command {
-            return Ok(HurtPlan {
-                steps: Vec::new(),
-                notice: None,
-                died: false,
-            });
+            return Ok(HurtPlan::default());
         }
         self.plan_hit(player, LifeAction::Damage { amount, cause })
     }
 
     /// 推演 `player` 在 `dt_ms` 游戏毫秒里的体征与饮食推进，期间周围情况 `env` 不变。
-    /// 推进里死亡则与伤害一样当场办完遗物。玩家不在场或已死亡时拒绝。
     pub(super) fn plan_tick(
         &self,
         player: PlayerId,
         dt_ms: u32,
         env: Surroundings,
+        activity: mw_mod_diet::Activity,
     ) -> Result<HurtPlan> {
-        let dead = self.vitals.rec(player.0).map(|r| r.is_dead());
-        ensure!(dead == Some(false), "player absent or dead");
+        ensure!(
+            self.vitals.rec(player.0).map(|r| r.is_dead()) == Some(false),
+            "player absent or dead"
+        );
         let tick = LifeAction::Tick {
             dt_ms,
             env,
-            sprinting: false,
+            sprinting: activity.sprint_mm > 0 || activity.sprint_jumps > 0,
+            activity,
         };
         self.plan_hit(player, tick)
     }
@@ -121,11 +121,7 @@ impl AuthorityState {
             .state
             .core(player.0)
             .ok_or_else(|| anyhow!("player not present"))?;
-        let mut plan = HurtPlan {
-            steps: Vec::new(),
-            notice: None,
-            died: false,
-        };
+        let mut plan = HurtPlan::default();
         let now = self.world.now_ms();
         let diet = self.diets.view(player.0, core.mode == Mode::Creative);
         let env = env_stub()?;

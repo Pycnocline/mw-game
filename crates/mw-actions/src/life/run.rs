@@ -69,15 +69,16 @@ fn check(
         (VITALS, LifeAction::Damage { amount, cause }) => {
             vit::check_damage(v, who, *amount, *cause, plans)
         }
+        (DIET, LifeAction::Damage { .. }) => vit::check_damage_diet(v, who, plans),
         (VITALS, LifeAction::Tick { dt_ms, env, .. }) => {
             vit::check_tick(v, who, *dt_ms, *env, plans)
         }
         (
             DIET,
             LifeAction::Tick {
-                dt_ms, sprinting, ..
+                dt_ms, activity, ..
             },
-        ) => vit::check_elapse(v, who, *dt_ms, *sprinting, plans),
+        ) => vit::check_elapse(v, who, *dt_ms, *activity, plans),
         _ => Err(Reject::Invalid("操作表与接线不符")),
     }
 }

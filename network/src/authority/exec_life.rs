@@ -171,6 +171,9 @@ fn commit(
     if let AuthorityCommand::Sleep { bed } = *cmd {
         st.note_sleep(player, bed, !Stage::is_empty(&env));
     }
+    if matches!(cmd, AuthorityCommand::Eat { .. }) {
+        st.diets.mark_ate(player.0, st.world.now_ms());
+    }
     Ok(expected)
 }
 

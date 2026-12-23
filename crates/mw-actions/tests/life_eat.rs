@@ -96,6 +96,7 @@ fn tick(dt_ms: u32) -> LifeAction {
         dt_ms,
         env: Surroundings::default(),
         sprinting: false,
+        activity: mw_mod_diet::Activity::default(),
     }
 }
 
@@ -117,7 +118,12 @@ fn tick_advances_vitals_and_diet_and_is_split_invariant() {
     assert_eq!(one, run(&[50, 59_950]));
     assert_eq!(one, run(&[60_000]));
     let fresh = run(&[]);
-    assert_ne!(one.1, fresh.1, "饮食随时间消耗");
+    assert_eq!(one.0.health(), fresh.0.health());
+    assert!(
+        one.1.contains("bar: 17, saturation: 0, exhaustion: 0"),
+        "静止不动且无回血时不消耗饱食: {}",
+        one.1
+    );
 }
 
 #[test]
@@ -127,7 +133,6 @@ fn tick_takes_regen_from_diet_limits_and_too_long_is_rejected() {
     let before = w.digest();
     assert!(matches!(w.exec(&req), Err(Reject::Invalid(_))));
     assert_eq!(w.digest(), before);
-    // 宿主传 regen=true 也不能越过饮食限制：这里只验证请求通过且体征被推进。
     let env = Surroundings {
         regen: true,
         ..Surroundings::default()
@@ -138,9 +143,45 @@ fn tick_takes_regen_from_diet_limits_and_too_long_is_rejected() {
             dt_ms: 1000,
             env,
             sprinting: true,
+            activity: mw_mod_diet::Activity {
+                sprint_mm: 40_000,
+                ..mw_mod_diet::Activity::default()
+            },
         },
     );
+    let bar_before = w.diet.diet(ME).unwrap().bar();
     let out = w.exec(&req).unwrap();
     assert_eq!(out.output[..2], [16, 0]);
     assert_eq!(out.touched.len(), 2);
+    assert_eq!(
+        w.diet.diet(ME).unwrap().bar(),
+        bar_before - 1,
+        "饱和度已为 0 时活动消耗直接扣饱食度"
+    );
+}
+
+#[test]
+fn damage_charges_exhaustion_and_healing_burns_saturation() {
+    let mut w = World::new();
+    w.diet.insert(ME, mw_mod_diet::PlayerDiet::fresh());
+    // 受到一次非饥饿伤害应记 +0.10 消耗。
+    let req = w.request(
+        ME,
+        LifeAction::Damage {
+            amount: 4,
+            cause: DamageSource::Mob(1),
+        },
+    );
+    w.exec(&req).unwrap();
+    assert_eq!(w.vitals.rec(ME).unwrap().health(), 16);
+    assert_eq!(w.diet.diet(ME).unwrap().exhaustion(), 100_000);
+    // 满饱食 + 有饱和度时每 500 ms 回血 1 点并扣 +6.0 消耗（前 4000 ms 为受伤延迟）。
+    let sat_before = w.diet.diet(ME).unwrap().saturation();
+    let req = w.request(ME, tick(4_500));
+    w.exec(&req).unwrap();
+    assert_eq!(w.vitals.rec(ME).unwrap().health(), 17);
+    assert!(
+        w.diet.diet(ME).unwrap().saturation() < sat_before,
+        "快速回血应消耗饱和度"
+    );
 }

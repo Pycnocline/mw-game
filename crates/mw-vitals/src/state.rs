@@ -17,6 +17,7 @@ pub struct Vitals {
     pub(crate) drown_ms: u32,
     pub(crate) suffocate_ms: u32,
     pub(crate) void_ms: u32,
+    pub(crate) starve_ms: u32,
     pub(crate) dead: bool,
     pub(crate) invulnerable: bool,
 }
@@ -42,6 +43,7 @@ impl Vitals {
             drown_ms: 0,
             suffocate_ms: cfg.suffocate_interval_ms,
             void_ms: cfg.void_interval_ms,
+            starve_ms: 0,
             dead: false,
             invulnerable: false,
             cfg,
@@ -94,7 +96,11 @@ impl Vitals {
         if !source.bypasses_protection() && (self.invulnerable || self.invuln_ms > 0) {
             return None;
         }
-        let floor = u32::from(source.is_environmental() && !self.cfg.env_can_kill);
+        let floor = if source == DamageSource::Starvation {
+            self.cfg.starve_floor
+        } else {
+            u32::from(source.is_environmental() && !self.cfg.env_can_kill)
+        };
         let left = self
             .health
             .saturating_sub(amount)
@@ -149,11 +155,16 @@ impl Vitals {
         }
     }
 
-    /// 推进 `dt_ms` 毫秒，返回这段时间里生效的伤害，先发生的在前。
+    /// 推进 `dt_ms` 毫秒，返回这段时间里生效的伤害（先发生的在前）。
     pub fn tick(&mut self, env: &Surroundings, dt_ms: u32) -> Vec<Hit> {
+        self.tick_with_heal(env, dt_ms).0
+    }
+
+    /// 推进 `dt_ms` 毫秒，返回 `(生效的伤害, 本段自然回复生命点数)`。
+    pub fn tick_with_heal(&mut self, env: &Surroundings, dt_ms: u32) -> (Vec<Hit>, u32) {
         let mut hits = Vec::new();
         if self.dead {
-            return hits;
+            return (hits, 0);
         }
         let cfg = self.cfg.clone();
         self.invuln_ms = self.invuln_ms.saturating_sub(dt_ms);
@@ -225,21 +236,31 @@ impl Vitals {
             true,
         );
         self.repeat_hit(&mut hits, DamageSource::Void, cfg.void_damage, n);
-        // 自然回复：受伤后过一阵才开始，之后每个间隔 1 点。
+        // 饥饿：饱食归零时按间隔扣血，受 starve_floor 保护。
+        let starving = env.starving && !self.invulnerable;
+        let n = due(
+            &mut self.starve_ms,
+            starving,
+            dt_ms,
+            cfg.starve_interval_ms,
+            false,
+        );
+        self.repeat_hit(&mut hits, DamageSource::Starvation, cfg.starve_damage, n);
+        // 自然回复：受伤后过一阵才开始；满饱食且有饱和度走快速间隔。
+        let mut healed = 0;
         let eligible = env.regen && !self.dead && self.health < cfg.max_health;
         if eligible && self.since_hurt_ms >= cfg.regen_delay_ms {
-            let points = due(
-                &mut self.regen_ms,
-                true,
-                dt_ms,
-                cfg.regen_interval_ms,
-                false,
-            );
-            self.heal(points.min(u64::from(cfg.max_health)) as u32);
+            let interval = if env.fast_regen {
+                cfg.fast_regen_interval_ms
+            } else {
+                cfg.regen_interval_ms
+            };
+            let points = due(&mut self.regen_ms, true, dt_ms, interval, false);
+            healed = self.heal(points.min(u64::from(cfg.max_health)) as u32);
         } else {
             self.regen_ms = 0;
         }
-        hits
+        (hits, healed)
     }
 
     /// 存档文本：`生命 氧气毫秒`。

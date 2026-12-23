@@ -93,6 +93,8 @@ impl VoxelGame {
             if self.dispatch_attack_actor(hit.id, &mut io) {
                 self.attack_cooldown_ms = MELEE_COOLDOWN_MS;
                 attacked = true;
+                self.life.pending_activity.attacks =
+                    self.life.pending_activity.attacks.saturating_add(1);
                 self.hit_feedback(hit.id, seen);
             }
         }

@@ -152,8 +152,8 @@ fn regen_waits_then_heals_and_stops_without_permission() {
     };
     run(&mut v, &ok, 3_000);
     assert_eq!(v.health(), 10, "受伤后 4 秒才开始回复");
-    run(&mut v, &ok, 3_000);
-    assert_eq!(v.health(), 11);
+    run(&mut v, &ok, 5_000);
+    assert_eq!(v.health(), 11, "常规回血每 4 秒 1 点");
     let no = Surroundings::default();
     run(&mut v, &no, 10_000);
     assert_eq!(v.health(), 11, "饱腹为 0 时宿主不给回复许可");

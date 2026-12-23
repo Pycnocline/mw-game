@@ -16,6 +16,7 @@ pub struct Snapshot {
     pub drown_ms: u32,
     pub suffocate_ms: u32,
     pub void_ms: u32,
+    pub starve_ms: u32,
     pub dead: bool,
     pub invulnerable: bool,
 }
@@ -35,6 +36,7 @@ impl Vitals {
             drown_ms: self.drown_ms,
             suffocate_ms: self.suffocate_ms,
             void_ms: self.void_ms,
+            starve_ms: self.starve_ms,
             dead: self.dead,
             invulnerable: self.invulnerable,
         }
@@ -54,6 +56,7 @@ impl Vitals {
         v.drown_ms = s.drown_ms;
         v.suffocate_ms = s.suffocate_ms;
         v.void_ms = s.void_ms;
+        v.starve_ms = s.starve_ms;
         v.dead = v.health == 0;
         v.invulnerable = s.invulnerable;
         v

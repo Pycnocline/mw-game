@@ -19,6 +19,15 @@ pub(super) fn run_attack(
         .unwrap_or_else(|| super::combat::attack::run(st, ticket, who, cmd));
     match ran {
         Ok(receipt) => {
+            if !st.creative(player) {
+                st.diets.record_activity(
+                    player.0,
+                    mw_mod_diet::Activity {
+                        attacks: 1,
+                        ..mw_mod_diet::Activity::default()
+                    },
+                );
+            }
             let saved = st
                 .sessions
                 .commit(player, op, receipt.encode().to_vec())

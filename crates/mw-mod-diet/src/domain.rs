@@ -19,6 +19,10 @@ fn run(diet: &mut PlayerDiet, act: &Act) -> Result<(), Reject> {
         Act::Noop => {}
         Act::Elapse(ms) => diet.advance(*ms),
         Act::Exert(activity) => diet.exert(activity),
+        Act::Advance { dt_ms, activity } => {
+            diet.advance(*dt_ms);
+            diet.exert(activity);
+        }
         Act::Refill => diet.refill(),
         Act::Eat {
             key,
@@ -42,6 +46,13 @@ fn act_of(view: &dyn DietRead, intent: &Intent) -> Result<Act, Reject> {
         Op::Elapse { dt_ms, .. } => Act::Elapse(*dt_ms),
         Op::Exert(act) if creative || act.is_empty() => Act::Noop,
         Op::Exert(act) => Act::Exert(*act),
+        Op::Advance { dt_ms, activity } if creative || (*dt_ms == 0 && activity.is_empty()) => {
+            Act::Noop
+        }
+        Op::Advance { dt_ms, activity } => Act::Advance {
+            dt_ms: *dt_ms,
+            activity: *activity,
+        },
         Op::Refill => Act::Refill,
         Op::Eat { .. } if creative => return Err(Reject::Invalid("创造模式不进食")),
         Op::Eat { food } => {

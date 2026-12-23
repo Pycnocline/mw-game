@@ -100,6 +100,19 @@ impl Activity {
         *self == Self::default()
     }
 
+    /// 合并另一段活动量（饱和相加）。
+    pub fn merge(&mut self, other: &Self) {
+        self.sprint_mm = self.sprint_mm.saturating_add(other.sprint_mm);
+        self.swim_mm = self.swim_mm.saturating_add(other.swim_mm);
+        self.jumps = self.jumps.saturating_add(other.jumps);
+        self.sprint_jumps = self.sprint_jumps.saturating_add(other.sprint_jumps);
+        self.blocks_broken = self.blocks_broken.saturating_add(other.blocks_broken);
+        self.attacks = self.attacks.saturating_add(other.attacks);
+        self.damage_taken = self.damage_taken.saturating_add(other.damage_taken);
+        self.healed = self.healed.saturating_add(other.healed);
+        self.extra_micro = self.extra_micro.saturating_add(other.extra_micro);
+    }
+
     /// 按给定系数计算总消耗（微点）。
     pub fn cost_micro(&self, rates: &ExhaustionRates) -> u64 {
         let mut total = u64::from(self.extra_micro);

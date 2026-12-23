@@ -40,7 +40,22 @@ impl AuthorityState {
         self.ensure_player(player, ticket, now)?;
         let mut expect = Vec::new();
         let (action, cells) = match *cmd {
-            AuthorityCommand::Eat { slot } => (LifeAction::Eat { slot }, Vec::new()),
+            AuthorityCommand::Eat { slot } => {
+                let eat_ms = self
+                    .players
+                    .state
+                    .core(player.0)
+                    .and_then(|c| c.survival.inv.get(usize::from(slot)))
+                    .map(|s| {
+                        let key = &self.players.state.registry().get(s.item).key;
+                        self.diets.food_eat_ms(key)
+                    })
+                    .unwrap_or(1600);
+                if !self.diets.can_eat_at(player.0, self.world.now_ms(), eat_ms) {
+                    bail!("eating too fast");
+                }
+                (LifeAction::Eat { slot }, Vec::new())
+            }
             AuthorityCommand::Door {
                 lower,
                 expect_chunk_rev,

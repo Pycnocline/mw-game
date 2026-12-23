@@ -69,11 +69,23 @@ impl Budget {
         to: [f32; 3],
         creative: bool,
     ) -> Option<Self> {
+        self.consume_capped(ms, from, to, creative, 22.)
+    }
+
+    /// 同 [`Self::consume`]，允许按饥饿等限制收紧水平速度上限。
+    pub(super) fn consume_capped(
+        &self,
+        ms: u64,
+        from: [f32; 3],
+        to: [f32; 3],
+        creative: bool,
+        horiz_cap: f32,
+    ) -> Option<Self> {
         let elapsed = ms.saturating_sub(self.ms) as f32 * 0.001;
         let dy = to[1] - from[1];
         let limit = |normal: f32| if creative { CREATIVE_FLIGHT } else { normal };
         let costs = [
-            (to[0] - from[0]).hypot(to[2] - from[2]) / limit(22.),
+            (to[0] - from[0]).hypot(to[2] - from[2]) / limit(horiz_cap),
             dy.max(0.) / limit(16.),
             (-dy).max(0.) / limit(55.),
         ];

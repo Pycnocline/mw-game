@@ -125,7 +125,7 @@ impl AuthorityState {
         // 步子很密，几步微小的位移就能冒充滑行越滑越快，所以惯性不从上一步累积，只认参考系给的。
         let judge = |st: &Self| {
             let from = (&st.presence.0[&id], MotionMode::Active);
-            st.judge(ticket, from, step.pose, when, None)
+            st.judge(id, ticket, from, step.pose, when, None)
         };
         let p = &self.presence.0[&id];
         let first = judge(self);
@@ -153,6 +153,7 @@ impl AuthorityState {
     /// 时刻和是不是创造身份，`claimed` 是客户端自报的运动状态。
     pub(super) fn judge(
         &self,
+        id: PlayerId,
         ticket: &[u8; 32],
         (p, mode): (&Entry, MotionMode),
         proposed: PlayerPose,
@@ -178,9 +179,18 @@ impl AuthorityState {
         let way = std::array::from_fn(|i| to[i] - from[i]);
         let sample = physics::sample_frame(self, None, ms);
         let passive = physics::passive_drift(&sample, from, p.rel_vel, mode, dt);
+        let horiz_cap = if !creative && self.diets.sprint_blocked(id.0) {
+            5.8
+        } else {
+            22.
+        };
         physics::verify_declared_motion(claimed, false, false, creative)
             .ok()
-            .and_then(|_| physics::consume_with_passive(&p.budget, ms, way, passive, creative))
+            .and_then(|_| {
+                physics::consume_with_passive_capped(
+                    &p.budget, ms, way, passive, creative, horiz_cap,
+                )
+            })
             .filter(|_| clear(self, ticket, from, to))
             .filter(|_| aboard::beside(self, ticket, from, to, ms))
             .map(|budget| {
@@ -206,23 +216,53 @@ impl AuthorityState {
     }
 
     /// 身份取服务端的记录。
-    pub(super) fn creative(&self, id: PlayerId) -> bool {
+    pub(in crate::authority) fn creative(&self, id: PlayerId) -> bool {
         self.players
             .state
             .core(id.0)
             .is_some_and(|c| c.mode == mw_mod_player::Mode::Creative)
     }
 
-    /// 采纳在 `ms` 走到的一步。
+    /// 采纳在 `ms` 走到的一步，并累计权威移动活动消耗。
     pub(super) fn adopt(&mut self, id: PlayerId, step: Accepted, ms: u64) {
         let mut pose = step.pose;
         // 方向只用于核对本次移动，不留在位姿里转发给别人。
         pose.lift = None;
+        let creative = self.creative(id);
+        let in_water = self.surroundings(id).in_water;
+        let mut act = mw_mod_diet::Activity::default();
         if let Some(p) = self.presence.0.get_mut(&id) {
+            let dt_ms = ms.saturating_sub(p.last_time_ms);
+            if !creative && p.pose.aboard.is_none() && pose.aboard.is_none() && dt_ms > 0 {
+                let d = [
+                    pose.feet[0] - p.pose.feet[0],
+                    pose.feet[1] - p.pose.feet[1],
+                    pose.feet[2] - p.pose.feet[2],
+                ];
+                let horiz = d[0].hypot(d[2]);
+                if horiz.is_finite() && horiz <= 4.0 {
+                    let speed = horiz / (dt_ms as f32 * 0.001);
+                    let mm = (horiz * 1000.0).round() as u32;
+                    let sprinting = speed > 4.9;
+                    if in_water {
+                        act.swim_mm = mm;
+                    } else if sprinting {
+                        act.sprint_mm = mm;
+                    }
+                    if d[1] > 0.12 && p.rel_vel[1] <= 0.1 {
+                        if sprinting {
+                            act.sprint_jumps = 1;
+                        } else {
+                            act.jumps = 1;
+                        }
+                    }
+                }
+            }
             (p.pose, p.budget, p.published) = (pose, step.budget, true);
             (p.rel_vel, p.mode, p.last_time_ms) = (step.rel_vel, step.mode, ms);
             p.version = p.version.saturating_add(1);
         }
+        self.diets.record_activity(id.0, act);
         self.grants.track_position(id, pose.feet);
     }
 

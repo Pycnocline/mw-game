@@ -186,7 +186,7 @@ impl AuthorityState {
         }
         let creative = self.creative(id);
         let claimed = meta.map(|m| &m.motion);
-        let accepted = self.judge(ticket, (p, p.mode), proposed, (ms, creative), claimed);
+        let accepted = self.judge(id, ticket, (p, p.mode), proposed, (ms, creative), claimed);
         let p = self.presence.0.get_mut(&id).unwrap();
         p.last_input = input;
         p.last_ms = now;

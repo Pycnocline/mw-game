@@ -45,23 +45,36 @@ impl VoxelGame {
     ///
     /// 体征域把毫秒切成固定 50 ms 的步长并保留余数，所以同样的游戏时间在 30 帧还是 144 帧下
     /// 结果一致。饮食的自然回复限制由 `run_life` 按饮食域覆盖，这里同步算好供预演使用。
-    pub(crate) fn life_tick(&mut self, mut env: Surroundings, ms: u32) -> Vec<Hit> {
+    pub(crate) fn life_tick(
+        &mut self,
+        mut env: Surroundings,
+        ms: u32,
+        mut activity: mw_mod_diet::Activity,
+    ) -> Vec<Hit> {
         let now = self.dim.simulation.now_ms();
-        env.regen = self.life.dom.limits().regen_allowed;
+        let limits = self.life.dom.limits();
+        env.regen = limits.regen_allowed;
+        env.fast_regen = limits.fast_regen;
+        env.starving = limits.starving;
         let items = self.life_items();
         let mut hits = Vec::new();
         let mut left = ms;
-        while left > 0 {
+        while left > 0 || !activity.is_empty() {
             let dt_ms = left.min(MAX_TICK_MS);
             left -= dt_ms;
+            let chunk_act = std::mem::take(&mut activity);
             let preview = self.life.dom.preview(VitalsOp::Tick { dt_ms, env });
             let action = LifeAction::Tick {
                 dt_ms,
                 env,
-                sprinting: false,
+                sprinting: chunk_act.sprint_mm > 0 || chunk_act.sprint_jumps > 0,
+                activity: chunk_act,
             };
             if self.life.dom.light(&items, action, now).is_ok() {
                 hits.extend(preview.hits);
+            }
+            if dt_ms == 0 {
+                break;
             }
         }
         hits

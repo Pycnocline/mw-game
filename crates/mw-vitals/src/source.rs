@@ -23,6 +23,8 @@ pub enum DamageSource {
     Turret,
     /// `/kill` 一类的命令，无视创造模式和无敌时间。
     Command,
+    /// 饱食归零引发的饥饿扣血，受 `starve_floor` 保护。
+    Starvation,
     /// 其他。
     Other,
 }
@@ -55,6 +57,7 @@ impl DamageSource {
             Self::Mob(_) => 8,
             Self::Turret => 9,
             Self::Command => 10,
+            Self::Starvation => 11,
         }
     }
 
@@ -72,6 +75,7 @@ impl DamageSource {
             8 => Self::Mob(0),
             9 => Self::Turret,
             10 => Self::Command,
+            11 => Self::Starvation,
             _ => return None,
         })
     }
@@ -89,6 +93,7 @@ impl DamageSource {
             Self::Mob(_) => "被生物杀死了",
             Self::Turret => "被炮台击倒了",
             Self::Command => "被命令终结了",
+            Self::Starvation => "饿死了",
             Self::Other => "死了",
         }
     }

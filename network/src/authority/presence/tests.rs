@@ -242,3 +242,41 @@ fn aborted_landing_approach_expires_and_releases_in_use() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn low_food_tightens_server_horizontal_speed_cap() -> Result<()> {
+    let ticket = [42; 32];
+    let (mut st, _dir) = state_with_regional_grant(ticket, 1)?;
+    st.diets
+        .state
+        .insert(1, mw_mod_diet::PlayerDiet::from_text("standard 6").unwrap());
+    assert!(st.diets.sprint_blocked(1));
+    let join = st.update_presence(&ticket, &DimScope::main(), PlayerMove::default())?;
+    let step = |seq, dx: f32| PlayerPath {
+        lease: join.lease,
+        turn: 0,
+        unsettled: false,
+        steps: vec![mw_wire::PathStep {
+            sequence: seq,
+            age_ms: 0,
+            pose: PlayerPose {
+                feet: [join.pose.feet[0] + dx, join.pose.feet[1], join.pose.feet[2]],
+                ..join.pose
+            },
+        }],
+    };
+    // 初始 0.1 s 额度：低饱食上限 5.8 m/s，走 1.0 m 被拒（不采纳），走 0.4 m 允许。
+    let rejected = st.follow_path(&ticket, &DimScope::main(), &step(1, 1.0))?;
+    assert_eq!(rejected.sequence, 0, "低饱食时拒绝疾跑速度步");
+    let turn = rejected.turn;
+    let ok = st.follow_path(
+        &ticket,
+        &DimScope::main(),
+        &PlayerPath {
+            turn,
+            ..step(2, 0.4)
+        },
+    )?;
+    assert_eq!(ok.sequence, 2, "低饱食时正常步行速度可通过");
+    Ok(())
+}

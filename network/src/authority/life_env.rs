@@ -67,6 +67,8 @@ impl AuthorityState {
             head_in_solid: head_solid,
             below_void: feet[1] < VOID_Y,
             regen: true,
+            fast_regen: false,
+            starving: false,
         })
     }
 }

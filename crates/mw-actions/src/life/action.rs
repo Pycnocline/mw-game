@@ -56,10 +56,12 @@ pub enum LifeAction {
     Tick {
         /// 毫秒数，不超过体征域的单次上限。
         dt_ms: u32,
-        /// 周围情况；自然回复一项以饮食限制为准，会被覆盖。
+        /// 周围情况；自然回复与饥饿字段以饮食限制为准，会被覆盖。
         env: Surroundings,
         /// 本段是否在疾跑。
         sprinting: bool,
+        /// 本段累计的玩家活动量。
+        activity: mw_mod_diet::Activity,
     },
 }
 
