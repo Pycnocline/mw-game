@@ -24,5 +24,5 @@ mod spaces;
 
 pub use carry::{CarryError, Moved, Place};
 pub use save::{SaveLedger, DOMAIN};
-pub use space::{Change, Space, Wrap, LIMIT};
+pub use space::{Change, Snapshot, Space, Wrap, LIMIT};
 pub use spaces::{SpaceKey, Spaces};

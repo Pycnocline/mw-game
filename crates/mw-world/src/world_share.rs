@@ -28,6 +28,11 @@ pub struct SharedChunk {
 }
 
 impl World {
+    /// 已加载的全部区块，只多持有一份引用，不抄方块。之后的改动不影响拿到手的。
+    pub fn shared_chunks(&self) -> impl Iterator<Item = (ChunkPos, Arc<Chunk>)> + '_ {
+        self.chunks.iter().map(|(pos, c)| (*pos, c.clone()))
+    }
+
     /// 以 `center` 为中心、每轴 `reach` 个区块范围内已加载区块的共享句柄。只复制指针。
     pub fn share_around(&self, center: ChunkPos, reach: i32) -> Vec<SharedChunk> {
         let mut out = Vec::new();

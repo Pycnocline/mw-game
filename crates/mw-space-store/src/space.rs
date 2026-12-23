@@ -3,6 +3,7 @@ use mw_world::{
     BlockAccess, BlockId, BlockPos, Chunk, ChunkPos, Light, World, WorldEvent, AIR, CHUNK_SIZE,
 };
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 /// 坐标三个分量的绝对值上限，超出的格子放不进去。
 pub const LIMIT: i32 = 32_768;
@@ -59,6 +60,18 @@ pub struct Change {
     pub old: BlockId,
     /// 现在的方块。
     pub new: BlockId,
+}
+
+/// 一个空间某一刻的方块，见 [`Space::snapshot`]。
+pub struct Snapshot(BTreeMap<ChunkPos, Arc<Chunk>>);
+
+impl Snapshot {
+    /// 某格的方块，没有的地方是空气。坐标要在一圈以内，不替调用方绕圈。
+    #[must_use]
+    pub fn get(&self, p: BlockPos) -> BlockId {
+        let chunk = self.0.get(&p.chunk());
+        chunk.map_or(AIR, |c| c.get(p.local()))
+    }
 }
 
 /// 一个空间的全部方块和附加数据。
@@ -169,6 +182,12 @@ impl Space {
             .collect();
         out.sort_by_key(|(p, _)| *p);
         out
+    }
+
+    /// 此刻全部方块的只读副本，和本体共用数据，空间再大也很快。
+    #[must_use]
+    pub fn snapshot(&self) -> Snapshot {
+        Snapshot(self.world.shared_chunks().collect())
     }
 
     /// 一格方块都没有。
