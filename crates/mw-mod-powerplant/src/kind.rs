@@ -2,6 +2,7 @@
 
 use crate::balance::RODS_PER_ASSEMBLY;
 use crate::basin::FuelBasin;
+use crate::boiler::{BrickBoiler, BOILER_FUELS};
 use crate::device::{Device, Ids};
 use crate::dry_store::DryStore;
 use crate::enriched::EnrichedReactor;
@@ -53,10 +54,12 @@ pub enum Kind {
     Basin,
     /// 干式贮存场，靠余热发一点电。
     DryStore,
+    /// 砖砌锅炉，只出蒸汽。
+    BrickBoiler,
 }
 
 /// 全部种类，存档标签按此顺序编号。
-pub const ALL: [Kind; 10] = [
+pub const ALL: [Kind; 11] = [
     Kind::Incinerator,
     Kind::Turbine,
     Kind::Fission,
@@ -67,6 +70,7 @@ pub const ALL: [Kind; 10] = [
     Kind::GrandTurbine,
     Kind::Basin,
     Kind::DryStore,
+    Kind::BrickBoiler,
 ];
 
 impl Kind {
@@ -93,6 +97,7 @@ impl Kind {
             Self::GrandTurbine => bp::GRAND_TURBINE_ID,
             Self::Basin => bp::BASIN_ID,
             Self::DryStore => bp::DRY_STORE_ID,
+            Self::BrickBoiler => bp::BRICK_BOILER_ID,
         }
     }
 
@@ -111,6 +116,7 @@ impl Kind {
             Self::GrandTurbine => vec![("base:grand_turbine_controller_t6".to_owned(), 6)],
             Self::Basin => vec![("base:fuel_basin_controller_t6".to_owned(), 6)],
             Self::DryStore => vec![("base:dry_store_controller_t6".to_owned(), 6)],
+            Self::BrickBoiler => vec![("base:boiler_brick_controller_t2".to_owned(), 2)],
         }
     }
 
@@ -130,7 +136,8 @@ impl Kind {
             | Self::Fusion
             | Self::Pool
             | Self::GrandTurbine
-            | Self::Basin => SourceKind::Fuel,
+            | Self::Basin
+            | Self::BrickBoiler => SourceKind::Fuel,
             // 余热不用也会散掉，和风光一样算免费能量。
             Self::DryStore => SourceKind::Free,
         }
@@ -149,8 +156,8 @@ impl Kind {
     pub fn ready(self, ports: &Ports) -> bool {
         let has = |r| ports.count(r) > 0;
         let power = ports.list().any(|(r, _)| matches!(r, Role::Power(_)));
-        // 池式大堆芯只出蒸汽，水池只收水和燃料，都没有能量口。
-        (power || matches!(self, Self::Pool | Self::Basin))
+        // 池式大堆芯和锅炉只出蒸汽，水池只收水和燃料，都没有能量口。
+        (power || matches!(self, Self::Pool | Self::Basin | Self::BrickBoiler))
             && match self {
                 Self::Incinerator => has(Role::ItemIn) || has(Role::FluidIn),
                 Self::Turbine | Self::GrandTurbine => has(Role::SteamIn) && has(Role::Condensate),
@@ -161,6 +168,7 @@ impl Kind {
                 Self::Pool => has(Role::SteamOut) && has(Role::FluidIn) && has(Role::ItemIn),
                 Self::Basin => has(Role::FluidIn) && has(Role::ItemIn) && has(Role::ItemOut),
                 Self::DryStore => has(Role::ItemIn) && has(Role::ItemOut),
+                Self::BrickBoiler => has(Role::ItemIn) && has(Role::FluidIn) && has(Role::FluidOut),
             }
     }
 
@@ -175,6 +183,7 @@ impl Kind {
             (Self::Pool, Role::ItemIn) => (&["fission_rod_fresh"], POOL_ROD_CAP),
             (Self::Basin, Role::ItemIn) => (&["fission_rod_spent"], BASIN_ROD_CAP),
             (Self::DryStore, Role::ItemIn) => (&["fission_rod_cooled"], STORE_ROD_CAP),
+            (Self::BrickBoiler, Role::ItemIn) => (&BOILER_FUELS, PORT_ITEM_CAP),
             _ => return,
         };
         ports.at(pos, |m| {
@@ -199,6 +208,7 @@ impl Kind {
             Self::GrandTurbine => Box::new(GrandTurbine::new()),
             Self::Basin => Box::new(FuelBasin::new()),
             Self::DryStore => Box::new(DryStore::new()),
+            Self::BrickBoiler => Box::new(BrickBoiler::new()),
         }
     }
 
@@ -215,6 +225,7 @@ impl Kind {
             Self::GrandTurbine => Some(Box::new(GrandTurbine::restore(bytes)?)),
             Self::Basin => Some(Box::new(FuelBasin::restore(bytes)?)),
             Self::DryStore => Some(Box::new(DryStore::restore(bytes)?)),
+            Self::BrickBoiler => Some(Box::new(BrickBoiler::restore(bytes)?)),
         }
     }
 

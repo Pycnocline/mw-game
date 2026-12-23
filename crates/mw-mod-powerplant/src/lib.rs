@@ -18,6 +18,7 @@
 mod appearance;
 mod balance;
 mod basin;
+mod boiler;
 mod client;
 mod device;
 mod dry_store;
@@ -44,6 +45,7 @@ mod status;
 mod turbine;
 mod well;
 
+pub use boiler::BrickBoiler;
 pub use client::BUFFER_SECONDS;
 pub use device::{Device, Ids, Run, Supply, BEAT_MS, FLUID_KEYS, ITEM_KEYS};
 pub use enriched::EnrichedReactor;

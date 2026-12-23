@@ -27,6 +27,7 @@ fn slug(kind: Kind) -> &'static str {
         Kind::GrandTurbine => "grand_turbine",
         Kind::Basin => "basin",
         Kind::DryStore => "dry_store",
+        Kind::BrickBoiler => "brick_boiler",
     }
 }
 

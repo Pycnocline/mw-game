@@ -112,5 +112,10 @@ fn gauges(part: PlantPart, plant: &Plant, ids: &Ids) -> Vec<(Gauge, u64)> {
         }
         PlantPart::BasinHoist => vec![waiting("fission_rod_spent"), ready("fission_rod_cooled")],
         PlantPart::StoreCrane => vec![waiting("fission_rod_cooled"), ready("fission_rod_aged")],
+        PlantPart::BoilerFirebox => vec![(Gauge::SteamMade, plant.device.steam_ml_s())],
+        PlantPart::BoilerTank => {
+            let held = u64::from(ports.fluid_in(Role::FluidIn, fluid("water")));
+            vec![(Gauge::WaterHeld, held)]
+        }
     }
 }

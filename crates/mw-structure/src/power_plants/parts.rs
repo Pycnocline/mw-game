@@ -5,7 +5,7 @@
 
 use super::plan::Plan;
 use super::pool::CENTRE_Z;
-use super::{BASIN_ID, DRY_STORE_ID, GRAND_TURBINE_ID, POOL_ID};
+use super::{BASIN_ID, BRICK_BOILER_ID, DRY_STORE_ID, GRAND_TURBINE_ID, POOL_ID};
 
 /// 一种部件。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -28,10 +28,14 @@ pub enum PlantPart {
     BasinHoist,
     /// 干式贮存场的储运吊机。
     StoreCrane,
+    /// 砖砌锅炉的火箱，共三个。
+    BoilerFirebox,
+    /// 砖砌锅炉的水箱，和火箱一样多。
+    BoilerTank,
 }
 
 /// 全部部件，编号按此顺序，只能往后加。
-pub const PLANT_PARTS: [PlantPart; 9] = [
+pub const PLANT_PARTS: [PlantPart; 11] = [
     PlantPart::TurbineHp,
     PlantPart::TurbineLp,
     PlantPart::TurbineGenerator,
@@ -41,6 +45,8 @@ pub const PLANT_PARTS: [PlantPart; 9] = [
     PlantPart::BasinPump,
     PlantPart::BasinHoist,
     PlantPart::StoreCrane,
+    PlantPart::BoilerFirebox,
+    PlantPart::BoilerTank,
 ];
 
 impl PlantPart {
@@ -56,6 +62,8 @@ impl PlantPart {
             Self::BasinPump => "base:basin_cooling_pump_t6",
             Self::BasinHoist => "base:basin_hoist_t6",
             Self::StoreCrane => "base:cask_crane_t6",
+            Self::BoilerFirebox => "base:boiler_firebox_t2",
+            Self::BoilerTank => "base:boiler_water_tank_t2",
         }
     }
 
@@ -68,6 +76,7 @@ impl PlantPart {
             Self::RodDrive | Self::Refueler => POOL_ID,
             Self::BasinPump | Self::BasinHoist => BASIN_ID,
             Self::StoreCrane => DRY_STORE_ID,
+            Self::BoilerFirebox | Self::BoilerTank => BRICK_BOILER_ID,
         }
     }
 
@@ -85,6 +94,8 @@ impl PlantPart {
             Self::BasinPump => &[[-6, 0, 8]],
             Self::BasinHoist => &[[6, 0, 8]],
             Self::StoreCrane => &[[0, 0, 8]],
+            Self::BoilerFirebox => &[[-1, 0, 1], [0, 0, 1], [1, 0, 1]],
+            Self::BoilerTank => &[[-1, 1, 1], [0, 1, 1], [1, 1, 1]],
         }
     }
 }
