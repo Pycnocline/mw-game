@@ -3,7 +3,7 @@
 mod vehicle_rig;
 
 use glam::Vec3;
-use mw_net::{Mode, PlayerId, RemoteChunkSource, RemoteConfig, Trust};
+use mw_net::{Mode, PlayerId, RemoteChunkSource, RemoteConfig, SessionCmd, Trust};
 use mw_network::{
     authority::{hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService},
     identity::Identity,
@@ -32,7 +32,6 @@ fn two_players_share_one_car() {
     .unwrap();
     let meta = WorldMeta {
         spawn: Some([12, i64::from(FLOOR), 9]),
-        records: [("items.names".into(), "base:planks".into())].into(),
         ..WorldMeta::default()
     };
     let mut store = DirStore::create_generational(&dir, blocks.registry(), meta).unwrap();
@@ -120,7 +119,9 @@ fn two_players_share_one_car() {
     let (_, turn) = s.all[0].car().unwrap();
     let back = turn * Vec3::Z;
     s.all[0].game.player_mut().look.yaw = back.x.atan2(-back.z);
-    s.wait(press(1.0, false, false), 0.4);
+    s.run("往后走", press(1.0, false, false), |all| {
+        all[0].game.on_space().is_some_and(|d| d.1.z > from.z + 0.8)
+    });
     s.wait(idle, 0.5);
     let to = deck(&s);
     assert!(to.z > from.z + 0.8, "没走动：{from} 到 {to}");
@@ -131,11 +132,11 @@ fn two_players_share_one_car() {
     );
     assert!(s.all[0].corrected <= 3, "被拉回 {} 次", s.all[0].corrected);
 
-    // 停稳后挖掉车尾的一块木板再补上：自己马上看得到，另一个人随后也看得到。
+    // 停稳后挖掉车尾甲板上的一块木板再放回去：自己马上看得到，另一个人随后也看得到。
     s.wait(idle, 1.5);
     let whole = s.all[1].cells();
     let (at, turn) = s.all[0].car().unwrap();
-    let plank = Vec3::new(0.5, -0.05, 3.5);
+    let plank = Vec3::new(1.5, 0.5, 3.5);
     s.all[0].look_at(at + turn * plank);
     let dig = FrameInput {
         attack_held: true,
@@ -145,9 +146,14 @@ fn two_players_share_one_car() {
     s.run("另一个人看见少了一块", idle, |all| {
         all[1].cells() == whole - 1
     });
-    // 挖下的木板进了背包，拿它放到旁边那块的上面。
+    // 挖下的木板先落在甲板上，过了拾取冷却捡进背包，再放回原处。
+    s.wait(idle, 1.0);
+    let drop_id = s.all[0].drop.expect("挖下来的东西落在甲板上");
+    let bag = s.all[0].inventory;
+    s.all[0].session.send(SessionCmd::Pickup { drop_id });
+    s.run("捡起木板", idle, |all| all[0].inventory > bag);
     s.all[0].hold("plank");
-    s.all[0].look_at(at + turn * Vec3::new(-0.5, -0.05, 3.5));
+    s.all[0].look_at(at + turn * Vec3::new(1.5, -0.05, 3.5));
     s.run("放上一块", press(0.0, false, true), |all| {
         all.iter().all(|c| c.cells() == whole)
     });
@@ -156,7 +162,7 @@ fn two_players_share_one_car() {
     for c in &s.all {
         let put = c
             .game
-            .space_block(c.game.vehicles()[0], BlockPos::new(-1, 0, 3));
+            .space_block(c.game.vehicles()[0], BlockPos::new(1, 0, 3));
         assert_eq!((c.cells(), put), (whole, planks));
     }
 

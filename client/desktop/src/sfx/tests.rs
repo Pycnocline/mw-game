@@ -135,9 +135,8 @@ fn breaking_vehicle_block_plays_wood_dig_and_break_at_world_pos() {
         .teleport(glam::Vec3::new(0.5, floor as f32 + 1.0, 0.5));
     for _ in 0..500 {
         g.frame(&idle, dt);
-        if g.block(BlockPos::new(0, floor, 10)).is_some()
-            && g.block(BlockPos::new(0, floor, 0)).is_some()
-        {
+        // 车身和地板跨好几个区块，只看两格会在机器忙时提前开工，拼车报空地不够。
+        if g.block(BlockPos::new(0, floor, 10)).is_some() && g.stream_is_idle() {
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(2));

@@ -113,7 +113,7 @@ fn single_dimension_saves_never_gain_dimension_records_or_files() {
         .unwrap();
     let manifest = format!("save.{newest}.manifest");
     let text = std::fs::read_to_string(dir.join(&manifest)).unwrap();
-    assert!(text.starts_with("mw-save-manifest 2\n"), "{text}");
+    assert!(text.starts_with("mw-save-manifest 4\n"), "{text}");
     assert!(!text.contains("dim "), "{text}");
     for n in file_names(&dir) {
         assert!(!n.contains("base-") || n.contains("base-overworld"), "{n}");

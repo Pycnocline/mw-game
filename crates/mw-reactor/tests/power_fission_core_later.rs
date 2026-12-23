@@ -25,8 +25,8 @@ fn shard_covers_plan_exactly() {
     let cov = coverage(&s, &shard_plan(GROUP).unwrap());
     assert!(cov.missing.is_empty(), "{:?}", cov.missing);
     assert!(cov.extra.is_empty(), "{:?}", cov.extra);
-    // 早先 11 条，加池式大堆芯的控制器和燃料格架、乏燃料水池控制器与冷却燃料棒、干式贮存场控制器与陈化燃料棒。
-    assert_eq!(s.entries.len(), 17);
+    // 条数跟着清单走：名字逐个对上，且没有重复条目。
+    assert_eq!(s.entries.len(), shard_plan(GROUP).unwrap().len());
 }
 
 #[test]
@@ -65,7 +65,12 @@ fn shard_numbers_and_provisional_flags() {
             "base:fuel_basin_controller_t6",
             "base:fission_rod_cooled",
             "base:dry_store_controller_t6",
-            "base:fission_rod_aged"
+            "base:fission_rod_aged",
+            "base:pool_rod_drive_t6",
+            "base:pool_refueler_t6",
+            "base:basin_cooling_pump_t6",
+            "base:basin_hoist_t6",
+            "base:cask_crane_t6"
         ]
     );
 }

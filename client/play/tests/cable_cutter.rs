@@ -60,6 +60,13 @@ fn use_on_cable(tool: &str) -> (bool, bool, u32) {
     };
     g.frame_with(&input, 0.016, &mut s);
     g.frame_with(&FrameInput::default(), 0.016, &mut s);
+    // 电缆先落在原处，过了拾取延迟才进背包；别的工具什么都不掉，等满也还是零。
+    for _ in 0..60 {
+        if s.inv.inv.count(cable) > 0 {
+            break;
+        }
+        g.frame_with(&FrameInput::default(), 0.05, &mut s);
+    }
     let gained = s.inv.inv.count(cable);
     let cleared = g.block(at) == Some(AIR);
     (cleared, connected(&mut g, west, east), gained)

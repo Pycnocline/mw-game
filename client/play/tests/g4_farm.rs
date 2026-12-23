@@ -1,5 +1,6 @@
 //! G4 农耕闭环测试（仅在 `--features farm` 下编译）：
-//! 锄地 -> 种植小麦 -> 离开 >256m（卸载区块）并推进时钟 -> 返回触发追赶 ->
+//! 锄地 -> 种植小麦 -> 离开 >256m 并推进时钟 -> 返回。超出模拟距离且已卸载的
+//! 耕地停住，回到附近接着长；被出生区加载票守着的耕地离开时照样生长。
 //! 验证成熟阶段 -> 破坏/收割掉落小麦与种子 -> 存读档保留耕地与土壤养分。
 
 #![cfg(feature = "farm")]
@@ -77,6 +78,10 @@ fn lifecycle(irrigated: bool) {
         )
         .unwrap();
         settle(&mut g);
+        // 灌溉场景撤掉出生区加载票，让农田能卸载；降雨场景保留它。
+        if irrigated {
+            g.set_spawn_load_radius(0).unwrap();
+        }
 
         let feet = g.player().body.pos;
         let farm_pos = BlockPos::new(
@@ -158,7 +163,7 @@ fn lifecycle(irrigated: bool) {
             let info = g.look_info(Some(crop_hit), true).unwrap();
             assert!(info.lines.iter().any(|l| l.contains("缺水")));
         }
-        // 3. 离开 >256m 卸载区块并推进模拟时钟 >45 秒（飞行避免随机地形摔落或窒息）。
+        // 3. 离开 >256m 并推进模拟时钟 >45 秒（飞行避免随机地形摔落或窒息）。
         g.allow_flight(true);
         g.set_flying(true);
         warp(
@@ -167,7 +172,11 @@ fn lifecycle(irrigated: bool) {
             feet.y as f32 + 8.0,
             feet.z as f32 + 272.0,
         );
-        assert!(g.block(farm_pos).is_none(), "farm chunk should be unloaded");
+        assert_eq!(
+            g.block(farm_pos).is_none(),
+            irrigated,
+            "only the farm without a load ticket should unload"
+        );
         if !irrigated {
             g.set_weather("rain").unwrap();
         }
@@ -178,12 +187,19 @@ fn lifecycle(irrigated: bool) {
         if !irrigated {
             g.set_weather("clear").unwrap();
             g.frame(&FrameInput::default(), 0.016);
-            assert!(g.block(farm_pos).is_none());
+            assert!(g.block(farm_pos).is_some());
         }
 
         // 4. 返回时天气已变晴。重新加载的作物方块应显示成熟。
         warp(&mut g, feet.x as f32, feet.y as f32, feet.z as f32);
         g.set_flying(false);
+        if irrigated {
+            // 离开期间超出模拟距离：进度保留但不增长，回到附近才继续。
+            assert_eq!(g.block(farm_pos.offset([0, 1, 0])), Some(crop_s1));
+            for _ in 0..90 {
+                g.frame(&FrameInput::default(), 0.55);
+            }
+        }
         for _ in 0..400 {
             if g.block(farm_pos.offset([0, 1, 0])) == Some(crop_s4) {
                 break;
@@ -194,7 +210,7 @@ fn lifecycle(irrigated: bool) {
         assert_eq!(
             g.block(farm_pos.offset([0, 1, 0])),
             Some(crop_s4),
-            "crop should catch up to mature stage 4 on chunk reload"
+            "crop should reach mature stage 4"
         );
 
         let info = g.look_info(Some(crop_hit), true).unwrap();

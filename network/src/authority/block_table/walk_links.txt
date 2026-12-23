@@ -1160,6 +1160,16 @@ link	base:particle_array_output	c00003ff
 link	base:particle_array_shell	c00003ff
 link	base:particle_collector	c00003ff
 link	base:pattern_chest	c00003ff
+link	base:pcb_drill_t4	3ff
+link	base:pcb_etcher_t4	3ff
+link	base:pcb_foil_mill_t4	3ff
+link	base:pcb_mounter_t4	3ff
+link	base:pcb_mounter_t5	3ff
+link	base:pcb_press_t4	3ff
+link	base:pcb_printer_t4	3ff
+link	base:pcb_reflow_t4	3ff
+link	base:pcb_tester_t4	3ff
+link	base:pcb_tester_t5	3ff
 link	base:permafrost	c0000000
 link	base:phase_frame	c00003ff
 link	base:picture_frame	3ff
@@ -1193,6 +1203,7 @@ link	base:plant_terminal_car	c00003ff
 link	base:plant_terminal_copper	c00003ff
 link	base:plant_terminal_glass	c00003ff
 link	base:plant_terminal_pack	c00003ff
+link	base:plant_terminal_pcb	c00003ff
 link	base:plant_terminal_reactor	c00003ff
 link	base:plant_terminal_refinery	c00003ff
 link	base:plant_terminal_ship	c00003ff

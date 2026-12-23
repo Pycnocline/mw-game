@@ -267,7 +267,13 @@ fn free_range_fowl_lays_egg_and_persists() {
             .spawn_actor_kind(ANIMAL_FOWL_KIND, mm(base.offset([0, 0, -3])), None)
             .unwrap();
         let egg = items.id(EGG_ITEM).unwrap();
+        // 背包塞满，蛋下出来才会留在地上，读档后能核对它还在。
         let mut inv = PlayerInv::new();
+        inv.sync(&items);
+        let filler = items.id("stick").unwrap();
+        for i in 0..inv.inv.len() {
+            inv.inv.set(i, Some(ItemStack::new(filler, 1)));
+        }
         for _ in 0..248 {
             let mut s = Survival {
                 inv: &mut inv,
@@ -278,7 +284,7 @@ fn free_range_fowl_lays_egg_and_persists() {
         }
         let drops: Vec<_> = g.loose_items().map(|d| (d.item, d.count, d.age)).collect();
         assert!(
-            drops.iter().any(|d| d.0 == egg.0) || inv.inv.count(egg) >= 1,
+            drops.iter().any(|d| d.0 == egg.0),
             "free-range fowl should lay an egg after EGG_LAY_INTERVAL_MS (sim_ms={}, drops={drops:?})",
             g.actor_sim_ms()
         );
@@ -288,8 +294,6 @@ fn free_range_fowl_lays_egg_and_persists() {
 
     let reopened = open(Some(dir.clone()), 306);
     assert!(reopened.actor_record(fowl_id).is_some());
-    assert!(
-        reopened.loose_items().any(|d| d.item == egg_id.0) || reopened.active_actor_count() == 1
-    );
+    assert!(reopened.loose_items().any(|d| d.item == egg_id.0));
     let _ = std::fs::remove_dir_all(&dir);
 }
