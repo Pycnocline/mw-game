@@ -2031,6 +2031,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-sites"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-space"
 version = "0.2.0"
 dependencies = [

@@ -120,6 +120,7 @@ python3 -B -m unittest discover -s tools
 | `mw-gridstore` | 无 |
 | `mw-worldgen` | `mw-world`、`mw-fluidfield` |
 | `mw-ruins` | `mw-world`、`mw-worldgen` |
+| `mw-sites` | `mw-world`、`mw-worldgen` |
 | `mw-expedition` | `mw-world`、`mw-worldgen` |
 | `mw-save` | `mw-world`；测试另用 `mw-worldgen` |
 | `mw-console-auth` | 无 |

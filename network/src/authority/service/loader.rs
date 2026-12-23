@@ -61,8 +61,12 @@ impl Loader {
         }
         let mut original = Registry::new();
         let palette = Palette::register(&mut original).map_err(anyhow::Error::msg)?;
-        // 小村用到的几种方块不在调色板里，按名字补进生成器的编号表；缺哪种就不建村。
-        for name in mw_hamlet::BLOCKS.into_iter().skip(1) {
+        // 小村与前沿站点用到的额外方块按名字补进生成器的编号表；缺哪种就按各自回退策略处理。
+        for name in mw_hamlet::BLOCKS
+            .into_iter()
+            .skip(1)
+            .chain(mw_sites::EXTRA_BLOCKS.iter().copied())
+        {
             if original.lookup(name).is_none() && registry.lookup(name).is_some() {
                 original
                     .register(BlockDef::solid(name, 1))
@@ -71,6 +75,11 @@ impl Loader {
         }
         let hamlet_ids: BTreeMap<&str, BlockId> = mw_hamlet::BLOCKS
             .into_iter()
+            .filter_map(|n| original.lookup(n).map(|id| (n, id)))
+            .collect();
+        let site_ids: BTreeMap<&str, BlockId> = mw_sites::EXTRA_BLOCKS
+            .iter()
+            .copied()
             .filter_map(|n| original.lookup(n).map(|id| (n, id)))
             .collect();
         let mut remap = Vec::new();
@@ -109,6 +118,11 @@ impl Loader {
                         ),
                         preset,
                         |n| hamlet_ids.get(n).copied(),
+                    )),
+                    mw_sites::FRONTIER_PRESET => Ok(mw_sites::dress_frontier(
+                        restore_world(seed, palette.clone(), overrides.clone()),
+                        preset,
+                        |n| site_ids.get(n).copied(),
                     )),
                     // 功能试玩等单机存档钉选的超平坦预设，服务端同样能续生成。
                     mw_worldgen::FLAT_PRESET => {
@@ -187,5 +201,64 @@ impl Loader {
             );
         }
         Ok(out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_save::WorldMeta;
+    use mw_worldgen::digest;
+    use mw_worldgen::versioning::RECORD_GENERATOR_PRESET;
+
+    fn make_save(preset: &str, seed: i64) -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        let mut reg = Registry::new();
+        Palette::register(&mut reg).unwrap();
+        for name in mw_sites::EXTRA_BLOCKS
+            .iter()
+            .copied()
+            .chain(mw_hamlet::BLOCKS.into_iter().skip(1))
+        {
+            if reg.lookup(name).is_none() {
+                reg.register(BlockDef::solid(name, 1)).unwrap();
+            }
+        }
+        let mut meta = WorldMeta {
+            seed,
+            spawn: Some([0, 70, 0]),
+            ..WorldMeta::default()
+        };
+        meta.records
+            .insert(RECORD_GENERATOR_PRESET.into(), preset.into());
+        DirStore::create(dir.path().to_path_buf(), &reg, meta).unwrap();
+        dir
+    }
+
+    #[test]
+    fn frontier_and_standard_stages_and_parity() {
+        let std_dir = make_save(DEFAULT_PRESET, 2026);
+        let std_loader = Loader::open(std_dir.path().to_path_buf()).unwrap();
+        let std_names = std_loader.generator.as_ref().unwrap().stage_names();
+        assert!(!std_names.contains(&"sites"));
+        assert!(std_names.contains(&"hamlets"));
+
+        let fr_dir = make_save(mw_sites::FRONTIER_PRESET, 2026);
+        let fr_loader = Loader::open(fr_dir.path().to_path_buf()).unwrap();
+        let fr_names = fr_loader.generator.as_ref().unwrap().stage_names();
+        let spec = fr_names.iter().position(|&n| n == "specialty").unwrap();
+        let sites = fr_names.iter().position(|&n| n == "sites").unwrap();
+        let sup = fr_names.iter().position(|&n| n == "support").unwrap();
+        assert_eq!(sites, spec + 1);
+        assert_eq!(sup, sites + 1);
+        assert!(!fr_names.contains(&"hamlets"));
+
+        // 双端共享的实测站点区块（seed=2026）；锁定 standard 与 frontier 摘要以验证与单机逐位一致。
+        let probe = ChunkPos::new(-62, 4, 42);
+        let d_std = digest(&std_loader.load(probe).unwrap());
+        let d_fr = digest(&fr_loader.load(probe).unwrap());
+        assert_eq!(d_std, 0x6f06_2f1d_8bb5_cf40);
+        assert_eq!(d_fr, 0x93e2_6271_4469_536b);
+        assert_ne!(d_std, d_fr);
     }
 }

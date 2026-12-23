@@ -1691,6 +1691,7 @@ dependencies = [
  "mw-save",
  "mw-sculpt",
  "mw-session",
+ "mw-sites",
  "mw-space",
  "mw-space-store",
  "mw-space-walk",
@@ -1963,6 +1964,14 @@ version = "0.2.0"
 [[package]]
 name = "mw-signal"
 version = "0.2.0"
+
+[[package]]
+name = "mw-sites"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "mw-worldgen",
+]
 
 [[package]]
 name = "mw-space"

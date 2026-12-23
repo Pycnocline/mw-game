@@ -13,8 +13,11 @@ const NEAR: i64 = 48;
 /// 查一次的间隔（游戏毫秒）。
 const EVERY_MS: u64 = 1_000;
 
-/// 默认预设的生成器接上遗迹和小村。
+/// 默认预设接入遗迹和小村；`"frontier"` 预设接入两阶段站点生成，不挂小村和旧遗迹。
 pub(crate) fn dress(gen: WorldGen, preset: &str, registry: &Registry) -> WorldGen {
+    if preset == mw_sites::FRONTIER_PRESET {
+        return mw_sites::dress_frontier(gen, preset, |n| registry.lookup(n));
+    }
     let gen = mw_ruins::dress_home(gen, preset);
     mw_hamlet::dress(gen, preset, |n| registry.lookup(n))
 }
@@ -57,5 +60,66 @@ impl VoxelGame {
                 self.dim.village.found(site.cell);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_world::{BlockDef, ChunkPos};
+    use mw_worldgen::versioning::DEFAULT_PRESET;
+    use mw_worldgen::{digest, restore_world, Palette};
+
+    fn test_registry() -> (Registry, Palette) {
+        let mut reg = Registry::new();
+        let palette = Palette::register(&mut reg).unwrap();
+        for name in mw_sites::EXTRA_BLOCKS
+            .iter()
+            .copied()
+            .chain(mw_hamlet::BLOCKS.into_iter().skip(1))
+        {
+            if reg.lookup(name).is_none() {
+                reg.register(BlockDef::solid(name, 1)).unwrap();
+            }
+        }
+        (reg, palette)
+    }
+
+    fn site_chunk_digest(gen: &WorldGen, pos: ChunkPos) -> u64 {
+        digest(&gen.chunk(pos))
+    }
+
+    #[test]
+    fn frontier_stage_order_and_standard_unchanged() {
+        let (reg, palette) = test_registry();
+        let std_gen = dress(
+            restore_world(2026, palette.clone(), Vec::new()),
+            DEFAULT_PRESET,
+            &reg,
+        );
+        let std_names = std_gen.stage_names();
+        assert!(!std_names.contains(&"sites"));
+        assert!(std_names.contains(&"hamlets"));
+
+        let fr_gen = dress(
+            restore_world(2026, palette, Vec::new()),
+            mw_sites::FRONTIER_PRESET,
+            &reg,
+        );
+        let fr_names = fr_gen.stage_names();
+        let spec = fr_names.iter().position(|&n| n == "specialty").unwrap();
+        let sites = fr_names.iter().position(|&n| n == "sites").unwrap();
+        let sup = fr_names.iter().position(|&n| n == "support").unwrap();
+        assert_eq!(sites, spec + 1);
+        assert_eq!(sup, sites + 1);
+        assert!(!fr_names.contains(&"hamlets"));
+
+        // 双端共享的实测站点区块（seed=2026）；锁定 standard 与 frontier 摘要以验证一致性与生效性。
+        let probe = ChunkPos::new(-62, 4, 42);
+        let std_digest = site_chunk_digest(&std_gen, probe);
+        let fr_digest = site_chunk_digest(&fr_gen, probe);
+        assert_eq!(std_digest, 0x6f06_2f1d_8bb5_cf40);
+        assert_eq!(fr_digest, 0x93e2_6271_4469_536b);
+        assert_ne!(std_digest, fr_digest);
     }
 }

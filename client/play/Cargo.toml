@@ -69,6 +69,7 @@ mw-sandbox = { path = "../../crates/mw-sandbox" }
 mw-sculpt = { path = "../../crates/mw-sculpt" }
 mw-ruins = { path = "../../crates/mw-ruins" }
 mw-hamlet = { path = "../../crates/mw-hamlet" }
+mw-sites = { path = "../../crates/mw-sites" }
 mw-worldgen = { path = "../../crates/mw-worldgen" }
 mw-save = { path = "../../crates/mw-save" }
 mw-migrate = { path = "../../crates/mw-migrate" }

@@ -1,0 +1,68 @@
+//! 区块顺序无关的两阶段世界结构生成核心包。
+//!
+//! 阶段一（[`plan`] / [`sieve`]）以纯整数分层网格与无环两轮筛除计算宏观站点；
+//! 阶段二（[`ir`] / [`cache`] / [`stage`]）将站点编译为按 `16×16×16` 区块分桶的紧凑原语，
+//! 在 `SiteStage` 中按固定 6 遍顺序栅格化；[`vista`] 提供零区块加载的远景轮廓查询。
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
+pub mod cache;
+pub mod compile;
+pub mod ir;
+pub mod metrics;
+pub mod palette;
+pub mod plan;
+pub mod sieve;
+pub mod smoke;
+pub mod stage;
+pub mod themes;
+pub mod vista;
+
+pub use cache::{RegionPlan, SiteCache, COMPILED_PER_GEN, MACRO_PER_GEN, REGION_SIZE};
+pub use ir::{
+    compile_site_pieces, smoke_pieces, Axis2, ChunkOp, CompiledSite, FixtureKind, Pass, Piece, Rot4,
+};
+pub use palette::{
+    BiomeTheme, BlockPalette, LateCavePalette, MatToken, SignalPalette, EXTRA_BLOCKS,
+    UNBREAKABLE_CONTRACT_BLOCKS,
+};
+pub use plan::{
+    candidate_in_cell, sample_metrics, Dir4, ExclusionSet, SiteCandidate, SiteMetrics, Tier,
+    TierSpec, DEFAULT_PAD, KEEP_CLEAR, OVERRIDE_PAD, SITE_VERSION, SNOW_LINE, TIER_SPECS,
+    TOWER_VILLAGE_MIN_DIST,
+};
+pub use sieve::{dist_sq_i128, site_in_cell, sites_in_padded_rect, PlanCtx, PlannedSite, Rank};
+pub use stage::SiteStage;
+pub use vista::{sites_in_rect, CoarseBox, SiteSummary};
+
+use mw_world::BlockId;
+use mw_worldgen::WorldGen;
+
+/// 新一代两阶段结构生成预设名称。
+pub const FRONTIER_PRESET: &str = "frontier";
+
+/// 将 `SiteStage` 挂载到 `"frontier"` 预设生成器上（使用空排除集）。
+///
+/// 挂载位置严格位于 `"specialty"` 之后、`"support"` 之前；非 `"frontier"` 预设原样返回。
+pub fn dress_frontier(
+    gen: WorldGen,
+    preset: &str,
+    lookup: impl Fn(&str) -> Option<BlockId>,
+) -> WorldGen {
+    dress_frontier_with(gen, preset, ExclusionSet::empty(), lookup)
+}
+
+/// 将带显式排除集（如出生点保护圈、特产保底 `Override` 与保留矩形）的 `SiteStage`
+/// 挂载到 `"frontier"` 预设生成器上；非 `"frontier"` 预设原样返回。
+pub fn dress_frontier_with(
+    mut gen: WorldGen,
+    preset: &str,
+    exclusions: ExclusionSet,
+    lookup: impl Fn(&str) -> Option<BlockId>,
+) -> WorldGen {
+    if preset == FRONTIER_PRESET {
+        let palette = BlockPalette::from_lookup(&gen.palette, lookup);
+        gen.insert_after("specialty", Box::new(SiteStage::new(palette, exclusions)));
+    }
+    gen
+}
