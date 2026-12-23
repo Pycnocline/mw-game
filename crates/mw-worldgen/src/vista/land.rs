@@ -1,6 +1,7 @@
 //! 八处景观的地形，全程整数。
 
-use super::{Column, Ground, Vista, VISTA_SEA as SEA};
+use super::{roll, Column, Ground, Vista, VISTA_SEA as SEA};
+use crate::hash::below;
 use crate::lattice::Layer;
 
 /// 起伏：大中小三层格点插值，`amp` 是总幅度的大致一半。
@@ -42,11 +43,23 @@ fn ridge(u: i64, v: i64, at: i64, top: i64, id: u32) -> i64 {
     peak - (v - crest).abs() * 3 / 5
 }
 
-/// 一道连绵的山，中心在 `v = at`：山顶线只有长波，坡缓而长，前后两道连成一片，不碎成一格格。
-fn range(u: i64, v: i64, at: i64, top: i64, id: u32) -> i64 {
-    let wave = |k: u32, s: i64, a: i64| Layer::new(0x990 + id * 4 + k, s, a).sample(0x7A11, u, at);
-    let crest = at + wave(0, 120, 14);
-    top + wave(1, 74, 17) + wave(2, 27, 5) - (v - crest).abs() * 2 / 5
+/// 一排圆顶的山峰，中心在 `v = at`：峰与峰挨着，高矮、宽窄、前后都不同，之间有深谷，剪影数得出一座座山。
+/// `wide` 是峰距，`tall` 是最高的峰高出 `base` 多少。
+fn peaks(u: i64, v: i64, at: i64, (base, tall): (i64, i64), wide: i64, id: u32) -> i64 {
+    let dome = |k: i64| {
+        let h = roll(id, k, at);
+        let pick = |turn: u32, n: i64| below(h.rotate_left(turn), n as u64) as i64;
+        let (cu, cv) = (k * wide + pick(5, wide / 2), at + pick(17, 24) - 12);
+        let radius = wide * (6 + pick(29, 5)) / 10;
+        let high = tall * (3 + pick(41, 8)) / 10;
+        // 左右圆，朝镜头和背面的坡稍缓。
+        let (du, dv) = (u - cu, (v - cv) * 2 / 3);
+        base + high - (du * du + dv * dv) * high / (radius * radius)
+    };
+    let near = u.div_euclid(wide);
+    let top = (near - 2..=near + 1).map(dome).max().unwrap_or(base);
+    let foot = base - (v - at).abs() / 3;
+    top.max(foot) + Layer::new(0x990 + id, 9, 2).sample(0x7A11, u, v)
 }
 
 fn grass(top: i64) -> Column {
@@ -154,10 +167,14 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
                 bumps(6, 34, 3, u, v)
             };
             let field = ramp(v, 40, 130, 74, 65) + near;
-            let far = [(175, 88), (330, 126)]
-                .iter()
-                .enumerate()
-                .map(|(k, &(at, top))| range(u, v, at, top, 7 + k as u32 * 3));
+            // 近、中、远三排山，各隔一百格上下，越远越高。
+            let far = [
+                (125, (66, 20), 32),
+                (232, (74, 36), 40),
+                (342, (88, 52), 48),
+            ];
+            let far = (20..).zip(far);
+            let far = far.map(|(id, (at, size, wide))| peaks(u, v, at, size, wide, id));
             grass(far.fold(field, i64::max))
         }
         Vista::RedHeadland => {
@@ -179,7 +196,8 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
             // 湖在右前方谷底，从草坡边上看得到一整片水面。
             let (du, dv) = ((u - 110) / 2, v - 165 + bumps(26, 40, 8, u, 0));
             let lake = du * du + dv * dv < 55 * 55;
-            let far = ridge(u, v, 330, 98, 27).max(ridge(u, v, 450, 122, 30));
+            // 对岸两排山，近的一排只有二百多格远，林子还看得出一棵棵。
+            let far = peaks(u, v, 262, (62, 50), 46, 23).max(peaks(u, v, 345, (82, 60), 60, 24));
             let mut c = grass(if lake { SEA - 5 } else { land.max(far) });
             // 朝镜头的坎上断断续续露出泥土，不是一道道暗绿的墙。
             let step = v < 90 && land > rain_slope(u, v - 1).min(rain_slope(u + 1, v));

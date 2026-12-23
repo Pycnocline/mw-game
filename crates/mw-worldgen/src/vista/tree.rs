@@ -79,13 +79,13 @@ fn wood(vista: Vista, u: i64, v: i64) -> Option<Wood> {
         Vista::GoldenVillage if (33..45).contains(&v) && (2..15).contains(&u) => {
             make(6, 1000, Species::Oak, (7, 3), (3, 3))
         }
-        // 远山上是矮而密的树冠，山的轮廓毛茸茸的，不是方块台阶上插着一根根树。
-        Vista::GoldenVillage if v > 90 => make(6, 900, Species::Oak, (1, 2), (3, 2)),
+        // 远山上是矮而密的树冠，大小不一，山的轮廓毛茸茸的，不是方块台阶上插着一根根树。
+        Vista::GoldenVillage if v > 90 => mixed(make(6, 900, Species::Oak, (1, 3), (3, 2))),
         // 湖和朝着镜头的岸留空；林子一片一片的，阔叶与松树相间，高低不一。
         Vista::RainValley if ((u - 110) / 2).pow(2) + (v - 155).pow(2) < 74 * 74 => None,
         // 山脊上是一片密密的尖顶松树，天际线上看得出一个个树尖。
-        Vista::RainValley if v > 270 => {
-            let pine = make(6, 850, Species::Pine, (3, 4), (3, 6));
+        Vista::RainValley if v > 235 => {
+            let pine = make(7, 780, Species::Pine, (5, 6), (3, 7));
             mixed(pine.map(|w| Wood { spire: true, ..w }))
         }
         Vista::RainValley if v > 115 && bumps(60, 44, 6, u, v) > 1 => {

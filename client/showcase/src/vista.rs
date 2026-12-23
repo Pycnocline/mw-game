@@ -148,6 +148,11 @@ impl Site<'_> {
                 self.put(u, y, v, name)?;
             }
         }
+        // 亮带近处立几根细草，影子一条条横在亮处。
+        for (u, v) in [(1, 6), (3, 6), (2, 8), (5, 9)] {
+            let y = self.vista.ground(u, v) + 1;
+            self.put(u, y, v, "reed")?;
+        }
         Ok(())
     }
 

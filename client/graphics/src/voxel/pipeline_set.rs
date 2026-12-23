@@ -43,7 +43,7 @@ pub(crate) struct PipelineSet {
     pub part_shadow: Option<RenderPipeline>,
     /// 同上，画远处那张，内置高档才有。
     pub far_shadow: Option<RenderPipeline>,
-    /// 往近处阴影图里补画草、花和叶簇，按贴图镂空，最高档才有。
+    /// 往近处阴影图里补画草、花和树叶，按贴图镂空，最高档才有。
     pub plant_shadow: Option<RenderPipeline>,
     /// 玻璃的边框当实心的画，目标与 `opaque` 相同。着色器包没有这个入口时不画。
     pub frames: Option<RenderPipeline>,
@@ -252,7 +252,15 @@ impl Layouts {
                 air: caps
                     .deferred
                     .then(|| self.air.pipelines(device, &module, &self.lighting, output)),
-                shadow: shadowed.then(|| depth_only("shadow_vs", None, mesh)),
+                shadow: shadowed.then(|| {
+                    // 最高档的草木另画一遍，见 `plant_shadow`。
+                    let entry = if caps.deferred {
+                        "firm_shadow_vs"
+                    } else {
+                        "shadow_vs"
+                    };
+                    depth_only(entry, None, mesh)
+                }),
                 part_shadow: (shadowed && has("part_shadow_vs"))
                     .then(|| depth_only("part_shadow_vs", None, posed)),
                 far_shadow: caps
