@@ -65,7 +65,7 @@ impl MobTable {
         for kind in &table.kinds {
             if kind.id.is_empty()
                 || !ids.insert(&kind.id)
-                || kind.variants.len() > 3
+                || kind.variants.len() != 3
                 || kind.knockback_resistance_permille > 1_000
             {
                 return Err(DataError::Invalid(format!("invalid mob {}", kind.id)));

@@ -10,6 +10,24 @@ pub enum Affix {
     Guard,
     Fireproof,
 }
+impl Affix {
+    /// 内容表里的标识，如 `base:affix_sturdy`。
+    pub fn id(self) -> &'static str {
+        match self {
+            Affix::Sturdy => "base:affix_sturdy",
+            Affix::Swift => "base:affix_swift",
+            Affix::Heavy => "base:affix_heavy",
+            Affix::Regen => "base:affix_regen",
+            Affix::Guard => "base:affix_guard",
+            Affix::Fireproof => "base:affix_fireproof",
+        }
+    }
+
+    /// 由标识反查词缀；不认识的标识返回 `None`。
+    pub fn from_id(id: &str) -> Option<Self> {
+        AFFIXES.into_iter().find(|a| a.id() == id)
+    }
+}
 pub(crate) const AFFIXES: [Affix; 6] = [
     Affix::Sturdy,
     Affix::Swift,
