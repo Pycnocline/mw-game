@@ -176,6 +176,11 @@ impl Decks {
         out
     }
 
+    /// 编号对应的空间是否仍存在（不含是否已冻结或已加载）。
+    pub(in crate::authority) fn has_space(&self, key: SpaceKey) -> bool {
+        self.spaces.get(key).is_some()
+    }
+
     /// 编号对应的空间在 `now_ms` 时的样子。
     pub(super) fn at(&self, key: u32, now_ms: u64) -> Option<Deck<'_>> {
         let key = SpaceKey(key);

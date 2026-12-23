@@ -101,6 +101,30 @@ impl Default for DropEnv {
     }
 }
 
+/// 掉离载具甲板上方多少格视为离开载具（与玩家附着滞留高度一致）。
+pub const VEHICLE_LEAVE_ABOVE: f32 = 3.0;
+
+/// 判断局部坐标 `pos` 是否已离开载具包围盒（滚出边缘、掉出底部或高出甲板超过 [`VEHICLE_LEAVE_ABOVE`]）。
+///
+/// 包围盒 `bounds = (min, max)` 为两端闭区间的载具非空气方块格坐标：
+/// 水平方向超出 `[min - RADIUS, max + 1 + RADIUS]`、
+/// 底部低于 `min[1] + RADIUS`（不再位于任何底板之上，避免交接瞬间穿入地面）、
+/// 或顶部高于 `max[1] + 1 + VEHICLE_LEAVE_ABOVE` 时判定为离开载具。
+#[must_use]
+pub fn outside_vehicle_bounds(pos: [f32; 3], bounds: ([i32; 3], [i32; 3])) -> bool {
+    let (min, max) = bounds;
+    if min[0] > max[0] || min[1] > max[1] || min[2] > max[2] {
+        return true;
+    }
+    let r = crate::physics::RADIUS;
+    pos[0] < min[0] as f32 - r
+        || pos[0] > (max[0] + 1) as f32 + r
+        || pos[2] < min[2] as f32 - r
+        || pos[2] > (max[2] + 1) as f32 + r
+        || pos[1] < min[1] as f32 + r
+        || pos[1] > (max[1] + 1) as f32 + VEHICLE_LEAVE_ABOVE
+}
+
 /// 掉落物离开运动参考系进入外层系：只叠加一次表面速度 `surface_vel_outer`。
 ///
 /// 避免脱离瞬间清零切向速度或重复叠加成两倍。

@@ -82,6 +82,16 @@ impl DropsSystem {
     pub fn set_location(&mut self, id: u64, loc: DropLocation) {
         self.drops.set_location(id, loc);
     }
+    /// 原子切换掉落物的空间归属、位置与速度，保留稳定编号、数据号、年龄与冷却。
+    pub fn transfer_to(
+        &mut self,
+        id: u64,
+        loc: DropLocation,
+        pos: [f32; 3],
+        vel: [f32; 3],
+    ) -> bool {
+        self.drops.transfer_to(id, loc, pos, vel)
+    }
     /// 判断指定掉落物是否位于普通世界默认空间。
     pub fn is_overworld(&self, id: u64) -> bool {
         self.drops.is_overworld(id)

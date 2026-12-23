@@ -174,6 +174,7 @@ impl AuthorityState {
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("missing terrain snapshot")?;
+        let pre_poses = self.space_drop_poses();
         let decks = &mut self.decks;
         let yard = decks.yard.as_mut().context("fleet missing")?;
         yard.observe(terrain);
@@ -185,7 +186,8 @@ impl AuthorityState {
         yard.prune_loose();
         let has_loose = yard.has_settled_loose();
         if !(out.lost.is_empty() && out.gone.is_empty() && out.split.is_empty()) {
-            self.settle(None, &ChunkEdits::new(), &out)?;
+            let drops = self.gone_space_drops_payload(&out.gone, &pre_poses);
+            self.settle_with_drops(None, &ChunkEdits::new(), &out, drops)?;
         }
         let due = now % CLEAR_EVERY_MS < u64::from(self.world.tick_ms());
         if due || has_loose {

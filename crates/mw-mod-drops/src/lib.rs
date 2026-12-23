@@ -37,9 +37,10 @@ pub use commit::commit;
 pub use domain::DropsDomain;
 pub use intent::{Intent, Plan};
 pub use mw_drops::{
-    corotating_tangent_vel, enter_from_outer_vel, release_to_outer_vel, DropEnv, DropLocation,
-    Field, FrameSample, ItemDrop, MaterialDef, MaterialId, MaterialPairOverride, DEFAULT_DIM,
-    DEFAULT_DROP_MATERIAL, DEFAULT_FRAME, DEFAULT_SURFACE_MATERIAL,
+    corotating_tangent_vel, enter_from_outer_vel, outside_vehicle_bounds, release_to_outer_vel,
+    DropEnv, DropLocation, Field, FrameSample, ItemDrop, MaterialDef, MaterialId,
+    MaterialPairOverride, DEFAULT_DIM, DEFAULT_DROP_MATERIAL, DEFAULT_FRAME,
+    DEFAULT_SURFACE_MATERIAL, VEHICLE_LEAVE_ABOVE,
 };
 pub use snapshot::{DropCollected, DropView, DropsSnapshot};
 pub use space::{HostDrops, SpaceResolver};

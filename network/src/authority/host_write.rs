@@ -74,6 +74,11 @@ impl AuthorityState {
         self.land_host(DROPS_ID, writer, payload, ContainersStage::default(), None)
     }
 
+    /// 经交接日志提交宿主侧掉落域写入（如掉落物离开载具或空间消失迁出）。
+    pub(super) fn land_drops_host(&mut self, writer: u64, payload: Vec<u8>) -> Result<bool> {
+        self.land_host(DROPS_ID, writer, payload, ContainersStage::default(), None)
+    }
+
     fn land_host(
         &mut self,
         domain: &str,

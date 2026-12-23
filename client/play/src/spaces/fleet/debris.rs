@@ -95,6 +95,7 @@ impl VoxelGame {
             return;
         }
         self.settle_works();
+        let pre_poses = self.space_drop_poses();
         let Some(yard) = self.dim.spaces.yard.as_mut() else {
             return;
         };
@@ -103,6 +104,7 @@ impl VoxelGame {
         let cleared = yard
             .fleet
             .clear_wrecks(world, spaces, &yard.catalog, &|b| free(&*registry, b));
+        self.evacuate_missing_drops(&pre_poses);
         for parked in &cleared.parked {
             self.move_cargo(&parked.moved, parked.turn, &[]);
         }

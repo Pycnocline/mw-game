@@ -15,7 +15,7 @@ use mw_actions::{Action, Request, BREAK_NO_DROP};
 use mw_fleet::{pocket, DeckEdit, Outcome};
 use mw_mod_terrain::TerrainRead;
 use mw_session::{Digest, OpId, PlayerId};
-use mw_space_store::{Space, SpaceKey};
+use mw_space_store::SpaceKey;
 use mw_world::{can_stand, BlockId, BlockPos, BlockRegistry, AIR};
 
 /// 人离被点的格子各方向最多几格，再远不用抄方块就能拒绝。
@@ -171,7 +171,14 @@ fn apply(
         let new = [(pouch([at.x, at.y, at.z]), block)];
         st.chests.create_placed(&st.block_table, &new, &mut boxes)?;
     }
-    let old_block = super::exec_deck_drops::read_old_block(st, key, at, ring);
+    let (old_block, pre_poses) = (
+        super::exec_deck_drops::read_old_block(st, key, at, ring),
+        if ring {
+            Vec::new()
+        } else {
+            st.space_drop_poses()
+        },
+    );
     let out = if ring {
         let blocks = st.deck_blocks()?;
         st.decks.set_on_ring(key, at, block, &*blocks)?;
@@ -183,16 +190,20 @@ fn apply(
             if put.is_none() && st.decks.craft(key).is_none_or(|(_, s)| s.get(at) == AIR) {
                 continue;
             }
-            let more = change(st, key, at, block)?;
+            let more = super::exec_deck_drops::change_craft(st, key, at, block)?;
             out.lost.extend(more.lost);
             out.split.extend(more.split);
+            out.gone.extend(more.gone);
         }
         out
     };
-    let mut held = Vec::new();
-    if put.is_none() && !ring {
-        held = st.works_dug(key, spots.iter().copied(), world)?;
-    }
+    let drops_payload =
+        super::exec_deck_drops::merge_evacuate(st, drops_payload, &out.gone, &pre_poses);
+    let held = if put.is_none() && !ring {
+        st.works_dug(key, spots.iter().copied(), world)?
+    } else {
+        Vec::new()
+    };
     let broken = st.works_after(&out)?;
     let (rest, mut spilt) = st.cargo_after(&out);
     spilt.extend(broken);
@@ -269,31 +280,4 @@ fn check_put(
     let spot = st.decks.craft_point(key, mid).context("没有这辆载具")?;
     ensure!(!ground(st, spot, spot)?.solid(spot), "这里是地面");
     Ok(())
-}
-
-/// 改一格并让物理跟上。改不了时原样放回并报错。返回因此碎掉、断开的部分。
-fn change(st: &mut AuthorityState, key: SpaceKey, at: BlockPos, block: BlockId) -> Result<Outcome> {
-    let blocks = st.deck_blocks()?;
-    let (yard, spaces) = st.decks.parts().context("fleet missing")?;
-    let space = spaces.get_mut(key).context("没有这辆载具")?;
-    let old = space.set(at, block).context("超出载具的范围")?;
-    let Some(mut out) = yard.fleet.edited(spaces, &yard.catalog, key, at) else {
-        if let Some(space) = spaces.get_mut(key) {
-            space.set(at, old);
-        }
-        bail!("载具太大了，或者周围还没加载好");
-    };
-    // 没了支撑的花草跟着消失。
-    let above = at.offset([0, 1, 0]);
-    let top = spaces.get(key).map_or(AIR, |s| s.get(above));
-    let stands = |s: &Space| top == AIR || can_stand(s, &*blocks, above, top);
-    if let Some(space) = spaces.get_mut(key).filter(|s| !stands(s)) {
-        space.set(above, AIR);
-        if let Some(more) = yard.fleet.edited(spaces, &yard.catalog, key, above) {
-            out.lost.extend(more.lost);
-            out.split.extend(more.split);
-        }
-    }
-    yard.drivers.retain(|k, _| yard.fleet.core(*k).is_some());
-    Ok(out)
 }

@@ -70,6 +70,7 @@ impl AuthorityState {
         }
         let mut world = self.piece_of_world(&around)?;
         let blocks = self.deck_blocks()?;
+        let pre_poses = self.space_drop_poses();
         let decks = &mut self.decks;
         let yard = decks.yard.as_mut().context("fleet missing")?;
         let free = |b| mw_world::fluid::replaceable(&*blocks, b) || blocks.is_liquid(b);
@@ -79,10 +80,11 @@ impl AuthorityState {
             .clear_wrecks(&mut world, &mut decks.spaces, &yard.catalog, &free);
         yard.prune_loose();
         out.lost = cleared.lost;
+        let mut drops = self.missing_space_drops_payload(&pre_poses);
         for parked in cleared.parked {
-            self.commit_landed(None, &world, &parked.moved, parked.turn)?;
+            self.commit_landed_with_drops(None, &world, &parked.moved, parked.turn, drops.take())?;
         }
-        self.settle(None, &ChunkEdits::new(), &out)
+        self.settle_with_drops(None, &ChunkEdits::new(), &out, drops)
     }
 
     /// 启用车队并将重力方块切到刚体真实下落（`FallMode::Bodies`）。

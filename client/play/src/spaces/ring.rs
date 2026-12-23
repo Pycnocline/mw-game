@@ -221,7 +221,9 @@ impl VoxelGame {
 
     /// 拆掉当前维度的全部大环，上面的方块一起消失。返回拆了几座。
     pub fn clear_rings(&mut self) -> usize {
+        let pre = self.space_drop_poses();
         let gone = self.dim.spaces.clear_rings();
+        self.evacuate_missing_drops(&pre);
         self.sync_works();
         self.drop_spilled();
         gone
@@ -247,17 +249,11 @@ impl VoxelGame {
 
     /// 离玩家最近的大环，内侧最低处的落脚点。
     pub fn ring_landing(&self) -> Option<Vec3> {
+        let host = &self.dim.spaces;
         let me = self.player.body.pos;
         let far = |(_, r): &(&SpaceKey, &Ring)| DVec3::from(r.seat.at).distance_squared(me);
-        let (&key, near) = self
-            .dim
-            .spaces
-            .rings
-            .iter()
-            .min_by(|a, b| far(a).total_cmp(&far(b)))?;
-        let shape = self
-            .dim
-            .spaces
+        let (&key, near) = host.rings.iter().min_by(|a, b| far(a).total_cmp(&far(b)))?;
+        let shape = host
             .spaces
             .get(key)
             .map_or_else(RingShape::standard, ring_shape_of);

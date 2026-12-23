@@ -32,51 +32,58 @@ fn parse_pos(parts: &mut std::str::SplitAsciiWhitespace<'_>) -> Result<[f32; 3],
     ])
 }
 
+fn parse_loc<'a>(
+    parts: &mut std::str::SplitAsciiWhitespace<'a>,
+) -> Result<(&'a str, Option<u32>, &'a str), String> {
+    let dim = parts.next().ok_or("参数 dim 缺失")?;
+    let space = match next_num::<u8>(parts, "space_tag")? {
+        0 => None,
+        1 => Some(next_num::<u32>(parts, "space_id")?),
+        _ => return Err("参数 space_tag 非法".into()),
+    };
+    let frame = parts.next().ok_or("参数 frame 缺失")?;
+    ensure_end(parts)?;
+    if dim.is_empty() || frame.is_empty() {
+        return Err("空间标识非法".into());
+    }
+    Ok((dim, space, frame))
+}
+
+fn parse_vel(parts: &mut std::str::SplitAsciiWhitespace<'_>) -> Result<[f32; 3], String> {
+    Ok([
+        mm_to_m(next_num(parts, "vx_mm")?),
+        mm_to_m(next_num(parts, "vy_mm")?),
+        mm_to_m(next_num(parts, "vz_mm")?),
+    ])
+}
+
 fn parse_single(line: &str) -> Result<(&str, usize), String> {
     let mut parts = line.split_ascii_whitespace();
     let op = parts.next().ok_or("掉落物命令不能为空")?;
     let need = match op {
-        "spawn" => {
-            let _ = parse_pos(&mut parts)?;
-            let _ = (
-                next_num::<i32>(&mut parts, "vx_mm")?,
-                next_num::<i32>(&mut parts, "vy_mm")?,
-                next_num::<i32>(&mut parts, "vz_mm")?,
-                next_num::<u32>(&mut parts, "item")?,
-            );
+        "spawn" | "spawn_in" => {
+            let _ = (parse_pos(&mut parts)?, parse_vel(&mut parts)?);
+            let _item: u32 = next_num(&mut parts, "item")?;
             let count: u32 = next_num(&mut parts, "count")?;
             let _delay: u32 = next_num(&mut parts, "delay_ms")?;
-            ensure_end(&mut parts)?;
+            if op == "spawn_in" {
+                let _ = parse_loc(&mut parts)?;
+            } else {
+                ensure_end(&mut parts)?;
+            }
             if count == 0 {
                 return Err("掉落物数量必须大于 0".into());
             }
             1
         }
-        "spawn_in" => {
-            let _ = parse_pos(&mut parts)?;
+        "move_loc" => {
+            let _: u64 = next_num(&mut parts, "id")?;
             let _ = (
-                next_num::<i32>(&mut parts, "vx_mm")?,
-                next_num::<i32>(&mut parts, "vy_mm")?,
-                next_num::<i32>(&mut parts, "vz_mm")?,
-                next_num::<u32>(&mut parts, "item")?,
+                parse_pos(&mut parts)?,
+                parse_vel(&mut parts)?,
+                parse_loc(&mut parts)?,
             );
-            let count: u32 = next_num(&mut parts, "count")?;
-            let _delay: u32 = next_num(&mut parts, "delay_ms")?;
-            let dim = parts.next().ok_or("参数 dim 缺失")?;
-            let space_tag: u8 = next_num(&mut parts, "space_tag")?;
-            match space_tag {
-                0 => {}
-                1 => {
-                    let _: u32 = next_num(&mut parts, "space_id")?;
-                }
-                _ => return Err("参数 space_tag 非法".into()),
-            }
-            let frame = parts.next().ok_or("参数 frame 缺失")?;
-            ensure_end(&mut parts)?;
-            if count == 0 || dim.is_empty() || frame.is_empty() {
-                return Err("掉落物数量或空间标识非法".into());
-            }
-            1
+            0
         }
         _ => return Ok((op, 0)),
     };
@@ -94,8 +101,18 @@ pub(crate) fn preflight_cmd(sys: &DropsSystem, payload: &[u8]) -> Result<(), Str
     let lines: Vec<&str> = text.split('\n').collect();
     for &line in &lines {
         let (op, need) = parse_single(line)?;
-        if lines.len() > 1 && !matches!(op, "spawn" | "spawn_in") {
-            return Err("多行掉落物命令仅支持 spawn 与 spawn_in".into());
+        if lines.len() > 1 && !matches!(op, "spawn" | "spawn_in" | "move_loc") {
+            return Err("多行掉落物命令仅支持 spawn、spawn_in 与 move_loc".into());
+        }
+        if op == "move_loc" {
+            let id: u64 = line
+                .split_ascii_whitespace()
+                .nth(1)
+                .and_then(|s| s.parse().ok())
+                .ok_or("参数 id 缺失或非法")?;
+            if sys.drops.get(id).is_none() {
+                return Err(format!("掉落物 {id} 不存在"));
+            }
         }
         need_piles = need_piles.saturating_add(need);
     }
@@ -128,15 +145,12 @@ fn exec_single(sys: &mut DropsSystem, now_ms: u64, text: &str) -> Result<Vec<u8>
     let op = parts.next().ok_or("掉落物命令不能为空")?;
     match op {
         "spawn" => {
-            let pos = parse_pos(&mut parts)?;
-            let vel = [
-                mm_to_m(next_num(&mut parts, "vx_mm")?),
-                mm_to_m(next_num(&mut parts, "vy_mm")?),
-                mm_to_m(next_num(&mut parts, "vz_mm")?),
-            ];
-            let item: u32 = next_num(&mut parts, "item")?;
-            let count: u32 = next_num(&mut parts, "count")?;
-            let delay_ms: u32 = next_num(&mut parts, "delay_ms")?;
+            let (pos, vel) = (parse_pos(&mut parts)?, parse_vel(&mut parts)?);
+            let (item, count, delay_ms): (u32, u32, u32) = (
+                next_num(&mut parts, "item")?,
+                next_num(&mut parts, "count")?,
+                next_num(&mut parts, "delay_ms")?,
+            );
             ensure_end(&mut parts)?;
             if count == 0 {
                 return Err("掉落物数量必须大于 0".into());
@@ -153,25 +167,14 @@ fn exec_single(sys: &mut DropsSystem, now_ms: u64, text: &str) -> Result<Vec<u8>
             Ok(id.to_le_bytes().to_vec())
         }
         "spawn_in" => {
-            let pos = parse_pos(&mut parts)?;
-            let vel = [
-                mm_to_m(next_num(&mut parts, "vx_mm")?),
-                mm_to_m(next_num(&mut parts, "vy_mm")?),
-                mm_to_m(next_num(&mut parts, "vz_mm")?),
-            ];
-            let item: u32 = next_num(&mut parts, "item")?;
-            let count: u32 = next_num(&mut parts, "count")?;
-            let delay_ms: u32 = next_num(&mut parts, "delay_ms")?;
-            let dim = parts.next().ok_or("参数 dim 缺失")?;
-            let space_tag: u8 = next_num(&mut parts, "space_tag")?;
-            let space = match space_tag {
-                0 => None,
-                1 => Some(next_num::<u32>(&mut parts, "space_id")?),
-                _ => return Err("参数 space_tag 非法".into()),
-            };
-            let frame = parts.next().ok_or("参数 frame 缺失")?;
-            ensure_end(&mut parts)?;
-            if count == 0 || dim.is_empty() || frame.is_empty() {
+            let (pos, vel) = (parse_pos(&mut parts)?, parse_vel(&mut parts)?);
+            let (item, count, delay_ms): (u32, u32, u32) = (
+                next_num(&mut parts, "item")?,
+                next_num(&mut parts, "count")?,
+                next_num(&mut parts, "delay_ms")?,
+            );
+            let (dim, space, frame) = parse_loc(&mut parts)?;
+            if count == 0 {
                 return Err("掉落物数量或空间标识非法".into());
             }
             if sys.drops.is_empty() {
@@ -188,24 +191,8 @@ fn exec_single(sys: &mut DropsSystem, now_ms: u64, text: &str) -> Result<Vec<u8>
         }
         "move_loc" => {
             let id: u64 = next_num(&mut parts, "id")?;
-            let pos = parse_pos(&mut parts)?;
-            let vel = [
-                mm_to_m(next_num(&mut parts, "vx_mm")?),
-                mm_to_m(next_num(&mut parts, "vy_mm")?),
-                mm_to_m(next_num(&mut parts, "vz_mm")?),
-            ];
-            let dim = parts.next().ok_or("参数 dim 缺失")?;
-            let space_tag: u8 = next_num(&mut parts, "space_tag")?;
-            let space = match space_tag {
-                0 => None,
-                1 => Some(next_num::<u32>(&mut parts, "space_id")?),
-                _ => return Err("参数 space_tag 非法".into()),
-            };
-            let frame = parts.next().ok_or("参数 frame 缺失")?;
-            ensure_end(&mut parts)?;
-            if dim.is_empty() || frame.is_empty() {
-                return Err("空间标识非法".into());
-            }
+            let (pos, vel) = (parse_pos(&mut parts)?, parse_vel(&mut parts)?);
+            let (dim, space, frame) = parse_loc(&mut parts)?;
             let loc = mw_drops::DropLocation::with_frame(dim, space, frame);
             if !sys.drops.transfer_to(id, loc, pos, vel) {
                 return Err(format!("掉落物 {id} 不存在"));

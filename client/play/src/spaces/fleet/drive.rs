@@ -24,6 +24,7 @@ impl VoxelGame {
         self.click_core(&mut input, notices);
         self.use_kit(&mut input, survival.as_deref_mut(), notices);
         let decks = self.dim.spaces.ring_decks(now_ms);
+        let pre_poses = self.space_drop_poses();
         let Some(yard) = self.dim.spaces.yard.as_mut() else {
             return input;
         };
@@ -35,7 +36,11 @@ impl VoxelGame {
         let spaces = &mut self.dim.spaces.spaces;
         let out = yard.fleet.step(world, spaces, &yard.catalog, now_ms);
         yard.turn_blades(now_ms);
+        let gone = out.gone.clone();
         self.settle_outcome(out, survival.as_deref_mut());
+        if !gone.is_empty() {
+            self.evacuate_gone_drops(&gone, &pre_poses);
+        }
         self.clear_wrecks(survival.as_deref_mut());
         self.sync_works();
         self.drop_spilled();

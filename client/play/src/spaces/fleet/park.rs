@@ -13,12 +13,14 @@ impl VoxelGame {
         let Some(yard) = self.dim.spaces.yard.as_mut() else {
             return Err(crate::i18n::tr("play.vehicle.offline"));
         };
+        let pre_pose = yard.fleet.pose(key);
         let world = self.dim.streamer.world_mut();
         let spaces = &mut self.dim.spaces.spaces;
         let parked = yard
             .fleet
             .park(world, spaces, &yard.catalog, key, &|b| free(&*registry, b))
             .map_err(|e| e.to_string())?;
+        self.evacuate_space_drops(key, pre_pose);
         self.move_cargo(&parked.moved, parked.turn, &[]);
         self.touch_works(key);
         self.lift_out();

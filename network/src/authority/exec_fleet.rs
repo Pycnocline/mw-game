@@ -205,6 +205,7 @@ fn park(
     let mut world = st.piece_of_world(&around)?;
     let blocks = st.deck_blocks()?;
     let free = |b| mw_world::fluid::replaceable(&*blocks, b) || blocks.is_liquid(b);
+    let pre_pose = st.decks.yard.as_ref().and_then(|y| y.fleet.pose(key));
     let (yard, spaces) = st.decks.parts().context("fleet missing")?;
     let parked = yard
         .fleet
@@ -212,11 +213,13 @@ fn park(
     yard.drivers.remove(&key);
     let core = parked.core;
     let receipt = receipt(st, [core.x, core.y, core.z]);
-    st.commit_landed(
+    let drops_payload = st.evacuate_spaces_payload(&[(key, pre_pose)]);
+    st.commit_landed_with_drops(
         Some((who, &receipt.encode())),
         &world,
         &parked.moved,
         parked.turn,
+        drops_payload,
     )?;
     Ok(receipt)
 }

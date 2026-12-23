@@ -191,28 +191,65 @@ impl AuthorityState {
         moved: &[Moved],
         turn: u8,
     ) -> Result<()> {
+        self.commit_landed_with_drops(cause, world, moved, turn, None)
+    }
+
+    /// 同 [`Self::commit_landed`]，并在同一条交接日志里附带掉落物迁出命令。
+    pub(in crate::authority) fn commit_landed_with_drops(
+        &mut self,
+        cause: Option<Cause<'_>>,
+        world: &World,
+        moved: &[Moved],
+        turn: u8,
+        drops_payload: Option<Vec<u8>>,
+    ) -> Result<()> {
         self.haul_works(moved, turn)?;
         let boxes = self.cargo_moves(moved);
-        let part = self.chest_part(&boxes);
-        let part = part.into_iter().collect();
-        self.commit_decks(cause, &landed(world, moved), part)?;
+        let mut parts: Vec<_> = self.chest_part(&boxes).into_iter().collect();
+        let drops_meta = drops_payload.as_deref().map(|payload| {
+            let (writer, op_opt) = match cause {
+                Some(((player, op, _), _)) => (player.0, Some(op.0)),
+                None => (writers::FLEET, None),
+            };
+            let (w, op, rev, part) = self.drops_evacuate_part(writer, op_opt, payload);
+            parts.push(part);
+            (w, op, rev)
+        });
+        self.commit_decks(cause, &landed(world, moved), parts)?;
         self.chests.commit(boxes, self.world.now_ms());
+        if let (Some(meta), Some(payload)) = (drops_meta, drops_payload) {
+            self.submit_drops_part(meta, payload)?;
+        }
         Ok(())
     }
 
     /// 撞碎或断开以后：载具和箱子的变化记进日志，掉下来的东西落在地上。
-    pub(super) fn settle(
+    /// 可选地在同一条交接日志里附带消失空间的掉落物迁出命令。
+    pub(super) fn settle_with_drops(
         &mut self,
         cause: Option<Cause<'_>>,
         edits: &ChunkEdits,
         out: &Outcome,
+        drops_payload: Option<Vec<u8>>,
     ) -> Result<()> {
         let held = self.works_after(out)?;
         let (boxes, mut spilt) = self.cargo_after(out);
         spilt.extend(held);
-        let part = self.chest_part(&boxes).into_iter().collect();
-        self.commit_decks(cause, edits, part)?;
+        let mut parts: Vec<_> = self.chest_part(&boxes).into_iter().collect();
+        let drops_meta = drops_payload.as_deref().map(|payload| {
+            let (writer, op_opt) = match cause {
+                Some(((player, op, _), _)) => (player.0, Some(op.0)),
+                None => (writers::FLEET, None),
+            };
+            let (w, op, rev, part) = self.drops_evacuate_part(writer, op_opt, payload);
+            parts.push(part);
+            (w, op, rev)
+        });
+        self.commit_decks(cause, edits, parts)?;
         self.chests.commit(boxes, self.world.now_ms());
+        if let (Some(meta), Some(payload)) = (drops_meta, drops_payload) {
+            self.submit_drops_part(meta, payload)?;
+        }
         self.spill(&out.lost)?;
         self.spill_cargo(spilt)
     }

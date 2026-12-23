@@ -17,9 +17,9 @@ mod physics;
 pub use bytes::DecodeError;
 pub use drops::{Drops, ItemDrop, Params};
 pub use env::{
-    corotating_tangent_vel, enter_from_outer_vel, release_throw_vel_outer, release_to_outer_vel,
-    DropEnv, DEFAULT_DROP_MATERIAL, DEFAULT_DROP_MATERIAL_ID, DEFAULT_SURFACE_MATERIAL,
-    DEFAULT_SURFACE_MATERIAL_ID,
+    corotating_tangent_vel, enter_from_outer_vel, outside_vehicle_bounds, release_throw_vel_outer,
+    release_to_outer_vel, DropEnv, DEFAULT_DROP_MATERIAL, DEFAULT_DROP_MATERIAL_ID,
+    DEFAULT_SURFACE_MATERIAL, DEFAULT_SURFACE_MATERIAL_ID, VEHICLE_LEAVE_ABOVE,
 };
 pub use loc::{space_frame_id, DropLocation, DEFAULT_DIM, DEFAULT_FRAME};
 pub use mw_physics::{FrameSample, MaterialDef, MaterialId, MaterialPairOverride};

@@ -213,6 +213,7 @@ impl VoxelGame {
         old: BlockId,
         survival: Option<&mut Survival<'_>>,
     ) -> bool {
+        let pre_poses = self.space_drop_poses();
         let host = &mut self.dim.spaces;
         let Some(yard) = host.yard.as_mut().filter(|y| y.fleet.pose(key).is_some()) else {
             host.note_cell(key, at);
@@ -221,7 +222,11 @@ impl VoxelGame {
         host.works.touch(key);
         match yard.fleet.edited(&mut host.spaces, &yard.catalog, key, at) {
             Some(out) => {
+                let gone = out.gone.clone();
                 self.settle_outcome(out, survival);
+                if !gone.is_empty() {
+                    self.evacuate_gone_drops(&gone, &pre_poses);
+                }
                 true
             }
             None => {

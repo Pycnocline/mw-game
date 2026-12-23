@@ -88,6 +88,7 @@ impl AuthorityState {
             .advance(end - self.world.now_ms())
             .map_err(|e| anyhow!("authority step {e:?}"))?;
         self.step_dwell(end - start);
+        self.evacuate_departed_drops()?;
         Ok(())
     }
 
