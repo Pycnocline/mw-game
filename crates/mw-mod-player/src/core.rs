@@ -1,6 +1,6 @@
 //! 单个玩家的权威状态与全体玩家的状态表。
 
-use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
+use mw_items::{ItemRegistry, PlayerInv, PlayerProgress, RecipeRegistry};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -79,6 +79,8 @@ pub struct PlayerCore {
     pub survival: PlayerInv,
     /// 创造背包。
     pub creative: PlayerInv,
+    /// 玩家历练与铭刻候选池推进序号（不占背包区域槽位）。
+    pub progress: PlayerProgress,
 }
 
 impl PlayerCore {
@@ -90,6 +92,7 @@ impl PlayerCore {
             respawn: None,
             survival: PlayerInv::new(),
             creative: PlayerInv::new(),
+            progress: PlayerProgress::default(),
         }
     }
 

@@ -10,6 +10,7 @@ pub mod charge;
 pub mod construction;
 pub mod crafter;
 pub mod doors;
+pub mod enchant;
 pub mod fishing;
 pub mod hopper;
 pub mod mapping;

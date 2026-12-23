@@ -948,6 +948,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-enchant"
+version = "0.2.0"
+
+[[package]]
 name = "mw-enclosure"
 version = "0.2.0"
 dependencies = [
@@ -1166,6 +1170,7 @@ dependencies = [
 name = "mw-items"
 version = "0.2.0"
 dependencies = [
+ "mw-enchant",
  "mw-gear",
  "mw-payload",
  "serde",

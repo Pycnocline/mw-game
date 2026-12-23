@@ -78,6 +78,7 @@ pub fn seed_player(
         diet: Vec::new(),
         dimension: mw_player_store::MAIN_DIMENSION.to_owned(),
         at: Vec::new(),
+        progress: mw_items::PlayerProgress::default(),
     };
     if let Some(free) = fill_except {
         for slot in 0..state.survival.inv.len() {

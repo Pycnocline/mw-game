@@ -95,3 +95,14 @@ class FoundationGraphTests(unittest.TestCase):
                                      package("mw-machine", "mw-sandbox", "mw-items"),
                                      package("mw-vault", "mw-world", "mw-worldgen", "mw-items"),
                                      package("mw-sandbox", "mw-items", "mw-world")))
+
+    def test_enchant_is_pure_and_items_cannot_reach_magic(self):
+        root = Path.cwd().resolve()
+        self.assertEqual(checks.PACKAGES["mw-enchant"][1], set())
+        self.assertIn("mw-enchant", checks.PACKAGES["mw-items"][1])
+        self.assertFalse(self.errors(package("mw-items", "mw-enchant"), package("mw-enchant")))
+        for target in ("mw-runtime", "mw-mod-magic"):
+            self.assertTrue(self.errors(package("mw-enchant", target), package(target)))
+        magic_edge = {"name": "mw-magic", "kind": None, "path": root / "crates/mw-magic"}
+        self.assertTrue(checks.dependency_error("mw-enchant", magic_edge, root))
+        self.assertTrue(checks.dependency_error("mw-items", magic_edge, root))

@@ -4,13 +4,14 @@ use crate::core::Entry;
 use crate::rec::{from_rec, read_opt, to_rec, write_opt};
 use crate::stage::{read_pose, read_respawn, write_pose, write_respawn};
 use crate::{Mode, PlayerCore, PlayersState};
-use mw_items::{Cursor, Inventory, ItemRegistry, PlayerInv};
+use mw_items::{Cursor, Inventory, ItemRegistry, PlayerInv, PlayerProgress};
 use mw_runtime::{Reader, Writer};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 const MAX_SLOTS: usize = 1024;
 const MAX_PLAYERS: usize = 1 << 20;
+const PROGRESS_TAIL_TAG: &str = "MWPG";
 
 fn write_inv(w: &mut Writer, reg: &ItemRegistry, inv: &Inventory) {
     w.u32(inv.len() as u32);
@@ -115,6 +116,21 @@ pub(crate) fn save_state(st: &PlayersState) -> Vec<u8> {
         write_player_inv(&mut w, reg, &e.core.survival);
         write_player_inv(&mut w, reg, &e.core.creative);
     }
+    let with_progress: Vec<_> = st
+        .entries
+        .iter()
+        .filter(|(_, e)| !e.core.progress.is_default())
+        .collect();
+    if !with_progress.is_empty() {
+        w.str(PROGRESS_TAIL_TAG).u32(with_progress.len() as u32);
+        for (id, e) in with_progress {
+            let p = e.core.progress;
+            w.u64(*id)
+                .u64(p.xp)
+                .u64(p.total_xp_earned)
+                .u64(p.ench_nonce);
+        }
+    }
     w.finish()
 }
 
@@ -144,6 +160,7 @@ pub(crate) fn restore_state(reg: Arc<ItemRegistry>, bytes: &[u8]) -> Result<Play
             respawn,
             survival,
             creative,
+            progress: PlayerProgress::default(),
         };
         let entry = Entry {
             core,
@@ -152,6 +169,32 @@ pub(crate) fn restore_state(reg: Arc<ItemRegistry>, bytes: &[u8]) -> Result<Play
         };
         if entries.insert(id, entry).is_some() {
             return Err("玩家号重复".into());
+        }
+    }
+    if !r.is_empty() {
+        if r.str()? != PROGRESS_TAIL_TAG {
+            return Err("玩家存档存在多余字节".into());
+        }
+        let count = r.u32()? as usize;
+        if count > entries.len() {
+            return Err("进度尾段玩家数超限".into());
+        }
+        let mut prev_id: Option<u64> = None;
+        for _ in 0..count {
+            let id = r.u64()?;
+            if prev_id.is_some_and(|p| p >= id) {
+                return Err("进度尾段玩家号未升序或重复".into());
+            }
+            prev_id = Some(id);
+            let progress = PlayerProgress {
+                xp: r.u64()?,
+                total_xp_earned: r.u64()?,
+                ench_nonce: r.u64()?,
+            };
+            let entry = entries
+                .get_mut(&id)
+                .ok_or_else(|| "进度尾段含未知玩家号".to_owned())?;
+            entry.core.progress = progress;
         }
     }
     if !r.is_empty() {

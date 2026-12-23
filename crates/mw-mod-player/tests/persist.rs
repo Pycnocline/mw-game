@@ -174,3 +174,45 @@ fn module_registers_and_commits_through_world() {
     assert!(w.submit(cmd(3, PlayerStage::default().encode())).is_ok());
     assert_eq!(MANIFEST.domains, &[PLAYER_ID]);
 }
+
+#[test]
+fn progress_ops_stage_roundtrip_and_state_codec_tail() {
+    let mut st = state_with(&[1, 2]);
+    // 默认进度不写入额外尾段，往返后仍全零。
+    let base_bytes = PlayerSystem::with_state(st.clone()).save();
+    run(&mut st, &intent(1, Op::AwardXp { amount: 60 })).unwrap();
+    run(&mut st, &intent(1, Op::SpendXp { amount: 25 })).unwrap();
+    assert!(run(&mut st, &intent(1, Op::SpendXp { amount: 100 })).is_err());
+    run(&mut st, &intent(1, Op::BumpEnchNonce)).unwrap();
+
+    let stage = {
+        let view: &dyn PlayerRead = &st;
+        let mut s = PlayerStage::default();
+        for op in [Op::AwardXp { amount: 10 }, Op::BumpEnchNonce] {
+            let c = PlayerDomain::check(view, &intent(1, op)).unwrap();
+            PlayerDomain::apply(view, &mut s, &c.plan).unwrap();
+        }
+        s
+    };
+    let decoded_stage = PlayerStage::decode(&stage.encode()).unwrap();
+    assert_eq!(decoded_stage, stage);
+    commit(&mut st, decoded_stage, 10);
+    let p = st.core(1).unwrap().progress;
+    assert_eq!((p.xp, p.total_xp_earned, p.ench_nonce), (45, 70, 2));
+
+    let sys = PlayerSystem::with_state(st.clone());
+    let with_tail = sys.save();
+    assert!(with_tail.len() > base_bytes.len());
+    let back = sys.restore(1, &with_tail).unwrap();
+    assert_eq!(back.state().core(1).unwrap().progress, p);
+    assert_eq!(
+        back.state().core(2).unwrap().progress,
+        mw_items::PlayerProgress::default()
+    );
+    // 旧档（无 MWPG 尾段）读取为全零。
+    let legacy = sys.restore(1, &base_bytes).unwrap();
+    assert_eq!(
+        legacy.state().core(1).unwrap().progress,
+        mw_items::PlayerProgress::default()
+    );
+}

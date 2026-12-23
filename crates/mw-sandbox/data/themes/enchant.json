@@ -1,0 +1,138 @@
+{
+ "items": [
+  {
+   "key": "inscription_table",
+   "name": "铭刻台",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5915538
+  },
+  {
+   "key": "fusion_forge",
+   "name": "重铸融合台",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7691878
+  },
+  {
+   "key": "disenchant_basin",
+   "name": "祛魔解刻台",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5277832
+  },
+  {
+   "key": "archive_shelf",
+   "name": "典籍书架",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9661768
+  },
+  {
+   "key": "blank_scroll",
+   "name": "空白卷轴",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15258808
+  },
+  {
+   "key": "inscribed_scroll",
+   "name": "铭文卷轴",
+   "category": "other",
+   "max_stack": 1,
+   "color": 10055656
+  }
+ ],
+ "recipes": [
+  {
+   "id": "inscription_table",
+   "station": "workbench",
+   "shape": [
+    " Q ",
+    "IPI",
+    "PPP"
+   ],
+   "key": {
+    "Q": "quartz",
+    "I": "iron_ingot",
+    "P": "plank"
+   },
+   "output": {
+    "item": "inscription_table",
+    "count": 1
+   }
+  },
+  {
+   "id": "fusion_forge",
+   "station": "workbench",
+   "shape": [
+    "IQI",
+    "BFB",
+    "BBB"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "Q": "quartz",
+    "B": "iron_block",
+    "F": "furnace"
+   },
+   "output": {
+    "item": "fusion_forge",
+    "count": 1
+   }
+  },
+  {
+   "id": "disenchant_basin",
+   "station": "workbench",
+   "shape": [
+    "CGC",
+    "CSC",
+    "SSS"
+   ],
+   "key": {
+    "C": "copper_ingot",
+    "G": "glass",
+    "S": "stone"
+   },
+   "output": {
+    "item": "disenchant_basin",
+    "count": 1
+   }
+  },
+  {
+   "id": "archive_shelf",
+   "station": "workbench",
+   "shape": [
+    "PPP",
+    "FFF",
+    "PPP"
+   ],
+   "key": {
+    "P": "plank",
+    "F": "fiber"
+   },
+   "output": {
+    "item": "archive_shelf",
+    "count": 1
+   }
+  },
+  {
+   "id": "blank_scroll",
+   "station": "hand",
+   "shape": [
+    "FS"
+   ],
+   "key": {
+    "F": "fiber",
+    "S": "stick"
+   },
+   "output": {
+    "item": "blank_scroll",
+    "count": 2
+   }
+  }
+ ],
+ "sources": {
+  "inscribed_scroll": "铭刻台铭刻、重铸融合台拓印或祛魔解刻台抽印"
+ }
+}

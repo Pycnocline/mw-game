@@ -47,6 +47,7 @@ fn player(items: &ItemRegistry, id: u64, revision: u64, count: u32) -> PlayerSta
         diet: vec![1, 2],
         dimension: MAIN_DIMENSION.into(),
         at: Vec::new(),
+        progress: mw_items::PlayerProgress::default(),
     }
 }
 

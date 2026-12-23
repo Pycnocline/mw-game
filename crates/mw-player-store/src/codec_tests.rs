@@ -29,6 +29,7 @@ fn state() -> PlayerState {
         diet: Vec::new(),
         dimension: crate::MAIN_DIMENSION.to_owned(),
         at: Vec::new(),
+        progress: mw_items::PlayerProgress::default(),
     }
 }
 
@@ -129,4 +130,59 @@ fn armor_shard_v5_and_inv_wire_round_trip_with_backward_compat() {
         .set(0, Some(ItemStack::new(reg.id("stone").unwrap(), 2)));
     let wire_both = crate::encode_inv(&reg, &s.survival).unwrap();
     assert_eq!(crate::decode_inv(&reg, &wire_both).unwrap(), s.survival);
+}
+
+#[test]
+fn progress_shard_v6_and_inv_wire_with_ench_v1_round_trip() {
+    let reg = ItemRegistry::from_json(
+        r#"{"items":[
+            {"key":"iron_pick","name":"铁镐","category":"tool","max_stack":1,
+             "tool":{"kind":"pickaxe","tier":2,"speed_pct":400,"max_durability":250}}
+        ]}"#,
+    )
+    .unwrap();
+    let ench = mw_items::enchant::EnchantData {
+        imprints_used: 1,
+        entries: vec![
+            mw_items::enchant::EnchantEntry::new("quick_hand", 3),
+            mw_items::enchant::EnchantEntry::new("unbreaking", 2),
+        ],
+        ..mw_items::enchant::EnchantData::default()
+    };
+    let pick = reg
+        .with_enchant(ItemStack::new(reg.id("iron_pick").unwrap(), 1), Some(&ench))
+        .unwrap();
+
+    // 默认进度仍写 v3，读回为全零。
+    let mut s = state();
+    s.survival.inv.set(0, Some(pick));
+    let v3 = encode(&reg, 1, &s).unwrap();
+    assert_eq!(u32::from_le_bytes(v3[8..12].try_into().unwrap()), 3);
+    assert_eq!(
+        decode(&reg, 1, &v3).unwrap().progress,
+        mw_items::PlayerProgress::default()
+    );
+
+    // inv_wire 无损传输物品上的 ench.v1 字节（不包含 PlayerProgress）。
+    let wire = crate::encode_inv(&reg, &s.survival).unwrap();
+    let back_inv = crate::decode_inv(&reg, &wire).unwrap();
+    assert_eq!(
+        reg.enchant_data(back_inv.inv.get(0).unwrap()).unwrap(),
+        Some(ench.clone())
+    );
+
+    // 非零进度升级至 v6，尾段 24 字节精确往返。
+    s.progress = mw_items::PlayerProgress {
+        xp: 42,
+        total_xp_earned: 130,
+        ench_nonce: 7,
+    };
+    let v6 = encode(&reg, 1, &s).unwrap();
+    assert_eq!(u32::from_le_bytes(v6[8..12].try_into().unwrap()), 6);
+    let back = decode(&reg, 1, &v6).unwrap();
+    assert_eq!(back, s);
+    assert_eq!(
+        reg.enchant_data(back.survival.inv.get(0).unwrap()).unwrap(),
+        Some(ench)
+    );
 }

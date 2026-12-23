@@ -241,6 +241,7 @@ fn from_store(s: PlayerState) -> (PlayerCore, Carry) {
         }),
         survival: s.survival,
         creative: s.creative,
+        progress: s.progress,
     };
     let carry = Carry {
         health: s.health,
@@ -281,6 +282,7 @@ fn to_store(id: u64, core: &PlayerCore, carry: &Carry, rev: u64) -> PlayerState 
             carry.dimension.clone()
         },
         at: carry.at.iter().map(|(k, v)| (k.clone(), *v)).collect(),
+        progress: core.progress,
     }
 }
 

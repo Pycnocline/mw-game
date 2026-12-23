@@ -78,6 +78,7 @@ mw-husbandry = { path = "crates/mw-husbandry" }
 mw-bridge = { path = "crates/mw-bridge" }
 mw-magic = { path = "crates/mw-magic" }
 mw-diet = { path = "crates/mw-diet" }
+mw-enchant = { path = "crates/mw-enchant" }
 mw-endgame = { path = "crates/mw-endgame" }
 mw-endgame-grid = { path = "crates/mw-endgame-grid" }
 mw-save = { path = "crates/mw-save" }

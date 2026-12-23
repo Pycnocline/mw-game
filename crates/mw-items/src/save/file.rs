@@ -3,7 +3,7 @@
 //! 内层沿用 [`player_to_json`]，外层字段不变，旧档直接可读。模式名是否合法由调用方判断。
 
 use super::{player_from_json, player_to_json};
-use crate::{ItemRegistry, PlayerInv};
+use crate::{ItemRegistry, PlayerInv, PlayerProgress};
 use serde_json::{json, Value};
 
 /// 外层读取失败的原因。
@@ -24,13 +24,27 @@ pub fn player_file_to_json(
     survival: &PlayerInv,
     creative: &PlayerInv,
 ) -> String {
-    json!({
+    player_file_with_progress_to_json(reg, mode, survival, creative, PlayerProgress::default())
+}
+
+/// 编码外层并按需写入可选的 [`PlayerProgress`]（全零时省略该字段以保持旧档格式）。
+pub fn player_file_with_progress_to_json(
+    reg: &ItemRegistry,
+    mode: &str,
+    survival: &PlayerInv,
+    creative: &PlayerInv,
+    progress: PlayerProgress,
+) -> String {
+    let mut obj = json!({
         "version": 1,
         "mode": mode,
         "survival": player_to_json(reg, survival),
         "creative": player_to_json(reg, creative),
-    })
-    .to_string()
+    });
+    if !progress.is_default() {
+        obj["progress"] = serde_json::to_value(progress).expect("玩家历练进度可序列化");
+    }
+    obj.to_string()
 }
 
 /// 解码外层，返回模式名、生存背包和创造背包。
@@ -38,6 +52,15 @@ pub fn player_file_from_json(
     reg: &ItemRegistry,
     text: &str,
 ) -> Result<(String, PlayerInv, PlayerInv), PlayerFileError> {
+    let (mode, survival, creative, _) = player_file_with_progress_from_json(reg, text)?;
+    Ok((mode, survival, creative))
+}
+
+/// 解码外层并返回可选的 [`PlayerProgress`]（旧档无 `progress` 字段时读作全零）。
+pub fn player_file_with_progress_from_json(
+    reg: &ItemRegistry,
+    text: &str,
+) -> Result<(String, PlayerInv, PlayerInv, PlayerProgress), PlayerFileError> {
     let v: Value =
         serde_json::from_str(text).map_err(|e| PlayerFileError::Corrupt(e.to_string()))?;
     let field = |name: &str| {
@@ -56,7 +79,12 @@ pub fn player_file_from_json(
         })
     };
     let (survival, creative) = (load("survival")?, load("creative")?);
-    Ok((mode, survival, creative))
+    let progress = match v.get("progress") {
+        None | Some(Value::Null) => PlayerProgress::default(),
+        Some(raw) => serde_json::from_value(raw.clone())
+            .map_err(|e| PlayerFileError::Corrupt(e.to_string()))?,
+    };
+    Ok((mode, survival, creative, progress))
 }
 
 // 只在反序列化失败时检查实际槽位，避免解析或匹配底层错误文案。

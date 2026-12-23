@@ -1,7 +1,7 @@
 //! 玩家分片的版本化小端编码。版本 2 追加所在维度，版本 3 追加各维度的上次离开位置，版本 4 追加两套背包的合成格（只在任一格非空时才写，见 `grid_wire`）；更早版本的分片读作主维度、空记录与空合成格。服内物品号、网络身份和权限都不写入。
 
 use crate::{armor_wire, grid_wire, inventory, Mode, PlayerState, Respawn};
-use mw_items::ItemRegistry;
+use mw_items::{ItemRegistry, PlayerProgress};
 use mw_save::{Reader, Writer};
 use mw_session::PlayerId;
 
@@ -66,7 +66,9 @@ pub(crate) fn encode(
     state: &PlayerState,
 ) -> Result<Vec<u8>, String> {
     validate(state)?;
-    let version = if !armor_wire::both_empty(&state.survival, &state.creative) {
+    let version = if !state.progress.is_default() {
+        6
+    } else if !armor_wire::both_empty(&state.survival, &state.creative) {
         5
     } else if !grid_wire::both_empty(&state.survival, &state.creative) {
         4
@@ -113,6 +115,10 @@ pub(crate) fn encode(
         armor_wire::write(&mut out, reg, &state.survival, &mut remaining)?;
         armor_wire::write(&mut out, reg, &state.creative, &mut remaining)?;
     }
+    if version >= 6 {
+        let p = state.progress;
+        out.u64(p.xp).u64(p.total_xp_earned).u64(p.ench_nonce);
+    }
     let bytes = out.finish();
     if bytes.len() > MAX_BYTES {
         return Err("玩家分片过大".into());
@@ -130,7 +136,7 @@ pub(crate) fn decode(
         return Err("玩家分片长度、格式或世界代不符".into());
     }
     let version = r.u32()?;
-    if !matches!(version, 1..=5) || r.u64()? != generation {
+    if !matches!(version, 1..=6) || r.u64()? != generation {
         return Err("玩家分片长度、格式或世界代不符".into());
     }
     let player = PlayerId(r.u64()?);
@@ -175,6 +181,7 @@ pub(crate) fn decode(
         creative: inventory::read(&mut r, reg)?,
         dimension: String::new(),
         at: Vec::new(),
+        progress: PlayerProgress::default(),
     };
     let mut state = state;
     state.dimension = if version >= 2 {
@@ -199,6 +206,13 @@ pub(crate) fn decode(
     if version >= 5 {
         armor_wire::read(&mut r, reg, &mut state.survival)?;
         armor_wire::read(&mut r, reg, &mut state.creative)?;
+    }
+    if version >= 6 {
+        state.progress = PlayerProgress {
+            xp: r.u64()?,
+            total_xp_earned: r.u64()?,
+            ench_nonce: r.u64()?,
+        };
     }
     if !r.is_empty() {
         return Err("玩家分片含多余字节".into());

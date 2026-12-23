@@ -241,6 +241,17 @@ pub(crate) fn run_op(
             }
             core.pose = *p;
         }
+        Op::AwardXp { amount } => {
+            core.progress.award_xp(*amount);
+        }
+        Op::SpendXp { amount } => {
+            if !core.progress.spend_xp(*amount) {
+                return Err(Reject::Invalid("历练点数不足"));
+            }
+        }
+        Op::BumpEnchNonce => {
+            core.progress.bump_ench_nonce();
+        }
     }
     Ok(l)
 }

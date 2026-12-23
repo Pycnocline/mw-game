@@ -2,6 +2,7 @@
 
 use crate::rec::{read_opt, write_opt, StackRec};
 use crate::{Mode, Pose, Respawn};
+use mw_items::PlayerProgress;
 use mw_runtime::action::Stage as StageTrait;
 use mw_runtime::{Reader, Writer};
 use std::collections::BTreeMap;
@@ -24,6 +25,8 @@ pub(crate) struct PlayerWrite {
     pub(crate) cursor: BTreeMap<u8, Option<StackRec>>,
     /// 每个模式写入后的锁定格表（升序、无重复）。
     pub(crate) locked: BTreeMap<u8, Vec<u16>>,
+    /// 写入后的玩家历练与铭刻种子状态。
+    pub(crate) progress: Option<PlayerProgress>,
 }
 
 impl PlayerWrite {
@@ -35,6 +38,7 @@ impl PlayerWrite {
             && self.selected.is_empty()
             && self.cursor.is_empty()
             && self.locked.is_empty()
+            && self.progress.is_none()
     }
 }
 
@@ -152,6 +156,14 @@ impl PlayerWrite {
                 w.u32(u32::from(i));
             }
         }
+        match self.progress {
+            None => {
+                w.u8(0);
+            }
+            Some(p) => {
+                w.u8(1).u64(p.xp).u64(p.total_xp_earned).u64(p.ench_nonce);
+            }
+        }
     }
 
     fn decode(r: &mut Reader<'_>) -> Result<Self, String> {
@@ -212,6 +224,15 @@ impl PlayerWrite {
             }
             out.locked.insert(m, list);
         }
+        out.progress = match r.u8()? {
+            0 => None,
+            1 => Some(PlayerProgress {
+                xp: r.u64()?,
+                total_xp_earned: r.u64()?,
+                ench_nonce: r.u64()?,
+            }),
+            _ => return Err("进度标记无效".into()),
+        };
         Ok(out)
     }
 }

@@ -156,6 +156,18 @@ pub enum Op {
     },
     /// 写入权威位姿，移动校验由调用方负责。
     SetPose(Pose),
+    /// 发放玩家历练点数（饱和累加 `xp` 与 `total_xp_earned`）。
+    AwardXp {
+        /// 发放点数。
+        amount: u64,
+    },
+    /// 扣除玩家历练点数（余额不足则拒绝）。
+    SpendXp {
+        /// 扣除点数。
+        amount: u64,
+    },
+    /// 推进铭刻候选池序号 `ench_nonce`。
+    BumpEnchNonce,
 }
 
 /// 域意图：谁、对哪个修订、做什么。

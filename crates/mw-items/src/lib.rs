@@ -6,13 +6,14 @@
 //! 不做：不绘制界面、不读取输入、不读写文件或网络，也不推进游戏时间；
 //! 同样的输入得到同样的结果。
 //!
-//! 依赖边界：只依赖 `mw-gear`（饰品槽的装备定义）和 `mw-payload`（附加数据的载荷与键），
-//! 以及 `serde`、`serde_json`（数据表解析与存档）。
+//! 依赖边界：只依赖 `mw-enchant`（铭刻附魔纯规则与 `ench.v1`）、`mw-gear`（饰品槽的装备定义）
+//! 和 `mw-payload`（附加数据的载荷与键），以及 `serde`、`serde_json`（数据表解析与存档）。
 #![warn(missing_docs)]
 
 pub mod armor;
 mod catalog;
 pub mod data;
+pub mod enchant;
 pub mod expand;
 pub mod flow;
 pub mod food;
@@ -65,6 +66,7 @@ pub mod transfer;
 pub use armor::{ArmorSlot, ArmorSpec, ArmorStats, ARMOR_KINDS, ARMOR_SLOTS, ARMOR_WEAR_KEY};
 pub use catalog::Catalog;
 pub use data::{DataId, ItemData};
+pub use enchant::{PlayerProgress, ENCH_DATA_KEY};
 pub use expand::Expand;
 pub use food::Food;
 pub use grid::Grid;

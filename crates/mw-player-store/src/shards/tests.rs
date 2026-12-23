@@ -21,6 +21,7 @@ fn player(id: u64, revision: u64) -> PlayerState {
         diet: vec![],
         dimension: crate::MAIN_DIMENSION.into(),
         at: Vec::new(),
+        progress: mw_items::PlayerProgress::default(),
     }
 }
 

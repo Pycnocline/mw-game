@@ -46,6 +46,9 @@ pub(crate) fn overlay(reg: &ItemRegistry, core: &mut PlayerCore, w: &PlayerWrite
     if let Some(rp) = w.respawn {
         core.respawn = rp;
     }
+    if let Some(prog) = w.progress {
+        core.progress = prog;
+    }
     // 升级槽与背部槽先落，格数跟上之后再写主背包与收纳包。
     for part in [true, false] {
         for (&(m, a, i), rec) in &w.slots {
@@ -138,6 +141,9 @@ impl PlayerStage {
         }
         if before.respawn != after.respawn {
             w.respawn = Some(after.respawn);
+        }
+        if before.progress != after.progress {
+            w.progress = Some(after.progress);
         }
         for mode in MODES {
             let (b, a) = (before.inv(mode), after.inv(mode));

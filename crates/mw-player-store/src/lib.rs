@@ -22,7 +22,7 @@ pub const MAX_REMEMBERED: usize = codec::MAX_AT;
 
 pub use inv_wire::{decode_inv, encode_inv, MAX_INV_BYTES};
 
-use mw_items::{ItemRegistry, PlayerInv};
+use mw_items::{ItemRegistry, PlayerInv, PlayerProgress};
 use mw_save::generation::{DirIo, SaveIo};
 use mw_save::{DirStore, SaveError, StateStore};
 use mw_session::PlayerId;
@@ -79,6 +79,8 @@ pub struct PlayerState {
     /// 玩家上次离开各维度时的脚底位置，键为维度标识，按键升序；换回该维度时优先落在那里。
     /// 版本 3 起写入，更早的分片读作空。
     pub at: Vec<(String, [f64; 3])>,
+    /// 玩家历练与铭刻候选池序号（非默认值时写入可选尾段，旧版分片读作全零）。
+    pub progress: PlayerProgress,
 }
 
 /// 分片读写失败。不能把损坏、缺件或校验不通过当成首次登录。
