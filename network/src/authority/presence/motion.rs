@@ -124,7 +124,9 @@ pub(super) fn in_view(a: ChunkPos, b: ChunkPos) -> bool {
 }
 
 /// 只读地形区块视图：邻格只用于判断连接臂，未加载区块返回 `None`，不触发额外授权。
-pub(super) struct TerrainView<'a>(pub(super) &'a BTreeMap<ChunkPos, Chunk>);
+pub(in crate::authority) struct TerrainView<'a>(
+    pub(in crate::authority) &'a BTreeMap<ChunkPos, Chunk>,
+);
 
 impl BlockAccess for TerrainView<'_> {
     fn block(&self, pos: BlockPos) -> Option<BlockId> {

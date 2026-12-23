@@ -3,6 +3,7 @@
 
 use crate::block::{BlockId, BlockRegistry};
 use crate::coords::BlockPos;
+use crate::hull::hull_seen;
 use crate::parts::{connection_mask, parts_boxes};
 use crate::state::{Aabb, Shape, UNITS};
 use crate::world::BlockAccess;
@@ -15,6 +16,9 @@ pub fn selection_boxes(
     registry: &dyn BlockRegistry,
     pos: BlockPos,
 ) -> Option<Vec<Aabb>> {
+    if let Some(boxes) = hull_seen(world, registry, pos) {
+        return Some(boxes);
+    }
     let def = registry.def(world.block(pos)?)?;
     let boxes: Vec<Aabb> = match &def.shape {
         Shape::Full => return None,
@@ -72,10 +76,22 @@ pub fn outline_groups(
 /// 视线核对用的遮挡盒：实心方块按登记的形状，非实心的不挡。
 ///
 /// 整格原样返回（玻璃也挡）。非整格盒子缩在格内的面各收 1/32 作误差余量；
-/// 贴着格边的面不收，相邻方块之间不会漏缝。
+/// 贴着格边的面不收，相邻方块之间不会漏缝。整机的外形要看它属于哪一台，用 [`hull_sight`]。
 pub fn sight_boxes(registry: &dyn BlockRegistry, id: BlockId) -> Vec<Aabb> {
-    registry
-        .collision_boxes(id)
+    eased(registry.collision_boxes(id))
+}
+
+/// `pos` 属于有外形的整机时，这一格里挡视线的盒子；其他方块返回 `None`，照 [`sight_boxes`] 算。
+pub fn hull_sight(
+    world: &dyn BlockAccess,
+    registry: &dyn BlockRegistry,
+    pos: BlockPos,
+) -> Option<Vec<Aabb>> {
+    hull_seen(world, registry, pos).map(|boxes| eased(&boxes))
+}
+
+fn eased(boxes: &[Aabb]) -> Vec<Aabb> {
+    boxes
         .iter()
         .map(|b| {
             Aabb::new(

@@ -18,4 +18,6 @@ serde.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
+glam.workspace = true
 mw-industry.workspace = true
+mw-player.workspace = true

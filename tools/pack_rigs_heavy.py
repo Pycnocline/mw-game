@@ -1,6 +1,6 @@
 """Full-size metal and ore machines of the information age: vertical lathe, and the grinding mill, wire line
 and tube mill that `pack_rigs_sections` cuts into parts. One block is about a metre."""
-from pack_rig_kit import box, curve, drum, gear, group, lamp, puffs, rig, shown, slide, sparks, spin, swell
+from pack_rig_kit import box, curve, drum, gear, group, ladder, lamp, puffs, rig, shown, slide, sparks, spin, swell
 from pack_rigs_chip import cabinet
 from pack_rigs_works import rail
 
@@ -63,7 +63,7 @@ def vertical_lathe():
         # cross rail
         box(2, 92, 60, 142, 112, 74, "green_rivet"), *[box(2, h, 58, 142, h + 4, 60, "bright") for h in (93, 107)], drum("x", (0, 102, 58.6), 1.6, (4, 140), "thread", sides=8),
         # ladder, chip bin and desk
-        box(140, 1, 82, 141.6, 140, 84, "brass"), box(140, 1, 96, 141.6, 140, 98, "brass"), *[box(140.4, 8 * k + 6, 84, 141.6, 8 * k + 7.4, 96, "brass") for k in range(16)],
+        *ladder(143.4, 99.5, 0, 156, side="brass", rung="brass", axis="z"),
         box(118, 1, 30, 142, 3, 62, "steel_rivet"), box(118, 3, 30, 142, 16, 32, "steel_rivet"), box(118, 3, 60, 142, 16, 62, "steel_rivet"), box(118, 3, 32, 120, 16, 60, "steel_rivet"), box(140, 3, 32, 142, 16, 60, "steel_rivet"), box(120, 3, 32, 140, 12, 60, "coil"),
         *cabinet(2, 1, 24, 22, 66, 56), box(5, 40, 23.4, 19, 54, 24.1, "screen", glow=True), *desk(64), *rail(2, 58, 6, 1), *rail(86, 142, 6, 1),
     ]

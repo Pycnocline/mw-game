@@ -8,6 +8,7 @@ use crate::body::Body;
 use crate::coords::Face;
 use crate::finish::BlockFinish;
 use crate::fluid_def::{FluidClass, FluidInfo, FluidKindDef};
+use crate::hull::Hull;
 use crate::state::{placement_index, Aabb, Placement, Shape, StateInfo};
 use crate::tool::HarvestReq;
 
@@ -68,6 +69,8 @@ pub struct BlockDef {
     pub finish: BlockFinish,
     /// 占好几格的整机里的角色，单格方块为空，见 [`crate::body`]。
     pub body: Option<Body>,
+    /// 整机主格的真实外形；为空时整机每一格都按实心算，见 [`crate::hull`]。
+    pub hull: Option<Hull>,
 }
 
 /// 不可破坏的挖掘时间。
@@ -99,6 +102,7 @@ impl BlockDef {
             harvest: None,
             finish: BlockFinish::default(),
             body: None,
+            hull: None,
         }
     }
 }

@@ -3,6 +3,7 @@
 use mw_machine::machine_bodies::{hulls, register_hulls};
 use mw_machine::press_line::{Found, Line, Part, Parts, LINE_RUNS, MAX_LENGTH, PRESS};
 use mw_world::body::turned;
+use mw_world::state::{Aabb, UNITS};
 use mw_world::{
     BlockAccess, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR,
 };
@@ -167,12 +168,17 @@ fn pieces_are_as_long_as_the_cells_they_take() {
             let at = |y, z| [x - hull.size[0] / 2, y, z];
             for z in 0..2 {
                 assert!(cells.contains(&at(1, z)), "{} 的走道缺了一格", hull.block);
+                // 护栏很薄，贴着外沿和线的两头；别的东西都不许伸进走道。
+                let shape = reg.def(block.unwrap()).unwrap().hull.as_ref().unwrap();
+                let thin = UNITS / 4;
+                let rail = |b: &Aabb| {
+                    z == 0 && b.max[2] <= thin
+                        || x == 0 && b.max[0] <= thin
+                        || x == hull.size[0] - 1 && b.min[0] >= UNITS - thin
+                };
                 for y in 2..5 {
-                    assert!(
-                        !cells.contains(&at(y, z)),
-                        "{} 挡住走道 {x} {y} {z}",
-                        hull.block
-                    );
+                    let clear = shape.solid(at(y, z)).iter().all(rail);
+                    assert!(clear, "{} 挡住走道 {x} {y} {z}", hull.block);
                 }
             }
         }

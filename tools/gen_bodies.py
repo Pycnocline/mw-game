@@ -4,14 +4,19 @@ A cell is taken when the still body fills enough of it, or when it carries a flo
 machines of a few blocks simply take their whole box. Each `pack_rigs_<topic>.py` says which (see
 `pack_rig_topics`). The game reads the result from `crates/mw-machine/data/bodies/<topic>.txt`: per rig
 a heading with the blocks that wear it and its size, then one drawing per layer from the ground up,
-north at the top."""
+north at the top.
+
+Beside it goes `crates/mw-machine/data/shapes/<topic>.txt`: the still parts themselves (see `rig_shapes`), which
+the game cuts into the boxes people bump into, stand on and climb."""
 import math
 import sys
 from pathlib import Path
 
 from pack_rig_topics import topics, write_topics
+from rig_shapes import entered, written as shape_rows
 
-OUT = Path(__file__).resolve().parent.parent / "crates/mw-machine/data/bodies"
+DATA = Path(__file__).resolve().parent.parent / "crates/mw-machine/data"
+OUT, SHAPES = DATA / "bodies", DATA / "shapes"
 B = 16
 FINE = 4  # samples along each side of a cell
 STEP = 3  # `mw_world::body::REACH`
@@ -105,7 +110,7 @@ def cells(rig, turning=False):
                         a = s["box"]
                         floor[at] = floor.get(at, 0) + max(0, min(a[3], x * B + B) - max(a[0], x * B)) * max(0, min(a[5], z * B + B) - max(a[2], z * B))
     out = {at for at, n in share.items() if len(n) >= FULL * FINE ** 3} | {at for at, n in floor.items() if n >= B * B / 2}
-    return joined(out, (size[0] // 2, 0, 0))
+    return joined(out | entered(rig), (size[0] // 2, 0, 0))
 
 
 def body(module, name):
@@ -135,12 +140,27 @@ def texts():
     return {topic: "\n".join(row for name in dict.fromkeys(module.BLOCKS.values()) for row in draw(module, name)) for topic, module in placed().items()}
 
 
-def written():
-    return {path.stem: path.read_text(encoding="utf-8") for path in OUT.glob("*.txt")}
+def shapes(module):
+    """The parts of every machine of more than one cell. A machine of one cell stays a plain full block."""
+    out = []
+    for name in dict.fromkeys(module.BLOCKS.values()):
+        rig = module.RIGS[name]()
+        if rig["size"] != [1, 1, 1]:
+            out.append("\n".join([" ".join(block for block, worn in module.BLOCKS.items() if worn == name), *shape_rows(rig)]))
+    return "\n\n".join(out) + "\n\n" if out else ""
+
+
+def shape_texts():
+    return {topic: text for topic, module in placed().items() if (text := shapes(module))}
+
+
+def written(folder=OUT):
+    return {path.stem: path.read_text(encoding="utf-8") for path in folder.glob("*.txt")}
 
 
 if __name__ == "__main__":
-    made = texts()
+    made, cut = texts(), shape_texts()
     if "--check" in sys.argv:
-        sys.exit(0 if written() == made else f"{OUT} is out of date")
+        sys.exit(0 if (written(), written(SHAPES)) == (made, cut) else f"{DATA} is out of date")
     write_topics(OUT, ".txt", made)
+    write_topics(SHAPES, ".txt", cut)

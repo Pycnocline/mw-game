@@ -2,7 +2,7 @@
 
 Every machine here shares one frame: x runs down the line, the strip's middle is `MID`, its top is
 `PASS`, the operator walks on the north side (small z) and the drives stand on the south side."""
-from pack_rig_kit import box, curve, drum, group, puffs, rig, slide, spin, swell
+from pack_rig_kit import box, curve, drum, group, ladder, puffs, rig, slide, spin, swell
 
 RUN = ["run"]
 B = 16  # one block
@@ -121,9 +121,10 @@ def stand():
     # tie beams, hydraulic heads, the gap gauge and stand sign
     still += [box(12, 156, 56, 28, 174, 136, "steel_rivet"), box(68, 156, 56, 84, 174, 136, "steel_rivet"), box(34, 163, 26, 62, 171, 27, "screen", glow=True), box(6, 174, 29, 90, 175.6, 30, "cyan", glow=True),
               *[drum("y", (X, 0, z), 13, (178, 200), "steel", "graphite", sides=16) for z in (43, 149)], *[drum("y", (X, 0, z), 14, (184, 187), "brass", sides=16) for z in (43, 149)],
-              box(4, 178, 20, 92, 180, 172, "vent"), *rail(4, 92, 21, 180), *rail(4, 92, 171, 180), *rail_z(21, 171, 5, 180), *rail_z(21, 171, 91, 180),
+              box(4, 178, 20, 92, 180, 172, "vent"), *rail(4, 72, 21, 180), *rail(4, 92, 171, 180), *rail_z(21, 171, 5, 180), *rail_z(21, 171, 91, 180),
               drum("z", (28, 190, 0), 3, (40, 152), "copper", sides=8), drum("z", (68, 190, 0), 3, (40, 152), "copper", sides=8)]
-    still += [box(89, 6, 34, 90.6, 196, 35.6, "brass"), box(89, 6, 48, 90.6, 196, 49.6, "brass"), *[box(89, y, 35, 90.4, y + 1.2, 49, "brass") for y in range(12, 180, 8)]]  # ladder
+    # from the walkway up to the top
+    still += [*ladder(74, 0, DECK, 180, side="brass", rung="brass"), box(72, 178, 1.4, 90, 180, 20, "vent")]
     # spray bars and entry guides
     still += [*[drum("z", (x, y, 0), 2.4, (58, 134), "bright", sides=8) for x, y in ((14, 84), (82, 84), (14, 36), (82, 36))], *[box(x, PASS - 4, z, x + 24, PASS + 8, z + 4, "gray") for x in (-1, 73) for z in (57, 131)]]
     for y, r, way, sleeve in ((21, 17.5, -1, "steel"), (48, 7.8, 1, "bright"), (66, 7.8, -1, "bright"), (93, 17.5, 1, "steel")):

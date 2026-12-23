@@ -2,7 +2,11 @@
 
 A rig is plain data read by `client/src/voxel/rig`. Units are 1/16 block, machines
 face north (-z) and x runs east. A group without motion is part of the still body;
-a group with motion is posed from game time alone, so every curve must close its loop."""
+a group with motion is posed from game time alone, so every curve must close its loop.
+
+Everything still is solid: people bump into it, stand on it and walk under it just as it looks. Two kinds of
+part say otherwise, with `"use"` (see `climb` and `trim`). So leave a walkway `ROOM` clear between shell and
+rail, and open the rail where a ladder or stair comes up."""
 import math
 
 
@@ -25,6 +29,47 @@ def drum(axis, at, radius, span, tex, cap=None, hollow=0, sides=12, turn=None, g
     if glow:
         s["glow"] = True
     return s
+
+
+WAIST = 9.6  # how wide a player is
+ROOM = 14  # clear width a round gallery needs; a player is a square and has to pass the diagonals
+
+
+def climb(solids):
+    """The same parts, as something a player pressed against them can climb."""
+    return [{**s, "use": "climb"} for s in solids]
+
+
+def trim(solids):
+    """The same parts, only there to be seen: nobody bumps into them."""
+    return [{**s, "use": "trim"} for s in solids]
+
+
+def ladder(x, z, y0, y1, side="steel", rung="bright", wide=13.4, axis="x"):
+    """A ladder from `y0` up to `y1`, best the top of the floor it leads to. It spans `wide` along `axis`."""
+    def bar(a0, b0, a1, b1, tex):
+        return box(a0, b0, z, a1, b1, z + 1.4, tex) if axis == "x" else box(x, b0, a0, x + 1.4, b1, a1, tex)
+
+    at = x if axis == "x" else z
+    return climb([bar(at, y0, at + 1.4, y1, side), bar(at + wide - 1.4, y0, at + wide, y1, side),
+                  *[bar(at + 1.4, y, at + wide - 1.4, y + 1.2, rung) for y in range(int(y0) + 6, int(y1) - 1, 8)]])
+
+
+def ring_rail(cx, cz, r, y, rail="lamp_amber", post="gray", tall=15, gates=(), sides=24, thick=1.4):
+    """A handrail round a gallery, standing on `y`. `gates` are angles in degrees (0 east, 90 south, 270 north):
+    two of the `sides` lengths are left out about each, so put them on a multiple of `360 / sides`."""
+    step, out = 360 / sides, []
+    away = lambda a, b: abs((a - b + 180) % 360 - 180)
+    half = r * math.tan(math.radians(step / 2))
+    for n in range(sides):
+        a = step * (n + .5)
+        if all(away(a, g) > step for g in gates):
+            out += [box(cx + r - thick / 2, y + h, cz - half, cx + r + thick / 2, y + h + 1.4, cz + half, rail, turn=("y", -a, (cx, 0, cz))) for h in (tall * .5, tall)]
+    for n in range(sides // 2):
+        a = math.radians(step * (2 * n + 1))
+        x, z = cx + math.cos(a) * r, cz + math.sin(a) * r
+        out.append(box(x - .6, y, z - .6, x + .6, y + tall, z + .6, post))
+    return out
 
 
 def group(solids, *ops, when=None, always=False):

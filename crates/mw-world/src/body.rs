@@ -92,7 +92,7 @@ impl Registry {
     }
 
     /// 登记一台整机，四个朝向各一个编号，返回朝北的编号。`cells` 是朝北时主格以外要占的格子。
-    /// 主格不挡邻面，也不挡光。
+    /// 主格不挡邻面，也不挡光。`base.hull` 给朝北的外形，其余朝向跟着转。
     pub fn register_body(&mut self, base: BlockDef, cells: &[[i32; 3]]) -> Result<BlockId, String> {
         let near = |c: &[i32; 3]| c.iter().all(|v| v.abs() <= SPAN);
         if let Some(bad) = cells.iter().find(|c| !near(c)) {
@@ -117,6 +117,7 @@ impl Registry {
             cells.sort_unstable();
             let def = &mut self.defs[first.0 as usize + usize::from(turn)];
             def.body = Some(Body::Home(cells.into()));
+            def.hull = def.hull.as_ref().map(|h| h.facing(turn));
         }
         Ok(first)
     }

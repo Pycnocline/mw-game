@@ -152,6 +152,14 @@ impl WalkDefs {
         self.defs.push(def);
     }
 
+    /// 最近登记的方块在整机里的角色和外形，取自完整注册表。
+    pub(super) fn wear(&mut self, known: Option<&BlockDef>) {
+        if let (Some(def), Some(known)) = (self.defs.last_mut(), known) {
+            def.body.clone_from(&known.body);
+            def.hull.clone_from(&known.hull);
+        }
+    }
+
     pub(super) fn set_override(&mut self, id: BlockId, solid: bool, keep_shape: bool) {
         if let Some(def) = self.defs.get_mut(id.0 as usize) {
             def.solid = solid;
@@ -162,10 +170,8 @@ impl WalkDefs {
     }
 
     pub(super) fn boxes(&self, world: &dyn BlockAccess, pos: BlockPos, id: BlockId) -> WalkBoxes {
-        if matches!(
-            self.defs.get(id.0 as usize).map(|d| &d.shape),
-            Some(Shape::Full)
-        ) {
+        let def = self.defs.get(id.0 as usize);
+        if def.is_some_and(|d| matches!(d.shape, Shape::Full) && d.body.is_none()) {
             return WalkBoxes::Full;
         }
         match mw_world::walk::walk_boxes(world, self, pos) {

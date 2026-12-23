@@ -2,25 +2,27 @@
 pump jacks: a bronze hand pump, an iron one with a flywheel and a steam-era walking beam."""
 from pack_rig_kit import box, curve, drum, group, lamp, puffs, rig, spin, swing, wheel
 from pack_rigs_chip import RUN
-from pack_rigs_refinery import base, column, deck, ladder
+from pack_rigs_refinery import WIDE, arm, base, column, deck, way_up
 
 
 def rubber_reactor():
     """A squat stirred autoclave dropping slabs of rubber onto a table. 6 x 7 x 6."""
-    solids = [*base(6, 6), *column(40, 52, 30, 24, 84, "steel_rivet"), *[box(x, 4.6, z, x + 7, 26, z + 7, "gray") for x in (18, 56) for z in (30, 68)],
-              *deck(40, 52, 30, 70), *ladder(34, 6, 4.6, 70), box(66, 4.6, 16, 94, 20, 60, "gray"), box(68, 20, 18, 92, 22, 58, "steel"),
-              box(68, 36, 46, 92, 44, 58, "graphite"), drum("y", (80, 0, 80), 10, (4.6, 70), "bright", sides=14), box(40, 66, 78, 82, 72, 84, "copper")]
-    stir = group([drum("y", (40, 0, 52), 4, (91, 104), "steel", sides=12), box(24, 98, 49, 56, 102, 55, "lamp_amber")], spin("y", (40, 0, 52), 3), when=RUN)
-    motor = group([drum("y", (40, 0, 52), 9, (104, 112), "graphite", "cyan", sides=14)])
+    x, z = 48, 50
+    solids = [*base(6, 6), *column(x, z, 28, 24, 84, "steel_rivet"), *[box(a, 4.6, b, a + 7, 26, b + 7, "gray") for a in (26, 63) for b in (28, 66)],
+              *deck(x, z, 28, 70), *way_up(x, z, 28 + WIDE, 4.6, 70), box(66, 4.6, 16, 94, 20, 60, "gray"), box(68, 20, 18, 92, 22, 58, "steel"),
+              box(68, 36, 46, 92, 44, 58, "graphite"), drum("y", (80, 0, 80), 10, (4.6, 66), "bright", sides=14), box(40, 58, 76, 82, 64, 82, "copper")]
+    stir = group([drum("y", (x, 0, z), 4, (91, 104), "steel", sides=12), box(x - 16, 98, z - 3, x + 16, 102, z + 3, "lamp_amber")], spin("y", (x, 0, z), 3), when=RUN)
+    motor = group([drum("y", (x, 0, z), 9, (104, 112), "graphite", "cyan", sides=14)])
     slabs = group([box(70, 22, 22 + 12 * k, 90, 25, 30 + 12 * k, "graphite") for k in range(3)])
     return rig((6, 7, 6), group(solids), stir, motor, slabs, lamp(83, 22, 7))
 
 
 def extractor():
-    """Two slim packed columns joined at head and foot. 4 x 12 x 4."""
-    solids = [*base(4, 4), *column(20, 36, 12, 16, 180), *column(48, 36, 9, 16, 150, "copper"),
-              *[box(x - 3, 4.6, 33, x + 3, 16, 39, "gray") for x in (20, 48)], *deck(20, 36, 12, 96), *ladder(14, 8, 4.6, 96),
-              box(20, 184, 34, 52, 192, 38, "steel"), box(48, 150, 34, 52, 192, 38, "steel"), box(20, 24, 46, 52, 30, 52, "copper")]
+    """Two slim packed columns joined at head and foot, a deck round the thicker one. 4 x 12 x 4."""
+    x, z = 32, 33
+    solids = [*base(4, 4), *column(x, z, 12, 16, 180), arm(x, z, 45, 32, 42, 4.6, 184, 5, "copper"),
+              box(x - 3, 4.6, z - 3, x + 3, 16, z + 3, "gray"), *deck(x, z, 12, 96), *way_up(x, z, 12 + WIDE, 4.6, 96),
+              arm(x, z, 45, 0, 42, 184, 192, 2.5, "steel"), arm(x, z, 45, 10, 36, 24, 30, 3, "copper")]
     return rig((4, 12, 4), group(solids), lamp(56, 30, 54))
 
 

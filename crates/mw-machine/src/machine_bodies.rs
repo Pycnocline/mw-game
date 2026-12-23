@@ -5,6 +5,7 @@
 //! 格子逐层画在 `data/bodies/`，每个主题一个文件，由 `tools/gen_bodies.py` 照造型算出来；
 //! `build.rs` 把整个目录编进来，加一个主题不用登记。
 
+use crate::machine_shapes::hull_of;
 use mw_world::{BlockDef, BlockId, BlockRegistry, Registry};
 use std::sync::OnceLock;
 
@@ -20,6 +21,8 @@ pub struct Hull {
     pub size: [i32; 3],
     /// 占着的格子，从西、下、北角数起。
     taken: Vec<[i32; 3]>,
+    /// 切好的外形。头一次登记时切，之后每个登记表共用一份。
+    shape: OnceLock<Option<mw_world::Hull>>,
 }
 
 /// 有造型的机器。
@@ -67,6 +70,7 @@ fn read(text: &'static str) -> Vec<Hull> {
             block,
             size,
             taken: taken.clone(),
+            shape: OnceLock::new(),
         }));
     }
     out
@@ -91,7 +95,11 @@ pub fn register_hulls(reg: &mut Registry) -> Result<(), String> {
 pub fn register_machine(reg: &mut Registry, def: BlockDef) -> Result<BlockId, String> {
     let key = def.name.strip_prefix("base:").unwrap_or(&def.name);
     match hulls().iter().find(|h| h.block == key) {
-        Some(hull) => reg.register_body(def, &hull.cells()),
+        Some(hull) => {
+            let cut = || hull_of(hull.block, hull.home(), &hull.taken);
+            let shape = hull.shape.get_or_init(cut).clone();
+            reg.register_body(BlockDef { hull: shape, ..def }, &hull.cells())
+        }
         None => reg.register(def),
     }
 }

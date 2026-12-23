@@ -71,6 +71,7 @@ pub mod machine_bodies;
 mod machine_eq;
 mod machine_fluids;
 mod machine_heat;
+mod machine_shapes;
 mod motors;
 pub mod orders;
 mod payload;

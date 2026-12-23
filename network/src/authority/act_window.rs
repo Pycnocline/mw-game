@@ -15,7 +15,7 @@ pub(super) fn within_coarse_reach(feet: [f64; 3], cells: &[[i32; 3]], bonus: u32
         .all(|c| (0..3).all(|k| (f64::from(c[k]) + 0.5 - feet[k]).abs() <= reach))
 }
 
-/// 截取脚底 `feet`、各目标格 `cells` 和改接的那一格 `joined` 周围的地形。碰到或手里拿着整机时放宽到整机最远的一格，平时只留小件的余量。
+/// 截取脚底 `feet`、各目标格 `cells` 和改接的那一格 `joined` 周围的地形。碰到、隔着或手里拿着整机时放宽到整机最远的一格，平时只留小件的余量。
 pub(super) fn around(
     snapshot: &TerrainSnapshot,
     table: &Arc<BlockTable>,
@@ -33,9 +33,6 @@ pub(super) fn around(
         Some(chunk.get(LocalPos::new(x, y, z)))
     };
     let held = held.and_then(|key| table.id(&format!("base:{key}")).or_else(|| table.id(key)));
-    let big = held.is_some_and(whole) || cells.iter().filter_map(at).any(whole);
-    // 点在一角时，另一角可能在整机两倍远处。
-    let pad = if big { 2 * body::SPAN } else { 2 * body::REACH };
     let span = |k: usize, tall: i32| {
         cells
             .iter()
@@ -44,8 +41,15 @@ pub(super) fn around(
             .chain([feet[k], feet[k] + tall])
     };
     let tall = [0, 3, 0];
-    let lo = std::array::from_fn(|k| span(k, tall[k]).min().unwrap_or(0) - pad);
-    let hi = std::array::from_fn(|k| span(k, tall[k]).max().unwrap_or(0) + pad);
+    let lo: [i32; 3] = std::array::from_fn(|k| span(k, tall[k]).min().unwrap_or(0));
+    let hi: [i32; 3] = std::array::from_fn(|k| span(k, tall[k]).max().unwrap_or(0));
+    // 隔着整机的空隙看过去时，要找到它的主格才知道哪里是空的。
+    let mut between = (lo[0]..=hi[0])
+        .flat_map(|x| (lo[1]..=hi[1]).flat_map(move |y| (lo[2]..=hi[2]).map(move |z| [x, y, z])));
+    let big = held.is_some_and(whole) || between.any(|c| at(&c).is_some_and(whole));
+    // 点在一角时，另一角可能在整机两倍远处。
+    let pad = if big { 2 * body::SPAN } else { 2 * body::REACH };
+    let (lo, hi) = (lo.map(|v| v - pad), hi.map(|v| v + pad));
     let mut out = LocalTerrain::gather(snapshot, table, revs, lo, hi);
     out.joined = joined;
     out

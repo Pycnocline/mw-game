@@ -198,7 +198,9 @@ impl TerrainSnap {
                 .is_some_and(|d| !d.solid && !d.liquid && d.break_ms == 0);
         let liquid = reg.def(id).is_some_and(|d| d.liquid);
         self.cells.insert(pos, (id, solid, replaceable, liquid));
-        let boxes = mw_world::sight_boxes(reg, id);
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        let boxes =
+            mw_world::hull_sight(world, reg, at).unwrap_or_else(|| mw_world::sight_boxes(reg, id));
         if boxes != [Aabb::FULL] {
             self.partial.insert(pos, boxes);
         }

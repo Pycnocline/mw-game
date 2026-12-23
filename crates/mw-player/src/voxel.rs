@@ -120,6 +120,11 @@ pub trait VoxelView {
         false
     }
 
+    /// 这一格里能爬的盒子，格内坐标（机器上的梯子）。贴着它们就能爬，不看整格。
+    fn climb_boxes(&self, _cell: CellVec) -> Vec<Aabb> {
+        Vec::new()
+    }
+
     /// 用当前工具挖开所需秒数。`None` 表示不可破坏，`Some(0.0)` 为瞬间破坏。
     fn break_seconds(&self, _cell: CellVec) -> Option<f32> {
         Some(1.0)

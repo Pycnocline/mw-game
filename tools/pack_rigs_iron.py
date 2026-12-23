@@ -6,7 +6,7 @@ hot blast main (height `BLAST`) runs straight in. Off its east side the skip hoi
 top (`HOIST` blocks back), and the dust catcher behind it takes the gas main (`GAS` blocks back)."""
 import math
 
-from pack_rig_kit import box, curve, drum, group, lamp, puffs, rig, slide
+from pack_rig_kit import box, curve, drum, group, ladder, lamp, puffs, rig, ring_rail, slide
 from pack_rigs_works import RUN, rail, rail_z
 
 FURNACE, CASTING, HOIST_SIZE, CATCHER, STOVE = (15, 30, 15), (15, 6, 6), (14, 30, 5), (6, 30, 6), (7, 20, 12)
@@ -79,12 +79,13 @@ def dust_catcher():
     at = (x, 0, z)
     still = [*[box(x + a - 4, 0, z + b - 4, x + a + 4, 96, z + b + 4, "steel_rivet") for a in (-34, 34) for b in (-34, 34)],
              drum("y", at, 12, (28, 52), "graphite", sides=14), drum("y", at, 26, (52, 76), "gray", sides=18), drum("y", at, 44, (76, 196), "white", "graphite", sides=22),
-             *[drum("y", at, 45.5, (y, y + 4), "steel", sides=22) for y in (80, 134, 190)], drum("y", at, 30, (196, 212), "white", "graphite", sides=18),
+             *[drum("y", at, 45.5, (y, y + 4), "steel", sides=22) for y in (80, 134, 190)], drum("y", at, 26, (196, 212), "white", "graphite", sides=18),
              drum("y", at, 15, (212, TOP + 14), "bright", "gray", sides=14), *[drum("y", at, 17, (y, y + 4), "graphite", sides=14) for y in (250, 310, 370, 430)], drum("x", (0, TOP, z), 14, (0, x), "bright", "gray", sides=14), drum("x", (0, TOP, z), 16, (0, 4), "graphite", sides=14),
              # the dust valve, the wagon under it and a ladder up the front
              box(x - 7, 22, z - 7, x + 7, 28, z + 7, "hazard"), box(x - 22, 5, z - 16, x + 22, 18, z + 16, "green_rivet", up="soot"), *[box(0, 0, z + d, 96, 3, z + d + 3, "steel") for d in (-14, 11)],
              *[drum("z", (x + d, 5, 0), 4, (z - 18, z + 18), "bright", "steel", sides=10) for d in (-14, 14)],
-             *[box(x + d, 27, 1.6, x + d + 1, 196, 2.6, "gray") for d in (-6, 5)], *[box(x - 6, y, 1.8, x + 6, y + 1.2, 2.4, "gray") for y in range(34, 196, 10)], *cabinet(48)]
+             # and a rail round its shoulder, where the ladder ends
+             *ladder(24, 1.2, 0, 196.4), box(22, 194, 2.6, 40, 196.4, 14, "gray"), *ring_rail(x, z, 43, 196, rail="brass", post="brass", gates=(240,)), *cabinet(48)]
     dust = [group([box(x - 2, 18, z - 2, x + 2, 23, z + 2, "soot")], when=RUN)]
     return rig(CATCHER, group(still), lamp(88, 96, 14), dust, *puffs((x, 20, z), 8, 3, 3, 4, tex="smoke", drift=(3, -3)))
 
@@ -192,10 +193,10 @@ def hot_stove():
              drum("x", (0, BLAST, MAIN), 14, (0, 112), "cast_rivet", "graphite", sides=16), *[drum("x", (0, BLAST, MAIN), 16, (a, a + 4), "graphite", sides=16) for a in (0, 108)], drum("x", (0, BLAST, MAIN), 19, (x - 3, x + 3), "red", "graphite", sides=16),
              drum("x", (0, 116, 50), 9, (0, 112), "copper", "graphite", sides=12), drum("x", (0, 16, 40), 7, (0, 112), "bright", "graphite", sides=12),
              *[box(a, 0, MAIN + 2, a + 8, BLAST - 12, MAIN + 10, "steel_rivet") for a in (0, 104)], *[box(a, 0, 47, a + 5, 108, 53, "steel_rivet") for a in (0, 107)],
-             box(x - 1.5, 14, 60, x - .5, 262, 63, "gray"), box(x + 12, 14, 60, x + 13, 262, 63, "gray"), *[box(x - 1, y, 61, x + 12.5, y + 1.4, 62.4, "gray") for y in range(74, 262, 12)],
+             *ladder(84, 26.6, 2, 256),
              box(x + 22, 20, 56, x + 30, 40, 72, "white"), drum("z", (x + 26, 32, 0), 3, (55, 56), "gauge", sides=10),
-             # a gallery under the dome
-             box(0, 252, 40, 112, 256, 66, "vent"), *rail(0, 112, 41, 256), *[box(a, 236, 42, a + 6, 252, 66, "gray") for a in (21, 85)], box(0, 0, 0, 112, 2, 32, "stone"), *cabinet(48)]
+             # a gallery under the dome, out over the mains so that the ladder runs clear in front of them
+             box(0, 252, 28, 112, 256, 66, "vent"), *rail(0, 82, 29, 256), *rail(99.4, 112, 29, 256), *[box(a, 236, 30, a + 6, 252, 66, "gray") for a in (21, 85)], box(0, 0, 0, 112, 2, 32, "stone"), *cabinet(48)]
     fire = group([drum("z", (x, 44, 0), 5, (33, 34.4), "fire", glow=True, sides=10)], when=RUN)
     return rig(STOVE, group(still), lamp(74, 2, 6), fire, *puffs((x, 318, z), 26, 3, 5, 6, tex="puff", drift=(18, 0)))
 

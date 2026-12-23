@@ -128,6 +128,7 @@ impl Registry {
                 needs_support: false,
                 finish: Default::default(),
                 body: None,
+                hull: None,
                 harvest: None,
             };
             row[level as usize - 1] = self.register(def)?;

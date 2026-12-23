@@ -1217,11 +1217,13 @@ dependencies = [
 name = "mw-machine"
 version = "0.2.0"
 dependencies = [
+ "glam 0.29.3",
  "mw-core",
  "mw-industry",
  "mw-items",
  "mw-logistics",
  "mw-payload",
+ "mw-player",
  "mw-power",
  "mw-sandbox",
  "mw-save",

@@ -177,6 +177,7 @@ fn a_wide_machine_goes_down_whole_and_comes_up_whole() {
     assert_eq!(solid(&y), body, "放不下时一格也不动");
     assert_eq!(y.inv.inv.count(mill), 1);
 
+    // 平视对着的是会动的颚板，不挡人但点得中。
     ahead(&mut y, 0.0);
     let at = y.run(&click(), 1).opened.expect("点机身能打开");
     let shop = y.game.industry().unwrap();

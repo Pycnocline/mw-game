@@ -1,5 +1,6 @@
 //! 移动时的碰撞外形：实心方块不满一格的，按点选框那份盒子挡人（看到多大就挡多大）；
 //! 栅栏和关着的栅栏门高一格半，开着的门让开，梯子可攀爬。
+//! 占好几格的整机按 [`crate::hull`] 里的真实外形。
 //!
 //! 权威端不读资源包，用登记在 `network` 里的同一份盒子。
 
@@ -44,6 +45,9 @@ pub fn walk_boxes(
 ) -> Option<Vec<Aabb>> {
     let id = world.block(pos)?;
     let def = registry.def(id).filter(|d| d.solid)?;
+    if let Some(boxes) = crate::hull::hull_boxes(world, registry, pos) {
+        return Some(boxes);
+    }
     let open_door = def
         .name
         .strip_suffix("_open")

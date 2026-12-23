@@ -85,6 +85,15 @@ impl LocalTerrain {
     }
 }
 
+/// 借给整机外形查主格用。
+struct Blocks<'a>(&'a LocalTerrain);
+
+impl mw_world::BlockAccess for Blocks<'_> {
+    fn block(&self, pos: mw_world::BlockPos) -> Option<BlockId> {
+        self.0.block([pos.x, pos.y, pos.z])
+    }
+}
+
 impl TerrainRead for LocalTerrain {
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
         let chunk = self.chunks.get(&ChunkPos::new(
@@ -129,8 +138,9 @@ impl TerrainRead for LocalTerrain {
     }
 
     fn sight_boxes(&self, pos: BlockPos) -> Vec<Aabb> {
-        self.block(pos)
-            .map_or_else(Vec::new, |b| self.table.sight_boxes(b).to_vec())
+        let [x, y, z] = pos;
+        self.table
+            .sight_at(&Blocks(self), mw_world::BlockPos::new(x, y, z))
     }
 
     fn submerged_in(&self, block: BlockId) -> Option<BlockId> {

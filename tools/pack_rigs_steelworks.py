@@ -6,7 +6,7 @@ on through the converter and the ladle furnace; the slab leaves the caster at th
 cutting table, and after it the plate mill (`pack_rigs_mill`), takes it."""
 import math
 
-from pack_rig_kit import box, curve, drum, group, lamp, puffs, rig, shown, slide, sparks, spin, swing
+from pack_rig_kit import box, curve, drum, group, ladder, lamp, puffs, rig, shown, slide, sparks, spin, swing
 from pack_rigs_iron import FLOOR, cabinet
 from pack_rigs_works import PASS, RUN, rail, rail_z
 
@@ -76,7 +76,7 @@ def ladle_furnace():
     still = [*[box(0, 0, a, 160, 3, a + 3, "steel") for a in (34, 60)], box(x - 32, 5, 26, x + 32, 12, 70, "graphite"), *[drum("z", (x + d, 6, 0), 5, (a, a + 3), "bright", "steel", sides=12) for d in (-22, 22) for a in (26, 67)], *ladle(x, z, 12, r=21, tall=32),
              # portal over the track, with a walkway round it
              *legs([(2, 2), (148, 2), (2, 84), (148, 84)], 120), *[box(0, 112, a, 160, 122, a + 10, "steel_rivet") for a in (2, 84)], *[box(a, 112, 2, a + 10, 122, 94, "steel_rivet") for a in (2, 148)],
-             *[box(*b, "steel_rivet", up="vent") for b in ((0, 90, 76, 160, 96, 112), (0, 90, 0, 34, 96, 76), (126, 90, 0, 160, 96, 76))], *rail(0, 34, 1.4, 96), *rail(126, 160, 1.4, 96), *rail_z(2, 76, 33, 96), *rail_z(2, 76, 127, 96), *rail(34, 126, 77, 96),
+             *[box(*b, "steel_rivet", up="vent") for b in ((0, 74, 76, 160, 80, 112), (0, 74, 0, 34, 80, 76), (126, 74, 0, 160, 80, 76))], *rail(0, 34, 1.4, 80), *rail(145, 160, 1.4, 80), *rail_z(2, 76, 33, 80), *rail_z(2, 76, 127, 80), *rail(34, 126, 77, 80),
              # the mast the rods hang from
              box(x - 34, 0, 100, x + 34, 14, 128, "graphite"), *[drum("y", (x + d, 0, 114), 6, (14, 206), "bright", "graphite", sides=12) for d in (-26, 0, 26)], box(x - 36, 200, 104, x + 36, 212, 124, "hazard"), box(x - 36, 120, 103, x + 36, 130, 126, "steel_rivet"),
              # transformer house behind, its bushings and the bus bars
@@ -84,8 +84,8 @@ def ladle_furnace():
              *[drum("y", (x + d, 0, 148), 5, (116, 136), "brick", "bright", sides=10) for d in (-26, 0, 26)], *[box(12 + 72 * k, 116, 164, 76 + 72 * k, 128, 186, "gray", up="vent") for k in range(2)],
              # alloy hoppers that feed the ladle
              *[box(6, 122, 6 + 26 * k, 34, 158, 28 + 26 * k, "green_rivet") for k in range(3)], *[box(12, 158, 10 + 26 * k, 28, 160, 24 + 26 * k, c) for k, c in enumerate(("soot", "ore", "dull"))], box(30, 112, 40, x - 12, 116, 48, "gray", turn=("z", -24, (30, 112, 44))),
-             # stairs would block the track: a caged ladder instead
-             *[box(153 + d, 0, 0.4, 154 + d, 112, 1.4, "gray") for d in (-9, 4)], *[box(144, y, .6, 158, y + 1.2, 1.3, "gray") for y in range(6, 90, 10)], *cabinet(80, 12)]
+             # stairs would block the track: a ladder instead
+             *ladder(129.5, -1, 0, 80), *cabinet(80, 12)]
     dip = slide((0, 1, 0), curve(t, [(0, 42), (2, 0), (12, 0), (14, 42), (t, 42)], ease=True))
     lid = group([drum("y", (x, 0, z), 23, (47, 53), "cast_rivet", "graphite", sides=18), drum("y", (x, 0, z), 15, (53, 58), "copper", "brick", sides=16), *[box(x + a - 2, 53, z + b - 2, x + a + 2, 112, z + b + 2, "bright") for a in (-19, 15) for b in (-8, 8)]],
                 slide((0, 1, 0), curve(t, [(0, 20), (1.6, 0), (12.6, 0), (14, 20), (t, 20)], ease=True)))

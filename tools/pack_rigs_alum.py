@@ -3,7 +3,7 @@ reduction cell, ingot caster, rolling stand and extrusion press.
 
 Each one is a single workstation meant to stand in a row with its neighbours: cells share a busbar
 that runs the full width, so a line of them reads as one potline."""
-from pack_rig_kit import box, curve, drum, group, lamp, puffs, rig, slide, spin, swell
+from pack_rig_kit import box, curve, drum, group, ladder, lamp, puffs, rig, slide, spin, swell
 from pack_rigs_chip import RUN, cabinet, console
 
 REST = ["idle", "fault"]
@@ -14,15 +14,16 @@ def legs(cx, cz, r, top):
     return [box(x - 3, 0, z - 3, x + 3, top, z + 3, "gray") for x in (cx - r, cx + r) for z in (cz - r, cz + r)]
 
 
-def ladder(x, z, top):
-    out = [box(x, 0, z, x + 1.4, top + 14, z + 1.4, "steel"), box(x + 12.6, 0, z, x + 14, top + 14, z + 1.4, "steel")]
-    return out + [box(x + 1, y, z, x + 13, y + 1.4, z + 1.4, "bright") for y in range(8, top + 8, 8)]
-
-
-def deck(y, x0, x1, z0, z1):
-    """A platform with a guard rail."""
-    out = [box(x0, y, z0, x1, y + 3, z1, "gray"), box(x0, y + 17, z0, x1, y + 18.4, z0 + 1.4, "lamp_amber")]
-    return out + [box(x, y + 3, z0, x + 1.4, y + 17, z0 + 1.4, "gray") for x in range(int(x0), int(x1) - 1, 22)]
+def deck(y, x0, x1, z0, z1, gate=None):
+    """A platform with a guard rail along the front and down both ends. `gate` is the stretch of the front left
+    open for a ladder; without one the west end is open."""
+    runs = [(x0, gate[0]), (gate[1], x1)] if gate else [(x0, x1)]
+    out = [box(x0, y, z0, x1, y + 3, z1, "gray")]
+    for h in (10, 17):
+        out += [box(a, y + h, z0, b, y + h + 1.4, z0 + 1.4, "lamp_amber") for a, b in runs if b - a > 1.4]
+        out += [box(x, y + h, z0, x + 1.4, y + h + 1.4, z1, "lamp_amber") for x in ([x0] if gate else []) + [x1 - 1.4]]
+    posts = {a for run in runs for a in (run[0], run[1] - 1.4)} | {x for x in range(int(x0) + 44, int(x1) - 10, 22)}
+    return out + [box(x, y + 3, z0, x + 1.4, y + 17, z0 + 1.4, "gray") for x in sorted(posts)]
 
 
 def digester():
@@ -37,7 +38,7 @@ def digester():
         box(44, 138, 48, 68, 152, 72, "green_rivet"),
         drum("y", (100, 0, 96), 5, (3, 148), "copper", sides=10), box(56, 141, 92, 103, 147, 100, "copper"),
         drum("y", (10, 0, 100), 3.4, (3, 110), "steel", sides=10), box(10, 105, 57, 18, 111, 103, "steel"),
-        *ladder(20, 8, 118), *deck(122, 14, 98, 18, 30),
+        *ladder(20, 4, 3, 125), *deck(122, 14, 98, 5.4, 30, gate=(18, 36)),
         *cabinet(72, 3, 4, 108, 40, 16), *console(84, 28, 4),
         box(0, 156, 0, 6, 160, 6, "gray"), box(0, 3, 0, 4, 156, 4, "gray"),
     ]
@@ -60,7 +61,7 @@ def precipitator():
         ring(48, 154, 158, "gray", hollow=42), ring(46, 154, 164, "bright", hollow=44),
         box(10, 164, 55, 102, 170, 65, "steel"), box(46, 170, 50, 66, 176, 70, "green_rivet"),
         drum("x", (0, 10, 60), 4, (56, 112), "steel", sides=10),
-        *ladder(20, 6, 148), *deck(154, 14, 98, 8, 20),
+        *ladder(14, 0, 3, 157, axis="z"), *deck(154, 15.4, 98, 0, 20),
         *cabinet(76, 3, 4, 108, 34, 18), *console(86, 22, 4),
     ]
     slurry = group([ring(43, 155, 158, "froth")])

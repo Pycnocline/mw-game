@@ -2,7 +2,7 @@
 wire line, the tube mill and the recycling line, with the tanks and tool racks that stand beside them."""
 import math
 
-from pack_rig_kit import box, curve, drum, group, lamp, rig, section, slide, spin, swell
+from pack_rig_kit import box, curve, drum, group, ladder, lamp, rig, section, slide, spin, swell
 from pack_rigs_chip import cabinet
 from pack_rigs_heavy import desk, grinding_mill, tube_mill, wire_line
 from pack_rigs_sorting import recycling_line
@@ -19,8 +19,8 @@ def post(x, z, top=76):
 
 def grind_feeder():
     """The belt tower that drops ore into the mill's hollow shaft. 2 x 10 x 9."""
-    more = [box(0, 0, 0, 8, 1, 144, "gray"), box(0, 1, 27, 8, 1.3, 29, "hazard"), box(0, 132, 54, 8, 136, 98, "vent"), box(0, 138, 66, 10, 142, 86, "graphite", up="belt"), *[box(0, 138, b, 10, 146, b + 2, "steel_rivet") for b in (64, 86)],
-            *[box(a, 1, 51, a + 1.6, 134, 53, "brass") for a in (10, 21)], *[box(11.6, 8 * k + 6, 51.4, 21, 8 * k + 7.4, 52.6, "brass") for k in range(16)], *cabinet(4, 1, 104, 30, 56, 142), box(7, 36, 103.4, 27, 50, 104.1, "screen", glow=True), *rail(2, 30, 34, 1)]
+    more = [box(0, 0, 0, 8, 1, 144, "gray"), box(0, 1, 27, 8, 1.3, 29, "hazard"), box(0, 132, 54, 8, 136, 98, "vent"), box(8, 132, 53.4, 24, 136, 64, "vent"), box(0, 138, 66, 10, 142, 86, "graphite", up="belt"), *[box(0, 138, b, 10, 146, b + 2, "steel_rivet") for b in (64, 86)],
+            *ladder(9.3, 52, 1, 136, side="brass", rung="brass"), *cabinet(4, 1, 104, 30, 56, 142), box(7, 36, 103.4, 27, 50, 104.1, "screen", glow=True), *rail(2, 30, 34, 1)]
     return section(grinding_mill(), -8, 24, group(more), lamp(16, 159, 76))
 
 
