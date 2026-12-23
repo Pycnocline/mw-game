@@ -41,6 +41,16 @@ pub(crate) fn harvest_line(req: Option<HarvestReq>, held: Option<MiningTool>) ->
             )
         }
     };
+    // 只写“几级”看不出该做哪把镐，没达标时把名字写出来。
+    let pick = match (req.kind, check) {
+        (_, HarvestCheck::Qualified) => None,
+        (ToolKind::Pickaxe, _) if req.min_tier <= 3 => Some(req.min_tier),
+        _ => None,
+    };
+    let text = match pick {
+        Some(n) => crate::i18n::tr_args(&format!("play.look.harvest.pick_{n}"), &[("line", &text)]),
+        None => text,
+    };
     Some(LookLine::brief(text))
 }
 
@@ -67,14 +77,14 @@ mod tests {
             text(Some(tool(ToolKind::Pickaxe, 3))),
             "采集：已满足（镐 2 级）"
         );
-        assert_eq!(text(None), "采集：需要镐 2 级，当前没拿工具");
+        assert_eq!(text(None), "采集：需要镐 2 级，当前没拿工具（做铜镐）");
         assert_eq!(
             text(Some(tool(ToolKind::Axe, 3))),
-            "采集：需要镐 2 级，手持工具类别不符"
+            "采集：需要镐 2 级，手持工具类别不符（做铜镐）"
         );
         assert_eq!(
             text(Some(tool(ToolKind::Pickaxe, 1))),
-            "采集：需要镐 2 级，手持只有 1 级"
+            "采集：需要镐 2 级，手持只有 1 级（做铜镐）"
         );
         assert!(harvest_line(None, None).is_none());
         // 顺手工具（min_tier=0）不设门槛，不出采集需求提示行。

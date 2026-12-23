@@ -71,9 +71,11 @@ impl Overlay {
         };
         const KEYS: [&str; FIRST_LINE_STEPS] = [
             "desk.goal.bench",
+            "desk.goal.pick",
             "desk.goal.chest",
             "desk.goal.furnace",
-            "desk.goal.ingots",
+            "desk.goal.copper_pick",
+            "desk.goal.iron",
             "desk.goal.power",
             "desk.goal.crusher",
             "desk.goal.pipes",
@@ -91,13 +93,11 @@ impl Overlay {
             Color32::from_rgb(255, 232, 160),
         );
         let at = Pos2::new(12., first.bottom() + 5.);
-        label(
-            p,
-            at,
-            Align2::LEFT_TOP,
-            &tr(KEYS[step]),
-            14.,
-            Color32::WHITE,
-        );
+        // 提示长了要折行，窄窗口里不能伸进准星和右侧小地图。
+        let font = egui::FontId::proportional(14.);
+        let text = p.layout(tr(KEYS[step]), font, Color32::WHITE, 400.);
+        let back = egui::Rect::from_min_size(at, text.size()).expand(4.);
+        p.rect_filled(back, 3., Color32::from_black_alpha(110));
+        p.galley(at, text, Color32::WHITE);
     }
 }

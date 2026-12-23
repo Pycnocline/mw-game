@@ -34,9 +34,11 @@ pub fn search(reg: &ItemRegistry, query: &str) -> Vec<ItemId> {
             q.is_empty() || d.name.to_lowercase().contains(&q) || d.key.to_lowercase().contains(&q)
         })
         .collect();
+    // 名字或键与搜索词完全一致的排最前，免得“工作台”被各种带这三个字的设备挤到后面。
+    let loose = |d: &crate::ItemDef| q.is_empty() || (d.name.to_lowercase() != q && d.key != q);
     found.sort_by(|&a, &b| {
         let (da, db) = (reg.get(a), reg.get(b));
-        (da.category, &da.key).cmp(&(db.category, &db.key))
+        (loose(da), da.category, &da.key).cmp(&(loose(db), db.category, &db.key))
     });
     found
 }

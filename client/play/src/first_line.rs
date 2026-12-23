@@ -6,19 +6,20 @@ const WHEEL: &str = "waterwheel_t0";
 const WHEEL_AWAY_FROM_WATER: &str = "wind_hub";
 
 /// 目标里要拿到过的物品键，按位记录。
-const ITEMS: [&str; 8] = [
+const ITEMS: [&str; 9] = [
     "workbench",
+    "wooden_pick",
+    "chest",
     "furnace",
+    "copper_pick",
     "iron_ingot",
-    "copper_ingot",
     WHEEL,
     "crusher",
     "hopper",
-    "chest",
 ];
 
 /// 每一步需要拿到过的物品（[`ITEMS`] 的下标）。最后还有一步“产线自己动起来”。
-const STEPS: [&[usize]; 7] = [&[0], &[7], &[1], &[2, 3], &[4], &[5], &[6, 7]];
+const STEPS: [&[usize]; 9] = [&[0], &[1], &[2], &[3], &[4], &[5], &[6], &[7], &[8, 2]];
 
 /// 总步数，含最后一步。
 pub const FIRST_LINE_STEPS: usize = STEPS.len() + 1;
@@ -81,13 +82,15 @@ mod tests {
         assert_eq!(goal.current(), Some(1));
         goal.note_items(|_| false);
         assert_eq!(goal.current(), Some(1), "用掉了也算做过");
+        goal.note_items(|k| k == "furnace");
+        assert_eq!(goal.current(), Some(4), "下一步是挖铁要用的铜镐");
         let mut windy = goal;
-        windy.note_items(|k| matches!(k, "furnace" | "iron_ingot" | "copper_ingot"));
-        assert_eq!(windy.current(), Some(4));
+        windy.note_items(|k| matches!(k, "copper_pick" | "iron_ingot"));
+        assert_eq!(windy.current(), Some(6));
         windy.note_items(|k| k == "wind_hub");
-        assert_eq!(windy.current(), Some(5), "风机也算动力");
+        assert_eq!(windy.current(), Some(7), "风机也算动力");
         goal.note_items(|k| k == "crusher");
-        assert_eq!(goal.current(), Some(6), "后面的做到了，前面的不再提示");
+        assert_eq!(goal.current(), Some(8), "后面的做到了，前面的不再提示");
         assert_eq!(FirstLine::from_text(&goal.to_text()), goal);
         goal.note_running();
         assert_eq!(goal.current(), None);

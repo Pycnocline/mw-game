@@ -1,13 +1,33 @@
 //! 左下角的状态行：模式、飞行、疾跑、速度倍率。位置经 `Stage` 避开快捷栏。
 
-use super::hud::HudInfo;
+use super::hud::{label, HudInfo};
 use super::Overlay;
-use egui::{Align2, Color32, Painter, Pos2};
+use egui::{Align2, Color32, Painter, Pos2, Rect};
 use mw_hudlayout::{Layer, Stage};
 use mw_player::CruiseLimit;
 use mw_ui::i18n::{tr, tr_args};
 
 impl Overlay {
+    /// 右上角的时刻和联机状态。
+    pub(super) fn draw_clock(&self, p: &Painter, screen: Rect, y: f32, stage: &mut Stage) {
+        let phase = if self.clock.is_day() {
+            "desk.hud.day"
+        } else {
+            "desk.hud.night"
+        };
+        let clock = format!("{} {}", self.clock.text(), tr(phase));
+        let clock = if self.clock.frozen() {
+            tr_args("desk.hud.clock_frozen", &[("clock", &clock)])
+        } else {
+            clock
+        };
+        let at = Pos2::new(screen.right() - 12., y);
+        let gray = Color32::from_gray(225);
+        let r = label(p, at, Align2::RIGHT_TOP, &clock, 14., gray);
+        stage.reserve("clock", Layer::Hud, super::stage::to_layout(r));
+        self.draw_net_badge(p, screen, r.bottom() + 6.);
+    }
+
     /// 左下角的状态：模式、飞行、疾跑、速度倍率。
     pub(super) fn draw_status(&self, p: &Painter, stage: &mut Stage, info: &HudInfo) {
         let _ = self.draw_dash(p, stage, &info.dash);

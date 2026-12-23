@@ -19,6 +19,7 @@ impl Overlay {
             waypoints_ready: false,
             claims: claims::ClaimsEntry::default(),
             web: web_console::WebConsole::from_env(world.clone()),
+            window_open: false,
             shown: true,
             debug: false,
             probe_panel: false,

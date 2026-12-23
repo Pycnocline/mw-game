@@ -151,6 +151,8 @@ impl Play {
     /// 生存模式下推进开局目标。
     pub(super) fn update_goal(&mut self) {
         let ui = &self.vui.ui;
+        // 开着格子窗口时右侧是物品列表，小地图和坐标让开。
+        self.overlay.window_open = ui.window_open();
         if ui.mode() == crate::survival::Mode::Creative {
             return;
         }

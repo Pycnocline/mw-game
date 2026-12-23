@@ -92,7 +92,7 @@ impl Overlay {
         let mut stage = super::stage::hud_stage(screen, hotbar, info);
         if self.shown {
             let mut y = 12.;
-            if self.minimap {
+            if self.minimap && !self.window_open {
                 y = self.draw_minimap(ctx, &p, info, &mut stage);
                 let right = Pos2::new(screen.right() - 12., y);
                 let (v, name) = (info.pos, info.biome);
@@ -101,27 +101,9 @@ impl Overlay {
                 stage.reserve("coords", Layer::Hud, super::stage::to_layout(r));
                 y = r.bottom() + 6.;
             }
-            let phase = if self.clock.is_day() {
-                "desk.hud.day"
-            } else {
-                "desk.hud.night"
-            };
-            let clock = format!("{} {}", self.clock.text(), tr(phase));
-            let clock = if self.clock.frozen() {
-                tr_args("desk.hud.clock_frozen", &[("clock", &clock)])
-            } else {
-                clock
-            };
-            let r = label(
-                &p,
-                Pos2::new(screen.right() - 12., y),
-                Align2::RIGHT_TOP,
-                &clock,
-                14.,
-                Color32::from_gray(225),
-            );
-            stage.reserve("clock", Layer::Hud, super::stage::to_layout(r));
-            self.draw_net_badge(&p, screen, r.bottom() + 6.);
+            if !self.window_open {
+                self.draw_clock(&p, screen, y, &mut stage);
+            }
             self.draw_goal(&p, info);
             self.draw_status(&p, &mut stage, info);
             self.draw_speed_dial(&p);
