@@ -143,6 +143,7 @@ impl Fleet {
             state: State::Live(id),
             heading,
             core: Some(BlockPos::new(0, 0, 0)),
+            loose: false,
             bounds,
             before: pose,
         };

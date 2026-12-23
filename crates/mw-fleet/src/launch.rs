@@ -66,6 +66,7 @@ impl Fleet {
                 state: State::Live(id),
                 heading,
                 core: Some(BlockPos::new(0, 0, 0)),
+                loose: false,
                 bounds: spaces.get(key).map_or(([0; 3], [0; 3]), bounds),
                 before: pose,
             },

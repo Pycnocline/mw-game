@@ -59,6 +59,35 @@ impl<W: BlockAccess + ?Sized> Ground for Land<'_, W> {
     }
 }
 
+/// 载具外面两格以内的区块是不是都加载了。
+pub(crate) fn loaded<W: BlockAccess + ?Sized>(
+    world: &W,
+    pose: &Pose,
+    (lo, hi): (Cell3, Cell3),
+) -> bool {
+    let corners: [[f64; 3]; 8] = std::array::from_fn(|i| {
+        let pick = |k: usize| {
+            if i >> k & 1 == 0 {
+                f64::from(lo[k]) - 2.0
+            } else {
+                f64::from(hi[k]) + 3.0
+            }
+        };
+        pose.point_out([pick(0), pick(1), pick(2)])
+    });
+    let edge = |k: usize, f: fn(f64, f64) -> f64| {
+        let v = corners.iter().map(|c| c[k]).reduce(f).unwrap_or(0.0);
+        (v.floor() as i32).div_euclid(CHUNK_SIZE)
+    };
+    let [x, y, z] = [0, 1, 2].map(|k| edge(k, f64::min)..=edge(k, f64::max));
+    x.into_iter().all(|x| {
+        y.clone().all(|y| {
+            z.clone()
+                .all(|z| world.chunk_ref(ChunkPos::new(x, y, z)).is_some())
+        })
+    })
+}
+
 /// 一个范围摆在世界里时碰到的区块。
 pub(crate) fn footprint(pose: &Pose, (lo, hi): (Cell3, Cell3)) -> impl Iterator<Item = ChunkPos> {
     let corners: [[f64; 3]; 8] = std::array::from_fn(|i| {

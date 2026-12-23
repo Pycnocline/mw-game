@@ -1,6 +1,7 @@
 //! 从核心出发，找出哪些方块算同一辆载具。
 use crate::catalog::Catalog;
 use crate::fleet::Fleet;
+use crate::loose::LOOSE_MOST;
 use mw_vehicle::{Part, DIRS};
 use mw_world::{BlockAccess, BlockId, BlockPos};
 use std::collections::BTreeSet;
@@ -29,6 +30,10 @@ pub enum Stop {
     OutOfRange,
     /// 前面的空地放不下。
     Crowded,
+    /// 没有可搬运的方块。
+    Empty,
+    /// 同时存在的无核心下落体（含残骸）已达 [`LOOSE_MOST`]。
+    Busy,
 }
 
 impl fmt::Display for Stop {
@@ -45,6 +50,8 @@ impl fmt::Display for Stop {
             Self::Locked(p) => write!(f, "{}上了锁", at(p)),
             Self::OutOfRange => f.write_str("太长，或离世界中心太远"),
             Self::Crowded => f.write_str("放不下，前面要有一块够大的空地"),
+            Self::Empty => f.write_str("没有可搬运的方块"),
+            Self::Busy => write!(f, "同时下落或待清理的残骸已达 {LOOSE_MOST} 个"),
         }
     }
 }

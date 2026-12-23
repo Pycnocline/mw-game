@@ -85,6 +85,14 @@ fn crush(s: &Scene, pair: &ContactPair, out: &mut Broken) {
         Side::new(s, hold[0], *a.position()),
         Side::new(s, hold[1], *b.position()),
     ];
+    let is_loose = |x: &Side| {
+        x.craft
+            .is_some_and(|id| s.crafts.get(&id).is_some_and(|c| c.loose))
+    };
+    // 无核心下落体不自碎、不撞碎地形，也不因碰撞产生碎裂冲量返还。
+    if is_loose(&sides[0]) || is_loose(&sides[1]) {
+        return;
+    }
     // 停着时地面托住自重的那部分不算撞击。
     let mass = sides
         .iter()

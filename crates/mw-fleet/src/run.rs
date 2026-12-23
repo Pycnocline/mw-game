@@ -1,13 +1,13 @@
 //! 推进：走物理步，把撞碎和断开落到方块上，按加载情况冻结和解冻。
 use crate::catalog::Catalog;
 use crate::fleet::{Berth, Fleet, Lost, State, RATE};
-use crate::ground::{cell, pos, Land};
+use crate::ground::{cell, loaded, pos, Land};
 use crate::heading::Heading;
 use crate::launch::{bounds, grid_of};
 use mw_motion::Pose;
 use mw_space_store::{SpaceKey, Spaces};
 use mw_vehicle::{Cell3, CraftId, Event};
-use mw_world::{BlockAccess, BlockPos, ChunkPos, AIR};
+use mw_world::{BlockAccess, BlockPos, AIR};
 use std::collections::BTreeMap;
 
 /// 一次最多补几步，再多就丢掉，免得越卡越慢。
@@ -82,12 +82,18 @@ impl Fleet {
                     self.put(key, State::Frozen(pose, memory));
                 }
                 (State::Frozen(_, memory), true) => {
-                    let (heading, memory) = (b.heading, memory.clone());
+                    let (heading, loose, memory) = (b.heading, b.loose, memory.clone());
                     let Some(space) = spaces.get(key) else {
                         continue;
                     };
                     let grid = grid_of(space, catalog, heading);
-                    if let Ok(id) = self.physics.add(grid, &heading.to_grid(&pose)) {
+                    let target = heading.to_grid(&pose);
+                    let added = if loose {
+                        self.physics.add_loose(grid, &target)
+                    } else {
+                        self.physics.add(grid, &target)
+                    };
+                    if let Ok(id) = added {
                         self.physics.recall(id, &memory);
                         self.put(key, State::Live(id));
                     }
@@ -192,7 +198,7 @@ impl Fleet {
     /// 物理那边已经断开，方块这边照着分。
     fn divide(&mut self, spaces: &mut Spaces, key: SpaceKey, into: CraftId) -> Option<SpaceKey> {
         let b = self.berths.get(&key)?;
-        let (heading, core) = (b.heading, b.core);
+        let (heading, core, loose) = (b.heading, b.core, b.loose);
         let cells: Vec<BlockPos> = self
             .physics
             .grid(into)?
@@ -206,6 +212,7 @@ impl Fleet {
             state: State::Live(into),
             heading,
             core,
+            loose,
             bounds: ([0; 3], [0; 3]),
             before,
         };
@@ -256,6 +263,7 @@ impl Fleet {
         key: SpaceKey,
         heading: Heading,
         core: Option<BlockPos>,
+        loose: bool,
         bounds: (Cell3, Cell3),
         (pose, memory): (Pose, mw_vehicle::Memory),
     ) {
@@ -263,35 +271,10 @@ impl Fleet {
             state: State::Frozen(pose, memory),
             heading,
             core,
+            loose,
             bounds,
             before: pose,
         };
         self.berths.insert(key, berth);
     }
-}
-
-/// 载具外面两格以内的区块是不是都加载了。
-fn loaded<W: BlockAccess + ?Sized>(world: &W, pose: &Pose, (lo, hi): (Cell3, Cell3)) -> bool {
-    let corner = |i: usize| -> [f64; 3] {
-        let pick = |k: usize| {
-            if i >> k & 1 == 0 {
-                f64::from(lo[k]) - 2.0
-            } else {
-                f64::from(hi[k]) + 3.0
-            }
-        };
-        pose.point_out([pick(0), pick(1), pick(2)])
-    };
-    let corners: [[f64; 3]; 8] = std::array::from_fn(corner);
-    let edge = |k: usize, f: fn(f64, f64) -> f64| {
-        let v = corners.iter().map(|c| c[k]).reduce(f).unwrap_or(0.0);
-        (v.floor() as i32).div_euclid(mw_world::CHUNK_SIZE)
-    };
-    let [x, y, z] = [0, 1, 2].map(|k| edge(k, f64::min)..=edge(k, f64::max));
-    x.into_iter().all(|x| {
-        y.clone().all(|y| {
-            z.clone()
-                .all(|z| world.chunk_ref(ChunkPos::new(x, y, z)).is_some())
-        })
-    })
 }

@@ -42,6 +42,8 @@ pub(crate) struct Berth {
     pub heading: Heading,
     /// 核心在空间哪一格。断下来的部分没有核心，也没法开。
     pub core: Option<BlockPos>,
+    /// 是否由 [`Fleet::loose`] 创建：锁转动、不自碎、不撞碎地形。
+    pub loose: bool,
     /// 空间坐标的包围盒，两头都包含。
     pub bounds: (Cell3, Cell3),
     /// 上一步的姿态，画面在两步之间补。

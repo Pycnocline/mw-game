@@ -17,6 +17,8 @@ const MARK: &str = "vehicle";
 const FORMAT_V1: u8 = 1;
 /// 当前载具附加数据格式。
 pub const NOTE_VERSION: u8 = 2;
+/// 写在扩展区开头的无核心下落体标记；普通载具和旧档都不带它。
+const LOOSE_TAG: &[u8] = b"mw:loose\0";
 
 /// 解码后的载具附加数据记录。
 #[derive(Clone, Debug, PartialEq)]
@@ -53,11 +55,16 @@ impl Fleet {
                 // 镜像归服务端存。
                 State::Mirrored(..) => continue,
             };
-            let existing_ext = spaces
+            let mut existing_ext = spaces
                 .get(*key)
                 .and_then(|s| decode_note(s.note()).ok().flatten())
                 .map(|n| n.extensions)
                 .unwrap_or_default();
+            if b.loose && !existing_ext.starts_with(LOOSE_TAG) {
+                existing_ext.splice(0..0, LOOSE_TAG.iter().copied());
+            } else if !b.loose && existing_ext.starts_with(LOOSE_TAG) {
+                existing_ext.drain(..LOOSE_TAG.len());
+            }
             let pose = self.pose_of(b);
             let mut w = Writer::new();
             w.str(MARK).u8(NOTE_VERSION).u8(b.heading.code());
@@ -138,10 +145,12 @@ impl Fleet {
                 let ticks = ms.saturating_mul(RATE) / 1000;
                 self.done = Some(self.done.map_or(ticks, |d| d.min(ticks)));
             }
+            let loose = decoded.extensions.starts_with(LOOSE_TAG);
             self.thaw_later(
                 key,
                 decoded.heading,
                 core,
+                loose,
                 bounds(space),
                 (decoded.pose, decoded.memory),
             );

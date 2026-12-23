@@ -277,6 +277,7 @@ fn moor(fleet: &mut Fleet, spaces: &Spaces, catalog: &Catalog, v: &VehicleView) 
         state: State::Mirrored(pose, spin),
         heading: v.heading,
         core: v.core.map(pos),
+        loose: false,
         bounds: bounds(space),
         before: pose,
     };

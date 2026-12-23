@@ -77,24 +77,40 @@ impl World {
     ///
     /// 格子或姿态不合格时返回原因，见 [`Refuse`]。
     pub fn add(&mut self, grid: Grid, pose: &Pose) -> Result<CraftId, Refuse> {
+        self.add_with(grid, pose, false)
+    }
+
+    /// 放一个无核心下落体：锁住转动、不自碎、不撞碎地形。
+    ///
+    /// # Errors
+    ///
+    /// 格子或姿态不合格时返回原因，见 [`Refuse`]。
+    pub fn add_loose(&mut self, grid: Grid, pose: &Pose) -> Result<CraftId, Refuse> {
+        self.add_with(grid, pose, true)
+    }
+
+    fn add_with(&mut self, grid: Grid, pose: &Pose, loose: bool) -> Result<CraftId, Refuse> {
         check_grid(&grid)?;
         check_pose(pose)?;
         if grid.split().len() > 1 {
             return Err(Refuse::Apart);
         }
-        Ok(self.insert(grid, pose))
+        Ok(self.insert(grid, pose, loose))
     }
 
-    fn insert(&mut self, grid: Grid, pose: &Pose) -> CraftId {
-        let body = RigidBodyBuilder::dynamic()
+    fn insert(&mut self, grid: Grid, pose: &Pose, loose: bool) -> CraftId {
+        let mut builder = RigidBodyBuilder::dynamic()
             .ccd_enabled(true)
             // 连续碰撞对大块的方块外形不够可靠，再加上提前量，见测试 `fast_body_stops_at_wall`。
-            .soft_ccd_prediction(8.0)
-            .build();
-        let handle = self.bodies.insert(body);
+            .soft_ccd_prediction(8.0);
+        if loose {
+            builder = builder.lock_rotations();
+        }
+        let handle = self.bodies.insert(builder.build());
         let id = CraftId(self.next);
         self.next += 1;
-        self.crafts.insert(id, Craft::new(grid, handle, &self.tune));
+        self.crafts
+            .insert(id, Craft::new(grid, handle, &self.tune, loose));
         self.attach(id);
         self.place(id, pose);
         id
@@ -221,7 +237,7 @@ impl World {
         self.attach(id);
         self.place(id, &pose);
         for part in parts {
-            let into = self.insert(part, &pose);
+            let into = self.insert(part, &pose, false);
             events.push(Event::Split { from: id, into });
         }
     }
