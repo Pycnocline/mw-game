@@ -1004,6 +1004,17 @@
       "model": "faces",
       "rig": "battery_coater"
     },
+    "base:battery_dryer_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_control_heat_amber_t5",
+        "side": "tech_hull_control_heat_amber_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces",
+      "rig": "battery_dryer"
+    },
     "base:battery_filler_t5": {
       "emission": 0.35,
       "faces": {

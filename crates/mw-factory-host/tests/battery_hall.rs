@@ -12,16 +12,16 @@ const IN: BlockPos = BlockPos::new(1, 2, 3);
 const SOLVENT: BlockPos = BlockPos::new(1, 2, 5);
 const OUT: BlockPos = BlockPos::new(1, 2, 9);
 
-/// 八台都是占多格的整机，朝北，挨个排开。
+/// 每道工序的工位和它的配套紧挨着放成一组；涂布头和三段烘干合用一套。
 const DEVICES: [&str; 8] = [
-    "battery_mixer_t5",
-    "battery_coater_t5",
-    "battery_calender_t5",
-    "battery_slitter_t5",
-    "battery_winder_t5",
-    "battery_filler_t5",
-    "battery_formation_t5",
-    "battery_packer_t5",
+    "plant_control+plant_power+plant_loader+battery_mixer_t5+battery_mixer_t5",
+    "plant_control+plant_power+plant_loader+battery_coater_t5+battery_dryer_t5+battery_dryer_t5+battery_dryer_t5",
+    "plant_control+plant_power+battery_calender_t5+battery_calender_t5",
+    "plant_control+plant_power+battery_slitter_t5+battery_slitter_t5",
+    "plant_control+plant_power+battery_winder_t5+battery_winder_t5",
+    "plant_control+plant_power+battery_filler_t5+battery_filler_t5",
+    "plant_control+plant_power+battery_formation_t5+battery_formation_t5+battery_formation_t5+battery_formation_t5",
+    "plant_control+plant_power+plant_loader+battery_packer_t5+battery_packer_t5",
 ];
 
 /// 排好设备，按占到的大小围厂房；返回排风扇和过滤单元该嵌的屋顶高度与进深。
@@ -32,13 +32,12 @@ fn build(hall: &mut Hall) -> BlockPos {
     hall.put(IN, "port_item_in");
     hall.put(SOLVENT, "port_fluid_in_t1");
     hall.put(OUT, "port_item_out");
-    hall.put(BlockPos::new(48, 2, 7), "port_energy_t5");
-    hall.put(BlockPos::new(49, 2, 7), "cable_t5");
-    hall.put(BlockPos::new(50, 2, 7), "creative_source");
-    // 满载用电比一路能送的多，再接一路。
-    hall.put(BlockPos::new(48, 2, 11), "port_energy_t5");
-    hall.put(BlockPos::new(49, 2, 11), "cable_t5");
-    hall.put(BlockPos::new(50, 2, 11), "creative_source");
+    // 测试厂房里工位排得松，过滤单元多，要多接几路能量口。
+    for z in [7, 11, 15, 19] {
+        hall.put(BlockPos::new(48, 2, z), "port_energy_t5");
+        hall.put(BlockPos::new(49, 2, z), "cable_t5");
+        hall.put(BlockPos::new(50, 2, z), "creative_source");
+    }
     hall.put(TERMINAL, "plant_terminal_battery");
     hall.flush();
     far
@@ -70,12 +69,13 @@ fn stock(hall: &mut Hall) {
 
 /// 4 镍粉、2 锂盐、4 石墨粉搅 2 批成 8 浆料；涂 2 批成 4 极卷，用铝板铜板各 2；
 /// 压实后切成 16 极片，夹 8 张隔膜卷 8 个芯；注液 2 批用 2 钢板、2 锂盐、400 毫升石脑油；
-/// 化成架一批要 16 只，所以两份料才开得了工，最后装成 2 个电池组。
+/// 四个化成架各上 4 只，最后装成 2 个电池组。
 #[test]
 fn raw_materials_become_battery_packs() {
     let mut hall = Hall::open(None);
     let far = build(&mut hall);
-    hall.run(100);
+    // 二十个工位占的厂房大，核对要多等一会儿。
+    hall.run(2_000);
     stock(&mut hall);
     stock(&mut hall);
     // 只有排风、没有过滤单元时洁净度不够，不开工。
@@ -98,7 +98,7 @@ fn raw_materials_become_battery_packs() {
     }
     hall.run(180_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
-    assert_eq!((view.devices, view.busy), (8, 0), "{view:?}");
+    assert_eq!((view.devices, view.busy), (20, 0), "{view:?}");
     // 两份料：32 个极片对，16 只电芯，2 个电池组。
     assert_eq!(hall.output(OUT, "battery_pack_t2"), 2, "{view:?}");
     assert_eq!(hall.output(OUT, "battery_cell"), 0);

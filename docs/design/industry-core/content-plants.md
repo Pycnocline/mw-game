@@ -9,8 +9,9 @@
 | id | 名称 | 档位 | 一句话作用 | 来源篇 |
 | --- | --- | --- | --- | --- |
 | base:plant_terminal_battery | 电池厂房终端 | — | 围合厂房的终端，洁净和排风达标就开工 | circuits |
-| base:battery_mixer_t5 | 搅拌机 | t5 | 厂房内设备，镍粉、锂盐和石墨粉搅成电极浆料 | circuits |
-| base:battery_coater_t5 | 涂布机 | t5 | 厂房内设备，浆料涂上铝箔铜箔烘干成极卷 | circuits |
+| base:battery_mixer_t5 | 搅拌釜 | t5 | 厂房内工位，镍粉、锂盐和石墨粉搅成电极浆料 | circuits |
+| base:battery_coater_t5 | 涂布头 | t5 | 厂房内工位，浆料涂上铝箔铜箔成湿极卷 | circuits |
+| base:battery_dryer_t5 | 烘干段 | t5 | 厂房内工位，把湿极卷烘干成极卷 | circuits |
 | base:battery_calender_t5 | 辊压机 | t5 | 厂房内设备，把极卷压实 | circuits |
 | base:battery_slitter_t5 | 分切机 | t5 | 厂房内设备，宽极卷切成窄极片 | circuits |
 | base:battery_winder_t5 | 卷绕机 | t5 | 厂房内设备，极片夹隔膜卷成卷芯 | circuits |
@@ -21,6 +22,7 @@
 | base:graphite_powder | 石墨粉 | — | 焦炭或煤粉做的负极料 | circuits |
 | base:separator_film | 隔膜 | — | 塑料板或布做的电芯隔层 | circuits |
 | base:electrode_slurry | 电极浆料 | — | 涂布用的浆料 | circuits |
+| base:wet_coil | 湿极卷 | — | 刚涂上浆料、还没烘干的宽极卷 | circuits |
 | base:electrode_coil | 涂布极卷 | — | 涂好烘干的宽极卷 | circuits |
 | base:pressed_coil | 辊压极卷 | — | 压实后的极卷 | circuits |
 | base:electrode_strip | 极片 | — | 分切好的窄极片 | circuits |

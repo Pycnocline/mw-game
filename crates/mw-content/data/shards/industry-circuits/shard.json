@@ -859,6 +859,15 @@
     "tier": 5,
     "fields": {
       "role": "hall_device",
+      "makes": "base:wet_coil"
+    }
+  },
+  {
+    "id": "base:battery_dryer_t5",
+    "kind": "block",
+    "tier": 5,
+    "fields": {
+      "role": "hall_device",
       "makes": "base:electrode_coil"
     }
   },
@@ -946,6 +955,13 @@
   },
   {
     "id": "base:electrode_coil",
+    "kind": "item",
+    "fields": {
+      "role": "component"
+    }
+  },
+  {
+    "id": "base:wet_coil",
     "kind": "item",
     "fields": {
       "role": "component"

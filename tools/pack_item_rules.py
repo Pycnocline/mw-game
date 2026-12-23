@@ -9,6 +9,7 @@ shock_powder | sack ~leaf
 lithium_salt | dust water
 separator_film | plaque glass
 electrode_slurry | dust violet
+wet_coil | coil water
 electrode_coil | coil violet
 pressed_coil | coil slate
 electrode_strip | plate violet

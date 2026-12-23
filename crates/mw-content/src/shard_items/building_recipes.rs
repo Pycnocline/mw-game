@@ -91,6 +91,16 @@ const STATIONS: &[&str] = &[
     "glass_cutter_t4",
     "glass_temperer_t4",
     "glass_polisher_t4",
+    // 电池厂
+    "battery_mixer_t5",
+    "battery_coater_t5",
+    "battery_dryer_t5",
+    "battery_calender_t5",
+    "battery_slitter_t5",
+    "battery_winder_t5",
+    "battery_filler_t5",
+    "battery_formation_t5",
+    "battery_packer_t5",
     // 半导体厂
     "crystal_puller_t5",
     "wafer_saw_t5",

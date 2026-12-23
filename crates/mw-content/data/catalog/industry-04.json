@@ -30,11 +30,11 @@
    "ids": [
     "base:battery_mixer_t5"
    ],
-   "name": "搅拌机",
+   "name": "搅拌釜",
    "kind": "block",
    "class": "structure",
    "tier": "t5",
-   "role": "厂房内设备，镍粉、锂盐和石墨粉搅成电极浆料",
+   "role": "厂房内工位，镍粉、锂盐和石墨粉搅成电极浆料",
    "origin": "circuits",
    "phase": "first",
    "existing": [
@@ -48,15 +48,33 @@
    "ids": [
     "base:battery_coater_t5"
    ],
-   "name": "涂布机",
+   "name": "涂布头",
    "kind": "block",
    "class": "structure",
    "tier": "t5",
-   "role": "厂房内设备，浆料涂上铝箔铜箔烘干成极卷",
+   "role": "厂房内工位，浆料涂上铝箔铜箔成湿极卷",
    "origin": "circuits",
    "phase": "first",
    "existing": [
     "base:battery_coater_t5"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "17",
+   "listed_as": "base:battery_dryer_t5",
+   "ids": [
+    "base:battery_dryer_t5"
+   ],
+   "name": "烘干段",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t5",
+   "role": "厂房内工位，把湿极卷烘干成极卷",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:battery_dryer_t5"
    ]
   },
   {
@@ -237,6 +255,24 @@
    "phase": "first",
    "existing": [
     "base:electrode_slurry"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "17",
+   "listed_as": "base:wet_coil",
+   "ids": [
+    "base:wet_coil"
+   ],
+   "name": "湿极卷",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "刚涂上浆料、还没烘干的宽极卷",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:wet_coil"
    ]
   },
   {
