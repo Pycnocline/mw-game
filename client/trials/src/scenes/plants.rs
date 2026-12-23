@@ -57,6 +57,11 @@ pub(crate) fn water(game: &mut VoxelGame) -> Result<(), String> {
     campus(game, "water", [26, 1])
 }
 
+/// 光伏厂区：站在厂前路上，前面是玻璃墙的光伏厂房，身后是地面电站。
+pub(crate) fn solar(game: &mut VoxelGame) -> Result<(), String> {
+    campus(game, "solar", [26, 1])
+}
+
 /// 搭好一整座厂区并开工，让玩家站到地面上的 `x`、`z`。
 fn campus(game: &mut VoxelGame, slug: &str, [x, z]: [i32; 2]) -> Result<(), String> {
     mw_showcase::campus::raise(game, slug)?;

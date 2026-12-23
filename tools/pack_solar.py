@@ -1,6 +1,6 @@
 """First-tier solar panel: a thin slab with a dark blue cell grid on top, plus the
 photovoltaic crystal slice item. The panel does not glow; its slab model is a part
-template, so later panel tiers only change texture names."""
+template, so later panel tiers only change their top."""
 from pack_canvas import Canvas
 from pack_palette import RAMPS, TILE, new_tile
 
@@ -35,7 +35,44 @@ def solar_side(size):
 
 
 def solar_tiles(size=16):
-    return {"solar_panel_t1_top": solar_top(size), "solar_panel_t1_side": solar_side(size)}
+    later = {f"solar_panel_t{tier}_top": later_top(size, *look) for tier, look in LATER.items()}
+    return {"solar_panel_t1_top": solar_top(size), "solar_panel_t1_side": solar_side(size), **later}
+
+
+# Later tiers: rows of cells, cell ramp and the metal of the fine grid lines.
+MONO = [(8, 12, 26, 255), (14, 22, 48, 255), (22, 36, 76, 255), (44, 74, 132, 255)]
+TEAL = [(6, 24, 34, 255), (10, 42, 58, 255), (18, 66, 86, 255), (48, 134, 156, 255)]
+VIOLET = [(20, 12, 40, 255), (36, 22, 70, 255), (58, 36, 108, 255), (122, 92, 190, 255)]
+LATER = {2: (2, CELL, FRAME[2]), 3: (3, MONO, FRAME[3]), 4: (3, TEAL, FRAME[3]), 5: (3, VIOLET, (214, 178, 98, 255))}
+
+
+def later_top(size, down, cell, metal):
+    """Dark cells running edge to edge under a one-pixel frame, so neighbouring panels read as one array."""
+    c = Canvas(size)
+    c.rect(0, 0, 16, 16, FRAME[2])
+    step = 15 // down
+    for x0, x1 in ((1, 7), (8, 15)):
+        for gy in range(down):
+            y0 = 1 + gy * step
+            y1 = y0 + step - 1
+            c.rect(x0, y0, x1, y1, cell[1])
+            c.rect(x0, y0, x1, y0 + 1, cell[2])
+            c.rect(x0 + 3, y0, x0 + 4, y1, metal)
+            c.pixel(x0 + 1, y0, cell[3])
+    for x, y in ((2, 12), (3, 11), (9, 5), (10, 4)):
+        c.pixel(x, y, cell[3])
+    return c.image()
+
+
+def later_panels(blocks):
+    """The entries of the later tiers with the cell face on top; the rest of the slab stays as the tech table made it."""
+    out = {}
+    for tier in LATER:
+        entry, top = dict(blocks[f"solar_panel_t{tier}"]), f"solar_panel_t{tier}_top"
+        entry["faces"] = {**entry["faces"], "up": top}
+        entry["parts"] = {"boxes": [{**box, "faces": {**box["faces"], "up": top}} for box in entry["parts"]["boxes"]]}
+        out[f"solar_panel_t{tier}"] = entry
+    return out
 
 
 def slice_icon():

@@ -6511,6 +6511,22 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:pv_cell",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:pv_cell_fine",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:pv_junction",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:pv_junction_coated",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:quarry",
       "texture": "item/quarry"
     },
@@ -7557,6 +7573,10 @@
     {
       "key": "base:signal_wire_yellow",
       "texture": "item/signal_wire_yellow"
+    },
+    {
+      "key": "base:silicon_brick",
+      "texture": "item/copper_ingot"
     },
     {
       "key": "base:silk_thread",

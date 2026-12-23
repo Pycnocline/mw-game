@@ -102,7 +102,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"signal_wire(_[a-z]+)?", flat(120)),
     # machines
     (r"signal_(case|contact|chip_side|top_[a-z0-9_]+)", shell(150, screens=False)),
-    (r"solar_panel_t1_top", flat(235)),
+    (r"solar_panel_t[1-5]_top", flat(235)),
     (r"ruin_door_t\d", lit(ROCK, lambda p: max(p[:3]) > 170)),
     (r"plant_(coil|lattice)_(lit|ready)_(front|side|top)", lit(shell(150, screens=False), lambda p: p[2] > 150)),  # not the copper
     (r"plant_screen_(lit|ready)_(front|side)", lit(flat(220), lambda p: max(p[:3]) > 200)),  # the drawing on the glass

@@ -36,6 +36,7 @@ from vault_blocks_data import DYED_LINES
 from pack_parts import (MACHINES, VAULT_LINES, conduit_parts, machine_parts, slab_parts, tag_overlay,
                         templates as part_templates, vault_line_parts)
 from pack_tags import tags_json
+from pack_solar import later_panels
 from pack_tech_blocks import tech_entries
 from pack_tubes import RADIUS, TIERS
 from pack_vault import vault_blocks
@@ -185,6 +186,7 @@ def blocks():
     for key, source in SENSOR_TWINS.items():
         b[key] = dict(b[source])
     b.update(tech_entries(b))  # everything still on a borrowed shell gets its own look
+    b.update(later_panels(b))
     for key in ["daylight_sensor", "moon_sensor", "player_sensor", "clock_block", *SENSOR_TWINS]:
         b[key].pop("feature", None)  # circuit blocks exist without the factory pack
     # Flowing fluid blocks (`base:<fluid>_flow1` .. `flow7`) look like their source.

@@ -46,6 +46,11 @@ copper_cathode | plate amber
 copper_foil | plaque copper
 water_sludge | dust bronze
 sludge_cake | plaque bronze
+silicon_brick | ingot slate
+pv_junction | plaque slate
+pv_cell | plaque violet grid
+pv_junction_coated | plaque violet
+pv_cell_fine | plaque teal grid
 copper_busbar | plaque copper grid
 soda_ash | dust slate
 glass_batch | sack slate

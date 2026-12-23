@@ -1230,6 +1230,7 @@ link	base:plant_terminal_pcb	c00003ff
 link	base:plant_terminal_reactor	c00003ff
 link	base:plant_terminal_refinery	c00003ff
 link	base:plant_terminal_ship	c00003ff
+link	base:plant_terminal_solar	c00003ff
 link	base:plant_terminal_steel	c00003ff
 link	base:plant_terminal_wafer	c00003ff
 link	base:plant_terminal_water	c00003ff
@@ -1302,6 +1303,14 @@ link	base:pump_unit_large_t4	c00003ff
 link	base:pump_unit_large_t6	c00003ff
 link	base:pump_unit_t2	c00003ff
 link	base:pumped_station_controller_t2	c00003ff
+link	base:pv_caster_t5	3ff
+link	base:pv_coater_t6	3ff
+link	base:pv_diffuser_t5	3ff
+link	base:pv_laminator_t5	3ff
+link	base:pv_laminator_t6	3ff
+link	base:pv_printer_t5	3ff
+link	base:pv_printer_t6	3ff
+link	base:pv_saw_t5	3ff
 link	base:quarry	3ff
 link	base:quay_crane_t4	3ff
 link	base:quest_observe_station	c00003ff

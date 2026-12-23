@@ -22,6 +22,13 @@ water_aerator | hull port wind steel
 water_filter | hull port filter violet
 water_press | hull control press steel
 water_evaporator | hull control flame amber
+plant_terminal_solar | hull machine sun glow
+pv_caster | hull machine heat steel
+pv_saw | hull machine saw violet
+pv_diffuser | hull control flame violet
+pv_coater | hull control beam violet
+pv_printer | hull control press teal
+pv_laminator | hull control caster violet
 copper_flash_shaft | hull control flame copper
 copper_flash_settler | hull control ore copper
 copper_converter | hull control flame amber

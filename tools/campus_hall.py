@@ -27,7 +27,8 @@ def stations(plant):
     rules = (ROOT / f"crates/mw-factory-host/src/plants/{plant}.rs").read_text(encoding="utf-8")
     power = {b: int(p) for b, p in re.findall(r'block: "(\w+)",.*?power: (\d+),', rules, re.S)}
     bodies = (ROOT / f"crates/mw-machine/data/bodies/{plant}.txt").read_text(encoding="utf-8")
-    wide = {b: int(w) for b, w in re.findall(r"^(\w+) (\d+) \d+ \d+$", bodies, re.M)}
+    # 同一个造型的几种设备写在一行里。
+    wide = {b: int(w) for names, w in re.findall(r"^((?:[a-z]\w* )+)(\d+) \d+ \d+$", bodies, re.M) for b in names.split()}
     return {b: (wide[b], p) for b, p in power.items()}
 
 
@@ -123,8 +124,8 @@ class Hall:
                     todo.append(at)
         return seen
 
-    def finish(self, door):
-        """`door` 是南墙卷帘门的西边一格。"""
+    def finish(self, door, per_filter=CELLS_PER_FILTER):
+        """`door` 是南墙卷帘门的西边一格；`per_filter` 是一台过滤单元管多少格，洁净要求高就调小。"""
         s, z = self.s, self.zs[1]
         s.box((door - 1, door + 5), (1, 6), z, "plant_column"), s.box((door, door + 4), (1, 5), z, "door_shutter")
         self.terminal = (door - 3, 1, z - 1)
@@ -133,7 +134,7 @@ class Hall:
         # 屋顶上直接挨着室内空气的格子，均匀挑一些装排风扇和过滤单元。
         spots = [(x, y + 1, k) for x, y, k in inside if s.cells.get((x, y + 1, k)) in ("plant_roof", "plant_housing") and y > 10]
         spots.sort(key=lambda c: (c[0] // 6, c[2], c[0]))
-        fans, filters = len(inside) // CELLS_PER_FAN + 1, len(inside) // CELLS_PER_FILTER + 1
+        fans, filters = len(inside) // CELLS_PER_FAN + 1, len(inside) // per_filter + 1
         total = fans + filters
         assert len(spots) >= total, f"{self.name} 屋顶装不下 {total} 台风机"
         for n in range(total):

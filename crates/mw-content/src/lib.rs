@@ -25,6 +25,7 @@ pub mod endgame_recipes;
 mod endgame_resolver_recipes;
 mod endgame_scale;
 pub mod logistics_blocks;
+mod photovoltaic_items;
 mod power_shard;
 mod press_line_items;
 mod rig_stage_items;
