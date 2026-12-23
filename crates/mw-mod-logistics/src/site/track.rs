@@ -1,6 +1,25 @@
 //! 管线对世界事件的筛选：无关方块变化不触发整网重建。
-use mw_world::BlockPos;
+use mw_world::{BlockId, BlockPos, ChunkPos, World};
 use std::collections::BTreeSet;
+
+/// 扫描一个新载入的区块，把其中的管格记入 `cells`。
+pub(super) fn scan_chunk(
+    world: &World,
+    c: ChunkPos,
+    cells: &mut BTreeSet<BlockPos>,
+    is_pipe: &dyn Fn(BlockId) -> bool,
+) {
+    let Some(chunk) = world.chunk(c) else { return };
+    if !chunk.palette().iter().copied().any(is_pipe) {
+        return;
+    }
+    let origin = c.origin();
+    for (p, id) in chunk.iter() {
+        if is_pipe(id) {
+            cells.insert(origin.offset([p.x.into(), p.y.into(), p.z.into()]));
+        }
+    }
+}
 
 /// `p` 的六个邻格里有没有已知的管格。
 pub(super) fn touches(cells: &BTreeSet<BlockPos>, p: BlockPos) -> bool {

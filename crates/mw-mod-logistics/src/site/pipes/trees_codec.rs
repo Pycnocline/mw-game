@@ -194,6 +194,44 @@ impl Pipes {
         Ok(w.finish())
     }
 
+    /// 树因部分区块卸载而未被重扫出来时，只要已载入部分未见矛盾就原样保留。
+    pub(super) fn keep_unloaded_trees<C: ChestAccess>(
+        &mut self,
+        stale: &[usize],
+        kept: &mut BTreeSet<usize>,
+        world: &World,
+        conduits: &Conduits,
+        factory: &Factory,
+        chests: &C,
+    ) {
+        let is_end =
+            |p| factory.machines.machine_at(p).is_some() || chests.is_chest_block(world, p);
+        let end_alive = |end: End, pos: BlockPos| match end {
+            End::Machine(id) => factory.machines.machine_at(pos) == Some(id),
+            End::Chest(p, id) => p == pos && chests.chest_identity(p) == Some(id),
+        };
+        for &i in stale {
+            if kept.contains(&i) {
+                continue;
+            }
+            let run = &self.trees.runs[i];
+            let targets = mw_logistics::tree_link::TreeLink::target_cells(&run.tree);
+            let alive = std::iter::once(run.tree.source)
+                .chain(targets)
+                .zip(&run.ends)
+                .all(|(pos, &end)| end_alive(end, pos));
+            if !alive {
+                continue;
+            }
+            if let Some(missing) =
+                super::super::intact::tree_intact(world, conduits, &run.tree, &is_end)
+            {
+                kept.insert(i);
+                self.nets.keep(run.head, run.tree.cells.clone(), missing);
+            }
+        }
+    }
+
     /// 须在区块加载之前调用。读出的状态先停放，树出现时按身份取走。
     pub fn load_trees(
         &mut self,

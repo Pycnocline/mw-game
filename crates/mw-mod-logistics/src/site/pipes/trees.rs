@@ -16,12 +16,12 @@ pub(super) type TreeKey = (BlockPos, Vec<BlockPos>, Vec<(BlockPos, u8)>);
 /// 一棵在跑的树和它接的两端。
 pub(super) struct TreeRun {
     /// 所在分组的身份，树按它升序排。
-    head: BlockPos,
+    pub(super) head: BlockPos,
     /// 这次重建碰过，设置要重新落一遍。
     pub(super) fresh: bool,
     pub(super) key: TreeKey,
     /// 第 0 项是源端，其余按 `TreeLink::target_cells` 的顺序。
-    ends: Vec<End>,
+    pub(super) ends: Vec<End>,
     pub(super) tree: Tree,
     src: Shared<dyn ItemStore>,
 }
@@ -169,6 +169,7 @@ impl Pipes {
                 fresh.push((run, link));
             }
         }
+        self.keep_unloaded_trees(&stale, &mut kept, world, conduits, factory, chests);
         back.extend(self.release_parked(world));
         let mut retired = Vec::new();
         if kept.len() < stale.len() || !fresh.is_empty() {

@@ -54,7 +54,7 @@ pub struct Pipes {
     nets: Nets,
     /// 有事件要求重建。
     dirty: bool,
-    /// 重建时要重扫的范围。区块卸载只记范围，不触发重建。
+    /// 重建时要重扫的范围。区块卸载不记范围、不触发重建，保留现有管线继续运货。
     scope: Scope,
     parked: Parked<mw_logistics::belt::LineState>,
     /// 源机器里值得取的物品编号。

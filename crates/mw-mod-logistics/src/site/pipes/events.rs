@@ -23,12 +23,12 @@ impl Pipes {
                     self.touch(hit, pos);
                 }
                 WorldEvent::ChunkLoaded(c) => {
-                    transit::scan_chunk(world, c, &mut self.cells, &is_pipe);
+                    track::scan_chunk(world, c, &mut self.cells, &is_pipe);
                     self.touch_chunk(c);
                     self.dirty = true;
                 }
-                // 不因卸载重建，下次重建时再退货。
-                WorldEvent::ChunkUnloaded(c) => self.touch_chunk(c),
+                // 区块卸载保留上一次载全的管线继续运货，等重新载入或已载入部分变动时再复核。
+                WorldEvent::ChunkUnloaded(_) => {}
             }
         }
     }

@@ -46,6 +46,7 @@ impl Pipes {
                 head,
             ) {
                 Ok(chain) if self.chain_blocked(&chain, &covered, conduits) => {}
+                Ok(chain) if !super::super::intact::chain_loaded(world, &chain) => {}
                 Ok(chain) => chains.push((head, chain)),
                 Err(Skipped::Branch(_)) => branches.push(head),
                 Err(_) => {}
@@ -74,7 +75,7 @@ impl Pipes {
                 self.nets.retry(head);
             }
         }
-        let mut back = self.swap_runs(&gone, found, world, factory, chests);
+        let mut back = self.swap_runs(&gone, found, world, conduits, factory, chests);
         self.record_motor_slots(factory);
         self.apply_filters();
         back.extend(self.rebuild_trees(&gone, &branches, world, conduits, factory, chests));
@@ -83,12 +84,13 @@ impl Pipes {
         back
     }
 
-    // 把作废分组的线换成新找到的线。一样的线留着，全都一样时线集不动。
+    // 把作废分组的线换成新找到的线。一样的线或仅因区块卸载而未见矛盾的线留着，全都一样时线集不动。
     fn swap_runs<C: ChestAccess>(
         &mut self,
         gone: &BTreeSet<BlockPos>,
         found: Vec<Run>,
         world: &World,
+        conduits: &Conduits,
         factory: &Factory,
         chests: &mut C,
     ) -> Vec<Dropped> {
@@ -117,6 +119,31 @@ impl Pipes {
         }
         for &i in &kept {
             self.runs[i].fresh = true;
+        }
+        let is_end =
+            |p| factory.machines.machine_at(p).is_some() || chests.is_chest_block(world, p);
+        let end_alive = |end: End, pos: BlockPos| match end {
+            End::Machine(id) => factory.machines.machine_at(pos) == Some(id),
+            End::Chest(p, id) => p == pos && chests.chest_identity(p) == Some(id),
+        };
+        let blocked = |p| {
+            self.specials.get(&p) == Some(&Special::Check) && conduits.arrows().get(p).is_none()
+        };
+        for &i in &stale {
+            if kept.contains(&i) {
+                continue;
+            }
+            let run = &self.runs[i];
+            if !end_alive(run.ends.0, run.chain.source) || !end_alive(run.ends.1, run.chain.target)
+            {
+                continue;
+            }
+            if let Some(missing) =
+                super::super::intact::chain_intact(world, conduits, &run.chain, &is_end, &blocked)
+            {
+                kept.insert(i);
+                self.nets.keep(run.head, run.chain.cells.clone(), missing);
+            }
         }
         if kept.len() == stale.len() && added.is_empty() {
             return transit::release(&mut self.parked, world);

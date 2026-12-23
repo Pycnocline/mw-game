@@ -5,26 +5,8 @@ use mw_logistics::net::Chain;
 use mw_logistics::tier::{Class, Material, PipeRules, Size, TierRules};
 use mw_machine::Dropped;
 use mw_runtime::{Reader, Writer};
-use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, World};
+use mw_world::{BlockAccess, BlockPos, World};
 use std::collections::{BTreeMap, BTreeSet};
-
-pub(super) fn scan_chunk(
-    world: &World,
-    c: ChunkPos,
-    cells: &mut BTreeSet<BlockPos>,
-    is_pipe: &dyn Fn(BlockId) -> bool,
-) {
-    let Some(chunk) = world.chunk(c) else { return };
-    if !chunk.palette().iter().copied().any(is_pipe) {
-        return;
-    }
-    let origin = c.origin();
-    for (p, id) in chunk.iter() {
-        if is_pipe(id) {
-            cells.insert(origin.offset([p.x.into(), p.y.into(), p.z.into()]));
-        }
-    }
-}
 
 /// 路线里每格的档位字节：最高位表示宽管，低位是档位。旧存档没有这一位。
 pub(super) const WIDE_BIT: u8 = 0x80;
@@ -52,6 +34,24 @@ impl Route {
                     (p, if wide { t | WIDE_BIT } else { t })
                 })
                 .collect(),
+        }
+    }
+    pub(super) fn first_cell(&self) -> BlockPos {
+        self.pipe[0].0
+    }
+    pub(super) fn to_chain(
+        &self,
+        family: mw_logistics::conduit::Family,
+        tag: mw_logistics::tag::Tag,
+    ) -> Chain {
+        Chain {
+            family,
+            tag,
+            cells: self.pipe.iter().map(|&(p, _)| p).collect(),
+            tiers: self.pipe.iter().map(|&(_, t)| t & !WIDE_BIT).collect(),
+            wide: self.pipe.iter().map(|&(_, t)| t & WIDE_BIT != 0).collect(),
+            source: self.src,
+            target: self.dst,
         }
     }
     fn loaded(&self, world: &World) -> bool {

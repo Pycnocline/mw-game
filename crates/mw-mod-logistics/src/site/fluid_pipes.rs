@@ -69,7 +69,7 @@ pub struct FluidPipes {
     nets: Nets,
     /// 有事件要求重建。
     dirty: bool,
-    /// 重建时要重扫的范围。区块卸载只记范围，不触发重建。
+    /// 重建时要重扫的范围。区块卸载不记范围、不触发重建，保留现有管线继续流动。
     scope: Scope,
     parked: Parked<mw_logistics::fluid::FluidLineState>,
 }
@@ -109,12 +109,12 @@ impl FluidPipes {
                     }
                 }
                 WorldEvent::ChunkLoaded(c) => {
-                    transit::scan_chunk(world, c, &mut self.cells, &is_pipe);
+                    track::scan_chunk(world, c, &mut self.cells, &is_pipe);
                     self.touch_chunk(c);
                     self.dirty = true;
                 }
-                // 不因卸载重建，下次重建时再退液。
-                WorldEvent::ChunkUnloaded(c) => self.touch_chunk(c),
+                // 区块卸载保留上一次载全的管线继续流动，等重新载入或已载入部分变动时再复核。
+                WorldEvent::ChunkUnloaded(_) => {}
             }
         }
     }
@@ -146,4 +146,4 @@ mod fluid_transit;
 
 mod ends;
 mod rebuild;
-use ends::{link_for, open_end};
+use ends::{end_alive, link_for, open_end, open_parked_end};

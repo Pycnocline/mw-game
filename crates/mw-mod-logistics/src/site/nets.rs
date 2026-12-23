@@ -136,6 +136,39 @@ impl Nets {
         self.retry.insert(head);
     }
 
+    /// 已在运行的管线因部分区块卸载未被重扫出来时，保留它对格子的归属，
+    /// 以便后续改动已载入的格子能找到它，缺少的区块载入时也会重新扫描。
+    pub fn keep(&mut self, head: BlockPos, cells: Vec<BlockPos>, missing: BTreeSet<ChunkPos>) {
+        let mut stale = BTreeSet::new();
+        for &c in &cells {
+            if let Some(&old) = self.head_of.get(&c) {
+                if old != head {
+                    stale.insert(old);
+                }
+            }
+        }
+        stale.insert(head);
+        for old in stale {
+            self.retry.remove(&old);
+            if let Some(old_cells) = self.nets.remove(&old) {
+                for c in old_cells {
+                    self.head_of.remove(&c);
+                }
+            }
+            for heads in self.waiting.values_mut() {
+                heads.remove(&old);
+            }
+        }
+        for &c in &cells {
+            self.head_of.insert(c, head);
+        }
+        self.nets.insert(head, cells);
+        for chunk in missing {
+            self.waiting.entry(chunk).or_default().insert(head);
+        }
+        self.waiting.retain(|_, heads| !heads.is_empty());
+    }
+
     fn group(
         &mut self,
         seeds: impl Iterator<Item = BlockPos>,
@@ -162,7 +195,7 @@ impl Nets {
     }
 }
 
-fn around(p: BlockPos) -> impl Iterator<Item = BlockPos> {
+pub(super) fn around(p: BlockPos) -> impl Iterator<Item = BlockPos> {
     [
         [1, 0, 0],
         [-1, 0, 0],

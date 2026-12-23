@@ -12,6 +12,7 @@ mod endpoint;
 mod feeder;
 mod fluid_pipes;
 mod inline;
+mod intact;
 mod nets;
 mod pipes;
 #[cfg(test)]

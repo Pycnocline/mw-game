@@ -42,7 +42,9 @@ impl FluidPipes {
                 &WithArrows(conduits.arrows()),
                 head,
             ) {
-                chains.push((head, chain));
+                if super::super::intact::chain_loaded(world, &chain) {
+                    chains.push((head, chain));
+                }
             }
         }
         let mut found: Vec<Run> = Vec::new();
@@ -60,15 +62,18 @@ impl FluidPipes {
                 self.nets.retry(head);
             }
         }
-        self.swap_runs(&gone, found, world, factory, tanks_store)
+        let back = self.swap_runs(&gone, found, world, conduits, factory, tanks_store);
+        self.resume_parked(world, conduits, factory, tanks_store);
+        back
     }
 
-    // 把作废分组的线换成新找到的线。一样的线留着，全都一样时线集不动。
+    // 把作废分组的线换成新找到的线。一样的线或仅因区块卸载而未见矛盾的线留着，全都一样时线集不动。
     fn swap_runs(
         &mut self,
         gone: &BTreeSet<BlockPos>,
         found: Vec<Run>,
         world: &World,
+        conduits: &Conduits,
         factory: &Factory,
         tanks_store: &crate::site::tanks::Tanks,
     ) -> Vec<Dropped> {
@@ -90,6 +95,24 @@ impl FluidPipes {
             link.line.restore(state).expect("路径已匹配");
             fresh.push((run, link));
         }
+        let is_end = |p| factory.machines.machine_at(p).is_some() || tanks_store.is_tank(world, p);
+        for &i in &dead {
+            if kept.contains(&i) {
+                continue;
+            }
+            let run = &self.runs[i];
+            if !end_alive(factory, tanks_store, run.ends.0, run.chain.source)
+                || !end_alive(factory, tanks_store, run.ends.1, run.chain.target)
+            {
+                continue;
+            }
+            if let Some(missing) =
+                super::super::intact::chain_intact(world, conduits, &run.chain, &is_end, &|_| false)
+            {
+                kept.insert(i);
+                self.nets.keep(run.head, run.chain.cells.clone(), missing);
+            }
+        }
         dead.retain(|i| !kept.contains(i));
         let mut back = transit::release(&mut self.parked, world);
         if dead.is_empty() && fresh.is_empty() {
@@ -106,6 +129,78 @@ impl FluidPipes {
         self.runs = runs;
         set.replace(Vec::new(), links);
         back
+    }
+
+    // 读档停放的流体管在整条未载全、端点已驻留且未见矛盾时，按上次载全的线路先恢复流动。
+    fn resume_parked(
+        &mut self,
+        world: &World,
+        conduits: &Conduits,
+        factory: &Factory,
+        tanks_store: &mut crate::site::tanks::Tanks,
+    ) {
+        if self.parked.is_empty() {
+            return;
+        }
+        let occupied: BTreeSet<BlockPos> = self
+            .runs
+            .iter()
+            .flat_map(|r| r.chain.cells.iter().copied())
+            .collect();
+        let mut ready = Vec::new();
+        for route in self.parked.keys() {
+            let tag = conduits.tags().tag_at(route.first_cell());
+            let chain = route.to_chain(Family::FluidPipe, tag);
+            if chain.cells.iter().any(|c| occupied.contains(c)) {
+                continue;
+            }
+            let Some(&head) = chain.cells.iter().min() else {
+                continue;
+            };
+            let is_end =
+                |p| factory.machines.machine_at(p).is_some() || tanks_store.is_tank(world, p);
+            let Some(missing) =
+                super::super::intact::chain_intact(world, conduits, &chain, &is_end, &|_| false)
+            else {
+                continue;
+            };
+            let Some((a, ta)) = open_parked_end(factory, tanks_store, world, chain.source, true)
+            else {
+                continue;
+            };
+            let Some((b, tb)) = open_parked_end(factory, tanks_store, world, chain.target, false)
+            else {
+                continue;
+            };
+            ready.push((route.clone(), head, chain, (a, b), (ta, tb), missing));
+        }
+        if ready.is_empty() {
+            return;
+        }
+        let mut fresh = Vec::new();
+        for (route, head, chain, ends, tanks, missing) in ready {
+            let Some(mut state) = self.parked.remove(&route) else {
+                continue;
+            };
+            let run = Run {
+                head,
+                chain,
+                ends,
+                tanks,
+            };
+            let mut link = link_for(&run, tanks_store);
+            state.now_ms = factory.plant.now_ms().saturating_sub(state.pending_ms);
+            link.line.restore(state).expect("路径已匹配");
+            self.nets.keep(run.head, run.chain.cells.clone(), missing);
+            fresh.push((run, link));
+        }
+        let mut set = self.links.write().unwrap_or_else(|e| e.into_inner());
+        let (_, links) = set.replace(Vec::new(), Vec::new());
+        let old = std::mem::take(&mut self.runs).into_iter().zip(links);
+        let (lines, _) = track::splice(old, &[], fresh, |(r, _)| r.head);
+        let (runs, links) = lines.into_iter().unzip();
+        self.runs = runs;
+        set.replace(Vec::new(), links);
     }
 }
 
