@@ -104,6 +104,9 @@ fn layout() -> (BTreeMap<BlockPos, &'static str>, Vec<BlockPos>) {
     out.insert(at(0, 4, lane(0) - 2), "vault_hub_core");
     out.insert(RACK, "vault_rack");
     out.insert(ASSEMBLER, "assembler_t5");
+    // 工位背后贴着控制柜和配电柜，缺了不开工。
+    out.insert(at(38, 4, 10), "plant_control:south");
+    out.insert(at(41, 4, 10), "plant_power:south");
     out.insert(at(40, 3, 4), "cable_t5");
     sources.push(at(40, 2, 4));
     (out, sources)

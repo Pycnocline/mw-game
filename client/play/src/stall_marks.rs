@@ -25,7 +25,7 @@ pub enum StallKind {
     TierTooLow,
     /// 没放料也没指定配方。
     Idle,
-    /// 被开关件停机。
+    /// 被开关件停机，或旁边缺控制柜、配电柜。
     Switched,
 }
 
@@ -77,7 +77,7 @@ impl VoxelGame {
                     | Diagnosis::TankOccupied(_) => StallKind::Blocked,
                     Diagnosis::TierTooLow => StallKind::TierTooLow,
                     Diagnosis::NoRecipe => StallKind::Idle,
-                    Diagnosis::Switched => StallKind::Switched,
+                    Diagnosis::Switched | Diagnosis::Unserved => StallKind::Switched,
                 };
                 Some((pos, kind))
             })

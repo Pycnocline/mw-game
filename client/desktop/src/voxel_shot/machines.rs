@@ -37,17 +37,27 @@ pub(super) fn early(game: &mut VoxelGame) {
     put(game, "crusher", at.offset([11, 0, 7]));
 }
 
-/// `MW_DEMO=assembly`：在玩家南边摆出足尺寸的机器人总装线和真空熔炼炉，接上电、放好料开起来。
-/// `MW_BLOCKS=crusher_t5:-10,lathe_t5:6` 换成别的机器，冒号后面是主格在玩家东边几格。
+/// 三个机械臂工位连成一线，背后贴一台控制柜、一台配电柜；旁边是真空熔炼炉。
+const CELLS: &str = "assembler_t5:-14,assembler_t5:-8,assembler_t5:-2,\
+    plant_control:south@12:-10,plant_power:south@12:-6,alloyer_t5:11";
+
+/// `MW_DEMO=assembly`：在玩家南边摆出足尺寸的机器人工位和真空熔炼炉，接上电、放好料开起来。
+/// `MW_BLOCKS=crusher_t5:-10,lathe_t5:6` 换成别的机器，最后一个冒号后面是主格在玩家东边几格；
+/// 名字后面加 `@12` 是往南几格，不写就在前排，写了的不接电也不放料。
 pub(super) fn assembly(game: &mut VoxelGame) {
-    let list = std::env::var("MW_BLOCKS").unwrap_or("assembler_t5:-6,alloyer_t5:9".into());
+    let list = std::env::var("MW_BLOCKS").unwrap_or(CELLS.into());
     let at = yard(game, [-30, 30], 14, [-14, 20]);
     let mut homes = Vec::new();
-    for (name, x) in list.split(',').filter_map(|one| one.split_once(':')) {
+    for (name, x) in list.split(',').filter_map(|one| one.rsplit_once(':')) {
         let Ok(x) = x.parse() else {
             eprintln!("看不懂位置 {name}:{x}");
             continue;
         };
+        if let Some((name, south)) = name.split_once('@') {
+            let south = south.parse().unwrap_or(6);
+            put(game, name, at.offset([x, 0, south]));
+            continue;
+        }
         let home = at.offset([x, 0, 6]);
         put(game, name, home);
         // 创造电源默认四档，五档机器再点一下升上去；更低档的接上就会烧，只看造型。

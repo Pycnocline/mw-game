@@ -33,6 +33,9 @@ pub const BULK_FURNACE: &str = "workshop_bulk_furnace";
 /// 压板线的状态域；旧存档没有它，按没有线读入。
 pub const PRESS_LINE: &str = "workshop_press_line";
 
+/// 不进厂房的组件机器的状态域；旧存档没有它，按没有读入。
+pub const RIGS: &str = "workshop_rigs";
+
 /// 读回一个状态域；读不出或内容无效时报告并跳过，其余域照常。
 pub(crate) fn load_domain(
     store: &mut dyn StateStore,

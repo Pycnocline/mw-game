@@ -7,6 +7,7 @@ publish = false
 
 [dependencies]
 mw-machine = { workspace = true }
+mw-plant-parts = { path = "../mw-plant-parts" }
 mw-power = { workspace = true }
 mw-power-opt = { workspace = true }
 mw-runtime = { workspace = true }

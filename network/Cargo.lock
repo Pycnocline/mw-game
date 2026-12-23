@@ -1476,6 +1476,7 @@ dependencies = [
  "mw-content",
  "mw-items",
  "mw-machine",
+ "mw-plant-parts",
  "mw-power",
  "mw-power-opt",
  "mw-runtime",

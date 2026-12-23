@@ -2,7 +2,7 @@
 
 use crate::domains::{
     load_domain, BULK_DRILL, BULK_FURNACE, CATALYST_FORGE, ENDGAME_SITE, PRESS_LINE, RESOLVER,
-    STAR_FORGE, VAULT_TOWER,
+    RIGS, STAR_FORGE, VAULT_TOWER,
 };
 use crate::industry::Industry;
 use crate::FactoryState;
@@ -130,6 +130,9 @@ impl FactoryState {
             self.press_lines.load(b)
         });
         self.press_lines.relink(&mut self.industry.shop.factory);
+        load_domain(store, RIGS, "组件机器状态", |b| {
+            self.rigs.load(&mut self.industry.shop.factory, b)
+        });
         load_domain(store, STAR_FORGE, "恒星熔炉状态", |b| {
             self.star_forges.load(b)
         });
@@ -147,6 +150,7 @@ impl FactoryState {
             (STAR_FORGE, self.star_forges.save()),
             (BULK_FURNACE, self.bulk_furnaces.save()),
             (PRESS_LINE, self.press_lines.save()),
+            (RIGS, self.rigs.save()),
         ] {
             if let Err(e) = store.write_state(domain, &bytes) {
                 failed.push(format!("{domain}：{e}"));

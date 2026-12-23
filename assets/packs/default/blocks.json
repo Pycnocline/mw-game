@@ -746,7 +746,7 @@
         "up": "tech_pearl_top_t5"
       },
       "model": "faces",
-      "rig": "assembly_line"
+      "rig": "assembly_cell_5"
     },
     "base:assembler_t6": {
       "emission": 0.35,
@@ -757,7 +757,7 @@
         "up": "tech_pearl_top_t6"
       },
       "model": "faces",
-      "rig": "assembly_line"
+      "rig": "assembly_cell_6"
     },
     "base:assembler_t7": {
       "emission": 0.35,
@@ -768,7 +768,7 @@
         "up": "tech_pearl_top_t7"
       },
       "model": "faces",
-      "rig": "assembly_line"
+      "rig": "assembly_cell_7"
     },
     "base:assembly_line_controller_t3": {
       "emission": 0.35,

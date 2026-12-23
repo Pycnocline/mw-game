@@ -49,6 +49,8 @@ pub enum Diagnosis {
     NoRecipe,
     /// 被开关件停机，库存和进度保留。
     Switched,
+    /// 旁边缺控制柜、配电柜一类配套；缺哪样由宿主查。
+    Unserved,
 }
 
 impl Machine {
@@ -59,7 +61,10 @@ impl Machine {
             wait => Diagnosis::NoPower(wait),
         };
         if self.is_blocked() {
-            return Diagnosis::Switched;
+            return match self.stopped() {
+                Block::Unserved => Diagnosis::Unserved,
+                _ => Diagnosis::Switched,
+            };
         }
         if !self.batches.is_empty() {
             return powered(self.last_wait);
@@ -71,6 +76,7 @@ impl Machine {
             Err(Block::FluidFull(fluid)) => Diagnosis::FluidBlocked(fluid),
             Err(Block::SlotsBusy) => Diagnosis::Running,
             Err(Block::Switched) => Diagnosis::Switched,
+            Err(Block::Unserved) => Diagnosis::Unserved,
             Err(Block::MissingInput(_) | Block::MissingFluid(_)) => match &self.order {
                 Some(order) => self.blocked_on(&order.recipe),
                 None => Diagnosis::NoRecipe,

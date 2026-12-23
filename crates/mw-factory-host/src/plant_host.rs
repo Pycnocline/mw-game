@@ -70,14 +70,21 @@ impl FactoryState {
         self.res_key(res)
     }
 
-    /// 厂房里 `pos` 这个组件（工位或配套）的状态；不是为 `None`。
+    /// `pos` 这个组件（厂房里的工位，或哪里的配套）的状态；不是为 `None`。
     pub fn plant_piece(&self, pos: BlockPos) -> Option<PieceView> {
-        self.plant.site.piece_view(pos)
+        let hall = self.plant.site.piece_view(pos);
+        // 柜子在厂房里却没带厂里的工位时，说它在厂房外那套里带了谁。
+        let idle = hall.as_ref().is_none_or(|v| v.stations == 0);
+        let own = idle.then(|| self.rig_piece(pos)).flatten();
+        own.or(hall)
     }
 
-    /// 开关厂房里 `pos` 这台控制柜；不是时返回 `false`。
+    /// 开关 `pos` 这台控制柜；不是时返回 `false`。
     pub fn set_plant_switch(&mut self, pos: BlockPos, on: bool) -> bool {
-        self.plant.site.set_switch(pos, on)
+        let factory = &mut self.industry.shop.factory;
+        // 同一台柜子两套都可能认得，一起开关。
+        let own = self.rigs.set_switch(factory, pos, on);
+        self.plant.site.set_switch(pos, on) || own
     }
 
     /// 物料的稳定键与是否流体。

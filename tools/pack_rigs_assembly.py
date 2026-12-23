@@ -1,5 +1,5 @@
-"""Full-size machines of the information age that make parts: the robot assembly line and the
-vacuum melting furnace. One block is about a metre."""
+"""Full-size machines of the information age that make parts: the robot cells an assembly line is
+built from, and the vacuum melting furnace. One block is about a metre."""
 import math
 
 from pack_rig_kit import box, curve, drum, group, lamp, puffs, rig, shown, slide, spin, swell, swing
@@ -8,7 +8,7 @@ from pack_rigs_works import rail
 
 RUN = ["run"]
 TAKT = 6.0  # seconds a product stands at each robot
-STOPS = (60, 104, 148, 192)
+WIDE, STOP, HIDE = 96, 48, 33  # a cell, where its product stands, and how far off it is out of sight in a tunnel
 BELT, LANE = 20, 42  # height of the belt and its middle, north to south
 BASE, FLOOR, LINK, TOOL = 82, 34, 36, 14  # robot shoulder (z, y), length of both links, length of the tool
 TOPS = (33, 30, 42, 45)  # how high the product stands once each robot has added its part
@@ -25,7 +25,7 @@ def _reach(out, up):
 
 def _robot(k):
     """Turns to its bin, picks a part, turns back and sets it on the product."""
-    x = STOPS[k]
+    x = STOP
     shoulder, knee, wrist = (x, FLOOR, BASE), (x, FLOOR + LINK, BASE), (x, FLOOR + LINK, BASE - LINK)
     above, work = _reach(40, 28), _reach(40, TOPS[k] + TOOL - FLOOR)
     over, grab = _reach(42, 26), _reach(42, 10)
@@ -65,64 +65,55 @@ def _part(k, x, dy=0, dz=0):
     return [box(x - 13, y + 22, z - 12, x + 13, y + 24, z + 13, "gray"), box(x - 7, y + 24, z - 6, x + 7, y + 25, z + 7, "cyan", glow=True)]
 
 
-def _products():
-    """Out of the west tunnel, past every robot, into the test tunnel; each stop adds a part."""
-    out, places = [], (12, *STOPS, 228)
-    for k, x in enumerate(places[1:]):
-        came = places[k] - x
-        ride = slide((1, 0, 0), curve(TAKT, [(0, came), (.2, came), (2.2, 0), (TAKT, 0)], ease=True))
-        blank = [box(x - 12, BELT + .2, LANE - 12, x + 12, BELT + 2, LANE + 12.6, "graphite"), box(x - 10, BELT + 2, LANE - 10, x + 10, BELT + 6, LANE + 11.6, "steel_rivet")]
-        seen = [shown((x, BELT, LANE), TAKT, 0, 2.2)] if k == len(STOPS) else []
-        out.append(group(blank + [s for n in range(min(k, 4)) for s in _part(n, x)], *seen, ride, when=RUN))
-        if k < len(STOPS):
-            out.append(group(_part(k, x), shown((x, BELT + 8, LANE), TAKT, 4.6, TAKT), when=RUN))
-    return out
+def _product(k, x):
+    """A product at `x` that already carries the first `k` parts."""
+    blank = [box(x - 12, BELT + .2, LANE - 12, x + 12, BELT + 2, LANE + 12.6, "graphite"), box(x - 10, BELT + 2, LANE - 10, x + 10, BELT + 6, LANE + 11.6, "steel_rivet")]
+    return blank + [s for n in range(k) for s in _part(n, x)]
 
 
-def assembly_line():
-    """Four robots build a machine on a moving belt under a lit gantry. 15 x 6 x 7."""
+def _products(k):
+    """Out of the west tunnel, under the robot that adds part `k`, into the east tunnel. Products change
+    only inside a tunnel, so cells standing side by side read as one line."""
+    move = [(0, 0), (.2, 0), (2.2, 1), (TAKT, 1)]
+    ride = lambda a, b: slide((1, 0, 0), curve(TAKT, [(t, a + (b - a) * v) for t, v in move], ease=True))
+    return [group(_product(k, STOP), ride(-HIDE, 0), when=RUN),
+            group(_part(k, STOP), shown((STOP, BELT + 8, LANE), TAKT, 4.6, TAKT), when=RUN),
+            group(_product(k + 1, STOP), shown((STOP, BELT + 8, LANE), TAKT, 0, 2.2), ride(0, HIDE), when=RUN)]
+
+
+def assembly_cell(k):
+    """One robot over a stretch of belt that is open at both ends, so any number of cells join up.
+    The back is flat for the control and power cabinets to stand against. 6 x 6 x 6."""
+    x, deep = STOP, 96
     solids = [
-        box(0, 0, 0, 240, 1, 112, "gray"), box(0, 1, 15, 240, 1.3, 17, "hazard"),
+        box(0, 0, 0, WIDE, 1, deep, "gray"), box(0, 1, 15, WIDE, 1.3, 17, "hazard"),
         # belt bed
-        box(20, 1, LANE - 13, 220, 6, LANE + 13, "graphite"), box(20, 6, LANE - 14, 220, BELT - 3, LANE - 12, "white"), box(20, 6, LANE + 12, 220, BELT - 3, LANE + 14, "white"),
-        box(20, BELT - 3, LANE - 14, 220, BELT, LANE + 14, "graphite", up="belt"), *[box(20, BELT, LANE + s - .8, 220, BELT + 1.6, LANE + s + .8, "bright") for s in (-14.4, 14.4)],
-        *[box(x, 8, LANE - 14.4, x + 20, 14, LANE - 13.9, "vent_white") for x in range(32, 212, 44)],
-        # control cabinets along the back
-        *cabinet(4, 1, 97, 100, 66, 111), *cabinet(140, 1, 97, 236, 66, 111), box(100, 1, 104, 140, 66, 110, "white"),
-        *[box(x, 36, 96.6, x + 14, 47, 97.1, "screen", glow=True) for x in (13, 45, 77, 149, 181, 213)],
-        *[box(x + 2, 12, 96.6, x + 14, 28, 97.1, "vent_white") for x in (12, 44, 76, 148, 180, 212)],
-        box(104, 40, 103.4, 136, 60, 104.1, "screen", glow=True), box(102.6, 38.6, 103.8, 137.4, 61.4, 104.3, "graphite"),
-        # cable tray and drops to the robots
-        box(4, 70, 98, 236, 72, 108, "gray"), *[drum("x", (0, 73.4, z), 1.3, (6, 234), t, sides=8) for z, t in ((100, "graphite"), (103, "copper"), (106, "graphite"))],
-        *[box(x - 1.4, 1, 92, x + 1.4, 3, 98, "graphite") for x in STOPS],
+        box(0, 1, LANE - 13, WIDE, 6, LANE + 13, "graphite"), *[box(0, 6, LANE + a, WIDE, BELT - 3, LANE + a + 2, "white") for a in (-14, 12)],
+        box(0, BELT - 3, LANE - 14, WIDE, BELT, LANE + 14, "graphite", up="belt"), *[box(0, BELT, LANE + a - .8, WIDE, BELT + 1.6, LANE + a + .8, "bright") for a in (-14.4, 14.4)],
+        *[box(a, 8, LANE - 14.4, a + 22, 14, LANE - 13.9, "vent_white") for a in (6, 37, 68)],
+        # the bin the robot picks from
+        box(x - 46, 1, 59, x - 29, 22, 76, "gray"), *[box(x - 46, 22, z, x - 29, 29, z + 1.4, "lamp_amber") for z in (59, 74.6)],
+        *[box(a, 22, 60.4, a + 1.4, 29, 74.6, "lamp_amber") for a in (x - 46, x - 30.4)], box(x - 44, 22, 61, x - 31, 25, 74, ("copper", "board", "white", "gray")[k]),
+        # its controller, with a cable to the foot
+        box(74, 1, 66, 92, 38, 84, "white"), box(73.4, 38, 65.4, 92.6, 40, 84.6, "graphite"), box(76, 24, 65.4, 90, 35, 66.1, "screen", glow=True), box(76, 6, 65.4, 90, 18, 66.1, "vent_white"),
+        box(x + 9, 1, 78, 75, 3, 81, "graphite"),
+        # cable tray along the back
+        box(0, 68, 86, WIDE, 70, 95, "gray"), *[drum("x", (0, 71.4, z), 1.3, (0, WIDE), t, sides=8) for z, t in ((88, "graphite"), (90.6, "copper"), (93.2, "graphite"))],
+        # portal at the middle carries the lights and the duct
+        *[box(a, 1, z, a + 4, 89, z + 4, "white") for a in (0, WIDE - 4) for z in (18, deep - 4)], *[box(0, 89, z, WIDE, 94, z + 4, "gray") for z in (18, 56, deep - 4)],
+        *[box(a, 89, 18, a + 4, 94, deep, "white") for a in (0, WIDE - 4)], *[box(8, 83, z, WIDE - 8, 85, z + 5, "light", glow=True) for z in (30, 48)],
+        *[box(a, 85, z + 1.6, a + 1.4, 89, z + 3, "gray") for a in (14, 80) for z in (30, 48)],
+        box(0, 80, 66, WIDE, 94.6, 80, "steel_rivet"), *[box(a, 84, 65.6, a + 24, 90, 66.1, "vent_white") for a in (12, 60)],
+        box(38, 1, 4, 58, 15, 13, "white"), box(37, 15, 2.6, 59, 16.4, 13.6, "graphite"), box(40, 16.4, 10, 56, 27, 11.4, "graphite"), box(41, 17.2, 9.6, 55, 26.2, 10.1, "screen", glow=True), box(41, 16.4, 4.4, 55, 17, 8.4, "gray"),
     ]
-    # tunnels at both ends, with curtains and a light strip
-    for x0, x1, inner in ((0, 24, 24), (216, 240, 216)):
+    # a tunnel at each end hides where one product becomes the next
+    for x0, x1, inner in ((0, 30, 30), (WIDE - 30, WIDE, WIDE - 30)):
         solids += [box(x0, 1, LANE - 20, x1, 60, LANE - 15, "white"), box(x0, 1, LANE + 15, x1, 60, LANE + 17, "white"), box(x0, 60, LANE - 20, x1, 63, LANE + 17, "graphite"),
-                   box(x0, 1, LANE - 15, x0 + 2, 60, LANE + 15, "white") if x0 == 0 else box(x1 - 2, 1, LANE - 15, x1, 60, LANE + 15, "white"),
-                   box(x0 + 4, 34, LANE - 20.5, x1 - 4, 48, LANE - 19.9, "screen", glow=True), box(x0, 56, LANE - 20.6, x1, 58, LANE - 19.8, "cyan", glow=True),
+                   box(x0 + 5, 34, LANE - 20.5, x1 - 5, 48, LANE - 19.9, "screen", glow=True), box(x0, 56, LANE - 20.6, x1, 58, LANE - 19.8, "cyan", glow=True),
                    *[box(inner - .4, 47, LANE - 14.6 + 5 * n, inner + .4, 60, LANE - 10.2 + 5 * n, "graphite") for n in range(6)]]
-    # gantry with light bars over the belt
-    for x in (28, 118, 208):
-        solids += [box(x, 88, 20, x + 4, 94, 110, "white"), box(x, 1, 107, x + 4, 88, 111, "white")]
-    solids += [box(x, 1, 20, x + 4, 88, 24, "white") for x in (28, 208)]
-    solids += [box(0, 89, z, 240, 94, z + 4, "gray") for z in (20, 62, 106)]
-    solids += [box(x, 83, z, x + 76, 85, z + 5, "light", glow=True) for x in (36, 126) for z in (34, 50)]
-    solids += [box(x, 85, z + 1.6, x + 1.4, 89, z + 3, "gray") for x in (40, 108, 130, 198) for z in (34, 50)]
-    # air duct along the gantry
-    solids += [box(34, 82, 63, 206, 94.6, 77, "steel_rivet"), *[box(x, 86, 62.6, x + 20, 91, 63.1, "vent_white") for x in range(44, 200, 34)]]
-    # bins the robots pick from, sunk in a rack beside the belt
-    for k, x in enumerate(STOPS):
-        solids += [box(x - 46, 1, 59, x - 29, 22, 76, "gray"), box(x - 46, 22, 59, x - 29, 29, 60.4, "lamp_amber"), box(x - 46, 22, 74.6, x - 29, 29, 76, "lamp_amber"),
-                   box(x - 46, 22, 60.4, x - 44.6, 29, 74.6, "lamp_amber"), box(x - 30.4, 22, 60.4, x - 29, 29, 74.6, "lamp_amber"),
-                   box(x - 44, 22, 61, x - 31, 25, 74, ("copper", "board", "white", "gray")[k])]
-    # the desk in front and the rail beside it
-    desk = [box(112, 1, 3, 128, 15, 13, "white"), box(111, 15, 1.6, 129, 16.4, 13.6, "graphite"), box(113.6, 16.4, 10, 126.4, 27, 11.4, "graphite"),
-            box(114.4, 17.2, 9.6, 125.6, 26.2, 10.1, "screen", glow=True), box(114, 16.4, 3.4, 126, 17, 7.4, "gray")]
-    cleats = group([box(x, BELT - .1, LANE - 12, x + 1.4, BELT + .15, LANE + 12, "gray") for x in range(26, 206, 11)],
-                   slide((1, 0, 0), curve(TAKT, [(0, 0), (.2, 0), (2.2, 11 - 1e-3), (TAKT, 11 - 1e-3)], ease=True)), when=RUN)
-    test = group([box(217, 26, LANE - 14.9, 238, 54, LANE - 14.4, "violet", glow=True)], shown((228, 40, LANE), TAKT, 2.4, 4.4), when=RUN)
-    return rig((15, 6, 7), group(solids + desk + rail(4, 104, 14, 1) + rail(136, 236, 14, 1)), cleats, _products(), *[_robot(k) for k in range(4)], test, lamp(120, 94, 22))
+    cleats = group([box(a, BELT - .1, LANE - 12, a + 1.4, BELT + .15, LANE + 12, "gray") for a in range(1, WIDE - HIDE - 1, 11)],
+                   slide((1, 0, 0), curve(TAKT, [(0, 0), (.2, 0), (2.2, HIDE), (TAKT, HIDE)], ease=True)), when=RUN)
+    return rig((6, 6, 6), group(solids + rail(2, 32, 14, 1) + rail(64, 94, 14, 1)), cleats, _products(k), _robot(k), lamp(90, 94, 20))
 
 
 HEAT = 12.0  # seconds from one pour to the next
@@ -198,6 +189,7 @@ def vacuum_furnace():
     return rig((9, 9, 7), group(solids), _crucible(), _moulds(), fan, puffs((137, 105, 101), 26, 5, 5, 2, "puff", (3, 2)), lamp(12, 84, 60))
 
 
-RIGS = {"assembly_line": assembly_line, "vacuum_furnace": vacuum_furnace}
-BLOCKS = {"assembler_t5": "assembly_line", "assembler_t6": "assembly_line", "assembler_t7": "assembly_line", "alloyer_t5": "vacuum_furnace"}
+# Each tier adds its own part, so three cells of rising tier build a whole machine between them.
+RIGS = {**{f"assembly_cell_{t}": lambda k=t - 4: assembly_cell(k) for t in (5, 6, 7)}, "vacuum_furnace": vacuum_furnace}
+BLOCKS = {**{f"assembler_t{t}": f"assembly_cell_{t}" for t in (5, 6, 7)}, "alloyer_t5": "vacuum_furnace"}
 CELLS = "shape"

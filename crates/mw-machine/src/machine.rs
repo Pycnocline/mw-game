@@ -22,6 +22,8 @@ pub enum Block {
     FluidFull(FluidId),
     /// Stopped from outside by a switch; contents and batch progress stay as they are.
     Switched,
+    /// 旁边缺它要的控制柜、配电柜一类配套，或配套已经带满；缺哪样问宿主。
+    Unserved,
 }
 
 /// A running batch. Its recipe, mode and reserved outputs are fixed at start, so a
@@ -85,6 +87,8 @@ pub struct Machine {
     pub(crate) signal_open: Option<bool>,
     /// Set by the host's switch, never saved: the host derives it from its own state.
     pub(crate) paused: bool,
+    /// 旁边缺配套，见 [`Machine::set_unserved`]；不入档，宿主按自己的状态设定。
+    pub(crate) unserved: bool,
     /// 一批最多并成几份配方，见 [`Machine::set_bulk`]；不入档，宿主按自己的状态设定。
     pub(crate) bulk: u32,
 }
@@ -126,6 +130,7 @@ impl Machine {
             valve_open: false,
             signal_open: None,
             paused: false,
+            unserved: false,
             bulk: 1,
         }
     }
@@ -170,7 +175,7 @@ impl Machine {
     /// How many new batches could start now, or the reason none can.
     pub fn startable(&self) -> Result<u64, Block> {
         if self.is_blocked() {
-            return Err(Block::Switched);
+            return Err(self.stopped());
         }
         let order = self
             .order

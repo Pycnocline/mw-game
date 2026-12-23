@@ -14,9 +14,9 @@ pub(crate) fn tone(status: Status) -> Tone {
         Status::Idle(Block::SlotsBusy) => Tone::Running,
         Status::Idle(Block::Switched) => Tone::Quiet,
         Status::Paused(_)
-        | Status::Idle(Block::TierTooLow | Block::OutputFull(_) | Block::FluidFull(_)) => {
-            Tone::Blocked
-        }
+        | Status::Idle(
+            Block::TierTooLow | Block::OutputFull(_) | Block::FluidFull(_) | Block::Unserved,
+        ) => Tone::Blocked,
     }
 }
 

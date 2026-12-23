@@ -3,7 +3,7 @@
 //! All heat arithmetic uses exact integer half-milliseconds so every tick
 //! frequency and save/reload point yields identical industrial state.
 
-use crate::machine::Machine;
+use crate::machine::{Block, Machine};
 use crate::world_input::WorldInput;
 
 /// 升温期间每毫秒增加的半毫秒热度（冷到满耗时等于 `warmup_ms`；暂定待平衡）。
@@ -88,7 +88,28 @@ impl Machine {
     }
 
     pub(crate) fn is_blocked(&self) -> bool {
-        self.paused || self.world_blocked || (self.controlled && !self.effective_open())
+        self.paused
+            || self.unserved
+            || self.world_blocked
+            || (self.controlled && !self.effective_open())
+    }
+
+    /// 停着的原因；玩家自己关的优先说。
+    pub(crate) fn stopped(&self) -> Block {
+        match self.unserved && !self.paused {
+            true => Block::Unserved,
+            false => Block::Switched,
+        }
+    }
+
+    /// 旁边缺配套就停着，库存和做到一半的进度都留着。
+    pub fn set_unserved(&mut self, unserved: bool) {
+        self.unserved = unserved;
+    }
+
+    /// 是不是因为缺配套停着。
+    pub fn is_unserved(&self) -> bool {
+        self.unserved
     }
 
     pub(crate) fn is_cooling(&self) -> bool {
