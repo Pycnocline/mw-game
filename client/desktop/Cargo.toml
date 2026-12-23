@@ -18,6 +18,8 @@ name = "startup_scale"
 required-features = ["factory"]
 
 [features]
+# 只供固定景观离屏验收，不随游戏打包。
+reconstruction = ["dep:mw-lab-reconstruction"]
 default = ["factory", "vault", "farm", "husbandry", "combat", "claims", "gamepad", "trials"]
 # 时间线录制，随开发者探针开启。不带它时打点编译为空。正式版不带，滚动版由打包脚本打开。
 trace = ["mw-telemetry/trace", "mw-play/trace", "mw-graphics/trace"]
@@ -34,6 +36,7 @@ combat = ["mw-play/combat"]
 claims = ["dep:mw-mod-claims", "dep:mw-runtime"]
 
 [dependencies]
+mw-lab-reconstruction = { path = "../lab/reconstruction", optional = true }
 mw-scene.workspace = true
 mw-play = { path = "../play", default-features = false }
 mw-command = { path = "../../crates/mw-command" }

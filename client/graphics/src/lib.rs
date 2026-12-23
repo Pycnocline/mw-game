@@ -30,6 +30,8 @@ mod shading;
 mod shafts;
 mod stage;
 mod targets;
+#[cfg(feature = "training-capture")]
+pub mod training;
 mod upscale;
 mod view;
 pub mod viewmodel;
@@ -91,6 +93,8 @@ pub struct Renderer {
     hand: viewmodel::ViewModel,
     /// 离屏且不存图时画进这里，只有基准会用到。
     scratch: Option<Texture>,
+    #[cfg(feature = "training-capture")]
+    probe: Option<training::Probe>,
     /// Time of day, 0 = midnight, 0.5 = noon. Drives sky, fog and skylight.
     pub time_of_day: f32,
 }
@@ -150,6 +154,8 @@ impl Renderer {
             origin: Default::default(),
             hand: Default::default(),
             scratch: None,
+            #[cfg(feature = "training-capture")]
+            probe: None,
             time_of_day: 0.45,
             revision: None,
             landscape: Batch::default(),

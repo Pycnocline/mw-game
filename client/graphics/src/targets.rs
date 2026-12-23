@@ -33,6 +33,15 @@ pub fn texture(
     })
 }
 
+/// 只有离线工具需要把运动、反应遮罩、曝光和超分结果拷回。
+pub(crate) fn readable(usage: TextureUsages) -> TextureUsages {
+    if cfg!(feature = "training-capture") {
+        usage | TextureUsages::COPY_SRC
+    } else {
+        usage
+    }
+}
+
 /// 贴图和它的默认视图。
 pub struct Image {
     pub texture: Texture,
@@ -41,7 +50,13 @@ pub struct Image {
 
 impl Image {
     fn new(device: &Device, label: &str, size: [u32; 2], output: Output) -> Self {
-        Self::with(device, label, size, output, TextureUsages::TEXTURE_BINDING)
+        Self::with(
+            device,
+            label,
+            size,
+            output,
+            readable(TextureUsages::TEXTURE_BINDING),
+        )
     }
 
     pub fn with(
@@ -122,7 +137,7 @@ impl Targets {
                     "upscaled",
                     display,
                     single(WIDE),
-                    TextureUsages::TEXTURE_BINDING | TextureUsages::STORAGE_BINDING,
+                    readable(TextureUsages::TEXTURE_BINDING | TextureUsages::STORAGE_BINDING),
                 ),
             }),
         }

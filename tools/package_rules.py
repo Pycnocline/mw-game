@@ -34,6 +34,7 @@ APPS = {
         "mw-keymap",
         "mw-lab",
         "mw-lab-occlusion",
+        "mw-lab-reconstruction",
         "mw-machine-ui",
         "mw-map",
         "mw-map-world",
@@ -89,6 +90,9 @@ APPS = {
     }),
     "mw-lab-occlusion": ("client/lab/occlusion", {"bytemuck", "mw-graphics", "wgpu"}),
     "mw-radiance": ("client/radiance", {"bytemuck", "glam", "mw-graphics", "wgpu"}),
+    "mw-lab-reconstruction": ("client/lab/reconstruction", {
+        "glam", "half", "mw-graphics", "mw-scene", "mw-world", "serde_json",
+    }),
     "mw-mcp": ("apps/mw-mcp", {"mw-telemetry", "serde_json"}),
     "mw-metal": ("client/metal", {
         "bytemuck",
@@ -190,6 +194,7 @@ CLIENT_RUNTIME = {
     "mw-inspector",
     "mw-lab-occlusion",
     "mw-metal",
+    "mw-lab-reconstruction",
     "mw-net",
     "mw-play",
     "mw-radiance",

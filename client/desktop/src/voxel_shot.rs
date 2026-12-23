@@ -142,6 +142,8 @@ pub fn run(
     tier: mw_graphics::voxel::pack::Tier,
     time_of_day: f32,
 ) -> Result<(), String> {
+    #[cfg(feature = "reconstruction")]
+    vista::check_dispatch(env::var_os)?;
     let hours = env::var("MW_HOURS")
         .ok()
         .and_then(|v| v.parse::<f32>().ok());

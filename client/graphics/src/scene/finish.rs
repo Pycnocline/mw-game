@@ -124,6 +124,10 @@ impl Renderer {
             sharpness,
             reset: step.reset,
         };
+        #[cfg(feature = "training-capture")]
+        if let Some(probe) = &mut self.probe {
+            probe.record(&s.device, encoder, earlier, &inputs);
+        }
         match kit.upscaler.record(encoder, &inputs) {
             Ok(None) => true,
             Ok(Some(own)) => {

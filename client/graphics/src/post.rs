@@ -122,7 +122,7 @@ impl Post {
         let one = |label, format| {
             let output = Output { format, samples: 1 };
             let usage = TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST;
-            targets::texture(device, label, [1, 1], output, usage)
+            targets::texture(device, label, [1, 1], output, targets::readable(usage))
         };
         let exposure = one("exposure", EXPOSURE);
         // 第一帧还没测过光，超分先读到 1（半精度）。

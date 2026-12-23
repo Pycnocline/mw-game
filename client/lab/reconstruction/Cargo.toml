@@ -1,0 +1,14 @@
+[package]
+name = "mw-lab-reconstruction"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.92"
+publish.workspace = true
+
+[dependencies]
+glam.workspace = true
+half = "2"
+mw-graphics = { path = "../../graphics", features = ["training-capture"] }
+mw-scene.workspace = true
+mw-world = { path = "../../../crates/mw-world" }
+serde_json.workspace = true
