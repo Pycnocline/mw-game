@@ -37,6 +37,14 @@ class NamingTests(unittest.TestCase):
                 self.assertEqual(names.project(self.rules), 2)
             self.assertNotIn("zq403x", log.getvalue())
 
+    def test_windows_reserved_file_names(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name in ("aux.json", "CON", "com1.tar.gz", "auxiliary.txt", "plant_aux.json"):
+                (root / name).write_text("", encoding="utf-8")
+            found = names.inspect_files(sorted(root.iterdir()), root=root, rules=self.rules)
+            self.assertEqual([line.split()[0] for line in found], ["CON", "aux.json", "com1.tar.gz"])
+
     def test_build_outputs_and_locks_are_scoped_to_workspaces(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

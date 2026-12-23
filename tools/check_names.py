@@ -82,6 +82,10 @@ def check(label, text, rules):
     return report(findings(label, text, partial(matches, rules=rules)))
 
 
+# Windows 把这些名字当设备，带什么扩展名都一样。
+WINDOWS_RESERVED = re.compile(r"(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?", re.IGNORECASE)
+
+
 def project_files():
     # 分离工作树的根目录含有指向本机管理目录的 .git 文件。
     return (path for path in entries(ROOT) if path != ROOT / ".git" and not path.is_symlink())
@@ -100,6 +104,8 @@ def inspect_files(paths, *, root, rules):
             label = name.relative_to(name.parts[0]).as_posix()
         if fingerprint(label) == "6ebdb617a8104a7756d0cf36578ab01103dc9f07e4dc6feb751296b9c402faf7":
             label = "工具入口"
+        if WINDOWS_RESERVED.fullmatch(path.name):
+            messages.append(f"{name.as_posix()} 用了系统保留的设备名，Windows 上检不出来，请改名")
         if match(label):
             messages.append("文件路径需复核独立命名，路径摘要 " + fingerprint(label)[:12])
             label = "上述文件"
