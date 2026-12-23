@@ -115,6 +115,9 @@ pub fn register_extra_blocks(
 fn glow(id: &str) -> Option<(u8, [u8; 3])> {
     Some(match id.strip_prefix("base:deco_")? {
         "star_lamp" => (14, [255, 190, 90]),
+        "lamp" | "chandelier" => (14, [255, 192, 112]),
+        "float_candle" => (11, [255, 190, 110]),
+        "glow_stone" => (12, [255, 214, 150]),
         "resolver_ring_lamp" => (14, [90, 220, 255]),
         "crystal_lamp" => (14, [190, 120, 255]),
         "catalyst_glow_conduit" => (14, [120, 255, 140]),

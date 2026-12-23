@@ -163,3 +163,23 @@ fn blocks_register_after_existing_ones_and_skip_known() {
         .unwrap()
         .is_empty());
 }
+
+/// 设计表里写着“仅发光”的装饰和名字叫灯的方块，放下去要真的照亮四周。
+#[test]
+fn decorative_lights_give_light() {
+    let mut reg = Registry::new();
+    register_extra_blocks(&mut reg, ENDGAME_GROUPS).unwrap();
+    register_extra_blocks(&mut reg, MAGIC_GROUPS).unwrap();
+    for key in [
+        "lamp",
+        "chandelier",
+        "crystal_lamp",
+        "float_candle",
+        "glow_stone",
+        "star_lamp",
+        "resolver_ring_lamp",
+    ] {
+        let id = reg.lookup(&format!("base:deco_{key}")).expect(key);
+        assert!(reg.emission(id) >= 11, "{key} 不发光");
+    }
+}
