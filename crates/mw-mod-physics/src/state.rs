@@ -1,7 +1,7 @@
 //! 物理域状态：两类待查队列、已走的步数与游戏毫秒时钟。
 
 use crate::cells::{bp, Cells, PhysicsRead, Pos};
-use crate::fall::{key_of, FallQueue};
+use crate::fall::{key_of, FallMode, FallQueue};
 use crate::flood::Flood;
 use crate::fluid::FluidQueue;
 use crate::leaves::LeafQueue;
@@ -100,6 +100,38 @@ impl PhysicsState {
             .seed(&Cells::new(view), removed, ceiling, self.fluid_steps);
     }
 
+    /// 设置重力方块下落模式。此设置不写入存档，由宿主每次启动时设置。
+    ///
+    /// 从 [`FallMode::Bodies`] 切回 [`FallMode::Grid`] 时，会把已移交但尚未离场的格子
+    /// 重新排回重力待查队列并清空兜底标记。
+    pub fn set_fall_mode(&mut self, mode: FallMode) {
+        if self.fall.mode == FallMode::Bodies && mode == FallMode::Grid {
+            self.fall
+                .gravity
+                .extend(std::mem::take(&mut self.fall.handed));
+            self.fall.grid_only.clear();
+        }
+        self.fall.mode = mode;
+    }
+
+    /// 当前重力方块下落模式（默认 [`FallMode::Grid`]）。
+    pub fn fall_mode(&self) -> FallMode {
+        self.fall.mode
+    }
+
+    /// 将这些位置的重力方块改为逐格下落兜底（宿主刚体交接失败时调用）。
+    ///
+    /// 会从已移交集合移除并重新排入重力待查队列，后续按 [`FallMode::Grid`] 规则逐格下落，
+    /// 落地或碎裂前不会再重复上报到 [`crate::Proposed::loose`]。
+    pub fn fall_in_grid(&mut self, positions: &[Pos]) {
+        for &p in positions {
+            let k = key_of(p);
+            self.fall.handed.remove(&k);
+            self.fall.grid_only.insert(k);
+            self.fall.gravity.insert(k);
+        }
+    }
+
     /// 待查的重力方块格数。
     pub fn pending_gravity(&self) -> usize {
         self.fall.gravity.len()
@@ -148,6 +180,12 @@ impl PhysicsState {
             .retain(|k| !inside(crate::fall::pos_of(*k)));
         self.fall
             .support
+            .retain(|k| !inside(crate::fall::pos_of(*k)));
+        self.fall
+            .handed
+            .retain(|k| !inside(crate::fall::pos_of(*k)));
+        self.fall
+            .grid_only
             .retain(|k| !inside(crate::fall::pos_of(*k)));
     }
 

@@ -142,6 +142,16 @@ impl PhysicsState {
         });
         let mut leaf_changed = Vec::new();
         for &p in changed {
+            if !self.fall.handed.is_empty() || !self.fall.grid_only.is_empty() {
+                let is_falling = cells
+                    .block(p)
+                    .is_some_and(|b| reg.def(b).is_some_and(|d| d.falling));
+                if !is_falling {
+                    let k = key_of(arr(p));
+                    self.fall.handed.remove(&k);
+                    self.fall.grid_only.remove(&k);
+                }
+            }
             // 逐格通知流体时看的是本格与六个邻格各自的邻格，正好是两步以内。
             if marks.as_mut().is_none_or(|(m, _, _)| m.near(cells, p, 2)) {
                 self.fluid.notify(cells, p, self.fluid_steps);
