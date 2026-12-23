@@ -198,6 +198,25 @@ impl Tanks {
         drops
     }
 
+    /// 储罐搬家：`from` 的液体换到 `to`，等那里放上同样的罐时接着用。
+    ///
+    /// 旧罐倒空，还握着它的管线再注入也不会凭空多出来；管线随后按方块变化重接。
+    pub fn haul(&mut self, from: BlockPos, to: BlockPos) {
+        let Some(old) = self.tanks.remove(&from) else {
+            return;
+        };
+        let mut old = old.write().unwrap_or_else(|e| e.into_inner());
+        let mut tank = Tank::new(old.capacity());
+        tank.restore(old.contents());
+        old.drain(u32::MAX);
+        self.restore(to, tank);
+    }
+
+    /// 停放在 `pos` 的罐不要了，液体一起倒掉。
+    pub fn discard(&mut self, pos: BlockPos) {
+        self.tanks.remove(&pos);
+    }
+
     /// 已经建出来的罐数（没被用到过的罐不算）。
     pub fn built(&self) -> usize {
         self.tanks.len()

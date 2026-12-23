@@ -38,29 +38,11 @@ fn water_at(c: &Craft, p: Vector, ground: &dyn Ground) -> Water {
 }
 
 impl World {
-    fn query_broad(&self) -> rp::DefaultBroadPhase {
-        let handles: Vec<_> = self.colliders.iter().map(|(h, _)| h).collect();
-        let mut bp = rp::DefaultBroadPhase::new();
-        let params = rp::IntegrationParameters {
-            dt: self.dt,
-            ..Default::default()
-        };
-        bp.update(
-            &params,
-            &self.colliders,
-            &self.bodies,
-            &handles,
-            &[],
-            &mut Vec::new(),
-        );
-        bp
-    }
-
     /// 推进一个固定步长，返回这一步发生的事。
     pub fn step(&mut self, ground: &dyn Ground) -> Vec<Event> {
         self.now += 1;
         let fresh_terrain = self.load(ground);
-        // 仅当本步刚装入地形时用只读临时粗筛供车轮射线查询，不提前改动窄筛或休眠岛状态。
+        // 刚装入的地形还没进粗筛，另建一份只含它们的给车轮用，不提前改动窄筛或休眠岛状态。
         let temp_bp = fresh_terrain.then(|| self.query_broad());
         let ids: Vec<CraftId> = self.crafts.keys().copied().collect();
         for &id in &ids {
@@ -214,8 +196,10 @@ impl World {
         if !c.wheels.is_empty() {
             let filter = rp::QueryFilter::default().exclude_rigid_body(c.body);
             let dispatch = self.narrow.query_dispatcher();
-            let broad = temp_bp.unwrap_or(&self.broad);
-            let query = broad.as_query_pipeline(dispatch, &self.bodies, &self.colliders, filter);
+            let query = |b: &'_ rp::DefaultBroadPhase, ray: &rp::Ray, far| {
+                b.as_query_pipeline(dispatch, &self.bodies, &self.colliders, filter)
+                    .cast_ray_and_get_normal(ray, far, true)
+            };
             let bodies = &self.bodies;
             let colliders = &self.colliders;
             let push = c.works.wheel_push(&tune);
@@ -226,7 +210,11 @@ impl World {
                 (c.mass, push, dt),
                 &tune,
                 |ray, far| {
-                    let (h, hit) = query.cast_ray_and_get_normal(&ray, far, true)?;
+                    let hits = [Some(&self.broad), temp_bp].map(|b| query(b?, &ray, far));
+                    let near = |a: &(_, rp::RayIntersection), b: &(_, rp::RayIntersection)| {
+                        a.1.time_of_impact.total_cmp(&b.1.time_of_impact)
+                    };
+                    let (h, hit) = hits.into_iter().flatten().min_by(near)?;
                     let at = ray.origin + ray.dir * hit.time_of_impact;
                     let under = colliders.get(h).and_then(|c| c.parent());
                     let body = under.and_then(|b| bodies.get(b));

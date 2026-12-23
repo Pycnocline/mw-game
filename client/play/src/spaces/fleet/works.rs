@@ -9,7 +9,7 @@ use mw_fleet::{pocket, pocketed};
 use mw_items::{ItemId, ItemStack};
 use mw_mod_machine::MACHINE_ID;
 use mw_space_store::SpaceKey;
-use mw_world::{BlockId, BlockPos, BlockRegistry, WorldEvent, AIR};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Body, WorldEvent, AIR};
 use std::collections::{BTreeMap, BTreeSet};
 
 type Cells = BTreeMap<BlockPos, BlockId>;
@@ -165,12 +165,51 @@ impl VoxelGame {
         }
     }
 
-    /// 取走一处机器里掉出来的东西。
+    /// 取走一处机器里掉出来的东西；停工的机器停放在那里的内容也倒出来。
     pub(super) fn take_spilled(&mut self, at: BlockPos) -> Vec<ItemStack> {
         self.sync_works();
         let yard = self.dim.spaces.yard.as_mut();
-        yard.and_then(|y| y.works.spilled.remove(&at))
-            .unwrap_or_default()
+        let mut out = yard
+            .and_then(|y| y.works.spilled.remove(&at))
+            .unwrap_or_default();
+        let state = self.dim.simulation.edit(MACHINE_ID);
+        if let Some(factory) = state.and_then(|s| s.factory.as_mut()) {
+            if let Some(drop) = factory.discard(at) {
+                let items = factory.industry.items();
+                out.extend(drop.items.iter().flat_map(|&(i, n)| stacks(items, i, n)));
+            }
+        }
+        out
+    }
+
+    /// 有机器或电力设备的口袋，停工的也算。
+    pub(super) fn works_pockets(&self) -> Vec<BlockPos> {
+        let yard = self.dim.spaces.yard.as_ref();
+        let running = yard.into_iter().flat_map(|y| y.works.pockets());
+        let factory = self.dim.simulation.state().factory.as_ref();
+        let stowed = factory.into_iter().flat_map(|f| f.stowed());
+        running
+            .chain(stowed.filter(|at| pocketed(*at).is_some()))
+            .collect()
+    }
+
+    /// 停工的机器已经不在车上了，例如连车一起消失：停放的内容算掉出来的。
+    pub(super) fn drop_stowed(&mut self) {
+        let gone = |at: &BlockPos| self.window_block(*at).is_none_or(|b| b == AIR);
+        let gone: Vec<_> = self.works_pockets().into_iter().filter(gone).collect();
+        for at in gone {
+            let held = self.take_spilled(at);
+            if let Some(yard) = self.dim.spaces.yard.as_mut().filter(|_| !held.is_empty()) {
+                yard.works.spilled.entry(at).or_default().extend(held);
+            }
+        }
+    }
+
+    /// 这种方块上车后，流体、存电或设置会不会清空。
+    pub(super) fn loses_aboard(&self, block: BlockId) -> bool {
+        let factory = self.dim.simulation.state().factory.as_ref();
+        let filler = matches!(self.registry.body(block), Some(Body::Fill(_)));
+        !filler && factory.is_some_and(|f| f.loses(&*self.registry, block))
     }
 
     /// 没人来取的掉出物：连同载具一起消失的机器里的东西，落在玩家脚边。

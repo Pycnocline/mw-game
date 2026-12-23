@@ -36,7 +36,10 @@ impl fmt::Display for Stop {
         let at = |p: &BlockPos| format!("（{}，{}，{}）", p.x, p.y, p.z);
         match self {
             Self::NoCore => f.write_str("这里不是载具核心"),
-            Self::TooMany => write!(f, "相连的方块超过 {MOST} 格，先和建筑断开"),
+            Self::TooMany => write!(
+                f,
+                "相连的方块超过 {MOST} 格，先和建筑断开，或拿掉太大的机器"
+            ),
             Self::Unloaded(p) => write!(f, "{}还没加载", at(p)),
             Self::Holds(p) => write!(f, "{}的箱子或机器还不能带上车，先拆掉", at(p)),
             Self::Locked(p) => write!(f, "{}上了锁", at(p)),

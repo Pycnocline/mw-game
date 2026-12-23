@@ -55,6 +55,9 @@ impl Controls {
     }
 }
 
+/// 升力系数最大到多少。
+const MOST_LIFT: f32 = 3.4;
+
 #[derive(Clone, Copy, Debug)]
 struct Foil {
     at: Vector,
@@ -135,6 +138,13 @@ impl Works {
         self.wings > 0
     }
 
+    /// 抬着头至少要多快才离得了地；没有机翼的没有这个数。
+    pub fn takeoff_speed(&self, mass: f32, tune: &Tune) -> Option<f32> {
+        let push = tune.air * self.wings as f32 * MOST_LIFT;
+        // 留一成余量，真飞时迎角到不了最好。
+        (push > 0.0).then(|| (2.0 * mass * tune.gravity / push).sqrt() * 1.1)
+    }
+
     /// 加热器把气室调到多热：松开按键就停在当前高度。
     pub fn heat(&self, f: &Frame, weight: f32, full: f32, c: &Controls) -> f32 {
         if self.burners == 0 || full <= 0.0 {
@@ -147,7 +157,7 @@ impl Works {
     pub fn apply(&self, f: &mut Frame, c: &Controls, (mass, dt): (f32, f32), tune: &Tune) {
         let share = self.engines as f32 * tune.engine_push / self.props.len().max(1) as f32;
         // 没有发动机就没有推力，也没有吹过舵面的尾流。
-        let stream = 14.0 * (share / 130.0).min(1.0);
+        let stream = 16.7 * (share / tune.engine_push).min(1.0);
         let mut wash = 0.0f32;
         for &(at, dir) in &self.props {
             let (p, d) = (f.out(at), f.turn(dir));
@@ -198,7 +208,7 @@ impl Works {
             let attack = (-v.dot(n)).atan2(q2.sqrt()) + base;
             // 迎角过大就慢慢失速，升力掉下来。
             let hold = (1.0 - (attack.abs() - 0.38).max(0.0) * 2.0).max(0.35);
-            let lift = (7.5 * attack * hold + 3.0 * bend).clamp(-2.2, 2.2);
+            let lift = (9.0 * attack * hold + 3.0 * bend).clamp(-MOST_LIFT, MOST_LIFT);
             let rho = tune.air + (tune.water - tune.air) * f.wet(p);
             let q = 0.5 * rho * q2 * along.signum().max(if wash > 0.0 { 1.0 } else { -1.0 });
             // 升力垂直于来流而不是翼面，抬头时才不会变成刹车。

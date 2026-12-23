@@ -25,6 +25,13 @@ impl Diodes {
         self.at.iter().copied()
     }
 
+    /// Move the hand-set flip from one position to another. Returns whether there was one.
+    pub(super) fn carry(&mut self, from: BlockPos, to: Option<BlockPos>) -> bool {
+        let flipped = self.flipped.remove(&from);
+        self.flipped.extend(to.filter(|_| flipped));
+        flipped
+    }
+
     /// Track one block change. Returns whether a valve appeared or went away.
     pub(super) fn set(&mut self, pos: BlockPos, block: BlockId) -> bool {
         if self.kinds.contains(&block) {

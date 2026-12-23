@@ -34,6 +34,7 @@ fn draw(o: &Overlay, ctx: &egui::Context, pos: Vec3) -> Option<Vec<u8>> {
         fps_line: None,
         fps: 0.,
         prompt_hint: None,
+        dash: Vec::new(),
         extra: Vec::new(),
     };
     let input = egui::RawInput {

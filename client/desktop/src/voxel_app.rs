@@ -15,6 +15,7 @@ mod background;
 mod binds;
 mod command;
 mod cursor;
+mod dash;
 mod debug_hud;
 mod events;
 mod flow;

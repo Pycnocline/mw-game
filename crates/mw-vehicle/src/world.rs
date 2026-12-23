@@ -150,6 +150,25 @@ impl World {
         Some(c.status(self.bodies[c.body].is_sleeping(), &g))
     }
 
+    /// 只含这一步新装或换过外形的碰撞体：求解器更新粗筛时跳过没变过的，所以要和原来那份一起查。
+    pub(crate) fn query_broad(&self) -> rp::DefaultBroadPhase {
+        let handles: Vec<_> = self.colliders.iter().map(|(h, _)| h).collect();
+        let mut bp = rp::DefaultBroadPhase::new();
+        let params = rp::IntegrationParameters {
+            dt: self.dt,
+            ..Default::default()
+        };
+        bp.update(
+            &params,
+            &self.colliders,
+            &self.bodies,
+            &handles,
+            &[],
+            &mut Vec::new(),
+        );
+        bp
+    }
+
     /// 装入的地形块数，调试用。
     #[must_use]
     pub fn terrain_chunks(&self) -> usize {

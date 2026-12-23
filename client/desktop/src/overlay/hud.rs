@@ -40,6 +40,7 @@ pub struct HudInfo<'a> {
     pub fps: f32,
     /// 随输入设备（键鼠 / 手柄）切换的 HUD 底部按键提示。
     pub prompt_hint: Option<String>,
+    pub dash: Vec<String>, // 坐在载具上时的仪表盘
     /// F3 面板里追加的世界信息行（准星方块、光照、视角），精简模式下不画。
     pub extra: Vec<String>,
 }

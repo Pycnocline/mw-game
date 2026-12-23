@@ -1,7 +1,8 @@
 //! 机器和电力设备搬家：方块换到别的位置时，库存、进度、储液和电量跟过去。
 //!
 //! 搬家不建也不拆机器。旧位置的内容先清空，再停放到新位置，等那里的方块出现时认领，
-//! 和读档走同一条路，所以总数不会变。
+//! 和读档走同一条路，所以总数不会变。新位置的方块一直不交给工厂，内容就一直停放着：
+//! 不推进、照常存档，之后还能再搬走。
 
 use crate::entities::BlockEntities;
 use crate::face_mode::FACE_STEPS;
@@ -10,7 +11,9 @@ use crate::inventory::Inventory;
 use crate::machine::Machine;
 use crate::power_blocks::Terminal;
 use crate::state::MachineState;
+use crate::Dropped;
 use mw_world::{BlockId, BlockPos};
+use std::collections::BTreeMap;
 
 /// 一格从哪里搬到哪里。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -58,6 +61,25 @@ impl BlockEntities {
     }
 }
 
+impl MachineState {
+    /// 拆掉这台停放着的机器会掉出什么，没做完的批次退回原料，与拆开着的机器相同。
+    fn dismantle(self, pos: BlockPos) -> Dropped {
+        let mut items: BTreeMap<_, u32> = BTreeMap::new();
+        let held = self.input.iter().chain(&self.output);
+        let held = held.map(|s| (s.item, s.count));
+        let unfinished = self.batches.iter().flat_map(|b| b.inputs.iter().copied());
+        for (item, n) in held.chain(unfinished) {
+            *items.entry(item).or_default() += n;
+        }
+        let tanks = self.tanks_in.into_iter().chain(self.tanks_out);
+        Dropped {
+            pos,
+            items: items.into_iter().filter(|&(_, n)| n > 0).collect(),
+            fluids: tanks.flatten().filter(|&(_, n)| n > 0).collect(),
+        }
+    }
+}
+
 impl Factory {
     /// 这种方块能不能整个搬走再接着用：普通电缆、电池、烧物品的发电机，以及只占一格、不发电的机器。
     ///
@@ -69,16 +91,28 @@ impl Factory {
         self.cables.is_cable(block) || self.machines.is_single(block)
     }
 
+    /// 搬走以后，这种方块的内容和设置会不会全部保住。能不能接着运转另见 [`Self::can_haul`]。
+    pub fn keeps_state(&self, block: BlockId) -> bool {
+        self.machines.is_machine(block)
+            || self.power.is_terminal(block)
+            || self.power.is_controller(block)
+            || self.cables.is_cable(block)
+            || self.cables.is_diode(block)
+    }
+
     /// 把这些位置上的内容搬到新位置停放。新位置的方块变化要在这之后交给工厂。
+    ///
+    /// 停放着还没被认领的内容也能接着搬。
     ///
     /// 调用前工厂要看过此前的全部方块变化，否则旧的变化会把停放的内容当成过期的丢掉。
     pub fn haul(&mut self, hauls: &[Haul]) {
         let mut machines = Vec::new();
         let mut energy = Vec::new();
         for h in hauls {
-            if let Some(id) = self.machines.at(h.from) {
-                // 先落实并行推进里还没写回的进度。
-                let mut state = self.plant.machine_mut(id).vacate();
+            // 先落实并行推进里还没写回的进度。
+            let live = self.machines.at(h.from);
+            let live = live.map(|id| self.plant.machine_mut(id).vacate());
+            if let Some(mut state) = live.or_else(|| self.machines.unpark(h.from)) {
                 state.faces = turned(state.faces, h.turn);
                 machines.push((h.to, state));
             }
@@ -89,8 +123,10 @@ impl Factory {
                     energy.push((h.to, grid.stored(i)));
                     grid.set_stored(i, 0);
                 }
-                None => {}
+                None => energy.extend(self.power.unpark(h.from).map(|e| (h.to, e))),
             }
+            self.power.move_settings(h.from, h.to);
+            self.cables.move_settings(h.from, h.to);
         }
         for (to, state) in machines {
             self.machines.park(to, state);
@@ -99,12 +135,46 @@ impl Factory {
             self.power.park(to, e);
         }
     }
+
+    /// 停放着、方块还没交给工厂的机器都在哪里。
+    pub fn stowed(&self) -> impl Iterator<Item = BlockPos> + '_ {
+        self.machines.parked().map(|(pos, _)| *pos)
+    }
+
+    /// 停放在 `pos` 的内容不要了：清掉电量和设置，返回机器里掉出来的东西。
+    pub fn discard(&mut self, pos: BlockPos) -> Option<Dropped> {
+        self.power.unpark(pos);
+        self.power.forget_settings(pos);
+        self.cables.forget_settings(pos);
+        self.machines.unpark(pos).map(|state| state.dismantle(pos))
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::FaceMode;
+
+    #[test]
+    fn stowed_contents_can_move_on_before_any_block_claims_them() {
+        let grid = mw_power::Grid::new(Default::default());
+        let plant = crate::Plant::new(grid, Box::new(mw_power::GreedyAllocator));
+        let mut f = Factory::new(plant);
+        let [a, b, c] = [0, 9, 20].map(|x| BlockPos::new(x, 0, 0));
+        f.power.park(a, 500);
+        f.restore_controller(a, 3);
+        f.cables.restore_open_switch(a);
+        let go = |from, to| Haul { from, to, turn: 0 };
+        f.haul(&[go(a, b)]);
+        f.haul(&[go(b, c)]);
+        assert_eq!(f.power.parked().collect::<Vec<_>>(), [(&c, &500)]);
+        assert_eq!(f.power.controller_setting(c), 3);
+        assert_eq!(f.cables.open_switches(), [c]);
+        assert_eq!(f.discard(c), None);
+        assert_eq!(f.power.parked().count(), 0);
+        assert_eq!(f.power.controller_setting(c), 0);
+        assert!(f.cables.open_switches().is_empty());
+    }
 
     #[test]
     fn face_settings_turn_with_the_machine() {

@@ -30,6 +30,8 @@ pub struct Status {
     pub buoyant: f32,
     /// 船舱进水的平均程度，0 到 1。
     pub flood: f32,
+    /// 抬头起飞至少要多快；没有机翼的没有。
+    pub takeoff: Option<f32>,
     /// 停稳休眠了。休眠的载具几乎不花计算。
     pub asleep: bool,
 }
@@ -215,6 +217,7 @@ impl Craft {
             heat: self.heat,
             buoyant: self.full_lift(tune) / (self.mass * tune.gravity),
             flood: if all > 0.0 { wet / all } else { 0.0 },
+            takeoff: self.works.takeoff_speed(self.mass, tune),
             asleep,
         }
     }

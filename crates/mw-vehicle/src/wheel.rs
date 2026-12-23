@@ -160,19 +160,26 @@ pub(crate) fn apply(
         let (vf, vs) = (v.dot(ahead), v.dot(side));
         let top = tune.wheel_speed;
         let braking = c.brake || (c.manned && c.throttle * vf < -0.5);
+        // 抓地力往轮心抬一点，急转弯会侧倾但不容易翻。
+        let hold = foot + up * (r * 0.6);
+        // 重物堆得高时，同样的力在脚下带来的速度变化大好几倍；不按这个减小，一步就推过头，在原地一直抖。
+        let calm = |d: Vector| ease * (2.0 * f.heft(hold, d) / mass).min(1.0);
+        let (calm_f, calm_s) = (calm(ahead), calm(side));
         let drive = if braking {
-            -vf * share / dt * 0.5 * ease
+            -vf * share / dt * 0.5 * calm_f
         } else {
             let fade = (1.0 - vf * c.throttle.signum() / top).clamp(0.0, 1.0);
             push / count * c.throttle * fade - vf * share * 0.03
         };
-        let mut grip = ahead * drive - side * (vs * share / dt * 0.5 * ease);
+        let mut grip = ahead * drive - side * (vs * share / dt * 0.5 * calm_s);
         // 停住以后咬住一个地点，坡上才不会慢慢往下溜。
         let parked = c.brake && touch.body.is_none() && v.length() < 0.6;
         w.grab = parked.then(|| w.grab.unwrap_or(foot));
         if let Some(g) = w.grab {
             let off = foot - g;
-            grip = -(off - n * off.dot(n)) * (share * 400.0) - (v - n * v.dot(n)) * (share * 28.0);
+            let pull =
+                |d: Vector, calm: f32| -d * (share * calm * (off.dot(d) * 400.0 + v.dot(d) * 28.0));
+            grip = pull(ahead, calm_f) + pull(side, calm_s);
         }
         let limit = tune.grip * load;
         let ask = grip.length();
@@ -181,8 +188,7 @@ pub(crate) fn apply(
             grip *= limit / ask;
             w.grab = None;
         }
-        // 抓地力往轮心抬一点，急转弯会侧倾但不容易翻。
-        f.push_at(grip, foot + up * (r * 0.6));
+        f.push_at(grip, hold);
         if let Some((body, _)) = touch.body {
             presses.push(Press {
                 body,

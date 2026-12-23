@@ -99,12 +99,14 @@ pub(crate) fn global_light(game: &mut VoxelGame) -> Result<(), String> {
 /// 车、飞艇、飞机停在地上，船停在水池里。
 pub(crate) fn vehicles(game: &mut VoxelGame) -> Result<(), String> {
     stand(game, 0, 0)?;
-    fill(game, -32..=-18, -1..=0, -28..=-10, "water")?;
+    // 各停各的，前面都空着。跑道用天然石头铺，和地面一样不会被当成载具的一部分。
+    fill(game, -52..=-34, -1..=0, -34..=-10, "water")?;
+    fill(game, 37..=43, 0..=0, -110..=-4, "stone")?;
     let parked = [
-        ("car", -8, -14),
-        ("boat", -25, -19),
-        ("airship", 4, -30),
-        ("plane", 24, -18),
+        ("car", -14, -14),
+        ("boat", -43, -19),
+        ("airship", 6, -44),
+        ("plane", 40, -14),
     ];
     for (kind, x, z) in parked {
         goto(game, at(x, 4, z))?;

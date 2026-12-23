@@ -146,6 +146,11 @@ impl BlockEntities {
         self.parked.insert(pos, state);
     }
 
+    /// 取回停放在 `pos`、还没被认领的内容。
+    pub(crate) fn unpark(&mut self, pos: BlockPos) -> Option<MachineState> {
+        self.parked.remove(&pos)
+    }
+
     /// 下一次 `pos` 处换成另一种机器方块时，把库存、在做的批次和设置带过去。
     pub fn keep_on_swap(&mut self, pos: BlockPos) {
         self.swapping.insert(pos);

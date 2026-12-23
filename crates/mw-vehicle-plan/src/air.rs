@@ -62,7 +62,8 @@ pub fn plane() -> Plan {
     let mut p = Plan::default();
     p.fill([-1, 1, -5], [1, 1, 2], PLANK);
     p.fill([-1, 2, -5], [1, 2, -3], TRIM);
-    p.fill([0, 2, -4], [0, 2, -3], ENGINE);
+    p.fill([-1, 2, -4], [1, 2, -4], ENGINE);
+    p.put([0, 2, -3], ENGINE);
     p.put([0, 2, -6], BLADE);
     p.put([0, 1, -6], PLANK);
     p.both([1, 2, -2], [1, 2, 2], TRIM);

@@ -126,6 +126,11 @@ impl PowerBlocks {
         self.parked.insert(pos, energy);
     }
 
+    /// Take back energy parked at `pos` that no block has claimed.
+    pub(crate) fn unpark(&mut self, pos: BlockPos) -> Option<Energy> {
+        self.parked.remove(&pos)
+    }
+
     /// Fuel in each generator tank and charge in each store, by position. Free
     /// sources hold nothing and are left out.
     pub fn energy_levels(&self, grid: &Grid) -> Vec<(BlockPos, Energy)> {

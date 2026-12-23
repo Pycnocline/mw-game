@@ -1,4 +1,5 @@
 //! 载具上的箱子、熔炉和工作台：内容跟着走，车上能开能取放，熔炉照烧，存档、停车、挖掉、断开、摔碎都不丢不多。
+#[allow(dead_code)] // 场地工具只用到一部分。
 mod cargo_yard;
 
 use cargo_yard::{idle, Yard, BENCH, CHEST, CORE, FIRE, FLOOR};

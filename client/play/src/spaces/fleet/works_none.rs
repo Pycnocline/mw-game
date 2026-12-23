@@ -14,10 +14,6 @@ impl Works {
     }
 
     pub fn touch(&mut self, _: SpaceKey) {}
-
-    pub fn pockets(&self) -> impl Iterator<Item = BlockPos> + '_ {
-        std::iter::empty()
-    }
 }
 
 pub(super) struct Boarding;
@@ -43,6 +39,16 @@ impl VoxelGame {
 
     pub(super) fn take_spilled(&mut self, _: BlockPos) -> Vec<ItemStack> {
         Vec::new()
+    }
+
+    pub(super) fn works_pockets(&self) -> Vec<BlockPos> {
+        Vec::new()
+    }
+
+    pub(super) fn drop_stowed(&mut self) {}
+
+    pub(super) fn loses_aboard(&self, _: BlockId) -> bool {
+        false
     }
 
     pub(super) fn drop_spilled(&mut self) {}

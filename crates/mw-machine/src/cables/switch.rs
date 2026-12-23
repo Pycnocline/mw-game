@@ -19,6 +19,13 @@ impl Switches {
         self.open.contains(&pos)
     }
 
+    /// Move the hand-set state from one position to another. Returns whether there was any.
+    pub(super) fn carry(&mut self, from: BlockPos, to: Option<BlockPos>) -> bool {
+        let open = self.open.remove(&from);
+        self.open.extend(to.filter(|_| open));
+        open
+    }
+
     pub(super) fn any_open(&self) -> bool {
         !self.open.is_empty()
     }
@@ -96,6 +103,20 @@ impl CableMap {
             self.switches.open.insert(pos);
         }
         Some(open)
+    }
+
+    /// The hand-set state of a switch or valve moves with its block to `to`.
+    pub(crate) fn move_settings(&mut self, from: BlockPos, to: BlockPos) {
+        let moved = self.switches.carry(from, Some(to)) | self.diodes.carry(from, Some(to));
+        if moved {
+            self.layout = None;
+        }
+    }
+
+    pub(crate) fn forget_settings(&mut self, pos: BlockPos) {
+        if self.switches.carry(pos, None) | self.diodes.carry(pos, None) {
+            self.layout = None;
+        }
     }
 
     /// Open switches in position order, for saving.

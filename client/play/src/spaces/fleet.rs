@@ -3,6 +3,7 @@
 mod aboard;
 mod bodies;
 mod cargo;
+mod dash;
 mod debris;
 mod drive;
 mod kits;
@@ -20,6 +21,7 @@ mod works;
 #[cfg(not(feature = "factory"))]
 mod works_none;
 
+pub use dash::{Craft, Dash, DashHint};
 pub use online::DeckPose;
 pub(super) use outside::hide;
 pub(crate) use sight::DeckFeet;
@@ -60,6 +62,7 @@ pub(super) struct Yard {
     outside: outside::Outside,
     lean: lean::Lean,
     pub works: works::Works,
+    craft: dash::Kind,
     /// 上一帧潜行键是否按着：按下的那一下才下车。
     sneak_down: bool,
     /// 上一帧车头的朝向，车转弯时视角跟着转。
@@ -88,6 +91,7 @@ impl Yard {
             outside: Default::default(),
             lean: Default::default(),
             works: Default::default(),
+            craft: Default::default(),
             sneak_down: false,
             yaw: 0.0,
         })
@@ -210,7 +214,7 @@ impl VoxelGame {
         let holds = |p: BlockPos, b: BlockId| {
             let usable = registry.def(b).is_some_and(|d| d.usable);
             if usable && !yard.catalog.is_core(b) && !yard.cargo.takes(b) && !factory.takes(p, b) {
-                idle.borrow_mut().push(p);
+                idle.borrow_mut().push((p, b));
             }
             false
         };
@@ -229,10 +233,7 @@ impl VoxelGame {
         let (key, moved) = lifted?;
         let idle = idle.into_inner();
         self.move_cargo(&moved, 0, &idle);
-        if !idle.is_empty() {
-            let note = crate::i18n::tr("play.vehicle.asleep");
-            self.life.pending_notices.push(note);
-        }
+        self.note_idle(&idle);
         self.touch_works(key);
         self.drive_vehicle(key);
         Ok(key)

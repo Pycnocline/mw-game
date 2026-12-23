@@ -14,6 +14,7 @@ use std::path::PathBuf;
 mod chat_draw;
 mod claims;
 mod clock;
+mod dash_draw;
 mod death;
 pub mod dial;
 mod dial_draw;

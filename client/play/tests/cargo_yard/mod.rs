@@ -190,3 +190,23 @@ impl Yard {
         self.run(&idle(), 2);
     }
 }
+
+/// 五乘五的空甲板，四个轮子。
+pub fn bare(y: &mut Yard) {
+    y.build();
+    for at in [CHEST, FIRE, BENCH] {
+        y.set(CORE.offset(at), "base:air");
+    }
+    y.run(&idle(), 2);
+}
+
+/// 停稳了再放回地面。
+pub fn park(y: &mut Yard, key: SpaceKey) -> BlockPos {
+    for _ in 0..600 {
+        if let Ok(core) = y.game.park_vehicle(key) {
+            return core;
+        }
+        y.run(&idle(), 1);
+    }
+    panic!("停不下来：{:?}", y.game.park_vehicle(key));
+}

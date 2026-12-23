@@ -46,6 +46,7 @@ impl VoxelGame {
             return;
         };
         if let Some(key) = yard.driving {
+            yard.know_craft(&self.dim.spaces.spaces, key);
             match yard.seat(key) {
                 Some((feet, yaw)) => {
                     self.player.look.yaw += turn(yard.yaw, yaw);

@@ -46,8 +46,8 @@ pub use crate::remote_life::{RemoteActor, RemoteDrop};
 pub use crate::saving_meta::SaveNotice;
 pub use crate::sculpt::{SculptBrushRequest, SculptRequest};
 pub use crate::spaces::{
-    DeckPose, RemoteDecks, RingPlan, RingReadout, RingSpinMode, SpaceBlockAction, SpaceBlockCue,
-    Stance,
+    Craft, Dash, DashHint, DeckPose, RemoteDecks, RingPlan, RingReadout, RingSpinMode,
+    SpaceBlockAction, SpaceBlockCue, Stance,
 };
 pub use crate::survival::{Bindings, Hand, Mode, Survival};
 pub use mw_actions::base::locks as lock_ops;

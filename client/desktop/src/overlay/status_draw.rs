@@ -10,6 +10,7 @@ use mw_ui::i18n::{tr, tr_args};
 impl Overlay {
     /// 左下角的状态：模式、飞行、疾跑、速度倍率。
     pub(super) fn draw_status(&self, p: &Painter, stage: &mut Stage, info: &HudInfo) {
+        let _ = self.draw_dash(p, stage, &info.dash);
         let screen = super::stage::from_layout(stage.screen());
         let mut parts = vec![if info.creative {
             tr("desk.hud.mode_creative")
