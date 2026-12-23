@@ -5,7 +5,7 @@ use mw_mod_drops::{DropEnv, DropLocation, FrameSample, DEFAULT_DIM};
 use mw_play::{default_items, Mode, RingPlan, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::BlockRegistry;
+use mw_world::{BlockPos, BlockRegistry, AIR};
 
 fn cfg() -> StreamConfig {
     StreamConfig {
@@ -113,6 +113,7 @@ fn full_inventory_dig_on_ring_keeps_drop_in_cabin_until_space_freed() {
         })
         .unwrap();
 
+    // #2535 起进入环面体积不再自动吸附到甲板或授予站立，须共转放到内甲板入口。
     game.return_to_ring_entrance(key).unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
@@ -129,7 +130,18 @@ fn full_inventory_dig_on_ring_keeps_drop_in_cabin_until_space_freed() {
     for _ in 0..30 {
         game.frame_with(&FrameInput::default(), 1.0 / 60.0, &mut s);
     }
-    assert_eq!(game.on_space().map(|x| x.0), Some(key));
+    let (on, feet) = game.on_space().expect("应位于大环内甲板");
+    assert_eq!(on, key);
+    assert!(
+        feet.y.abs() < 0.01 && game.player().body.on_ground,
+        "挖掘前必须稳站在内甲板上: feet={feet}"
+    );
+    let below = BlockPos::new(feet.x.floor() as i32, -1, feet.z.floor() as i32);
+    assert_eq!(
+        game.space_block(key, below),
+        Some(stone),
+        "脚下方块应为待挖掘的石头"
+    );
     let look_down = FrameInput {
         mouse_delta: glam::Vec2::new(0.0, 1e5),
         ..FrameInput::default()
@@ -145,6 +157,11 @@ fn full_inventory_dig_on_ring_keeps_drop_in_cabin_until_space_freed() {
             break;
         }
     }
+    assert_eq!(
+        game.space_block(key, below),
+        Some(AIR),
+        "脚下方块必须被挖掉"
+    );
 
     let loc = DropLocation::in_space(DEFAULT_DIM, key.0);
     assert_eq!(total(s.inv), full_before, "满背包挖掘不塞入背包");
