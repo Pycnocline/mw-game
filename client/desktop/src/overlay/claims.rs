@@ -10,6 +10,7 @@ use mw_play::VoxelGame;
 #[derive(Default)]
 pub(super) struct ClaimsEntry {
     pending: Vec<String>,
+    remote_pending: Vec<String>,
     #[cfg(feature = "claims")]
     mem: Option<mw_mod_claims::ClaimsHost>,
 }
@@ -32,6 +33,16 @@ impl ClaimsEntry {
         }
         self.pending.push(line.trim().to_owned());
         true
+    }
+
+    /// 联机模式下排队一条领地命令，由外层经服务端命令通道发出。
+    pub(super) fn queue_remote(&mut self, line: String) {
+        self.remote_pending.push(line);
+    }
+
+    /// 取走全部待发往服务端的领地命令。
+    pub(super) fn take_remote(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.remote_pending)
     }
 }
 
@@ -192,6 +203,11 @@ mod inner {
 }
 
 impl Overlay {
+    /// 取走聊天下单的联机领地命令（`/team`、`/claim`、`/unclaim`）。
+    pub fn take_remote_claims(&mut self) -> Vec<String> {
+        self.claims.take_remote()
+    }
+
     /// 读取当前存档的领地矩形并推送到本机网页控制台。
     pub(super) fn refresh_claims(&mut self, game: &mut VoxelGame) {
         #[cfg(feature = "claims")]

@@ -35,7 +35,11 @@ pub fn pack_config_from_requirements(req: &PackRequirements) -> Result<PackConfi
 fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackConfig, String> {
     let mut cfg = PackConfig::sandbox_only();
     cfg.enable_waypoints = required.iter().any(|e| e.id == "waypoints");
-    if let Some(entry) = required.iter().find(|e| e.id != "waypoints") {
+    cfg.enable_claims = required.iter().any(|e| e.id == "claims");
+    if let Some(entry) = required
+        .iter()
+        .find(|e| e.version != ENGINE_VERSION || !matches!(e.id.as_str(), "waypoints" | "claims"))
+    {
         return Err(if entry.version != ENGINE_VERSION {
             format!(
                 "玩法包版本不匹配：{} 服务端 {}，本地 {}",
@@ -88,6 +92,7 @@ fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackCo
             #[cfg(feature = "combat")]
             "economy" => {}
             "waypoints" => cfg.enable_waypoints = true,
+            "claims" => cfg.enable_claims = true,
             other => {
                 return Err(format!(
                     "本地未包含服务端必需的玩法包：{other}@{}",
@@ -141,6 +146,7 @@ pub fn pack_config_from_saved(saved: &SavedPacks) -> PackConfig {
                 #[cfg(feature = "combat")]
                 "combat" => cfg.enable_combat = true,
                 "waypoints" => cfg.enable_waypoints = true,
+                "claims" => cfg.enable_claims = true,
                 _ => {}
             }
         }

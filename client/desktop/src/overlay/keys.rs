@@ -38,10 +38,15 @@ impl Overlay {
         if self.chat.is_open() {
             return match chat_key(k) {
                 Some(ck) => {
-                    if ck == ChatKey::Enter
-                        && self.net.is_none()
-                        && self.claims.try_queue(&self.chat.line.text())
+                    if ck == ChatKey::Enter && super::claims::is_claim_line(&self.chat.line.text())
                     {
+                        let line = self.chat.line.take();
+                        let line = line.trim().to_owned();
+                        if self.net.is_none() {
+                            self.claims.try_queue(&line);
+                        } else {
+                            self.claims.queue_remote(line);
+                        }
                         self.chat.close();
                         self.swallow = true;
                         return Press::Used(None);

@@ -195,7 +195,7 @@ impl Play {
                     self.overlay.submit(sent, &mut self.game, &mut self.vui.ui);
                 }
             }
-            Press::Used(None) => {}
+            Press::Used(None) => self.forward_remote_claims(),
             Press::Pass if !repeat => self.key_down(k),
             Press::Pass => {}
         }

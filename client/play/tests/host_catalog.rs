@@ -76,8 +76,8 @@ fn every_compiled_selection_matches_the_standalone_catalog() {
 #[test]
 fn manifests_come_from_the_modules_and_disk_domains_keep_their_names() {
     let plan = resolve_packs(ENGINE_VERSION, &builtin().manifests()).unwrap();
-    // 九个旧包加终局、魔法、方块状态、基因培养、经济（战斗开关一并启用）、路标、工业研究。
-    assert_eq!(plan.len(), 9 + 7);
+    // 九个旧包加终局、魔法、方块状态、基因培养、经济（战斗开关一并启用）、路标、领地、工业研究。
+    assert_eq!(plan.len(), 9 + 8);
     #[cfg(feature = "combat")]
     {
         assert_eq!(
@@ -112,15 +112,16 @@ fn manifests_come_from_the_modules_and_disk_domains_keep_their_names() {
     feature = "combat"
 ))]
 #[test]
-fn profile_groups_factory_but_requirements_keep_all_sixteen_manifests() {
+fn profile_groups_factory_but_requirements_keep_all_seventeen_manifests() {
     let plan = resolve_packs(ENGINE_VERSION, &builtin().manifests()).unwrap();
-    // 九个旧包加终局、魔法、方块状态、基因培养、经济、路标、工业研究。
-    assert_eq!(plan.ordered.len(), 9 + 7);
+    // 九个旧包加终局、魔法、方块状态、基因培养、经济、路标、领地、工业研究。
+    assert_eq!(plan.ordered.len(), 9 + 8);
     assert_eq!(
         mw_pack_host::profile_packs(&plan)
             .into_iter()
             .collect::<Vec<_>>(),
         [
+            "claims",
             "combat",
             "culture",
             "economy",
@@ -141,6 +142,40 @@ fn a_required_waypoints_pack_is_accepted_and_resolves_to_the_same_plan() {
     let plan = resolve_packs(ENGINE_VERSION, &[manifest]).unwrap();
     let req = PackRequirements::from_plan(ENGINE_VERSION, &plan);
     let cfg = pack_config_from_requirements(&req).unwrap();
-    assert!(cfg.enable_waypoints && !cfg.enable_combat && !cfg.enable_factory);
+    assert!(
+        cfg.enable_waypoints && !cfg.enable_claims && !cfg.enable_combat && !cfg.enable_factory
+    );
     assert_eq!(resolve_pack_plan(&cfg).unwrap(), plan);
+}
+
+/// 服务端新世界默认带领地包，联机客户端必须能按必需清单还原出同一份计划，否则握手失败。
+#[test]
+fn a_required_claims_pack_is_accepted_and_resolves_to_the_same_plan() {
+    let claims = builtin().get("claims").unwrap().manifest;
+    let waypoints = builtin().get("waypoints").unwrap().manifest;
+    let plan = resolve_packs(ENGINE_VERSION, &[claims]).unwrap();
+    let req = PackRequirements::from_plan(ENGINE_VERSION, &plan);
+    let cfg = pack_config_from_requirements(&req).unwrap();
+    assert!(
+        cfg.enable_claims && !cfg.enable_waypoints && !cfg.enable_combat && !cfg.enable_factory
+    );
+    assert_eq!(resolve_pack_plan(&cfg).unwrap(), plan);
+
+    let both_plan = resolve_packs(ENGINE_VERSION, &[claims, waypoints]).unwrap();
+    let both_req = PackRequirements::from_plan(ENGINE_VERSION, &both_plan);
+    let both_cfg = pack_config_from_requirements(&both_req).unwrap();
+    assert!(both_cfg.enable_claims && both_cfg.enable_waypoints);
+    assert_eq!(resolve_pack_plan(&both_cfg).unwrap(), both_plan);
+
+    let bad_req = PackRequirements::from_entries(
+        ENGINE_VERSION,
+        vec![mw_runtime::RequiredPack::new(
+            "claims",
+            mw_runtime::SemVer::new(9, 0, 0),
+        )],
+    );
+    let err = pack_config_from_requirements(&bad_req)
+        .err()
+        .expect("应拒绝版本不匹配的领地包");
+    assert!(err.contains("版本"), "{err}");
 }

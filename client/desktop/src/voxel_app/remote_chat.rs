@@ -16,6 +16,16 @@ impl Play {
         };
     }
 
+    /// 将聊天框排队的联机领地命令（`/team`、`/claim`、`/unclaim`）经服务端命令通道原样发出。
+    pub(super) fn forward_remote_claims(&mut self) {
+        let Some(session) = self.net.as_ref() else {
+            return;
+        };
+        for line in self.overlay.take_remote_claims() {
+            session.send_server_command(line);
+        }
+    }
+
     /// 远端模式（`self.net.is_some()`）下处理聊天框提交内容。
     pub(super) fn submit_remote(&mut self, what: Submitted) {
         let Some(session) = self.net.as_ref() else {

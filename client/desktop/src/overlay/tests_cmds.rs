@@ -71,6 +71,35 @@ fn remote_input_uses_the_chat_parser_without_local_echo_or_side_effects() {
 }
 
 #[test]
+fn remote_claim_and_team_commands_are_queued_for_server_without_local_effects() {
+    use super::{NetHudState, Press};
+    use winit::keyboard::KeyCode;
+
+    let (mut overlay, mut game, _ui) = rig();
+    overlay.net = Some(NetHudState::connecting());
+    let cases = [
+        "/team north",
+        "/team invite 2 member",
+        "/claim -1 2",
+        "/UNCLAIM",
+    ];
+    for line in cases {
+        overlay.chat.open(line);
+        let Press::Used(None) = overlay.key(KeyCode::Enter, None, false, true) else {
+            panic!("领地命令应入联机队列：{line}");
+        };
+        assert!(!overlay.chat.is_open());
+        assert!(overlay.take_swallow());
+    }
+    assert_eq!(overlay.take_remote_claims(), cases);
+    assert!(overlay.take_remote_claims().is_empty());
+    assert!(overlay.chat.log.is_empty());
+    // 不能落入单机领地执行队列。
+    overlay.run_pending_claims(&mut game);
+    assert!(overlay.chat.log.is_empty());
+}
+
+#[test]
 fn give_takes_standard_names_in_any_case_and_suggests_on_typos() {
     let (mut o, mut g, mut u) = rig();
     say(&mut o, &mut g, &mut u, "/cheats on");

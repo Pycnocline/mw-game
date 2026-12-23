@@ -16,8 +16,7 @@ use mw_worldgen::{encode_overrides, new_world_with, Palette, SerialDispatch, Spa
 use std::path::Path;
 
 /// 单机默认不开的玩法包，新世界也不开。
-/// 领地包客户端还装配不出来，带上会让所有人握手失败。
-const NOT_IN_GAME: [&str; 3] = ["claims", "culture", "research"];
+const NOT_IN_GAME: [&str; 2] = ["culture", "research"];
 
 /// 新世界的方块表：按单机开局的装配顺序登记，再补上只有服务端认识的几种。
 fn block_registry(plan: &PackPlan) -> Result<Registry, String> {

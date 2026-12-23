@@ -164,6 +164,9 @@ pub struct PackConfig {
     /// 是否在清单里带上路标包。路标没有单机玩法包实例（桌面叠加界面直接持有路标域），
     /// 这个开关只让包清单与服务端一致，联机握手要求清单逐项相同。
     pub enable_waypoints: bool,
+    /// 是否在清单里带上领地包。领地没有单机玩法包实例（桌面叠加界面直接持有领地域），
+    /// 这个开关只让包清单与服务端一致，联机握手要求清单逐项相同。
+    pub enable_claims: bool,
     /// 宿主额外挂载的玩法包。有清单的按依赖计划执行，无清单的随后按传入顺序执行。
     pub packs: Vec<Box<dyn GameplayPack>>,
 }
@@ -179,6 +182,7 @@ impl Default for PackConfig {
             enable_husbandry: cfg!(feature = "husbandry"),
             enable_combat: cfg!(feature = "combat"),
             enable_waypoints: true,
+            enable_claims: true,
             packs: Vec::new(),
         }
     }
@@ -218,6 +222,9 @@ impl PackConfig {
         if self.enable_waypoints {
             ids.push("waypoints");
         }
+        if self.enable_claims {
+            ids.push("claims");
+        }
         ids
     }
 
@@ -236,6 +243,7 @@ impl PackConfig {
             enable_husbandry,
             enable_combat,
             enable_waypoints: false,
+            enable_claims: false,
             packs: Vec::new(),
         }
     }
@@ -249,6 +257,7 @@ impl PackConfig {
             enable_husbandry: false,
             enable_combat: false,
             enable_waypoints: false,
+            enable_claims: false,
             packs: Vec::new(),
         }
     }
@@ -262,6 +271,7 @@ impl PackConfig {
             enable_husbandry: false,
             enable_combat: false,
             enable_waypoints: false,
+            enable_claims: false,
             packs,
         }
     }
