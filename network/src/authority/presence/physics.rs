@@ -159,6 +159,21 @@ pub(super) fn consume_with_passive(
     consume_with_passive_capped(budget, ms, way, passive, creative, 22.)
 }
 
+/// 计算剔除同向合法被动滑移后的主动位移分量；反向或超出的部分全额保留，竖直方向不抵扣。
+fn active_way(way: [f32; 3], passive: [f32; 3]) -> [f32; 3] {
+    std::array::from_fn(|i| {
+        if i == 1 {
+            return way[i];
+        }
+        if way[i] * passive[i] > 0.0 {
+            let cut = passive[i].abs().min(way[i].abs());
+            way[i] - cut * way[i].signum()
+        } else {
+            way[i]
+        }
+    })
+}
+
 /// 同 [`consume_with_passive`]，允许收紧主动水平速度上限（如低饱食禁疾跑）。
 pub(super) fn consume_with_passive_capped(
     budget: &Budget,
@@ -171,19 +186,7 @@ pub(super) fn consume_with_passive_capped(
     if passive == [0.0; 3] {
         return budget.consume_capped(ms, [0.0; 3], way, creative, horiz_cap);
     }
-    // 只有与合法被动滑移同向的分量才抵扣，反向或超出的部分仍全额扣主动预算。
-    let active: [f32; 3] = std::array::from_fn(|i| {
-        if i == 1 {
-            return way[i];
-        }
-        let same_dir = way[i] * passive[i] > 0.0;
-        if same_dir {
-            let cut = passive[i].abs().min(way[i].abs());
-            way[i] - cut * way[i].signum()
-        } else {
-            way[i]
-        }
-    });
+    let active = active_way(way, passive);
     budget.consume_capped(ms, [0.0; 3], active, creative, horiz_cap)
 }
 
@@ -195,7 +198,8 @@ pub(super) fn infer_motion(
     passive: [f32; 3],
     dt: f32,
 ) -> (MotionMode, [f32; 3]) {
-    let vel = if dt > 1e-4 {
+    let valid_dt = dt.is_finite() && dt > 1e-4;
+    let vel = if valid_dt {
         way.map(|d| (d / dt).clamp(-MAX_REL_SPEED, MAX_REL_SPEED))
     } else {
         [0.0; 3]
@@ -206,8 +210,12 @@ pub(super) fn infer_motion(
     if free_float {
         return (MotionMode::FreeFloat, vel);
     }
-    let active_delta = (way[0] - passive[0]).hypot(way[2] - passive[2]);
-    let mode = if active_delta > VEL_EPS || way[1].abs() > VEL_EPS {
+    // 复用 consume_with_passive_capped 的同向抵扣规则：受摩擦减速、幅度未超被动包络的滑移仍算 Passive。
+    let active = active_way(way, passive);
+    let active_delta = active[0].hypot(active[2]);
+    // active_delta 与 way[1] 都是 dt 秒内的位移（格），须与 VEL_EPS * dt 比较以保持量纲一致。
+    let eps = if valid_dt { VEL_EPS * dt } else { 0.0 };
+    let mode = if !(active_delta <= eps && active[1].abs() <= eps) {
         MotionMode::Active
     } else {
         MotionMode::Passive
