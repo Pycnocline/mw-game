@@ -48,7 +48,7 @@ impl Hall {
         let (items, recipes) = mw_content::default_items_with(&vehicle_items()).unwrap();
         let (state, now) = FactoryState::open(&reg, items, &recipes, 1, store).unwrap();
         let mut world = World::new();
-        let columns = (0..4).flat_map(|x| (0..7).map(move |z| (x, z)));
+        let columns = (0..5).flat_map(|x| (0..8).map(move |z| (x, z)));
         for (x, z) in columns {
             for y in 0..3 {
                 world.insert_chunk(ChunkPos::new(x, y, z), Chunk::filled(AIR));

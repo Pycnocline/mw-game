@@ -132,12 +132,6 @@ impl Lines {
 }
 
 impl VoxelGame {
-    /// 点在 `home` 这台上时该开谁的窗口：线上的部件都归主机架。
-    pub(crate) fn window_home(&self, home: BlockPos) -> BlockPos {
-        let lines = self.dim.rigs.lines.as_ref();
-        lines.and_then(|l| l.press_of(home)).unwrap_or(home)
-    }
-
     /// 动过压板线的部件，或有区块流入流出时重新认线。
     pub(super) fn find_lines(&mut self, events: &[WorldEvent]) {
         let rigs = &mut self.dim.rigs;

@@ -3,6 +3,7 @@
 use mw_factory_host::FactoryState;
 use mw_machine::press_line::LINE_RUNS;
 use mw_mod_logistics::site::Containers;
+use mw_mod_plant::Module;
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 
 const PRESS: BlockPos = BlockPos::new(6, 4, 4);
@@ -114,6 +115,41 @@ fn every_cell_of_a_line_leads_to_the_main_stand() {
     s.cut(9);
     assert!(!found(&s, coiler) && !found(&s, deck));
     assert!(found(&s, [0, 0, 0]));
+}
+
+/// 每件点开是自己的页面，说得出整条线缺什么；主机架开的还是机器窗口。
+#[test]
+fn every_piece_has_its_own_page_and_the_line_waits_for_its_cabinets() {
+    let mut s = Site::new();
+    s.put(0, "press_t5");
+    s.put(-13, "mill_furnace");
+    s.put(6, "mill_stand");
+    s.put(15, "mill_cooling");
+    let coiler = PRESS.offset([30, 0, 0]);
+    let furnace = PRESS.offset([-13, 0, 0]);
+    let lacking = |s: &Site| s.state.plant_piece(furnace).unwrap().lacking;
+    assert!(lacking(&s).contains(&Module::Stage("mill_coiler")));
+    s.put(30, "mill_coiler");
+    assert_eq!(lacking(&s), [Module::Control, Module::Power].into());
+    let window = |s: &Site, at| s.state.machine_window(at, 0);
+    assert_eq!(window(&s, PRESS).unwrap().reason, 23);
+    for (x, name) in [(-14, "plant_control"), (-11, "plant_power")] {
+        let id = s.reg.lookup(&format!("base:{name}")).unwrap();
+        s.world.set_block(PRESS.offset([x, 0, -1]), id);
+    }
+    s.flush();
+    assert!(lacking(&s).is_empty() && s.formed());
+    assert!(![23, 24, 28].contains(&window(&s, PRESS).unwrap().reason));
+    for (at, name) in [
+        (furnace, "mill_furnace"),
+        (PRESS.offset([6, 0, 0]), "mill_stand"),
+        (coiler, "mill_coiler"),
+    ] {
+        assert!(window(&s, at).is_none(), "{name} 不开主机架的窗口");
+        let page = s.state.plant_piece(at).unwrap();
+        assert_eq!((page.module, page.stations), (Some(Module::Stage(name)), 1));
+        assert!(mw_factory_host::is_plant_piece(name));
+    }
 }
 
 #[test]

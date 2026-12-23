@@ -17,7 +17,7 @@ impl VoxelGame {
             .factory
             .as_ref()
             .filter(|f| {
-                f.industry.is_machine(p)
+                f.industry.is_machine(p) && !f.is_rig_module(p)
                     || f.industry.is_generator(p)
                     || f.industry.is_meter(p)
                     || f.industry.storage_status(p).is_some()

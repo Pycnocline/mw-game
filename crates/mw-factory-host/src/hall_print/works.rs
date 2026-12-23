@@ -43,6 +43,8 @@ pub(super) const WORKS: HallPrint = HallPrint {
         ([75, 1, 36], "mill_stand"),
         ([84, 1, 36], "mill_cooling"),
         ([99, 1, 36], "mill_coiler"),
+        ([47, 1, 50], "plant_control:south"),
+        ([50, 1, 50], "plant_power:south"),
         ([141, 1, 26], "port_item_in"),
         ([141, 1, 28], "port_item_in"),
         ([141, 1, 31], "port_fluid_in_t1"),

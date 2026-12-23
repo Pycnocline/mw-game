@@ -13,11 +13,10 @@ pub(crate) type CellBox = ([f32; 3], [f32; 3]);
 const EACH: usize = 60;
 
 impl VoxelGame {
-    /// 右键点在整机的占位格上时，当作点了主格；点在压板线的部件上，当作点了主机架。
+    /// 右键点在整机的占位格上时，当作点了主格。
     pub(crate) fn aim_at_home(&self, out: &mut FrameOutput) {
         if let Some(UseAction::Use(cell)) = &mut out.action {
             let home = self.machine_home(BlockPos::new(cell.x, cell.y, cell.z));
-            let home = self.window_home(home);
             *cell = glam::IVec3::new(home.x, home.y, home.z);
         }
     }

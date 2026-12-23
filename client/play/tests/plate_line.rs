@@ -3,6 +3,7 @@
 
 use glam::Vec3;
 use mw_items::{ItemStack, PlayerInv};
+use mw_machine::Diagnosis;
 use mw_play::{conduit_group, default_items, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_scene::voxel::{models::Models, parts_spec::Templates, rig::Look};
@@ -122,6 +123,15 @@ fn pieces_join_by_aiming_and_the_line_runs_from_any_cell() {
     }
     assert_eq!(g.rig_stands().len(), 5, "停着时没有钢在走");
 
+    // 控制柜和配电柜背靠加热炉，配齐才开工；每件点开是自己的页面。
+    let held = |g: &mut VoxelGame| g.industry().unwrap().shop.diagnose(press);
+    assert_eq!(held(&mut g), Some(Diagnosis::Unserved));
+    put(&mut g, furnace.offset([-1, 0, 14]), "plant_control:south");
+    put(&mut g, furnace.offset([2, 0, 14]), "plant_power:south");
+    run(&mut g, 4);
+    assert_ne!(held(&mut g), Some(Diagnosis::Unserved));
+    assert!(g.site_page_at(coiler).is_some() && g.site_page_at(press).is_none());
+
     // 电从卷取机最东头的走道接，料从加热炉最西头进。
     put(&mut g, coiler.offset([9, 1, 1]), "cable_t5");
     put(&mut g, coiler.offset([10, 1, 1]), "creative_source");
@@ -142,9 +152,10 @@ fn pieces_join_by_aiming_and_the_line_runs_from_any_cell() {
     for _ in 0..200 {
         run(&mut g, 10);
         let mut stands = g.rig_stands();
-        // 送料的粉碎机也有造型，不算在线里。
+        // 送料的粉碎机和背后两台柜子也有造型，不算在线里。
         let feeder = source.x as f32;
-        stands.retain(|s| s.placed.at[0] != feeder);
+        let cabinet = furnace.z as f32 + 14.;
+        stands.retain(|s| s.placed.at[0] != feeder && s.placed.at[2] != cabinet);
         if stands.len() == 6 {
             ran = true;
             let line = &stands[..5];

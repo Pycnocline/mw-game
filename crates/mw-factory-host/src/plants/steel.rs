@@ -181,8 +181,13 @@ pub(super) const PLANT: Plant = Plant {
             outputs: &[("plate_steel", 34)],
             ms: 5_000,
             power: 500,
-            // 压板线的件按自己的规矩相连，在厂房里不用柜子。
-            modules: &[],
+            modules: &[
+                Module::Control,
+                Module::Power,
+                Module::Stage("mill_furnace"),
+                Module::Stage("mill_cooling"),
+                Module::Stage("mill_coiler"),
+            ],
             ..WORKS
         },
     ],

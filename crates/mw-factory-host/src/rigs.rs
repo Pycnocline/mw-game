@@ -26,7 +26,7 @@ macro_rules! grid {
 }
 
 /// 工位方块（不带 `base:`）和它要的配套。变压器自己就是电网的一段，不要配电柜。
-const STATIONS: [(&str, &[Module]); 25] = [
+const STATIONS: [(&str, &[Module]); 26] = [
     ("assembler_t5", stages!()),
     ("assembler_t6", stages!()),
     ("assembler_t7", stages!()),
@@ -38,6 +38,10 @@ const STATIONS: [(&str, &[Module]); 25] = [
     ("alloyer_t5", stages!("vacuum_pumps")),
     ("crusher_t5", stages!("grind_feeder", "grind_cyclone")),
     ("lathe_t5", stages!("tool_magazine")),
+    (
+        "press_t5",
+        stages!("mill_furnace", "mill_cooling", "mill_coiler"),
+    ),
     ("wire_drawer_t5", stages!("rod_payoff", "rod_spooler")),
     (
         "former_t5",
@@ -63,12 +67,16 @@ const STATIONS: [(&str, &[Module]); 25] = [
     ("transformer_t7", grid!("cold_station")),
 ];
 
+/// 可加可不加的工序段：没有它也开工，压板线多一台机架一批多压几份。
+pub(crate) const EXTRAS: [&str; 1] = ["mill_stand"];
+
 /// `name`（不带 `base:`）是不是某种大机器的工序段，或没有机器窗口的工位（变压器）。
 pub(crate) fn has_page(name: &str) -> bool {
     let named = |m: &Module| matches!(m, Module::Stage(stage) if *stage == name);
-    STATIONS
-        .iter()
-        .any(|(block, needs)| is_grid(needs) && *block == name || needs.iter().any(named))
+    let page = |(block, needs): &(&str, &[Module])| {
+        is_grid(needs) && *block == name || needs.iter().any(named)
+    };
+    EXTRAS.contains(&name) || STATIONS.iter().any(page)
 }
 
 /// 这种工位是变压器：不要配电柜。
@@ -88,7 +96,13 @@ pub(crate) fn site(blocks: &dyn BlockRegistry) -> RigSite {
             _ => None,
         })
         .collect();
-    let kinds: Vec<_> = stations.into_iter().chain(modules).chain(stages).collect();
+    let extras = EXTRAS.map(|name| (name, RigKind::Module(Module::Stage(name))));
+    let kinds: Vec<_> = stations
+        .into_iter()
+        .chain(modules)
+        .chain(stages)
+        .chain(extras)
+        .collect();
     RigSite::new(blocks, &kinds)
 }
 
@@ -128,6 +142,12 @@ impl FactoryState {
             inputs: Vec::new(),
             outputs: Vec::new(),
         })
+    }
+
+    /// `pos` 是一件配套的主格：点它开的是它自己的页面，哪怕这一格也通着工位的机器（压板线）。
+    pub fn is_rig_module(&self, pos: BlockPos) -> bool {
+        let rig = self.rigs.rig(pos);
+        rig.is_some_and(|r| r.modules.contains_key(&pos))
     }
 
     /// 缺配套的批量钻机停下，配齐的接着钻。

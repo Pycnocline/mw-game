@@ -220,7 +220,11 @@ pub(super) fn plate_line(game: &mut VoxelGame) {
         ("cable_t5", end),
         ("creative_source", end.offset([1, 0, 0])),
     ];
-    for (name, pos) in pieces.into_iter().chain(power) {
+    let cabinets = [
+        ("plant_control:south", home.offset([-1, 0, 14])),
+        ("plant_power:south", home.offset([2, 0, 14])),
+    ];
+    for (name, pos) in pieces.into_iter().chain(cabinets).chain(power) {
         put(game, name, pos);
     }
     #[cfg(feature = "factory")]

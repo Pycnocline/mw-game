@@ -40,7 +40,9 @@ impl Site {
         let (state, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
         let mut world = World::new();
         for x in 0..=3 {
-            world.insert_chunk(ChunkPos::new(x, 0, 0), Chunk::filled(AIR));
+            for z in 0..2 {
+                world.insert_chunk(ChunkPos::new(x, 0, z), Chunk::filled(AIR));
+            }
         }
         world.drain_events();
         let chests = Containers::new(&reg, 64);
@@ -210,7 +212,7 @@ fn an_empty_table_of_kinds_is_harmless() {
 /// 每台大机器从西到东的一排：工序段照实际宽度首尾相接，工位排在中间。
 #[test]
 fn every_machine_runs_once_its_row_is_complete() {
-    let rows: [&[&str]; 12] = [
+    let rows: [&[&str]; 13] = [
         &["grind_feeder", "crusher_t5", "grind_cyclone"],
         &["lathe_t5", "tool_magazine"],
         &["rod_payoff", "wire_drawer_t5", "rod_spooler"],
@@ -223,6 +225,7 @@ fn every_machine_runs_once_its_row_is_complete() {
         &["press_pump", "dense_compressor", "seed_loader"],
         &["ring_injector", "star_fuel_synthesizer", "fuel_canner"],
         &["hot_medium_cooler", "coolant_pump"],
+        &["mill_furnace", "press_t5", "mill_cooling", "mill_coiler"],
     ];
     for row in rows {
         let mut s = Site::new();
@@ -234,7 +237,7 @@ fn every_machine_runs_once_its_row_is_complete() {
             let home = BlockPos::new(edge - span.min[0], Y, 4);
             s.put(home, name);
             edge = home.x + span.max[0] + 1;
-            if !mw_factory_host::is_plant_piece(&format!("base:{name}")) {
+            if s.state.plant_piece(home).is_none() {
                 station = Some((home, span));
             }
         }

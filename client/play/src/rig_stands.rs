@@ -237,12 +237,6 @@ impl VoxelGame {
         self.find_lines(events);
     }
 
-    /// 点在 `home` 这台上时该开谁的窗口。
-    #[cfg(not(feature = "factory"))]
-    pub(crate) fn window_home(&self, home: BlockPos) -> BlockPos {
-        home
-    }
-
     /// 材质包里机器造型的形状库；没有造型时为空。
     pub fn rig_crowd(&self) -> Option<mw_scene::voxel::rig::crowd::Crowd> {
         let slots = self.tile_names().into_iter().map(|(i, n)| (n, i)).collect();

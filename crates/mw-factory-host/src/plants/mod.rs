@@ -175,7 +175,7 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
     let drains = DRAINS.iter().filter_map(|key| industry.shop.fluid_id(key));
     out.drains = drains.map(Res::Fluid).collect();
     let block = |name: &str| blocks.lookup(&format!("base:{name}"));
-    shared::parts(|name, part| {
+    let mut put = |name: &str, part| {
         let Some(id) = block(name) else {
             return;
         };
@@ -189,7 +189,17 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
             out.parts.insert(id, part);
             out.spans.insert(id, Span::of(blocks, id));
         }
+    };
+    shared::parts(&mut put);
+    // 工序段只给一种设备用，也是配套。
+    let modules = PLANTS.iter().flat_map(|p| p.steps).flat_map(|s| s.modules);
+    let stages = modules.filter_map(|m| match m {
+        Module::Stage(name) => Some(*name),
+        _ => None,
     });
+    for name in stages.chain(crate::rigs::EXTRAS) {
+        put(name, Part::Module(Module::Stage(name)));
+    }
     for (hall, plant) in PLANTS.into_iter().enumerate() {
         out.halls.push(HallType {
             name: plant.name.into(),
