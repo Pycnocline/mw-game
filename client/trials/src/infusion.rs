@@ -9,7 +9,7 @@ use mw_world::BlockPos;
 /// 这一排离出生点几格。
 const Z: i32 = -6;
 
-fn place(game: &mut VoxelGame, x: i32, z: i32, name: &str) -> Result<(), String> {
+pub(crate) fn place(game: &mut VoxelGame, x: i32, z: i32, name: &str) -> Result<(), String> {
     let block = id(game, name)?;
     put(game, at(x, 1, z), block)
 }

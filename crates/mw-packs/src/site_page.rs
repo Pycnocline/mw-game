@@ -28,6 +28,8 @@ mod infusion;
 #[cfg(feature = "culture")]
 mod lab;
 #[cfg(feature = "magic")]
+mod life;
+#[cfg(feature = "magic")]
 mod magic;
 #[cfg(feature = "magic")]
 mod magic_net;
@@ -187,6 +189,10 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
     }
     #[cfg(feature = "blocks")]
     if let Some(page) = puzzle::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
+    if let Some(page) = life::describe(sim, pos) {
         return Some(page);
     }
     #[cfg(feature = "magic")]

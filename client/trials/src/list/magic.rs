@@ -1,6 +1,6 @@
 //! “魔法”类的试玩场景。
 
-use crate::{burners, infusion, rites, wand, Scene, Trial};
+use crate::{burners, infusion, life, rites, wand, Scene, Trial};
 
 pub(super) const TRIALS: &[Trial] = &[
     Trial {
@@ -47,5 +47,14 @@ pub(super) const TRIALS: &[Trial] = &[
         ],
         look: (0., -0.4),
         scene: Scene::Flat(wand::build),
+    },
+    Trial {
+        id: "life_altar",
+        creative: false,
+        flying: false,
+        top_tier: false,
+        items: &[("organic_waste", 32), ("stone", 16), ("quartz", 8)],
+        look: (0., -0.45),
+        scene: Scene::Flat(life::build),
     },
 ];

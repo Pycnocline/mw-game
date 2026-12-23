@@ -46,6 +46,8 @@ pub mod rack;
 mod registry;
 mod site_page;
 mod sites;
+#[cfg(feature = "magic")]
+mod sites_magic;
 #[cfg(feature = "structure")]
 mod structure;
 #[cfg(feature = "machine")]
@@ -92,7 +94,7 @@ pub fn charger_stock(sim: &mw_runtime::World, [x, y, z]: [i32; 3]) -> Option<[u3
 }
 /// 魔法站点的出货视图，宿主用它们登记出货盘。
 #[cfg(feature = "magic")]
-pub use mw_mod_magic::{ArmView, ARM_ID};
+pub use mw_mod_magic::{ArmView, CoreView, ReactorView, ARM_ID, CORE_ID, REACTOR_ID};
 /// 谐质网络的工作台要从箱子取料出货，宿主用这些登记。
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{NetView as EssenceNetView, STORE_ID as ESSENCE_NET_ID};
