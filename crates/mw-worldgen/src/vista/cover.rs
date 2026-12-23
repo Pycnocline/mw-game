@@ -28,20 +28,21 @@ pub(super) fn cover(vista: Vista, u: i64, v: i64) -> &'static [(Flora, i64)] {
         Vista::RainValley if v < 60 => &[(GrassTuft, 140), (BloomViolet, 14)],
         Vista::RainValley => &[(TallGrass, 360), (GrassTuft, 260), (BloomViolet, 10)],
         // 床边和镜头前不长草，床和草道都露得出来。
-        Vista::DawnMeadow if v < 5 && (-1..6).contains(&u) => &[],
+        Vista::DawnMeadow if v < 5 && (-3..7).contains(&u) => &[],
         // 草道正中一线和远处都空着，看得到尽头的水光和海；再往外也只留矮草。
-        Vista::DawnMeadow if glade(u, v) <= 1 + v / 12 => &[],
+        Vista::DawnMeadow if v > 12 && glade(u, v) <= 1 + v / 12 => &[],
         Vista::DawnMeadow if v > 9 && glade(u, v) <= 3 + v / 6 => &[],
         Vista::DawnMeadow if v > 24 => &[(GrassTuft, 420)],
         // 草道上只有零星几丛，草影一道道横在亮处；两边一丛一丛地密起来，丛间露出草坪。
-        Vista::DawnMeadow if glade(u, v) <= 2 + v / 5 => &[(TallGrass, 40), (GrassTuft, 60)],
+        Vista::DawnMeadow if glade(u, v) <= 2 + v / 5 => &[(TallGrass, 60), (GrassTuft, 200)],
         Vista::DawnMeadow if bumps(50, 5, 6, u, v) > 1 => &[(TallGrass, 160), (GrassTuft, 660)],
         Vista::DawnMeadow => &[(GrassTuft, 25)],
         Vista::MistyRiver if v > 95 && u < -8 && bumps(51, 16, 6, u, v) > 0 => {
             &[(BloomPink, 380), (Lavender, 240), (TallGrass, 180)]
         }
         Vista::MistyRiver if v > 40 => &[(TallGrass, 600), (GrassTuft, 160), (BloomRed, 12)],
-        Vista::MistyRiver => &[(TallGrass, 260), (GrassTuft, 120), (BloomPink, 10)],
+        // 近处多是平整的草地，接得住屋檐和树的影子。
+        Vista::MistyRiver => &[(GrassTuft, 60), (BloomPink, 8)],
         Vista::MoonCove if v < OPEN => &[(GrassTuft, 260)],
         Vista::MoonCove => &[(TallGrass, 380), (GrassTuft, 200), (Shrub, 30)],
     }

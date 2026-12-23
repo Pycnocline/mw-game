@@ -78,21 +78,18 @@ impl Site<'_> {
 
     fn lantern_pond(&mut self) -> Result<(), String> {
         let shore = VISTA_SEA + 2;
-        // 看得见的两面台沿长满苔藓。不用草方块：上面会长高草，挡住灯。
-        self.fill(-20..=4, shore - 2..=shore - 1, 10..=10, "moss_stone")?;
-        self.fill(4..=4, shore - 2..=shore - 1, 11..=17, "moss_stone")?;
-        // 灯和花退到台沿后面两格：前面那层薄水正好映得出它们，紧挨台沿就只剩石头。
-        self.put(-1, shore - 1, 13, "moss_stone")?;
+        // 一条贴着水面的窄土台，灯在靠镜头的一边；前面整片水空着，映得出灯和花。
+        self.fill(-8..=3, shore - 1..=shore - 1, 13..=14, "dirt")?;
         self.put(-1, shore, 13, "deco_lamp")?;
         for (u, v, name) in [
-            (-6, 13, "flower_red"),
-            (-4, 12, "flower_red"),
-            (-3, 13, "flower_red"),
-            (-2, 12, "bloom_white"),
+            (-7, 13, "flower_red"),
+            (-5, 14, "flower_red"),
+            (-4, 13, "flower_red"),
+            (-2, 13, "bloom_white"),
+            (0, 14, "flower_red"),
             (1, 13, "flower_red"),
-            (2, 12, "flower_red"),
+            (3, 14, "flower_red"),
         ] {
-            self.put(u, shore - 1, v, "grass")?;
             self.put(u, shore, v, name)?;
         }
         Ok(())
@@ -102,6 +99,12 @@ impl Site<'_> {
         let ground = self.vista.ground(0, 0);
         // 土黄色的砂岩墙，哑光：低太阳直照也不会反光烧白。
         self.house(-15..=-6, 5..=14, (ground, 5), "sandstone")?;
+        // 朝着镜头的墙上开一扇三格宽的空窗，对着的后墙也开口：镜头斜着看，一格宽的窗只看得到窗框。
+        let sill = ground + 2..=ground + 3;
+        self.fill(-6..=-6, sill.clone(), 11..=11, "sandstone")?;
+        self.fill(-7..=-7, sill.clone(), 7..=11, "air")?;
+        self.fill(-6..=-6, sill.clone(), 7..=9, "air")?;
+        self.fill(-14..=-8, sill, 13..=14, "air")?;
         let far = self.vista.ground(9, 26);
         self.house(6..=12, 23..=29, (far, 3), "sandstone")?;
         for (u, name) in [
@@ -138,8 +141,8 @@ impl Site<'_> {
     }
 
     fn dawn_meadow(&mut self) -> Result<(), String> {
-        // 床尾朝着镜头，枕头那头迎着太阳，被面上有一道掠过的亮光。
-        for (u, v) in [(1, 3), (3, 2)] {
+        // 正对太阳的亮带空着，床摆在两边。床尾朝着镜头，枕头那头迎着太阳，被面上有一道掠过的亮光。
+        for (u, v) in [(-1, 3), (4, 2)] {
             for (v, name) in [(v, "bed:east"), (v + 1, "bed_head:east")] {
                 let y = self.vista.ground(u, v) + 1;
                 self.put(u, y, v, name)?;

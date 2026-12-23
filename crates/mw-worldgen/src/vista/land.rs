@@ -42,6 +42,13 @@ fn ridge(u: i64, v: i64, at: i64, top: i64, id: u32) -> i64 {
     peak - (v - crest).abs() * 3 / 5
 }
 
+/// 一道连绵的山，中心在 `v = at`：山顶线只有长波，坡缓而长，前后两道连成一片，不碎成一格格。
+fn range(u: i64, v: i64, at: i64, top: i64, id: u32) -> i64 {
+    let wave = |k: u32, s: i64, a: i64| Layer::new(0x990 + id * 4 + k, s, a).sample(0x7A11, u, at);
+    let crest = at + wave(0, 120, 14);
+    top + wave(1, 74, 17) + wave(2, 27, 5) - (v - crest).abs() * 2 / 5
+}
+
 fn grass(top: i64) -> Column {
     Column {
         top,
@@ -127,28 +134,16 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
             })
         }
         Vista::LanternPond => {
-            // 近处水面低一格，灯笼所在的浅池高一格，外圈用实心方块围住：从低处看到的是长苔的侧面，
-            // 水只在顶上薄薄一层。四面都要围，缺一段水就漫出来，在低水面上铺开。
-            // 浅池退到远处偏左：右前方整片低水面正在云洞底下，映得出亮光。
-            if (10..=17).contains(&v) && (-20..=4).contains(&u) {
-                if v == 10 || v == 17 || u == 4 || u == -20 {
-                    return grass(SEA + 1);
-                }
-                return Column {
-                    top: SEA,
-                    ground: Ground::Grass,
-                    water: Some(SEA + 1),
-                };
-            }
+            // 一整片水和岸平齐，灯和花所在的土台由展示工具摆；水面空着，映得出灯、花和云洞。
             let bank = v >= 18 + bumps(4, 9, 2, u, 0) || u.abs() > 24 + bumps(5, 9, 3, v, 0);
             if bank {
                 // 岸和高处水面平齐，草梢直接衬着天空。
                 grass(SEA + 1)
             } else {
                 Column {
-                    top: if v < 5 { SEA - 1 } else { SEA - 3 },
+                    top: if v < 5 { SEA } else { SEA - 2 },
                     ground: Ground::Sand,
-                    water: Some(SEA),
+                    water: Some(SEA + 1),
                 }
             }
         }
@@ -159,11 +154,10 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
                 bumps(6, 34, 3, u, v)
             };
             let field = ramp(v, 40, 130, 74, 65) + near;
-            let ridges = [(140, 83), (200, 96), (275, 113), (360, 131)];
-            let far = ridges
+            let far = [(175, 88), (330, 126)]
                 .iter()
                 .enumerate()
-                .map(|(k, &(at, top))| ridge(u, v, at, top, 7 + k as u32 * 3));
+                .map(|(k, &(at, top))| range(u, v, at, top, 7 + k as u32 * 3));
             grass(far.fold(field, i64::max))
         }
         Vista::RedHeadland => {
@@ -182,8 +176,9 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
         }
         Vista::RainValley => {
             let land = rain_slope(u, v);
-            let (du, dv) = ((u - 40) / 2, v - 205 + bumps(26, 40, 8, u, 0));
-            let lake = du * du + dv * dv < 34 * 34;
+            // 湖在右前方谷底，从草坡边上看得到一整片水面。
+            let (du, dv) = ((u - 130) / 2, v - 180 + bumps(26, 40, 8, u, 0));
+            let lake = du * du + dv * dv < 40 * 40;
             let far = ridge(u, v, 330, 98, 27).max(ridge(u, v, 450, 122, 30));
             let mut c = grass(if lake { SEA - 5 } else { land.max(far) });
             // 朝镜头的坎上断断续续露出泥土，不是一道道暗绿的墙。

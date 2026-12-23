@@ -41,7 +41,7 @@ impl Vista {
             Vista::MoonCove => (1.62, 12., 0., 4.9, "clear", (24, 4)),
         };
         let floor = match self {
-            Vista::LanternPond => VISTA_SEA as f32 + 3.3,
+            Vista::LanternPond => VISTA_SEA as f32 + 2.9,
             _ => self.ground(0, 0) as f32 + 1.,
         };
         let mood = match self {
@@ -65,11 +65,12 @@ impl Vista {
             dry: matches!(self, Vista::LanternPond | Vista::DawnMeadow),
             mood,
             moon: if self == Vista::MoonCove { 0.16 } else { 0.5 },
-            // 雨天和月夜各挑一片云。灯笼池塘：太阳正从云缝里露出来。雨谷：光柱朝两边散开，草坡一半在云影里。
+            // 各挑一片云。红色海岬：太阳整个露出来，左上有一团厚云。灯笼池塘：太阳正从云缝里露出来。雨谷：光柱朝两边散开，草坡一半在云影里。
             clouds: match self {
                 Vista::LanternPond => 2100.,
                 Vista::RainValley => 1830.,
                 Vista::MoonCove => 300.,
+                Vista::RedHeadland => 3000.,
                 _ => 0.,
             },
             chunks,
