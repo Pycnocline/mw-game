@@ -1,6 +1,6 @@
 //! 每处景观的固定机位、时刻和天气。截图与实机验收都从这里取，不各写一份。
 
-use super::{Vista, VISTA_SEA};
+use super::{Heading, Vista, VISTA_SEA};
 
 /// 一个固定机位。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -38,7 +38,7 @@ impl Vista {
             Vista::RainValley => (1.62, 6., 3., 15.6, "rain", (32, 4)),
             Vista::DawnMeadow => (1.62, 20., 1., 17.2, "rain", (20, 3)),
             Vista::MistyRiver => (1.62, 14., -9., 8.2, "clear", (24, 4)),
-            Vista::MoonCove => (1.62, 12., 0., 4.9, "clear", (24, 4)),
+            Vista::MoonCove => (1.62, -38., 0., 19.5, "clear", (24, 4)),
         };
         let floor = match self {
             Vista::LanternPond => VISTA_SEA as f32 + 2.9,
@@ -58,7 +58,12 @@ impl Vista {
         };
         View {
             eye: [0.5 - ahead, floor + lift, 0.5],
-            yaw: if self.faces_east() { 90. } else { -90. } + right,
+            yaw: right
+                + match self.heading() {
+                    Heading::East => 90.,
+                    Heading::South => 180.,
+                    Heading::West => -90.,
+                },
             pitch,
             hours,
             weather,

@@ -80,13 +80,18 @@ fn wood(vista: Vista, u: i64, v: i64) -> Option<Wood> {
             make(6, 1000, Species::Oak, (7, 3), (3, 3))
         }
         // 远山上是矮而密的树冠，大小不一，山的轮廓毛茸茸的，不是方块台阶上插着一根根树。
-        Vista::GoldenVillage if v > 90 => mixed(make(6, 900, Species::Oak, (1, 3), (3, 2))),
+        // 再远的两排山不种树：一格一格的缓坡远看是圆滑的，树冠反而把山顶线变成大块台阶。
+        Vista::GoldenVillage if (90..180).contains(&v) => {
+            make(5, 900, Species::Oak, (1, 2), (3, 2))
+        }
         // 湖和朝着镜头的岸留空；林子一片一片的，阔叶与松树相间，高低不一。
         Vista::RainValley if ((u - 110) / 2).pow(2) + (v - 155).pow(2) < 74 * 74 => None,
         // 山脊上是一片密密的尖顶松树，天际线上看得出一个个树尖。
-        Vista::RainValley if v > 235 => {
-            let pine = make(7, 780, Species::Pine, (5, 6), (3, 7));
-            mixed(pine.map(|w| Wood { spire: true, ..w }))
+        // 林间空地，露出后面的坡面。
+        Vista::RainValley if v > 205 && bumps(62, 46, 8, u, v) < -1 => None,
+        Vista::RainValley if v > 205 => {
+            let pine = make(6, 700, Species::Pine, (2, 2), (3, 4));
+            pine.map(|w| Wood { spire: true, ..w })
         }
         Vista::RainValley if v > 115 && bumps(60, 44, 6, u, v) > 1 => {
             mixed(make(9, 750, Species::Oak, (3, 4), (5, 3)))
@@ -104,12 +109,18 @@ fn wood(vista: Vista, u: i64, v: i64) -> Option<Wood> {
         Vista::MistyRiver if (24..45).contains(&v) && u < -4 => {
             make(15, 520, Species::Oak, (6, 6), (3, 4))
         }
+        // 山顶离得远，画不出草，用矮树丛盖住台阶。
+        Vista::MistyRiver if v > 200 && bumps(61, 38, 6, u, v) <= 1 => {
+            make(5, 800, Species::Oak, (1, 2), (3, 2))
+        }
         // 对岸一簇一簇的，簇与簇之间空开，前后错落。
         Vista::MistyRiver if v > 112 && bumps(61, 38, 6, u, v) > -1 => {
             mixed(make(10, 700, Species::Oak, (4, 5), (4, 4)))
         }
         Vista::MistyRiver if v > 112 => mixed(make(21, 300, Species::Oak, (6, 6), (4, 4))),
-        Vista::MoonCove if u > 38 + v.max(0) / 4 => make(10, 480, Species::Oak, (4, 4), (3, 3)),
+        Vista::MoonCove if u > land::moon_shore(v) + 30 => {
+            make(10, 480, Species::Oak, (4, 4), (3, 3))
+        }
         _ => None,
     }
 }

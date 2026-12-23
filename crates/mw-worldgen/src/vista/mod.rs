@@ -87,24 +87,29 @@ impl Vista {
 
     /// 本地坐标换成世界坐标（x，z）。
     pub fn to_world(self, u: i64, v: i64) -> (i64, i64) {
-        if self.faces_east() {
-            (v, u)
-        } else {
-            (-v, -u)
+        match self.heading() {
+            Heading::East => (v, u),
+            Heading::South => (-u, v),
+            Heading::West => (-v, -u),
         }
     }
 
     /// 世界坐标 `(x, z)` 在景观里的 `(u, v)`，与 [`Self::to_world`] 互逆。
     fn to_local(self, x: i64, z: i64) -> (i64, i64) {
-        if self.faces_east() {
-            (z, x)
-        } else {
-            (-z, -x)
+        match self.heading() {
+            Heading::East => (z, x),
+            Heading::South => (-x, z),
+            Heading::West => (-z, -x),
         }
     }
 
-    fn faces_east(self) -> bool {
-        self == Vista::MistyRiver
+    fn heading(self) -> Heading {
+        match self {
+            Vista::MistyRiver => Heading::East,
+            // 月亮从东南升起，在正前方的左边：朝海的崖面侧着受光，背海的一面是暗的。
+            Vista::MoonCove => Heading::South,
+            _ => Heading::West,
+        }
     }
 
     /// 本地坐标处最高的实心方块。
@@ -125,6 +130,14 @@ impl Vista {
             columns: Default::default(),
         }
     }
+}
+
+/// 景观的正前方朝哪边。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Heading {
+    East,
+    South,
+    West,
 }
 
 /// 地表材料。

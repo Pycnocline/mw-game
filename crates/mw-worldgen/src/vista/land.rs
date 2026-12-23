@@ -59,7 +59,8 @@ fn peaks(u: i64, v: i64, at: i64, (base, tall): (i64, i64), wide: i64, id: u32) 
     let near = u.div_euclid(wide);
     let top = (near - 2..=near + 1).map(dome).max().unwrap_or(base);
     let foot = base - (v - at).abs() / 3;
-    top.max(foot) + Layer::new(0x990 + id, 9, 2).sample(0x7A11, u, v)
+    // 缓缓的鼓包，不然一座座像光溜溜的蛋。
+    top.max(foot) + Layer::new(0x990 + id, 19, 4).sample(0x7A11, u, v)
 }
 
 fn grass(top: i64) -> Column {
@@ -110,8 +111,8 @@ pub(super) fn glade(u: i64, v: i64) -> i64 {
 }
 
 /// 月湾的岸线在第几列。
-fn moon_shore(v: i64) -> i64 {
-    5 + v.max(0) / 4 + bumps(43, 24, 5, v, 0)
+pub(super) fn moon_shore(v: i64) -> i64 {
+    5 - v.max(0) * 3 / 5 + bumps(43, 24, 5, v, 0)
 }
 
 /// 红岬角外的双峰：一高一矮，高的那座往左歪。
@@ -124,11 +125,11 @@ const SPIRES: [(i64, i64, i64, i64); 4] = [
 
 /// 月湾远处的长礁：低而宽，中间断开一截。
 const REEF: [(i64, i64, i64, i64); 5] = [
-    (-40, 202, 8, SEA + 6),
-    (-30, 200, 12, SEA + 12),
-    (-18, 198, 14, SEA + 19),
-    (-6, 202, 9, SEA + 8),
-    (10, 198, 7, SEA + 5),
+    (-180, 99, 8, SEA + 6),
+    (-172, 105, 12, SEA + 12),
+    (-163, 113, 14, SEA + 19),
+    (-159, 125, 9, SEA + 8),
+    (-145, 135, 7, SEA + 5),
 ];
 
 pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
@@ -197,7 +198,7 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
             let (du, dv) = ((u - 110) / 2, v - 165 + bumps(26, 40, 8, u, 0));
             let lake = du * du + dv * dv < 55 * 55;
             // 对岸两排山，近的一排只有二百多格远，林子还看得出一棵棵。
-            let far = peaks(u, v, 262, (62, 50), 46, 23).max(peaks(u, v, 345, (82, 60), 60, 24));
+            let far = peaks(u, v, 255, (64, 34), 74, 23).max(peaks(u, v, 345, (80, 46), 96, 24));
             let mut c = grass(if lake { SEA - 5 } else { land.max(far) });
             // 朝镜头的坎上断断续续露出泥土，不是一道道暗绿的墙。
             let step = v < 90 && land > rain_slope(u, v - 1).min(rain_slope(u + 1, v));
@@ -266,14 +267,18 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
                 let shore = moon_shore(v);
                 let step = u - shore;
                 let land = if step >= 0 {
-                    ramp(step, 0, 34, 64, 84) + bumps(44, 14, 3, u, v) - v.max(0) / 8
+                    ramp(step, 0, 24, 64, 84) + bumps(44, 14, 3, u, v) - v.max(0) / 8
                 } else {
                     SEA + step * 2
                 };
-                let stand = if u.abs() < 9 && v < 5 { 86 } else { i64::MIN };
+                let stand = if (-2..9).contains(&u) && v < 4 {
+                    86
+                } else {
+                    i64::MIN
+                };
                 land.max(stand)
                     .max(SEA - 14)
-                    .max(crag(u, v, &[(30, 118, 8, SEA + 9), (22, 121, 5, SEA + 4)]))
+                    .max(crag(u, v, &[(-71, 99, 8, SEA + 9), (-79, 95, 5, SEA + 4)]))
                     .max(crag(u, v, &REEF))
             };
             let mut c = cliff(at, u, v);
