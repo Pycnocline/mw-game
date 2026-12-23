@@ -7,7 +7,19 @@
 @group(0) @binding(11) var<storage, read> merged: array<vec4<f32>>;
 @group(0) @binding(12) var<storage, read_write> lit: array<vec4<f32>>;
 
-const BLEND = 0.1;
+// 平时每帧留多少旧值。
+const STEADY = 0.9;
+
+// 这里和前后左右上下的光级拼成一个记号，近处开关灯、开门、掀顶时会变。
+fn mark_of(v: vec3<i32>) -> f32 {
+    var mark = 0u;
+    for (var i = 0u; i < 7u; i++) {
+        let step = select(vec3<f32>(0.0), axis(i), i < 6u);
+        let level = vec2<u32>(light_in(v + vec3<i32>(step)) * 15.0 + 0.5);
+        mark = mark * 37u + level.x * 16u + level.y;
+    }
+    return f32(mark % 251u);
+}
 
 // 一个方向格里的平均天光。
 fn flat_sky(d: u32) -> vec3<f32> {
@@ -59,6 +71,13 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         }
     }
     let old = before(info.xyz);
+    let mark = mark_of(info.xyz);
+    // 新露出来的探针没有旧值要丢，照平时的比例。
+    var frames = CALM;
+    if (old != NONE) {
+        let last = was[old * 6u].a;
+        frames = select(1.0, min(frames_since(last) + 1.0, CALM), floor(last / 64.0) == mark);
+    }
     for (var f = 0u; f < 6u; f++) {
         var light = vec3<f32>(0.0);
         if (sum[f].a > 0.0) {
@@ -66,9 +85,9 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         }
         if (old != NONE) {
             // 这一帧没有射线落到这个朝向时沿用旧值。
-            let blend = select(0.0, BLEND, sum[f].a > 0.0);
-            light = mix(was[old * 6u + f].rgb, light, blend);
+            let keep = select(1.0, kept(frames, STEADY), sum[f].a > 0.0);
+            light = mix(light, was[old * 6u + f].rgb, keep);
         }
-        lit[probe * 6u + f] = vec4<f32>(light, 1.0);
+        lit[probe * 6u + f] = vec4<f32>(light, mark * 64.0 + frames);
     }
 }

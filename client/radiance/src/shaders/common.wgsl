@@ -29,6 +29,14 @@ const RANGE = 48.0;
 fn spacing(c: u32) -> f32 { return f32(1u << c); }
 fn dirs(c: u32) -> u32 { return 32u << (2u * c); }
 
+// 受光的第四个数：高位是四周光级的记号，低 6 位是光变了以后过了几帧，63 封顶。
+const CALM = 63.0;
+
+fn frames_since(mark: f32) -> f32 { return mark % 64.0; }
+
+// 光刚变时旧值留得少，几帧里换成新的；`usual` 是平时留几成，几十帧后回到它。
+fn kept(frames: f32, usual: f32) -> f32 { return min(usual, frames / (frames + 3.0)); }
+
 fn probe_key(v: vec3<i32>) -> u32 {
     let w = vec3<u32>(v & vec3<i32>(1023));
     return 0x80000000u | w.x | (w.y << 10u) | (w.z << 20u);

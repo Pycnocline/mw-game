@@ -6,12 +6,18 @@
 @group(0) @binding(13) var history: texture_2d<f32>;
 @group(0) @binding(14) var out: texture_storage_2d<rgba16float, write>;
 
+// 平时每帧留多少旧值。
 const KEEP = 0.85;
 
 fn table_key(at: u32) -> u32 { return keys[at]; }
 fn table_value(at: u32) -> u32 { return values[at]; }
 
-fn gather(s: Surface) -> vec4<f32> {
+struct Gathered {
+    light: vec4<f32>,
+    frames: f32, // 周围探针里光变得最近的那个，过了几帧
+}
+
+fn gather(s: Surface) -> Gathered {
     let p = s.at + s.normal * 0.5 - 0.5;
     let base = vec3<i32>(floor(p));
     let f = p - floor(p);
@@ -19,6 +25,7 @@ fn gather(s: Surface) -> vec4<f32> {
     if (abs(s.normal.x) > 0.5) { face = select(1u, 0u, s.normal.x > 0.0); }
     if (abs(s.normal.y) > 0.5) { face = select(3u, 2u, s.normal.y > 0.0); }
     var sum = vec4<f32>(0.0);
+    var frames = CALM;
     for (var i = 0u; i < 8u; i++) {
         let o = vec3<u32>(i & 1u, (i >> 1u) & 1u, (i >> 2u) & 1u);
         let index = find(0u, base + vec3<i32>(o));
@@ -27,9 +34,11 @@ fn gather(s: Surface) -> vec4<f32> {
         }
         let w = select(1.0 - f, f, o == vec3<u32>(1u));
         let weight = w.x * w.y * w.z + 1e-4;
-        sum += vec4<f32>(lit[index * 6u + face].rgb * weight, weight);
+        let one = lit[index * 6u + face];
+        sum += vec4<f32>(one.rgb * weight, weight);
+        frames = min(frames, frames_since(one.a));
     }
-    return sum;
+    return Gathered(sum, frames);
 }
 
 // 上一帧同一个表面点的值；距离对不上的邻居不用。a 是用上的权重。
@@ -72,13 +81,14 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         textureStore(out, q, vec4<f32>(0.0));
         return;
     }
-    let now = gather(s);
+    let found = gather(s);
+    let now = found.light;
     let old = before(s.at);
     var light = now.rgb / max(now.a, 1e-4);
     if (old.a > 0.0) {
         let past = old.rgb / old.a;
         // 探针没覆盖到时沿用历史。
-        light = select(past, mix(light, past, KEEP), now.a > 0.0);
+        light = select(past, mix(light, past, kept(found.frames, KEEP)), now.a > 0.0);
     }
     textureStore(out, q, vec4<f32>(light, (u.eye_proj * vec4<f32>(s.at - u.eye.xyz, 1.0)).w));
 }
