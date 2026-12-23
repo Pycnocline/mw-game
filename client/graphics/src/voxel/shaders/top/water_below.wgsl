@@ -54,7 +54,7 @@ fn water_from_below(i: Water, frame: mat3x3<f32>, to: vec3<f32>, at: vec2<f32>, 
             }
         } else if on(FX_WATER) {
             // 在画面里找很贵，镜头不在水里时只取一次。
-            let echo = screen_echo(to, away, grain(i.clip.xy) * 0.9 + 0.1);
+            let echo = screen_echo(to, away, grain(i.clip.xy) * 0.9 + 0.1, 0.);
             if echo.seen > 0. {
                 let reach = max(echo.away - far * 0.8, 0.);
                 mirrored = mix(open, under_seen(i, without_sky(echo.color, to), i.world + away * reach, reach, pixel, glow), echo.seen);

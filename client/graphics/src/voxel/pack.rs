@@ -51,6 +51,7 @@ pub const BUILTIN_TOP: &str = shared_with!(
     "shaders/top/daylight.wgsl",
     "shaders/top/sky.wgsl",
     "shaders/top/clouds.wgsl",
+    "shaders/top/clouds_high.wgsl",
     "shaders/top/shade.wgsl",
     "shaders/top/mirror.wgsl",
     "shaders/top/received.wgsl",

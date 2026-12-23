@@ -126,6 +126,7 @@ mod tests {
         assert!(shared.contains("textureSampleLevel(cloud_noise, cloud_repeat, fract(at), 0.)"));
         for own in [
             include_str!("../shaders/top/clouds.wgsl"),
+            include_str!("../shaders/top/clouds_high.wgsl"),
             include_str!("../shaders/top/air.wgsl"),
         ] {
             assert!(!own.contains("(cloud_noise,"), "改用 cloud_grain");
