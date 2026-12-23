@@ -182,6 +182,23 @@ fn a_pouring_station_names_the_section_it_lacks_and_order_is_free() {
     assert_eq!(view.lacking, [Module::Stage("cast_cooler")].into());
 }
 
+/// 联机时客户端只凭名字决定要不要开页面，工位自己开的是机器窗口。
+#[test]
+fn every_section_has_a_page_by_name() {
+    for name in [
+        "cast_shaker",
+        "melt_teemer",
+        "scrap_sorter:south",
+        "plant_control",
+    ] {
+        assert!(
+            mw_factory_host::is_plant_piece(&format!("base:{name}")),
+            "{name}"
+        );
+    }
+    assert!(!mw_factory_host::is_plant_piece("base:caster_t5"));
+}
+
 #[test]
 fn an_empty_table_of_kinds_is_harmless() {
     let s = Site::new();

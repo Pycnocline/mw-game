@@ -41,6 +41,12 @@ const STATIONS: [(&str, &[Module]); 13] = [
     ("recycler_t5", stages!("scrap_conveyor", "scrap_sorter")),
 ];
 
+/// `name`（不带 `base:`）是不是某种大机器的工序段。
+pub(crate) fn is_stage(name: &str) -> bool {
+    let named = |m: &Module| matches!(m, Module::Stage(stage) if *stage == name);
+    STATIONS.iter().any(|(_, needs)| needs.iter().any(named))
+}
+
 /// 按方块表认出工位和柜子。
 pub(crate) fn site(blocks: &dyn BlockRegistry) -> RigSite {
     let stations = STATIONS.map(|(name, needs)| (name, RigKind::Station(needs)));
