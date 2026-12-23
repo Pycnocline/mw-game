@@ -3,10 +3,10 @@
 use super::FactoryHost;
 use mw_factory_host::{CartMark, ShipMark};
 use mw_packs::SitePage;
-use mw_world::BlockPos;
+use mw_world::{BlockAccess, BlockPos};
 
 impl FactoryHost {
-    /// `at` 处厂房终端、厂内设备或港口调度台的页面；都不是为 `None`。
+    /// `at` 处厂房终端、厂内设备或港口调度台的页面，单独放着的设备说该放到哪；都不是为 `None`。
     pub(super) fn plant_page(&self, at: BlockPos) -> Option<SitePage> {
         let state = &self.state;
         if let Some(view) = state.plant_view(at) {
@@ -15,6 +15,11 @@ impl FactoryHost {
         }
         if let Some(view) = state.dock_view(at) {
             return Some(mw_packs::dock_page(at, &view, |id| state.item_key(id)));
+        }
+        let block = self.mirror.block(at);
+        let name = block.and_then(|id| self.origin.block_name(id));
+        if let Some(hosts) = name.and_then(|n| state.lone_piece(at, n)) {
+            return Some(mw_packs::lone_page(&hosts));
         }
         let view = state.plant_piece(at)?;
         Some(mw_packs::piece_page(&view, |res| state.res_key(res)))

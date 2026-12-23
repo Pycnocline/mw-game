@@ -79,3 +79,27 @@ fn a_remote_player_reads_the_same_hall_the_server_runs() {
     let grade = SiteValue::Text("0% / 90%".into());
     assert_eq!(row(&host, "plant_need_grade"), Some(grade));
 }
+
+#[test]
+fn a_remote_player_reads_where_a_lone_piece_belongs() {
+    let reg = registry();
+    let dir = tempfile::tempdir().unwrap();
+    let mut store = DirStore::create(dir.path(), &reg, Default::default()).unwrap();
+    let mut host = FactoryHost::for_plan(&plan(), &reg, (1, 0), &mut store)
+        .unwrap()
+        .unwrap();
+    let mut chunk = Chunk::filled(AIR);
+    let saw = reg.lookup("base:wafer_saw_t5").unwrap();
+    chunk.set(AT.local(), saw);
+    let snap = TerrainSnapshot {
+        log: Default::default(),
+        placements: 1,
+        chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
+    };
+    host.sync_world(&snap, &BTreeMap::from([([0, 0, 0], 1)]));
+    let bytes = host.window_for([AT.x, AT.y, AT.z], |_| true).unwrap();
+    let page = SitePage::decode(&bytes).unwrap();
+    assert_eq!(page.kind, "piece");
+    let hall = SiteValue::Item("plant_terminal_wafer".into());
+    assert!(page.rows.contains(&("piece_hall".into(), hall)));
+}

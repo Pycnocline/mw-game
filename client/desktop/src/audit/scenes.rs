@@ -14,6 +14,9 @@ pub(super) fn all(a: &mut Audit) -> Result<(), String> {
     if std::env::var("MW_AUDIT_ONLY").as_deref() == Ok("hall") {
         return super::hall::scene(a);
     }
+    if std::env::var("MW_AUDIT_ONLY").as_deref() == Ok("parts") {
+        return super::parts::scene(a);
+    }
     if std::env::var("MW_AUDIT_ONLY").as_deref() == Ok("blocks") {
         super::casting::scene(a)?;
         a.placement()?;
@@ -28,6 +31,7 @@ pub(super) fn all(a: &mut Audit) -> Result<(), String> {
     a.placement()?;
     a.lines.push("## 可交互方块".into());
     a.usable_blocks()?;
+    super::parts::scene(a)?;
     a.lines.push("## 昼夜".into());
     if std::env::var_os("MW_AUDIT_SWEEP").is_some() {
         for h in 0..24 {

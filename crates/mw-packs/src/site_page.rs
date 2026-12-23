@@ -54,7 +54,7 @@ pub use endgame::endgame_page;
 #[cfg(feature = "powerplant")]
 pub use part::part_page;
 #[cfg(feature = "plant")]
-pub use piece::{piece_page, SWITCH_OFF, SWITCH_ON};
+pub use piece::{lone_page, piece_page, SWITCH_OFF, SWITCH_ON};
 #[cfg(feature = "plant")]
 pub use plant::{gap_cell, plant_page};
 #[cfg(feature = "powerplant")]

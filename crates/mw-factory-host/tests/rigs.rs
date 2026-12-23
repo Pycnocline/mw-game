@@ -250,3 +250,20 @@ fn every_machine_runs_once_its_row_is_complete() {
         assert!(!waits(&s), "{row:?}：{:?}", s.state.rigs.rig(home));
     }
 }
+
+#[test]
+fn a_piece_standing_alone_says_where_it_belongs() {
+    let s = Site::new();
+    let hosts = |block: &str| s.state.lone_piece(cell(0), block);
+    // 工序段说它的机器，厂房设备说它的厂房，柜子哪种机器都能用。
+    assert_eq!(hosts("base:cast_moulder:east"), Some(vec!["caster_t5"]));
+    assert_eq!(hosts("base:mill_stand").unwrap().last(), Some(&"press_t5"));
+    assert_eq!(
+        hosts("base:works_coke_oven"),
+        Some(vec!["plant_terminal_steel"])
+    );
+    assert_eq!(hosts("base:plant_control"), Some(Vec::new()));
+    // 有机器窗口的工位、普通方块不归它管。
+    assert_eq!(hosts("base:caster_t5"), None);
+    assert_eq!(hosts("base:stone"), None);
+}

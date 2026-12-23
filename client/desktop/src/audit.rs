@@ -5,7 +5,8 @@
 //! 有任何失败行时以非零状态退出，供发版前的工作流拦截。
 //!
 //! 环境变量：`MW_AUDIT_SEED` 种子（默认 7），`MW_AUDIT_ONLY=casting` 只跑砂床一段，
-//! `MW_AUDIT_ONLY=blocks` 只跑放置和右键，`MW_AUDIT_ONLY=hall` 只跑照图纸搭厂房。`MW_AUDIT_SAVE=目录` 改为打开自动代玩留下的存档，
+//! `MW_AUDIT_ONLY=blocks` 只跑放置和右键，`MW_AUDIT_ONLY=hall` 只跑照图纸搭厂房，
+//! `MW_AUDIT_ONLY=parts` 只跑大型设备逐件右键。`MW_AUDIT_SAVE=目录` 改为打开自动代玩留下的存档，
 //! 逐台走到它摆下的设备跟前截图、开窗；存档会被写入，先复制一份再用。
 
 use crate::{voxel_ui::VoxelUi, voxel_view as view};
@@ -21,6 +22,7 @@ mod blocks;
 mod casting;
 #[cfg(feature = "factory")]
 mod hall;
+mod parts;
 mod place;
 mod scenes;
 mod tour;

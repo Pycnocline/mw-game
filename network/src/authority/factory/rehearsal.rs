@@ -15,6 +15,11 @@ pub(super) struct Origin {
 }
 
 impl Origin {
+    /// 方块编号对应的登记名，带 `base:` 和朝向后缀。
+    pub(super) fn block_name(&self, id: mw_world::BlockId) -> Option<&str> {
+        self.blocks.get(id.0 as usize).map(|b| b.name.as_str())
+    }
+
     pub(super) fn new(registry: &Registry, seed: i64) -> Self {
         Self {
             plan: PackPlan {

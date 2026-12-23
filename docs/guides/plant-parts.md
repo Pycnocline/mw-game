@@ -58,6 +58,9 @@ Step {
 
 柜子放在厂房里时，厂里的工位和这类机器各按各的名额算。
 
+单独放着的设备、工序段和柜子右键也有页面，写明该放进哪座厂房或挨着哪台机器。名单由 `FactoryState::lone_piece`
+从 `Step` 和 `STATIONS` 反查，加新设备不用另外登记。
+
 ## 造型与图纸
 
 - 造型写在 `tools/pack_rigs_厂.py`。工位两端做成敞开的，同种工位首尾相接才像一条线；左右两侧要留出一面能贴柜子。
@@ -74,3 +77,4 @@ Step {
 `crates/mw-factory-host/tests/car_hall.rs` 是整厂测试的样子：照图纸搭好、供料，核对成品数和设备台数。
 分组规则在 `crates/mw-plant-parts`，不认识配方和电力，它自己的测试在 `tests/group.rs`；
 接进厂房后的测试在 `crates/mw-mod-plant/tests/rigs.rs`。
+占格大的设备能不能点开：`MW_AUDIT_ONLY=parts mw-game --audit 目录` 逐件放下、右键、截图，有一件打不开就以失败退出。

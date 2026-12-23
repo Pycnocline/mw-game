@@ -22,6 +22,33 @@ fn switch(on: bool) -> SiteAction {
     }
 }
 
+/// 单独放着、还没归进厂房或挨着机器的组件：`hosts` 是能收它的厂房终端和机器的方块名，不带 `base:`。
+/// 柜子哪种机器都能用，名单为空。
+pub fn lone_page(hosts: &[&'static str]) -> SitePage {
+    let state = SiteValue::Key(
+        if hosts.is_empty() {
+            "piece_idle"
+        } else {
+            "piece_lone"
+        }
+        .into(),
+    );
+    let mut rows = vec![("plant_state".into(), state)];
+    let host = |h: &&'static str| {
+        let row = match h.starts_with("plant_terminal_") {
+            true => "piece_hall",
+            false => "piece_host",
+        };
+        (row.into(), SiteValue::Item((*h).into()))
+    };
+    rows.extend(hosts.iter().map(host));
+    SitePage {
+        kind: "piece".into(),
+        rows,
+        actions: Vec::new(),
+    }
+}
+
 /// 组件页面。`name` 把物料换成稳定键与是否流体，查不到的不列。
 pub fn piece_page(view: &PieceView, name: impl Fn(Res) -> Option<(String, bool)>) -> SitePage {
     let key = |k: &'static str| SiteValue::Key(k.into());

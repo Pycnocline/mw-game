@@ -79,6 +79,17 @@ pub(crate) fn has_page(name: &str) -> bool {
     EXTRAS.contains(&name) || STATIONS.iter().any(page)
 }
 
+/// 哪些机器用得上工序段 `name`；都不带 `base:`。
+pub(crate) fn hosts_of(name: &str) -> impl Iterator<Item = &'static str> + '_ {
+    let named = move |m: &Module| matches!(m, Module::Stage(stage) if *stage == name);
+    // 可加可不加的只有压板线的机架。
+    let extra = EXTRAS.contains(&name).then_some("press_t5");
+    let needed = STATIONS
+        .iter()
+        .filter(move |(_, needs)| needs.iter().any(named));
+    needed.map(|(block, _)| *block).chain(extra)
+}
+
 /// 这种工位是变压器：不要配电柜。
 fn is_grid(needs: &[Module]) -> bool {
     !needs.contains(&Module::Power)

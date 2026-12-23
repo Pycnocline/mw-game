@@ -42,6 +42,7 @@ mod hall_print;
 mod industry;
 mod inline_host;
 mod label_spec;
+mod lone;
 mod machine_window;
 mod meter_log;
 mod monitor;
