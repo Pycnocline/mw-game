@@ -130,7 +130,8 @@ impl Play {
         } else if focus.captured() {
             self.overlay_click(button, down);
         } else if down && !self.locked {
-            self.grab(true);
+            self.cursor_state.note_focus(true);
+            self.sync_cursor();
         } else {
             let keys = &self.vui.ui.ui.settings.keys;
             match keys.action_in(&name, window) {
@@ -232,16 +233,7 @@ impl Play {
     /// 聊天或地图开着就释放鼠标；聊天开着才启用输入法。每帧调用。
     pub(super) fn sync_overlay(&mut self) {
         self.refresh_docks();
-        let free = self.overlay.captures();
-        if free != self.free {
-            self.free = free;
-            if free {
-                self.keys.clear();
-                self.grab(false);
-            } else if !self.vui.ui.open() {
-                self.grab(true);
-            }
-        }
+        self.sync_cursor();
         if let Some(text) = self.overlay.clipboard.take() {
             self.gui.egui_ctx().copy_text(text);
         }

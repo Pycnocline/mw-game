@@ -89,6 +89,7 @@ impl Play {
     ) -> Self {
         view::fit_fog(&mut shell.gpu, radius_h);
         let (window, gui, gpu, pacer) = shell.into_parts();
+        let focused = window.has_focus();
         window.request_redraw();
         let now = Instant::now();
         let mut play = Self {
@@ -121,7 +122,7 @@ impl Play {
             use_pressed: false,
             holding: String::new(),
             overlay,
-            free: false,
+            cursor_state: super::cursor::CursorState::new(focused),
             ime: false,
             sprint_tap: false,
             input: Default::default(),
@@ -150,6 +151,7 @@ impl Play {
         play.show_save_notices(notices);
         play.notices.extend(play.vui.take_notices(), now);
         play.init_settings();
+        play.sync_cursor();
         play
     }
 }

@@ -37,6 +37,7 @@ impl Play {
                     None,
                     false,
                 );
+                self.sync_cursor();
             }
             SessionState::Reconnecting {
                 attempt,
@@ -57,7 +58,7 @@ impl Play {
                 );
                 self.overlay
                     .set_net_status(NetBadgeKind::Reconnecting, badge, Some(detail), true);
-                self.grab(false);
+                self.sync_cursor();
             }
             SessionState::Disconnected { reason } => {
                 self.overlay.set_net_status(
@@ -66,7 +67,7 @@ impl Play {
                     Some(reason),
                     true,
                 );
-                self.grab(false);
+                self.sync_cursor();
             }
         }
     }
@@ -122,6 +123,7 @@ impl Play {
         let death = self.game.remote_death(relic, cause);
         self.vui.ui.close_for_death();
         self.overlay.on_death(&death);
+        self.sync_cursor();
         let cause = death.source.cause();
         self.set_notice(tr_args("desk.net.died", &[("cause", cause)]));
     }

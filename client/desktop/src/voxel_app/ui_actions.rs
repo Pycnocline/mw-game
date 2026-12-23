@@ -10,10 +10,10 @@ impl Play {
         #[cfg(feature = "vault")]
         self.vui.vault_action(&mut self.game, &action);
         match action {
-            UiAction::Opened => self.grab(false),
+            UiAction::Opened => self.sync_cursor(),
             UiAction::Closed => {
                 self.last = Instant::now();
-                self.grab(true);
+                self.sync_cursor();
                 self.save_settings_now();
             }
             UiAction::Dispose { recover } => self.vui.apply_disposal(&mut self.game, recover),

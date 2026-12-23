@@ -1,35 +1,9 @@
 //! 体素局窗口循环的输入采样、鼠标捕获和界面动作。
 
 use super::Play;
-use winit::{keyboard::KeyCode as Key, window::CursorGrabMode};
+use winit::keyboard::KeyCode as Key;
 
 impl Play {
-    pub(super) fn grab(&mut self, on: bool) {
-        // 触屏没有鼠标可捕获，手指直接算数。
-        self.locked = on
-            && (self.touch.seen()
-                || self
-                    .window
-                    .set_cursor_grab(CursorGrabMode::Locked)
-                    .or_else(|_| self.window.set_cursor_grab(CursorGrabMode::Confined))
-                    .is_ok());
-        if !self.locked {
-            let _ = self.window.set_cursor_grab(CursorGrabMode::None);
-        }
-        self.window.set_cursor_visible(!self.locked);
-        self.attack = false;
-        self.using = false;
-        if !self.locked {
-            self.touch.clear();
-            self.pad.reset_latch();
-            // 失去捕获时松开的键收不到，清掉才不会松键后继续走。
-            self.keys.clear();
-            self.sprint_tap = false;
-            self.input.clear();
-            self.overlay.show_players = false;
-        }
-    }
-
     /// F11：窗口与无边框全屏互换。
     pub(super) fn toggle_fullscreen(&mut self) {
         let full = self.window.fullscreen().is_some();
@@ -39,8 +13,9 @@ impl Play {
 
     pub(super) fn on_focus(&mut self, focused: bool) {
         self.overlay.sfx.set_focused(focused);
+        self.cursor_state.note_focus(focused);
+        self.sync_cursor();
         if !focused {
-            self.grab(false);
             self.pad.reset();
         }
     }

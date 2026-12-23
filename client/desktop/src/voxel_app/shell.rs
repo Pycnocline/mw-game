@@ -215,7 +215,7 @@ impl ApplicationHandler for App {
         if let (Some(Scene::Play(play)), DeviceEvent::MouseMotion { delta: (x, y) }) =
             (&mut self.scene, event)
         {
-            if play.locked {
+            if play.locked && !play.cursor_state.take_drop_first_motion() {
                 play.mouse += glam::Vec2::new(x as f32, y as f32);
             }
         }

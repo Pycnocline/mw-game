@@ -136,7 +136,7 @@ impl Play {
             hover: None,
             drag: None,
         });
-        self.grab(false);
+        self.sync_cursor();
         let radius = self.game.view_distance() as f32 * 16.;
         if let Some((voxels, _)) = self.gpu.voxels() {
             voxels.fog = [radius * 0.9 + 40., radius + 120.];
@@ -150,9 +150,7 @@ impl Play {
         self.game.set_cutaway(None);
         self.game.watch_at(None);
         super::view::fit_fog(&mut self.gpu, self.game.view_distance());
-        if !self.vui.ui.open() && !self.overlay.captures() {
-            self.grab(true);
-        }
+        self.sync_cursor();
     }
 
     /// 每帧：平移、贴地、找鼠标指着的格，并处理该退出的情况。

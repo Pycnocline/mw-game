@@ -56,6 +56,9 @@ impl TitleScene {
         let scale = crate::gameui::start_scale(settings.gui_scale);
         let worlds = storage::world_entries();
         shell.window.set_cursor_visible(true);
+        let _ = shell
+            .window
+            .set_cursor_grab(winit::window::CursorGrabMode::None);
         shell.window.request_redraw();
         let notice = extra
             .into_iter()

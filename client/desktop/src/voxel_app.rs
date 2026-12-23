@@ -14,6 +14,7 @@ mod backdrop;
 mod background;
 mod binds;
 mod command;
+mod cursor;
 mod debug_hud;
 mod events;
 mod flow;
@@ -82,7 +83,7 @@ struct Play {
     use_pressed: bool,
     holding: String,
     overlay: Overlay,
-    free: bool, // 叠加界面（聊天、地图）正占着鼠标
+    cursor_state: cursor::CursorState,
     ime: bool,
     sprint_tap: bool,
     /// 准星指着的东西，交互菜单用。

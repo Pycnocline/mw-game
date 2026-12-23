@@ -18,13 +18,13 @@ impl Play {
     /// 弹出页已经换上：放开鼠标，并挡掉这次按键自带的文字。
     fn popped(&mut self) {
         self.overlay.swallow_keys();
-        self.grab(false);
+        self.sync_cursor();
     }
 
     pub(super) fn open_wheel(&mut self) {
         if self.may_pop() {
             self.vui.ui.ui.open_wheel();
-            self.grab(false);
+            self.sync_cursor();
         }
     }
 

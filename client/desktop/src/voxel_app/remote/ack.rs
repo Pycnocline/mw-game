@@ -22,6 +22,7 @@ impl Play {
             Tell::Respawn => {
                 self.game.remote_respawned();
                 self.overlay.on_respawn();
+                self.sync_cursor();
             }
             _ => {
                 let _ = placements;

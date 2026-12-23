@@ -110,6 +110,7 @@ impl Play {
             self.demo_generation();
         }
         self.overlay.show_trial(trial.id, note);
+        self.sync_cursor();
     }
 
     /// 站到景观对比图的机位上：位置、朝向、时刻、天气和视距都照它来。之后可以自由走动。

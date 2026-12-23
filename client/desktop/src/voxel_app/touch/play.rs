@@ -29,7 +29,7 @@ impl Play {
             return;
         }
         if !self.locked {
-            self.grab(true);
+            self.sync_cursor();
         }
         let k = self.window.scale_factor();
         let at = Vec2::new((at.x / k) as f32, (at.y / k) as f32);

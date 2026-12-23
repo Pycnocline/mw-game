@@ -34,6 +34,7 @@ impl Play {
         if let Some(death) = out.died.as_ref() {
             self.vui.ui.close_for_death();
             self.overlay.on_death(death);
+            self.sync_cursor();
         }
     }
 
@@ -52,6 +53,7 @@ impl Play {
             }
         } else if !repeat && self.game.respawn() {
             self.overlay.on_respawn();
+            self.sync_cursor();
         }
         true
     }
