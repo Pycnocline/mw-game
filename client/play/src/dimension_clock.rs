@@ -79,6 +79,7 @@ impl VoxelGame {
                     drops: Vec::new(),
                     requests: Vec::new(),
                     results: Vec::new(),
+                    rider: None,
                     #[cfg(feature = "factory")]
                     vacuum_enabled: false,
                     #[cfg(feature = "factory")]

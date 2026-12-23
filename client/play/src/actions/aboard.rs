@@ -25,6 +25,9 @@ pub(super) fn exec(
     action: Action,
     (seq, now_ms): (u64, u64),
 ) -> Option<Result<Done, Reject>> {
+    if let Action::Pickup { drop_id } = action {
+        return pickup(p, f, players, specs, drop_id, (seq, now_ms));
+    }
     let Action::Container { pos, op } = action else {
         return None;
     };
@@ -43,6 +46,68 @@ pub(super) fn exec(
         Some(_) => Err(Reject::Invalid("载具上的容器不能上锁")),
         None => Err(Reject::Missing),
     })
+}
+
+/// 附着空间里的掉落：按那里的局部坐标核对触达后入包；地上的掉落返回 `None`。
+fn pickup(
+    p: &mut PlayState,
+    f: &mut Frame<'_>,
+    players: &mut PlayersState,
+    specs: &Arc<SpecTable>,
+    drop_id: u64,
+    (seq, now_ms): (u64, u64),
+) -> Option<Result<Done, Reject>> {
+    let at = p.base.loose.all().location_of(drop_id);
+    if at.is_overworld() {
+        return None;
+    }
+    let Some(eye) = f
+        .rider
+        .as_ref()
+        .filter(|r| r.0.same_space(&at))
+        .map(|r| r.1)
+    else {
+        return Some(Err(Reject::Missing));
+    };
+    let action = Action::Pickup { drop_id };
+    let request = Request {
+        player: LOCAL_PLAYER,
+        op: p.actions.next_op + 1,
+        now_ms,
+        seq,
+        action,
+        expect: Vec::new(),
+    };
+    let real = stand(players, eye.as_dvec3().to_array(), now_ms);
+    let mut boxes = mw_mod_containers::Containers::new(p.base.items.clone());
+    let snap = TerrainSnap::empty(specs.clone());
+    let views = BaseViews {
+        player: &*players,
+        terrain: &snap,
+        containers: &boxes,
+        drops: p.base.loose.all(),
+        gate: &mw_runtime::action::OpenGate,
+    };
+    let done = run_base(&views, &request).map(|done| {
+        let mut writer = WorldWriter {
+            world: f.streamer.world_mut(),
+            reg: f.registry,
+            refused: 0,
+        };
+        let mut hosts = BaseHosts {
+            players: &mut *players,
+            terrain_store: &mut writer,
+            terrain: &mut p.actions.terrain,
+            containers: &mut boxes,
+            drops: p.base.loose.drops_mut(),
+        };
+        commit(done.stages, action.kind(), &mut hosts, now_ms);
+        (done.output, done.handoff)
+    });
+    if let Some(real) = real {
+        stand(players, real, now_ms);
+    }
+    Some(done)
 }
 
 /// 把玩家的脚底位置换成 `feet`，返回原来的。

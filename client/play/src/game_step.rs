@@ -198,6 +198,7 @@ impl VoxelGame {
         #[cfg(feature = "factory")]
         self.report_rain(env_view.precipitation >= 50);
         let decks = self.dim.spaces.decks(out.camera.eye);
+        let rider = survival.as_ref().and_then(|_| self.pull_rider_drops(dt));
         let mut scene = Frame {
             streamer: &mut self.dim.streamer,
             registry: &self.registry,
@@ -226,6 +227,7 @@ impl VoxelGame {
             times: &mut self.times,
             requests,
             results: Vec::new(),
+            rider,
         };
         self.dim.simulation.advance(elapsed, &mut scene);
         let (drops, results) = (scene.drops, scene.results);

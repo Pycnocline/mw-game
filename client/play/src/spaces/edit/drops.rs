@@ -2,6 +2,7 @@
 
 use super::SpaceHost;
 use crate::game::VoxelGame;
+use glam::Vec3;
 use mw_mod_drops::{
     outside_vehicle_bounds, release_to_outer_vel, DropEnv, DropLocation, Field, MaterialDef,
     MaterialId, DEFAULT_DIM, DROPS_ID,
@@ -127,6 +128,19 @@ impl VoxelGame {
                 }
             }
         }
+    }
+
+    /// 人在附着空间里时，身边可捡的掉落往身上吸；返回动作钩子发拾取请求要用的
+    /// 空间位置与局部眼睛位置。真正入包仍走 `mw-actions` 的 `Pickup`，与地面一致。
+    pub(crate) fn pull_rider_drops(&mut self, dt: f32) -> Option<(DropLocation, Vec3)> {
+        let (key, inner) = self.on_space_motion()?;
+        let loc = DropLocation::in_space(DEFAULT_DIM, key.0);
+        let eye = inner.pos.as_vec3() + Vec3::Y * self.player().body.eye_height;
+        let body = crate::actions::body(eye).to_array();
+        let drops = self.dim.simulation.edit(DROPS_ID)?.base.loose.drops_mut();
+        // 只吸不收：`accept` 原样退回，件数不变。
+        drops.collect_in(&loc, body, dt, &mut |_, n| n);
+        Some((loc, eye))
     }
 
     /// 推进指定附着空间内的掉落物（仅读取该空间的局部方块与给定的参考系环境）。

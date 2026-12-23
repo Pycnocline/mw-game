@@ -44,4 +44,6 @@ pub(crate) struct Frame<'a> {
     pub results: Vec<crate::actions::ActionResult>,
     #[cfg_attr(not(feature = "vault"), allow(dead_code))]
     pub notices: &'a mut Vec<String>,
+    /// 玩家脚下附着空间的掉落位置与局部眼睛；不在上面或无人时为 `None`。
+    pub rider: Option<(mw_mod_drops::DropLocation, glam::Vec3)>,
 }

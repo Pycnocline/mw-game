@@ -20,6 +20,9 @@ pub(crate) fn run_hook(p: &mut PlayState, f: &mut Frame<'_>, t: Interval) -> boo
     queue.splice(0..0, std::mem::take(&mut p.actions.pending));
     if f.survival.is_some() {
         queue.extend(pickup::scan(p.base.loose.all(), f.eye));
+        if let Some((loc, eye)) = &f.rider {
+            queue.extend(pickup::scan_in(p.base.loose.all(), loc, *eye));
+        }
     }
     if queue.is_empty() {
         return false;

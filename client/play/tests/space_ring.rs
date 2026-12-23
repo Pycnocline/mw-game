@@ -110,7 +110,15 @@ fn ride_dig_build_save_and_leave() {
         }
     }
     assert_eq!(game.space_block(key, below), Some(AIR));
-    assert_eq!(s.inv.inv.count(items.id("dirt").unwrap()), 1);
+    // 产物先落在原处，过了拾取延迟才吸回身上。
+    let dirt_item = items.id("dirt").unwrap();
+    for _ in 0..120 {
+        if s.inv.inv.count(dirt_item) > 0 {
+            break;
+        }
+        run(&mut game, &mut s, &idle, 1);
+    }
+    assert_eq!(s.inv.inv.count(dirt_item), 1);
     let jump = FrameInput {
         movement: MoveInput {
             jump: true,
