@@ -6,29 +6,40 @@ use crate::item::{DataError, ItemId, ItemRegistry, ItemStack};
 use crate::recipe_data;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+/// 配方形式：有序或无序合成，或设备加工。
 pub enum Kind {
     /// 有序合成：按形状摆放，允许左右镜像。
     Shaped {
+        /// 有序合成的列数。
         w: usize,
+        /// 有序合成的行数。
         h: usize,
+        /// 按行优先排列的形状，None 为空格。
         cells: Vec<Option<ItemId>>,
     },
     /// 无序合成：每个非空格算一件配料。
     Shapeless(Vec<ItemId>),
     /// 设备加工：输入数量、耗时（游戏毫秒）和能量。
     Process {
+        /// 加工的输入物品及数量。
         inputs: Vec<ItemStack>,
+        /// 加工耗时，单位为游戏毫秒。
         time_ms: u32,
+        /// 加工能量，数值由配方表给出。
         energy: u32,
     },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+/// 一条配方：制作地点、形式与成品。
 pub struct Recipe {
+    /// 配方标识，在配方表内唯一。
     pub id: String,
     /// 制作地点：`hand`（随身 2×2）、`workbench`（3×3）或设备标识。
     pub station: String,
+    /// 配方形式与输入。
     pub kind: Kind,
+    /// 成品及件数。
     pub output: ItemStack,
 }
 
@@ -49,12 +60,14 @@ impl Recipe {
         out
     }
 
+    /// 是否为合成格配方；设备加工返回 false。
     pub fn is_grid(&self) -> bool {
         !matches!(self.kind, Kind::Process { .. })
     }
 }
 
 #[derive(Debug, Default)]
+/// 配方表及按成品、配料、制作地点反查的索引。
 pub struct RecipeRegistry {
     recipes: Vec<Recipe>,
     by_id: HashMap<String, usize>,
@@ -64,6 +77,7 @@ pub struct RecipeRegistry {
 }
 
 impl RecipeRegistry {
+    /// 解析配方表并逐条登记；标识重复时报错。
     pub fn from_json(items: &ItemRegistry, text: &str) -> Result<Self, DataError> {
         let mut reg = Self::default();
         for recipe in recipe_data::parse(items, text)? {
@@ -93,10 +107,12 @@ impl RecipeRegistry {
         Ok(())
     }
 
+    /// 全部配方，按登记顺序。
     pub fn all(&self) -> &[Recipe] {
         &self.recipes
     }
 
+    /// 按配方标识查找，未知标识为 None。
     pub fn get(&self, id: &str) -> Option<&Recipe> {
         self.by_id.get(id).map(|&i| &self.recipes[i])
     }

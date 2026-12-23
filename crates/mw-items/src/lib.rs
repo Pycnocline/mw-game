@@ -1,23 +1,38 @@
 //! 物品、背包与合成的数据模型。不依赖窗口、图形或运行框架。
-#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+//!
+//! 职责：物品定义与注册表、堆叠与增容倍数、玩家背包与各类槽位、合成与配方查询、
+//! 生产流程图、背包扩容、整理与拿放规则、存档编码，以及若干工具与装备的数据规则。
+//!
+//! 不做：不绘制界面、不读取输入、不读写文件或网络，也不推进游戏时间；
+//! 同样的输入得到同样的结果。
+//!
+//! 依赖边界：只依赖 `mw-gear`（饰品槽的装备定义）和 `mw-payload`（附加数据的载荷与键），
+//! 以及 `serde`、`serde_json`（数据表解析与存档）。
+#![warn(missing_docs)]
 
 mod catalog;
 pub mod data;
 pub mod expand;
 pub mod flow;
 pub mod food;
+/// 合成格：随身 2×2 与工作台 3×3 的摆放与配方匹配。
 pub mod grid;
+/// 固定格数的物品容器，背包、箱子等共用。
 pub mod inventory;
 pub mod item;
+/// 配方查询：缺料计算、制作与用途列表、物品搜索。
 pub mod lookup;
 pub mod payload;
+/// 玩家随身状态：背包、指针、手持格与各类槽位。
 pub mod player;
 pub mod player_trinkets;
 pub mod recipe;
 pub mod recipe_data;
+/// 存档编码：物品按字符串标识写入，读回时重新解析编号。
 pub mod save;
 mod saved_order;
 pub use saved_order::{decode_order, encode_order, ORDER_DOMAIN};
+/// 背包整理：合并同种物品，按类别与标识排序。
 pub mod sort;
 pub mod stations;
 pub mod tool;
@@ -42,6 +57,7 @@ pub mod tools_misc_later_2;
 pub mod tools_puzzle_vaults_later;
 pub mod tools_trophies_later;
 pub mod tools_utility_blocks_later;
+/// 鼠标拿放规则：左键、右键、拖动与 Shift 移动对格和指针的改动。
 pub mod transfer;
 
 pub use catalog::Catalog;

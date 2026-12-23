@@ -7,6 +7,7 @@ use super::{FlowBook, Res};
 /// 节点之间的投料线，从 `from` 节点流向持有它的节点。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Edge {
+    /// 来源节点在 `Graph::nodes` 中的下标。
     pub from: usize,
     /// 每做一次要多少。
     pub amount: u64,
@@ -15,21 +16,26 @@ pub struct Edge {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+/// 流程图中的一个节点，对应一种资源。
 pub struct Node {
     /// 在 [`FlowBook`] 里的资源编号。
     pub res: usize,
     /// 选中的做法；`None` 是直接备料。
     pub way: Option<usize>,
+    /// 整张图里需要的总数，含中间产物。
     pub need: u64,
+    /// 手头已有的数量，由库存函数给出。
     pub have: u64,
     /// 要做几次。
     pub runs: u64,
     /// 第几步做；备料和不用做的没有。
     pub step: Option<u32>,
+    /// 投料线列表，每条指向一个来源节点。
     pub inputs: Vec<Edge>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+/// 生产流程图：节点列表与拓扑序。
 pub struct Graph {
     /// 第一个是目标。
     pub nodes: Vec<Node>,

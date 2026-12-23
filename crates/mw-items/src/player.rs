@@ -15,8 +15,11 @@ pub const GRID_ROW: usize = 3;
 /// 玩家随身的物品状态：背包、指针上的物品和当前手持格。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PlayerInv {
+    /// 主背包，前 HOTBAR 格为快捷栏。
     pub inv: Inventory,
+    /// 鼠标指针上抓着的物品。
     pub cursor: Cursor,
+    /// 当前手持的快捷栏格，取值 0 至 HOTBAR-1。
     pub selected: usize,
     /// 不参与整理的格。
     pub locked: Vec<usize>,
@@ -41,6 +44,7 @@ impl Default for PlayerInv {
 }
 
 impl PlayerInv {
+    /// 创建一名空手的玩家，各槽位按常量设定格数。
     pub fn new() -> Self {
         Self {
             inv: Inventory::new(PLAYER_SLOTS),
@@ -76,10 +80,12 @@ impl PlayerInv {
         }
     }
 
+    /// 手持格里的物品。
     pub fn held(&self) -> Option<ItemStack> {
         self.inv.get(self.selected)
     }
 
+    /// 副手格里的物品。
     pub fn off_held(&self) -> Option<ItemStack> {
         self.off.get(0)
     }
@@ -91,6 +97,7 @@ impl PlayerInv {
         self.off.set(0, main);
     }
 
+    /// 选择快捷栏格；超出范围时取最后一格。
     pub fn select(&mut self, slot: usize) {
         self.selected = slot.min(HOTBAR - 1);
     }

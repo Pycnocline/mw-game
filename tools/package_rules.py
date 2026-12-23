@@ -229,7 +229,6 @@ DOC_DEBT = {
     "mw-gridstore",
     "mw-husbandry",
     "mw-industry",
-    "mw-items",
     "mw-logistics",
     "mw-machine",
     "mw-machine-ui",

@@ -6,12 +6,19 @@ use std::collections::BTreeMap;
 /// 一条流体配方。液体按毫升计，`energy` 是整批能量。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FluidRecipe {
+    /// 配方站标识。
     pub station: String,
+    /// 流体输入：（流体标识，毫升）。
     pub fluids_in: Vec<(String, u32)>,
+    /// 流体输出：（流体标识，毫升）。
     pub fluids_out: Vec<(String, u32)>,
+    /// 物品输入：（物品标识，件数）。
     pub items_in: Vec<(String, u32)>,
+    /// 物品输出：（物品标识，件数）。
     pub items_out: Vec<(String, u32)>,
+    /// 耗时，单位为游戏毫秒。
     pub time_ms: u32,
+    /// 整批能量。
     pub energy: u32,
 }
 
@@ -29,6 +36,7 @@ impl StationBook {
         *t = (*t).min(tier);
     }
 
+    /// 登记一条流体配方。
     pub fn add_fluid(&mut self, recipe: FluidRecipe) {
         self.fluids.push(recipe);
     }
@@ -38,6 +46,7 @@ impl StationBook {
         self.tiers.get(station).copied()
     }
 
+    /// 全部流体配方，按登记顺序。
     pub fn fluids(&self) -> &[FluidRecipe] {
         &self.fluids
     }

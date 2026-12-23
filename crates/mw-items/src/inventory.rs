@@ -9,32 +9,39 @@ pub struct Inventory {
 }
 
 impl Inventory {
+    /// 创建指定格数的空容器。
     pub fn new(size: usize) -> Self {
         Self {
             slots: vec![None; size],
         }
     }
 
+    /// 格数，不是物品件数。
     pub fn len(&self) -> usize {
         self.slots.len()
     }
 
+    /// 格数是否为零，不看格内是否有物品。
     pub fn is_empty(&self) -> bool {
         self.slots.is_empty()
     }
 
+    /// 第 i 格的物品副本；空格或越界为 None。
     pub fn get(&self, i: usize) -> Option<ItemStack> {
         self.slots.get(i).copied().flatten()
     }
 
+    /// 全部格子的只读视图。
     pub fn slots(&self) -> &[Option<ItemStack>] {
         &self.slots
     }
 
+    /// 第 i 格的可变引用，越界会 panic。
     pub fn slot_mut(&mut self, i: usize) -> &mut Option<ItemStack> {
         &mut self.slots[i]
     }
 
+    /// 设置第 i 格；数量为 0 的堆变成空格，越界会 panic。
     pub fn set(&mut self, i: usize, stack: Option<ItemStack>) {
         self.slots[i] = stack.filter(|s| s.count > 0);
     }
@@ -84,6 +91,7 @@ impl Inventory {
         self.clone().insert(reg, stack).is_none()
     }
 
+    /// 全部格中该物品的总件数。
     pub fn count(&self, item: ItemId) -> u32 {
         self.slots
             .iter()

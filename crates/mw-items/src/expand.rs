@@ -9,18 +9,30 @@ use crate::player::{PlayerInv, HOTBAR, PLAYER_SLOTS};
 
 /// 背带槽数与增容核槽数。
 pub const STRAP_SLOTS: usize = 3;
+/// 增容核槽数，位于升级槽中背带之后。
 pub const CORE_SLOTS: usize = 2;
+/// 升级槽总数：背带槽加增容核槽。
 pub const UPGRADE_SLOTS: usize = STRAP_SLOTS + CORE_SLOTS;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
+/// 扩容部件的效果，由物品数据的 expand 字段声明。
 pub enum Expand {
     /// 装上后主背包多 `slots` 格。
-    Strap { slots: usize },
+    Strap {
+        /// 额外增加的格数。
+        slots: usize,
+    },
     /// 装上后堆叠上限乘以 `factor`。多个增容核相乘。
-    Core { factor: u32 },
+    Core {
+        /// 堆叠倍数，多个增容核相乘。
+        factor: u32,
+    },
     /// 背在背部的收纳包，`slots` 格，不能放进自己或别的包。
-    Pack { slots: usize },
+    Pack {
+        /// 收纳包的格数。
+        slots: usize,
+    },
 }
 
 fn expand_of(reg: &ItemRegistry, s: Option<ItemStack>) -> Option<Expand> {
@@ -65,6 +77,7 @@ impl PlayerInv {
         )
     }
 
+    /// 能否把物品放进背部槽，只有收纳包可以。
     pub fn back_allows(&self, reg: &ItemRegistry, item: crate::ItemId) -> bool {
         matches!(reg.get(item).expand, Some(Expand::Pack { .. }))
     }

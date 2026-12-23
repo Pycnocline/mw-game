@@ -5,10 +5,13 @@ use crate::recipe::{Recipe, RecipeRegistry};
 /// 一条配方对玩家当前背包而言还差什么。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Availability {
+    /// 材料是否齐全，齐全即可制作。
     pub craftable: bool,
+    /// 仍缺的物品与件数，已够的不列出。
     pub missing: Vec<ItemStack>,
 }
 
+/// 对照背包计算配方的缺料；材料齐全时 craftable 为真。
 pub fn availability(recipe: &Recipe, inv: &Inventory) -> Availability {
     let missing: Vec<ItemStack> = recipe
         .ingredients()

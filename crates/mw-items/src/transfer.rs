@@ -8,6 +8,7 @@ use crate::item::{ItemRegistry, ItemStack};
 pub struct Cursor(pub Option<ItemStack>);
 
 impl Cursor {
+    /// 抓着的物品副本，空手为 None。
     pub fn held(&self) -> Option<ItemStack> {
         self.0
     }

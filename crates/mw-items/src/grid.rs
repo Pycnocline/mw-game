@@ -5,12 +5,16 @@ use crate::recipe::{Kind, Recipe, RecipeRegistry};
 /// 合成格。随身是 2×2，工作台是 3×3。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Grid {
+    /// 列数。
     pub w: usize,
+    /// 行数。
     pub h: usize,
+    /// 格子内容，行优先，共 w×h 格。
     pub cells: Inventory,
 }
 
 impl Grid {
+    /// 创建 w×h 的空合成格。
     pub fn new(w: usize, h: usize) -> Self {
         Self {
             w,
@@ -101,6 +105,7 @@ impl Grid {
         })
     }
 
+    /// 当前摆放能做出的成品，不消耗材料；做不出时为 None。
     pub fn preview(&self, recipes: &RecipeRegistry) -> Option<ItemStack> {
         self.find(recipes).map(|r| r.output)
     }

@@ -14,7 +14,9 @@ use crate::{ItemId, ItemRegistry};
 /// 流程里流动的东西。物品按件计，液体按毫升计。
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Res {
+    /// 物品，按物品编号指代。
     Item(ItemId),
+    /// 液体，按液体标识指代。
     Fluid(String),
 }
 
@@ -40,6 +42,7 @@ pub struct FlowBook {
 }
 
 impl FlowBook {
+    /// 由物品表、配方表和流体配方建立索引，建一次即可反复出图。
     pub fn new(items: &ItemRegistry, recipes: &RecipeRegistry, fluids: &[FluidRecipe]) -> Self {
         let mut book = Self::default();
         for r in recipes.all() {
@@ -156,18 +159,22 @@ impl FlowBook {
         }
     }
 
+    /// 资源的编号；不在索引中时为 None。
     pub fn id(&self, res: &Res) -> Option<usize> {
         self.ids.get(res).copied()
     }
 
+    /// 编号对应的资源，编号越界会 panic。
     pub fn res(&self, id: usize) -> &Res {
         &self.res[id]
     }
 
+    /// 资源的全部做法，按登记顺序。
     pub fn ways(&self, id: usize) -> &[Way] {
         &self.ways[id]
     }
 
+    /// 默认做法的下标；None 表示直接备料。
     pub fn default_way(&self, id: usize) -> Option<usize> {
         self.default[id]
     }
