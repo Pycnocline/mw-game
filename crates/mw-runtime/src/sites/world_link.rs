@@ -11,8 +11,10 @@
 //! （[`Outbox::encode_into`] / [`Outbox::decode_from`]），读档后宿主会再次看到未答复的请求；写请求可能已执行而答复丢失，
 //! 所以必须带 `expect`：重复执行时原方块不符，答复失败，不会写两次。
 
+mod stocked;
 use crate::sites::{parse, SiteViews};
 use crate::BlockPos;
+pub use stocked::Stocked;
 
 /// 一条世界请求。位置都是相对站点所在格的偏移。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -69,16 +71,6 @@ pub fn collect<V: WorldRequests + Send + Sync + 'static>(
 pub trait RainAware {
     /// 站点上次听到的下雨状态；不关心天气返回 `None`。
     fn rain_seen(&self) -> Option<bool>;
-}
-
-/// 视图实现它，宿主据此把站点做出的东西搬进出货盘（命令 `unload 物品 件数`）。
-pub trait Stocked {
-    /// 现在可以交出的物品名（不带 `base:`）与件数，顺序固定。
-    fn stock(&self) -> Vec<(String, u64)>;
-    /// 还能从玩家背包收几件这种物品（命令 `store 物品 件数`）；默认不收。
-    fn accepts(&self, _item: &str) -> u64 {
-        0
-    }
 }
 
 /// 站点自己的请求箱：排请求、认领答复、随存档。

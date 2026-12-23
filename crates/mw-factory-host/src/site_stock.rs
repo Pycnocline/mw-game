@@ -19,7 +19,7 @@ const PER_ITEM: u32 = 256;
 
 /// 一只出货盘：物品编号到件数。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Tray(BTreeMap<u32, u32>);
+pub(crate) struct Tray(pub(crate) BTreeMap<u32, u32>);
 
 impl Tray {
     fn remove(&mut self, item: u32, n: u32) -> u32 {
@@ -63,6 +63,7 @@ type Stocks = Vec<(BlockPos, Vec<(String, u64)>)>;
 pub(crate) struct StockWatch {
     stock: fn(&SiteHost) -> Stocks,
     accepts: fn(&SiteHost, BlockPos, &str) -> u64,
+    pub(crate) held: fn(&SiteHost, BlockPos) -> Vec<(String, u64)>,
     target: &'static str,
 }
 
@@ -83,7 +84,14 @@ fn accepts<V: Stocked + Send + Sync + 'static>(host: &SiteHost, pos: BlockPos, i
         .map_or(0, |v| v.accepts(item))
 }
 
-fn lock(shelf: &Shelf) -> std::sync::RwLockWriteGuard<'_, Tray> {
+fn held<V: Stocked + Send + Sync + 'static>(host: &SiteHost, pos: BlockPos) -> Vec<(String, u64)> {
+    let at = mw_runtime::BlockPos::new(pos.x, pos.y, pos.z);
+    host.snapshot::<SiteViews<V>>()
+        .and_then(|views| views.get(&at))
+        .map_or_else(Vec::new, |v| v.held())
+}
+
+pub(crate) fn lock(shelf: &Shelf) -> std::sync::RwLockWriteGuard<'_, Tray> {
     shelf.write().unwrap_or_else(|e| e.into_inner())
 }
 
@@ -93,6 +101,7 @@ impl SiteHost {
         self.stocks.push(StockWatch {
             stock: stock::<V>,
             accepts: accepts::<V>,
+            held: held::<V>,
             target,
         });
     }
@@ -104,6 +113,7 @@ impl SiteHost {
 
     /// 把各站点现有的产物搬进出货盘。物品表里没有的东西留在站点里。
     pub(crate) fn collect(&mut self, items: &ItemRegistry) {
+        self.remember_ids(items);
         for w in self.stocks.clone() {
             for (pos, list) in (w.stock)(self) {
                 for (key, have) in list {
@@ -169,26 +179,6 @@ impl SiteHost {
             let t = t.read().unwrap_or_else(|e| e.into_inner());
             t.0.iter().map(|(&i, &n)| (i, n)).collect()
         })
-    }
-
-    /// 拆掉的站点的盘里东西，交给调用方掉落。
-    pub(crate) fn take_spilled(&mut self) -> Vec<mw_machine::Dropped> {
-        std::mem::take(&mut self.spilled)
-    }
-
-    /// 站点拆除时清掉它的盘。
-    pub(crate) fn spill(&mut self, pos: BlockPos) {
-        let Some(shelf) = self.trays.remove(&pos) else {
-            return;
-        };
-        let items: Vec<(u32, u32)> = std::mem::take(&mut lock(&shelf).0).into_iter().collect();
-        if !items.is_empty() {
-            self.spilled.push(mw_machine::Dropped {
-                pos,
-                items,
-                fluids: Vec::new(),
-            });
-        }
     }
 
     pub(crate) fn encode_trays(&self) -> Vec<u8> {

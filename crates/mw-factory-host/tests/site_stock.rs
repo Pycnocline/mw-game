@@ -19,6 +19,9 @@ impl Stocked for CrateView {
     fn stock(&self) -> Vec<(String, u64)> {
         vec![("fish_raw".into(), self.0)]
     }
+    fn held(&self) -> Vec<(String, u64)> {
+        vec![("fish_raw".into(), 3)]
+    }
 }
 
 impl Site for Crate {
@@ -119,4 +122,11 @@ fn produce_lands_in_the_tray_and_pipes_drain_it() {
     let chest = chests.chest_at(&world, at(2)).unwrap();
     let id = state.industry.items().id("fish_raw").unwrap().0;
     assert_eq!(chest.read().unwrap().count_of(id), 10);
+    // 拆掉站点：还没出货的料掉出来。
+    world.set_block(at(0), AIR);
+    let dropped = step(&mut state, &mut world, &mut chests);
+    assert!(
+        dropped.iter().any(|d| d.items == vec![(id, 3)]),
+        "{dropped:?}"
+    );
 }

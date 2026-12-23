@@ -76,6 +76,14 @@ impl Stocked for EnrichView {
         self.out.stock()
     }
 
+    fn held(&self) -> Vec<(String, u64)> {
+        let mut held = self.out.stock();
+        if let Some((kind, n)) = self.queue {
+            held.push((ENRICH_ORES[usize::from(kind)].0.into(), u64::from(n)));
+        }
+        held
+    }
+
     fn accepts(&self, item: &str) -> u64 {
         let Some(i) = ore_index(item) else {
             return 0;

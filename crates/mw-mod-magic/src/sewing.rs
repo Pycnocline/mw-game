@@ -31,6 +31,14 @@ impl Stocked for SewingView {
         self.out.stock()
     }
 
+    fn held(&self) -> Vec<(String, u64)> {
+        let mut held = self.out.stock();
+        if self.cloth > 0 {
+            held.push(("cloth".into(), u64::from(self.cloth)));
+        }
+        held
+    }
+
     fn accepts(&self, item: &str) -> u64 {
         if item == "cloth" {
             u64::from(SEWING_CAP.saturating_sub(self.cloth))

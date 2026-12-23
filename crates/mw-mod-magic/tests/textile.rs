@@ -22,6 +22,7 @@ fn sewing_consumes_cloth_and_ships_the_garment() {
 fn leftover_cloth_can_be_withdrawn() {
     let mut table = SewingView::place(&[]).unwrap();
     table.edit("store", &["cloth", "5"]).unwrap();
+    assert_eq!(table.held(), [("cloth".into(), 5)]);
     table.edit("withdraw", &[]).unwrap();
     assert_eq!(table.cloth, 0);
     assert_eq!(table.stock(), [("cloth".into(), 5)]);
