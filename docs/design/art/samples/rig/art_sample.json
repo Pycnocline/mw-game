@@ -1,0 +1,236 @@
+{
+ "art_sample": {
+  "size": [
+   2,
+   2,
+   1
+  ],
+  "groups": [
+   {
+    "solids": [
+     {
+      "box": [
+       0,
+       0,
+       0,
+       32,
+       3,
+       16
+      ],
+      "tex": {
+       "all": "rig_stone"
+      }
+     },
+     {
+      "box": [
+       2,
+       3,
+       2,
+       6,
+       24,
+       6
+      ],
+      "tex": {
+       "all": "rig_timber"
+      }
+     },
+     {
+      "box": [
+       26,
+       3,
+       2,
+       30,
+       24,
+       6
+      ],
+      "tex": {
+       "all": "rig_timber"
+      }
+     },
+     {
+      "box": [
+       2,
+       24,
+       2,
+       30,
+       27,
+       6
+      ],
+      "tex": {
+       "all": "rig_darkwood"
+      }
+     },
+     {
+      "drum": {
+       "axis": "y",
+       "at": [
+        16,
+        0,
+        10
+       ],
+       "radius": 6,
+       "hollow": 0,
+       "span": [
+        3,
+        12
+       ],
+       "sides": 10
+      },
+      "tex": {
+       "all": "rig_bronze",
+       "cap": "rig_darkwood"
+      }
+     },
+     {
+      "box": [
+       14,
+       3,
+       0,
+       18,
+       8,
+       1
+      ],
+      "tex": {
+       "all": "rig_brass"
+      }
+     }
+    ]
+   },
+   {
+    "ops": [
+     {
+      "spin": {
+       "axis": "z",
+       "pivot": [
+        16,
+        18,
+        0
+       ],
+       "period": 4
+      }
+     }
+    ],
+    "solids": [
+     {
+      "drum": {
+       "axis": "z",
+       "at": [
+        16,
+        18,
+        0
+       ],
+       "radius": 7,
+       "hollow": 5,
+       "span": [
+        6.5,
+        8
+       ],
+       "sides": 10
+      },
+      "tex": {
+       "all": "rig_bronze",
+       "cap": "rig_bronze"
+      }
+     },
+     {
+      "box": [
+       10,
+       17,
+       6.8,
+       22,
+       19,
+       7.8
+      ],
+      "tex": {
+       "all": "rig_timber"
+      }
+     },
+     {
+      "box": [
+       15,
+       12,
+       6.8,
+       17,
+       24,
+       7.8
+      ],
+      "tex": {
+       "all": "rig_timber"
+      }
+     }
+    ]
+   },
+   {
+    "ops": [
+     {
+      "slide": {
+       "dir": [
+        0,
+        1,
+        0
+       ],
+       "curve": {
+        "period": 2,
+        "keys": [
+         [
+          0,
+          0
+         ],
+         [
+          0.5,
+          -5
+         ],
+         [
+          1,
+          0
+         ],
+         [
+          2,
+          0
+         ]
+        ],
+        "ease": true
+       }
+      }
+     }
+    ],
+    "solids": [
+     {
+      "box": [
+       13,
+       17,
+       8,
+       19,
+       21,
+       12
+      ],
+      "tex": {
+       "all": "rig_cast"
+      }
+     }
+    ]
+   },
+   {
+    "when": [
+     "run"
+    ],
+    "solids": [
+     {
+      "box": [
+       27,
+       27,
+       3,
+       29,
+       29,
+       5
+      ],
+      "tex": {
+       "all": "rig_brass"
+      },
+      "glow": true
+     }
+    ]
+   }
+  ]
+ }
+}

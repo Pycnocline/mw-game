@@ -4,7 +4,7 @@
 用法：python3 -B tools/art_handoff.py <包目录> <包目录64> <输出目录>
 
 输出：
-  catalog.csv        每张贴图一行：名称、类别、用途、色板、绘制难度、重画优先级
+  catalog.csv        每张颜色贴图一行：类别、尺寸、现状、优先级、引用方块、主色板
   sheets/<类别>.png  带文件名的联系表（最近邻放大），设计师不用开命令行就能浏览
   summary.md         各类别数量与重画优先级汇总（给任务拆分用）
 
@@ -20,11 +20,12 @@ from collections import Counter, defaultdict
 
 from PIL import Image, ImageDraw
 
+from pack_handdrawn import NAMES
+
 CELL = 96  # 联系表里每张图的放大尺寸
 COLS = 10
 PAGE_ROWS = 8
 
-ORE = re.compile(r"^(ore|stone_ore|.*_ore)(_|$)|ore_overlay")
 
 
 def load_usage(pack):
@@ -61,34 +62,40 @@ def load_usage(pack):
     return use
 
 
-def classify(kind, stem, u):
-    """返回（类别，子类，用途说明）。"""
+# 方块贴图按文件名前缀分组；没列到的归“地形与自然方块”。
+GROUPS = (
+    ("机器与设备外壳", "tech vault plant chest workbench steam factory fractionator signal voyage vehicle exp realm"),
+    ("立体造型材质", "rig"),
+    ("线缆管道", "cable pipe tube conduit"),
+    ("分组标签", "tag"),
+    ("流体与透明", "fluid water lava"),
+    ("植物", "flora leaves flower crop wild specialty tall log"),
+    ("建筑与装饰", "deco dye cloth carpet door lamp campfire ruin"),
+    ("特效", "break"),
+    ("矿石", "ore outcrop"),
+)
+PREFIX = {word: group for group, words in GROUPS for word in words.split()}
+ITEM_GROUPS = (("creature_", "生物"), ("mob_", "生物"), ("player_", "人物"))
+
+
+def classify(kind, stem, u, fronted):
+    """返回（类别，子类，用途说明）。`fronted` 是有 `_front` 面的贴图组，都算机器。"""
     if kind == "gui":
         return "界面", "gui", "界面皮肤，九宫格或固定控件"
+    head = stem.split("_")[0]
     if kind == "item":
-        for pre, cat in (("bucket", "桶"), ("cable_t", "线缆管道图标"), ("tube_t", "线缆管道图标"),
-                         ("ingot", "材料形态"), ("dust", "材料形态"), ("plate", "材料形态"),
-                         ("gear", "材料形态"), ("rod", "材料形态"), ("nugget", "材料形态")):
+        for pre, cat in ITEM_GROUPS:
             if stem.startswith(pre):
-                return "物品图标", cat, "物品栏、快捷栏、掉落物图标，16 格设计坐标"
-        return "物品图标", "其他物品", "物品栏、快捷栏、掉落物图标，16 格设计坐标"
-    if re.match(r"(cable|tube|pipe|conduit)_", stem) or u["model"] == "connector":
-        return "线缆管道", "部件", "三维连接器的核心、臂、轨道、辉光；必须完全不透明"
-    if u["template"] == "machine" or re.search(r"_(front|side|top)$", stem) and u["template"]:
-        return "机器", "外壳与正面", "珍珠金属外壳，正面是彩色屏幕；正面永远朝左面"
-    if stem.startswith("tag_"):
-        return "分组标签", "图标", "深色底白色图形，运行时乘标签颜色"
-    if stem.startswith("biome_surface"):
-        return "地形", "群系地表", "按群系变化的地表，保持噪点风格"
+                return "生物与人物皮肤", cat, "模型部件的皮肤贴图"
+        return "物品图标", head, "物品栏、快捷栏、掉落物图标，16 格设计坐标"
     if u["model"] == "cross":
         return "植物", "十字面片", "镂空，两片交叉；不用半透明"
-    if ORE.search(stem):
-        return "矿石", "矿脉", "岩石底图叠矿点，暖色矿物斑点"
-    if stem in ("water", "lava") or "fluid" in stem or u["render"] == "translucent":
-        return "流体与透明", "半透明", "只有水和玻璃类允许半透明"
-    if u["tint"] or stem.startswith(("grass", "leaves")):
-        return "地形", "随群系染色", "用灰度绘制，运行时乘色图"
-    return "地形", "方块表面", "无缝贴图，噪声回绕，3 个相邻色阶为主"
+    group = PREFIX.get(head, "地形与自然方块")
+    if stem in NAMES or group == "地形与自然方块" and re.sub(r"_(front|side|top)$", "", stem) in fronted:
+        group = "机器与设备外壳"
+    if re.search(r"(^|_)ore(_|$)", stem):
+        group = "矿石"
+    return group, head, "方块或部件表面"
 
 
 def palette(img, n=5):
@@ -104,9 +111,9 @@ def native(im16, im64):
     return im64.convert("RGBA").tobytes() != im16.convert("RGBA").resize(im64.size, Image.NEAREST).tobytes()
 
 
-def priority(cat, nat, anim):
-    if cat in ("界面", "物品图标") and not nat:
-        return "P1", "整张重画（16 像素放大件，高分辨率下发糊）"
+def priority(cat, nat, anim, hand):
+    if hand:
+        return "", "已是手绘稿"
     if not nat:
         return "P1", "整张重画（16 像素放大件，高分辨率下发糊）"
     return "P2", "原生程序绘制，保留结构，只调细节和质感"
@@ -137,9 +144,10 @@ def main(p16, p64, out):
     os.makedirs(f"{out}/sheets", exist_ok=True)
     use = load_usage(p16)
     rows, groups = [], defaultdict(list)
+    fronted = {f[:-10] for f in os.listdir(f"{p16}/textures/block") if f.endswith("_front.png")}
     for kind in ("block", "item", "gui"):
         for fn in sorted(os.listdir(f"{p16}/textures/{kind}")):
-            if not fn.endswith(".png"):
+            if not fn.endswith(".png") or fn.endswith("_m.png"):
                 continue
             stem = fn[:-4]
             u = use[stem] if kind == "block" else {"blocks": [], "template": "", "render": "",
@@ -147,17 +155,16 @@ def main(p16, p64, out):
             path = f"{p16}/textures/{kind}/{fn}"
             im = Image.open(path)
             nat = native(im, Image.open(f"{p64}/textures/{kind}/{fn}"))
-            cat, sub, role = classify(kind, stem, u)
-            prio, how = priority(cat, nat, u["anim"])
+            cat, sub, role = classify(kind, stem, u, fronted)
+            hand = kind == "block" and stem.removesuffix("_m") in NAMES
+            prio, how = priority(cat, nat, u["anim"], hand)
             alpha = im.convert("RGBA").getextrema()[3][0] < 255
             rows.append({
-                "文件": f"textures/{kind}/{fn}", "名称": stem, "类别": cat, "子类": sub,
-                "用途": role, "尺寸16": f"{im.width}x{im.height}",
+                "文件": f"textures/{kind}/{fn}", "类别": cat, "子类": sub, "尺寸": f"{im.width}x{im.height}",
+                "现状": "已手绘" if hand else "脚本占位", "优先级": prio,
                 "动画": "是" if u["anim"] else "", "染色": "灰度绘制" if u["tint"] else "",
-                "透明": "有透明像素" if alpha else "完全不透明",
-                "渲染": u["render"], "引用方块": ";".join(sorted(set(u["blocks"]))[:4]),
-                "主色板": palette(im), "原生绘制": "是" if nat else "否",
-                "优先级": prio, "重画方式": how,
+                "透明": "是" if alpha else "", "引用方块": ";".join(sorted(set(u["blocks"]))[:2]),
+                "主色板": palette(im, 3),
             })
             groups[cat].append((stem, path, u["anim"]))
     with open(f"{out}/catalog.csv", "w", newline="", encoding="utf-8-sig") as f:
@@ -166,11 +173,12 @@ def main(p16, p64, out):
         w.writerows(rows)
     for cat, items in groups.items():
         sheet(items, cat, out)
-    cnt = Counter((r["类别"], r["优先级"]) for r in rows)
+    cnt = Counter((r["类别"], r["现状"]) for r in rows)
     with open(f"{out}/summary.md", "w", encoding="utf-8") as f:
-        f.write(f"# 重画范围汇总\n\n共 {len(rows)} 张贴图。\n\n| 类别 | 数量 | P1 整张重画 | P2 精修 |\n| --- | --- | --- | --- |\n")
-        for cat in groups:
-            f.write(f"| {cat} | {len(groups[cat])} | {cnt[(cat, 'P1')]} | {cnt[(cat, 'P2')]} |\n")
+        f.write(f"# 贴图清点\n\n由 `tools/art_handoff.py` 生成。颜色贴图共 {len(rows)} 张（材质图 `_m.png` 不单列）。\n\n"
+                "| 类别 | 数量 | 脚本占位 | 已手绘 |\n| --- | --- | --- | --- |\n")
+        for cat in sorted(groups):
+            f.write(f"| {cat} | {len(groups[cat])} | {cnt[(cat, '脚本占位')]} | {cnt[(cat, '已手绘')]} |\n")
     print(len(rows), "textures,", len(groups), "categories")
 
 

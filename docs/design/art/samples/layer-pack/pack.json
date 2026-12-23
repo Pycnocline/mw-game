@@ -1,0 +1,10 @@
+{
+  "format_version": 1,
+  "id": "art-sample",
+  "name": "Art sample",
+  "version": "1.0.0",
+  "tile_size": 16,
+  "authors": ["mw-game contributors"],
+  "license": "Project asset",
+  "description": "Delivery sample: one block with its surface map and one item icon."
+}
