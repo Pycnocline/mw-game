@@ -20,8 +20,7 @@ impl VoxelGame {
         if !self.sculpt_allowed {
             return false;
         }
-        // 笔刷直接改方块，联机还没有通道。
-        let brush = self.remote_edits.is_none() && self.sculpt.brush().is_some();
+        let brush = self.sculpt.brush().is_some();
         if brush && input.use_pressed {
             let hit = raycast(
                 &WorldView::new(self.dim.streamer.world(), &*self.registry),
@@ -33,6 +32,11 @@ impl VoxelGame {
                 return false;
             };
             let center = BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z);
+            // 联机由服务端落笔，本机只发命令。
+            if self.remote_edits.is_some() {
+                self.send_sculpt_brush(center);
+                return true;
+            }
             let mut session = std::mem::take(&mut self.sculpt);
             let res = session.exec_brush(&mut super::world::GameSculptWorld::new(self), center);
             self.sculpt = session;

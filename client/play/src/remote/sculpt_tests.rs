@@ -1,7 +1,7 @@
 //! 联机选区权杖：点两下记角并告诉服务端，不挖不放。
 
 use super::tests::remote;
-use crate::{RemoteSculpt, SculptRequest};
+use crate::{RemoteSculpt, SculptBrushRequest, SculptRequest};
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos};
 
 #[test]
@@ -41,4 +41,35 @@ fn the_wand_marks_corners_and_tells_the_server() {
     });
     assert!(game.step_sculpt_tool(&input, &mut out, &mut Vec::new()));
     assert_eq!(game.take_remote_lines(), ["//pos1 2 2 2", "//pos2 2 2 2"]);
+}
+
+#[test]
+fn a_bound_brush_sends_where_it_was_clicked() {
+    let mut game = remote();
+    game.apply_remote_chunk(ChunkPos::new(0, 0, 0), Chunk::default());
+    let brush = SculptBrushRequest::Sphere {
+        pattern: "stone".into(),
+        radius: 2,
+    };
+    let bound = game.remote_sculpt(SculptRequest::Brush(brush));
+    assert!(matches!(bound, RemoteSculpt::Local(Ok(_))), "{bound:?}");
+    let input = mw_player::FrameInput {
+        use_pressed: true,
+        ..Default::default()
+    };
+    let view = mw_player::WorldView::new(game.dim.streamer.world(), &*game.registry);
+    let mut out = game.player.update(&view, &input, 0.0);
+    // 在视线前方三格放一块石头让它点中。
+    let p = out.camera.eye + game.player.look.direction().as_dvec3() * 3.0;
+    let at = BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
+    let stone = game.registry.lookup("base:stone").unwrap();
+    let mut chunk = Chunk::default();
+    chunk.set(at.local(), stone);
+    game.apply_remote_chunk(at.chunk(), chunk);
+    assert!(game.step_sculpt_tool(&input, &mut out, &mut Vec::new()));
+    let line = format!("//brushat {} {} {} sphere stone 2", at.x, at.y, at.z);
+    assert_eq!(game.take_remote_lines(), [line]);
+    game.remote_sculpt(SculptRequest::Brush(SculptBrushRequest::Off));
+    assert!(!game.step_sculpt_tool(&input, &mut out, &mut Vec::new()));
+    assert!(game.take_remote_lines().is_empty());
 }

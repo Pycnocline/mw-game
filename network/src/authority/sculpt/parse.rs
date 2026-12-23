@@ -1,8 +1,8 @@
 //! 服务端体素雕刻子命令参数解析（与聊天解析器保持同一语法，无客户端包依赖）。
 
-use super::op::SculptOp;
+use super::op::{Brush, SculptOp};
 use anyhow::{bail, Result};
-use mw_sculpt::MAX_SMOOTH_ITERATIONS;
+use mw_sculpt::{MAX_RADIUS, MAX_SMOOTH_ITERATIONS};
 
 fn pos_u32(s: &str) -> Result<u32> {
     let v: u32 = s.parse()?;
@@ -87,6 +87,36 @@ fn parse_cyl(rest: &[&str], hollow: bool) -> Result<SculptOp> {
         rz,
         height,
         hollow,
+    })
+}
+
+fn parse_brush(rest: &[&str]) -> Result<SculptOp> {
+    let usage = "usage: //brushat <x> <y> <z> sphere|cyl|smooth ...";
+    let [x, y, z, kind, args @ ..] = rest else {
+        bail!(usage);
+    };
+    let brush = match (*kind, args) {
+        ("sphere", [p, r]) => Brush::Sphere {
+            pattern: p.to_ascii_lowercase(),
+            radius: pos_u32(r)?,
+        },
+        ("cyl", [p, r, h]) => Brush::Cyl {
+            pattern: p.to_ascii_lowercase(),
+            radius: pos_u32(r)?,
+            height: pos_u32(h)?,
+        },
+        ("smooth", [r, n]) => Brush::Smooth {
+            radius: pos_u32(r)?,
+            iterations: pos_u32(n)?.min(MAX_SMOOTH_ITERATIONS),
+        },
+        _ => bail!(usage),
+    };
+    if brush.reach() > MAX_RADIUS {
+        bail!("brush exceeds max {MAX_RADIUS}");
+    }
+    Ok(SculptOp::BrushAt {
+        center: [x.parse()?, y.parse()?, z.parse()?],
+        brush,
     })
 }
 
@@ -234,6 +264,7 @@ pub(super) fn parse_op(args: &[String]) -> Result<SculptOp> {
         "redo" => Ok(SculptOp::Redo {
             steps: opt_u32(rest, 1)?,
         }),
+        "brushat" => parse_brush(rest),
         "wand" | "brush" => bail!("{lower} requires a client session"),
         other => bail!("unknown sculpt subcommand: {other}"),
     }

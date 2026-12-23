@@ -242,6 +242,7 @@ impl VoxelGame {
             sculpt: Default::default(),
             sculpt_allowed: false,
             sculpt_attack_was_held: false,
+            sculpt_brush_line: None,
             chip_clip: Default::default(),
             pack_plan,
             saved_packs,

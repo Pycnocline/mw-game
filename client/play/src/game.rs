@@ -73,6 +73,8 @@ pub struct VoxelGame {
     pub(crate) sculpt: mw_sculpt::SculptSession,
     pub(crate) sculpt_allowed: bool,
     pub(crate) sculpt_attack_was_held: bool,
+    /// 联机笔刷的 `//brushat` 参数。
+    pub(crate) sculpt_brush_line: Option<String>,
     pub(crate) chip_clip: crate::chip::ChipClip,
     /// 当前会话已解析的确定性玩法包装配计划。
     pub(crate) pack_plan: mw_runtime::PackPlan,

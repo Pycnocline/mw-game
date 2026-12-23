@@ -95,10 +95,43 @@ pub(super) enum SculptOp {
     Drain {
         radius: u32,
     },
+    /// 客户端笔刷点中 `center` 时发来的一下。
+    BrushAt {
+        center: [i32; 3],
+        brush: Brush,
+    },
     Undo {
         steps: u32,
     },
     Redo {
         steps: u32,
     },
+}
+
+/// 笔刷的形状和参数；图样到落笔时才按服务端方块表解析。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum Brush {
+    Sphere {
+        pattern: String,
+        radius: u32,
+    },
+    Cyl {
+        pattern: String,
+        radius: u32,
+        height: u32,
+    },
+    Smooth {
+        radius: u32,
+        iterations: u32,
+    },
+}
+
+impl Brush {
+    /// 落笔点各方向最多够到多远。
+    pub(super) fn reach(&self) -> u32 {
+        match self {
+            Self::Sphere { radius, .. } | Self::Smooth { radius, .. } => *radius,
+            Self::Cyl { radius, height, .. } => (*radius).max(*height),
+        }
+    }
 }
