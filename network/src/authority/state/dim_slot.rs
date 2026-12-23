@@ -37,6 +37,10 @@ pub(in crate::authority) struct DimSlot {
     pub(super) circuit: crate::authority::circuit::CircuitHost,
     /// 该维度的附着空间。
     pub(super) decks: crate::authority::decks::Decks,
+    /// 该维度的普通世界掉落碰撞场。
+    pub(super) drop_field: crate::authority::drop_field::ServerDropField,
+    /// 该维度的附着空间掉落解析器。
+    pub(super) space_drops: crate::authority::drop_space::ServerSpaceDrops,
     /// 该维度的工厂线：机器按坐标属于所在维度，各维度有自己的工厂状态与域修订。
     pub(super) factory: Option<crate::authority::factory::FactoryHost>,
 }
@@ -52,6 +56,10 @@ impl DimSlot {
             crate::authority::decks::Decks,
         ),
         factory: Option<crate::authority::factory::FactoryHost>,
+        (drop_field, space_drops): (
+            crate::authority::drop_field::ServerDropField,
+            crate::authority::drop_space::ServerSpaceDrops,
+        ),
     ) -> Self {
         Self {
             last_terrain_rev: world.revision(super::TERRAIN_ID).unwrap_or(0),
@@ -69,6 +77,8 @@ impl DimSlot {
             wildlife,
             circuit,
             decks,
+            drop_field,
+            space_drops,
             factory,
         }
     }
@@ -92,6 +102,8 @@ impl AuthorityState {
         swap(&mut self.wildlife, &mut slot.wildlife);
         swap(&mut self.circuit, &mut slot.circuit);
         swap(&mut self.decks, &mut slot.decks);
+        swap(&mut self.drop_field, &mut slot.drop_field);
+        swap(&mut self.space_drops, &mut slot.space_drops);
         swap(&mut self.factory, &mut slot.factory);
     }
 

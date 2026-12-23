@@ -1,5 +1,8 @@
 //! 掉落物系统对外的事件与只读快照类型。
 
+use mw_drops::DropLocation;
+use std::collections::BTreeMap;
+
 /// 单次玩家靠近拾取掉落物后向同刻后续阶段发出的事件。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DropCollected {
@@ -43,4 +46,16 @@ pub struct DropsSnapshot {
     pub total_picked: u64,
     /// 当前全部掉落物视图，按编号升序排列。
     pub drops: Vec<DropView>,
+    /// 非普通世界掉落物的空间归属表（稀疏：未列出的堆位于普通世界默认空间）。
+    pub locs: BTreeMap<u64, DropLocation>,
+}
+
+impl DropsSnapshot {
+    /// 查询掉落物所属维度、附着空间与参考系；默认普通世界。
+    pub fn location_of(&self, id: u64) -> DropLocation {
+        self.locs
+            .get(&id)
+            .cloned()
+            .unwrap_or_else(DropLocation::overworld)
+    }
 }

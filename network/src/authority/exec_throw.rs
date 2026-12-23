@@ -55,9 +55,13 @@ impl DropsRead for SpawnView {
     }
 }
 
-/// 掉落差量对应的世界写入载荷。只有一次生成、没有取走的差量（丢出）改写成 `spawn` 文本命令；
-/// 其余差量（拾取）按原样编码。
-pub(super) fn payload(st: &AuthorityState, stage: &DropsStage) -> Result<Vec<u8>> {
+/// 掉落差量对应的世界写入载荷。只有一次生成、没有取走的差量（丢出）改写成 `spawn` / `spawn_in` 文本命令；
+/// 其余差量（拾取）按原样编码。玩家位于附着空间内时携带 `(dim, space_id, frame)`。
+pub(super) fn payload(
+    st: &AuthorityState,
+    player: mw_session::PlayerId,
+    stage: &DropsStage,
+) -> Result<Vec<u8>> {
     use mw_runtime::action::Stage;
     let [spawn] = stage.spawns() else {
         if stage.spawns().is_empty() {
@@ -71,6 +75,24 @@ pub(super) fn payload(st: &AuthorityState, stage: &DropsStage) -> Result<Vec<u8>
     let item = table_index(st, &spawn.key).ok_or_else(|| anyhow!("item not in world table"))?;
     let mm = |v: [f32; 3]| v.map(|c| (c * 1000.0).round() as i32);
     let (pos, vel) = (mm(spawn.pos), mm(spawn.vel));
+    if let Some(aboard) = st.aboard(player) {
+        let loc = mw_mod_drops::DropLocation::in_space(st.cur_dim.as_str(), aboard.space);
+        return Ok(format!(
+            "spawn_in {} {} {} {} {} {} {item} {} {} {} 1 {} {}",
+            pos[0],
+            pos[1],
+            pos[2],
+            vel[0],
+            vel[1],
+            vel[2],
+            spawn.count,
+            spawn.delay_ms,
+            loc.dim,
+            aboard.space,
+            loc.frame
+        )
+        .into_bytes());
+    }
     Ok(format!(
         "spawn {} {} {} {} {} {} {item} {} {}",
         pos[0], pos[1], pos[2], vel[0], vel[1], vel[2], spawn.count, spawn.delay_ms

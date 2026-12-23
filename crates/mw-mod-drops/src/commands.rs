@@ -66,6 +66,67 @@ pub(crate) fn exec_cmd(
             sys.dirty = true;
             Ok(id.to_le_bytes().to_vec())
         }
+        "spawn_in" => {
+            let pos = parse_pos(&mut parts)?;
+            let vel = [
+                mm_to_m(next_num(&mut parts, "vx_mm")?),
+                mm_to_m(next_num(&mut parts, "vy_mm")?),
+                mm_to_m(next_num(&mut parts, "vz_mm")?),
+            ];
+            let item: u32 = next_num(&mut parts, "item")?;
+            let count: u32 = next_num(&mut parts, "count")?;
+            let delay_ms: u32 = next_num(&mut parts, "delay_ms")?;
+            let dim = parts.next().ok_or("参数 dim 缺失")?;
+            let space_tag: u8 = next_num(&mut parts, "space_tag")?;
+            let space = match space_tag {
+                0 => None,
+                1 => Some(next_num::<u32>(&mut parts, "space_id")?),
+                _ => return Err("参数 space_tag 非法".into()),
+            };
+            let frame = parts.next().ok_or("参数 frame 缺失")?;
+            ensure_end(&mut parts)?;
+            if count == 0 || dim.is_empty() || frame.is_empty() {
+                return Err("掉落物数量或空间标识非法".into());
+            }
+            if sys.drops.is_empty() {
+                sys.now_ms = now_ms;
+            }
+            let loc = mw_drops::DropLocation::with_frame(dim, space, frame);
+            let id = sys
+                .drops
+                .spawn_with_in(loc, pos, vel, item, 0, count, delay_ms as f32 / 1000.0)
+                .ok_or("掉落物生成失败或场内数量已达上限")?;
+            sys.total_spawned += u64::from(count);
+            sys.dirty = true;
+            Ok(id.to_le_bytes().to_vec())
+        }
+        "move_loc" => {
+            let id: u64 = next_num(&mut parts, "id")?;
+            let pos = parse_pos(&mut parts)?;
+            let vel = [
+                mm_to_m(next_num(&mut parts, "vx_mm")?),
+                mm_to_m(next_num(&mut parts, "vy_mm")?),
+                mm_to_m(next_num(&mut parts, "vz_mm")?),
+            ];
+            let dim = parts.next().ok_or("参数 dim 缺失")?;
+            let space_tag: u8 = next_num(&mut parts, "space_tag")?;
+            let space = match space_tag {
+                0 => None,
+                1 => Some(next_num::<u32>(&mut parts, "space_id")?),
+                _ => return Err("参数 space_tag 非法".into()),
+            };
+            let frame = parts.next().ok_or("参数 frame 缺失")?;
+            ensure_end(&mut parts)?;
+            if dim.is_empty() || frame.is_empty() {
+                return Err("空间标识非法".into());
+            }
+            let loc = mw_drops::DropLocation::with_frame(dim, space, frame);
+            if !sys.drops.transfer_to(id, loc, pos, vel) {
+                return Err(format!("掉落物 {id} 不存在"));
+            }
+            sys.dirty = true;
+            Ok(id.to_le_bytes().to_vec())
+        }
         "scatter" => {
             let pos = parse_pos(&mut parts)?;
             let item: u32 = next_num(&mut parts, "item")?;

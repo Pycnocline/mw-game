@@ -57,6 +57,8 @@ impl AuthorityState {
             )
             .unwrap(),
             decks: Default::default(),
+            drop_field: Default::default(),
+            space_drops: Default::default(),
             farm: None,
             husbandry: None,
             combat: None,

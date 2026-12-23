@@ -74,12 +74,22 @@ fn build_slot(
     dir: &Path,
     host: &Host<'_>,
 ) -> Result<DimSlot> {
+    let drop_field =
+        crate::authority::drop_field::ServerDropField::with_table(Arc::clone(&st.block_table));
+    let space_drops = crate::authority::drop_space::ServerSpaceDrops::default();
     let mut set = ModuleSet::new();
     set.add(TerrainModule::new((*st.blocks).clone(), BTreeMap::new()));
     // 玩法包与主维度同一份装配计划：每个维度的世界里各有一份玩法域状态。
     let plan = st.world.pack_plan().cloned();
     if st.drops_enabled {
-        crate::authority::pack_wire::add_drops(&mut set, plan.as_ref(), &st.blocks, None);
+        crate::authority::pack_wire::add_drops_with_field(
+            &mut set,
+            plan.as_ref(),
+            &st.blocks,
+            None,
+            Arc::new(drop_field.clone()),
+            Arc::new(space_drops.clone()),
+        );
     }
     if let Some(plan) = &plan {
         set.with_pack_plan(plan.clone());
@@ -144,5 +154,6 @@ fn build_slot(
         wildlife,
         (circuit, decks),
         factory,
+        (drop_field, space_drops),
     ))
 }

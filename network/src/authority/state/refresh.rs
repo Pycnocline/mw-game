@@ -1,7 +1,7 @@
 //! 基于脏集与掉落物差量的两阶段发布刷新（短读锁取引用 → 无锁编码 → 短写锁替换）。
 
 use super::{beams, AuthorityState};
-use crate::authority::publish::group_drops_in;
+use crate::authority::publish::group_drops_with_meta;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use crate::sync::{Entity, Publication, Scene};
 use anyhow::{anyhow, Context, Result};
@@ -65,10 +65,20 @@ where
 
     let new_drops: Option<BTreeMap<ChunkPos, BTreeMap<u64, Entity>>> = if drops_changed {
         let grouped = if st.drops_enabled {
+            let now_ms = st.world.now_ms();
+            let dim = st.cur_dim.as_str();
+            let version = st.next_scene_rev;
             match st.world.snapshot_of::<DropsSnapshot>(DROPS_ID) {
-                Some((_, snap)) => group_drops_in(snap, &st.items, st.explicit_items, |pos| {
-                    terrain.chunks.contains_key(pos)
-                })?,
+                Some((_, snap)) => group_drops_with_meta(
+                    snap,
+                    &st.items,
+                    st.explicit_items,
+                    dim,
+                    &st.decks,
+                    now_ms,
+                    version,
+                    |pos| terrain.chunks.contains_key(pos),
+                )?,
                 None => BTreeMap::new(),
             }
         } else {

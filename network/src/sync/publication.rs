@@ -2,7 +2,7 @@
 use super::tables::TableHead;
 use super::wire;
 use anyhow::{ensure, Result};
-use mw_wire::{decode_drop_payload, DROP_ENTITY_KIND};
+use mw_wire::{decode_drop_any, DROP_ENTITY_KIND};
 use mw_world::{Chunk, ChunkPos, NameTable, WaterTones};
 mod encode;
 pub(super) use encode::table_frames;
@@ -188,7 +188,7 @@ fn validate_scene(current: &Scene, names: &NameTable, items: &NameTable) -> Resu
     let item_len = u32::try_from(items.names().len())?;
     for entity in current.entities.values() {
         if entity.kind == DROP_ENTITY_KIND {
-            wire(decode_drop_payload(&entity.data, item_len))?;
+            wire(decode_drop_any(&entity.data, item_len))?;
         }
     }
     Ok(())

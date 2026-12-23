@@ -42,6 +42,7 @@ fn make_save(dir: &Path) -> Result<Registry> {
     let mut chunk = Chunk::default();
     for (at, id) in [
         ((0, 0, 0), STONE),
+        ((1, 0, 1), STONE),
         ((2, 1, 0), SAND),
         ((1, 1, 2), STONE),
         ((12, 1, 0), SAND),

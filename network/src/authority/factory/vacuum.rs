@@ -41,9 +41,26 @@ impl AuthorityState {
         }
     }
 
+    /// 推进掉落碰撞场与附着空间解析器，确保与权威地形和舱体姿态同拍。
+    pub(in crate::authority) fn sync_drop_fields(&self) {
+        if let Some((rev, terrain)) = self.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) {
+            self.drop_field.sync(rev, terrain);
+        }
+        if let Some((_, drops)) = self.world.snapshot_of::<DropsSnapshot>(DROPS_ID) {
+            self.space_drops.sync(
+                self.cur_dim.as_str(),
+                &self.decks,
+                &self.block_table,
+                self.world.now_ms(),
+                drops.locs.values().cloned(),
+            );
+        }
+    }
+
     /// 世界正常按固定刻调度。拍期夹在两刻之间时，先到拍期并只补掉落物理，
     /// 再推进到本刻末尾。这样 200ms 的世界刻也能在 500ms 使用准确的堆位置和冷却。
     pub(in crate::authority) fn step_world(&mut self) -> Result<()> {
+        self.sync_drop_fields();
         let end = self
             .world
             .now_ms()
@@ -87,7 +104,18 @@ impl AuthorityState {
             site.skip_to(now);
             return Ok(());
         };
-        let requests = site.candidates(now, snap.drops.iter().map(|d| (d.id, d.pos)));
+        let dim = self.cur_dim.as_str();
+        // 普通世界吸物箱只候选本维度外层空间掉落，严禁跨维度或跨空间吸入物品。
+        let requests = site.candidates(
+            now,
+            snap.drops
+                .iter()
+                .filter(|d| {
+                    let loc = snap.location_of(d.id);
+                    loc.space.is_none() && loc.dim == dim
+                })
+                .map(|d| (d.id, d.pos)),
+        );
         for group in requests.chunk_by(|a, b| a.chest == b.chest && a.now_ms == b.now_ms) {
             let stages = self.plan_vacuum(group)?;
             if !stages.drops.is_empty() {

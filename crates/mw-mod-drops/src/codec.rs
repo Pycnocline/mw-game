@@ -81,6 +81,7 @@ pub(crate) fn restore_state(
         queued,
         items: template.items.clone(),
         field: template.field.clone(),
+        space_resolver: template.space_resolver.clone(),
         fixed: template.fixed,
         rev: 0,
     })

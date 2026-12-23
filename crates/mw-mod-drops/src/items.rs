@@ -1,5 +1,6 @@
 //! 物品登记表与宿主地形的接入：稳定键与运行期编号互转。
 
+use crate::space::SpaceResolver;
 use crate::DropsSystem;
 use mw_drops::Field;
 use mw_items::{DataId, ItemData, ItemId, ItemRegistry};
@@ -20,6 +21,27 @@ impl DropsSystem {
         self
     }
 
+    /// 就地设置普通世界地形与水流碰撞场。
+    pub fn set_field(&mut self, field: Arc<dyn Field + Send + Sync>) {
+        self.field = Some(field);
+    }
+
+    /// 是否已接入宿主提供的真实碰撞场（未接入时回退到 `FlatField`）。
+    pub fn has_field(&self) -> bool {
+        self.field.is_some()
+    }
+
+    /// 接入附着空间碰撞场与参考系环境解析器。
+    pub fn with_space_resolver(mut self, resolver: Arc<dyn SpaceResolver>) -> Self {
+        self.space_resolver = Some(resolver);
+        self
+    }
+
+    /// 就地设置附着空间解析器。
+    pub fn set_space_resolver(&mut self, resolver: Arc<dyn SpaceResolver>) {
+        self.space_resolver = Some(resolver);
+    }
+
     /// 已接入的物品表。
     pub fn items(&self) -> Option<&Arc<ItemRegistry>> {
         self.items.as_ref()
@@ -30,11 +52,12 @@ impl DropsSystem {
         self.rev
     }
 
-    /// 复制配置（物品表、地形、地面高度、堆叠上限），不带掉落物与事件。
+    /// 复制配置（物品表、地形、空间解析器、地面高度、堆叠上限），不带掉落物与事件。
     pub(crate) fn clone_config(&self) -> DropsSystem {
         DropsSystem {
             items: self.items.clone(),
             field: self.field.clone(),
+            space_resolver: self.space_resolver.clone(),
             fixed: self.fixed,
             ground_y: self.ground_y,
             max_stack: self.max_stack,

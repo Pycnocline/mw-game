@@ -97,8 +97,9 @@ pub(super) fn before(
             dt > 0 && span >= ticks && span <= ticks.saturating_mul(u64::from(dt)),
             "invalid drops tick span"
         );
-        // 固定 64 Hz 按绝对边界取整。跨越拍期的世界刻可能多一次采样，
-        // 按修订数切分同一时间段，累计物理步和顺序与现场相同。
+        // 重放前同步真实地形场与附着空间解析器，避免重放误落到默认平面。
+        st.sync_drop_fields();
+        // 统一有理 120 Hz 按绝对边界取整。按修订数切分同一时间段，累计物理步和顺序与现场相同。
         let at = |i: u64| base + ((u128::from(span) * u128::from(i)) / u128::from(ticks)) as u64;
         for i in 0..ticks {
             DropsSystem::replay_physics_tick(&mut st.world, at(i), at(i + 1))

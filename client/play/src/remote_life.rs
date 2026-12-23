@@ -1,4 +1,5 @@
 //! 远端只读投影。生物、掉落分别用独立编号空间，表现插值不改权威位姿。
+use crate::remote_drops::{replace_chunk_drops, RemoteDropEntry};
 use crate::VoxelGame;
 use mw_mod_drops::ItemDrop;
 use mw_runtime::{ActorPose, ActorRecord};
@@ -19,18 +20,32 @@ pub struct RemoteActor {
     /// 毫度朝向。
     pub yaw_mdeg: i32,
 }
-/// 与地形同版的掉落物。
+/// 与地形同版的掉落物。携带外层坐标（归属区块）、局部坐标（随舱显示）、空间标识与采样时刻。
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RemoteDrop {
     /// 掉落编号。
     pub id: u64,
-    /// 毫米坐标。
+    /// 外层世界毫米坐标（决定归属区块）。
     pub pos_mm: [i32; 3],
+    /// 所属参考系内的局部毫米坐标（普通世界等于 `pos_mm`）。
+    pub local_pos_mm: [i32; 3],
+    /// 所属维度标识（例如 `"base:overworld"`）。
+    pub dim: String,
+    /// 所属附着空间编号（`None` 为普通世界）。
+    pub space_id: Option<u32>,
+    /// 所属参考系标识（例如 `"base:world"` 或 `"space:7"`）。
+    pub frame: String,
+    /// 权威采样时刻（游戏毫秒）。
+    pub time_ms: u64,
+    /// 单调递增发布版本号。
+    pub version: u64,
     /// 物品键。
     pub item: String,
     /// 数量。
     pub count: u32,
 }
 
+/// 单个远端掉落物的本地跟踪记录（已迁移至 `remote_drops` 模块）。
 #[derive(Default)]
 pub(crate) struct RemoteLife {
     pub(crate) records: BTreeMap<u64, ActorRecord>,
@@ -38,6 +53,10 @@ pub(crate) struct RemoteLife {
     /// 工程单位，只画不参与碰撞和点选。
     pub(crate) crew: crate::remote::crew::Units,
     pub(crate) drops: BTreeMap<u64, (ChunkPos, u64, ItemDrop)>,
+    /// 扩展元数据表（空间、参考系、局部坐标与采样时刻），与 `drops` 同键同生命周期。
+    pub(crate) drop_meta: BTreeMap<u64, RemoteDropEntry>,
+    /// 已见到或已移除的掉落物最高版本，防止乱序旧区块帧复活已移除物品。
+    pub(crate) drop_high_water: BTreeMap<u64, u64>,
     /// 只保留最后一扇窗口的权威副本，撤权或换维时清空。
     pub(crate) chest: Option<(BlockPos, BlockId, crate::chests::SharedChest)>,
     /// 全局发布号，合并同一轮场景差量和在线列表带来的吸物箱通知。
@@ -177,46 +196,7 @@ impl VoxelGame {
         }
         let items = &self.dim.simulation.state().base.items;
         state.scenes.insert(pos, revision);
-        let mut old = Vec::new();
-        state.drops.retain(|&id, (p, _, pile)| {
-            if *p != pos {
-                return true;
-            }
-            if watch.is_some_and(|(at, range)| {
-                (0..3).all(|i| at[i].abs_diff(pile.pos[i].floor() as i32) <= range)
-            }) {
-                old.push((id, pile.count));
-            }
-            false
-        });
-        for d in drops {
-            if chunk(d.pos_mm) != pos
-                || state
-                    .drops
-                    .get(&d.id)
-                    .is_some_and(|(_, r, _)| *r >= revision)
-            {
-                continue;
-            }
-            let key = d.item.strip_prefix("base:").unwrap_or(&d.item);
-            let item = items.id(key).map_or(u32::MAX, |id| id.0);
-            state.drops.insert(
-                d.id,
-                (
-                    pos,
-                    revision,
-                    ItemDrop {
-                        id: d.id,
-                        pos: d.pos_mm.map(|n| n as f32 / 1000.),
-                        vel: [0.; 3],
-                        item,
-                        count: d.count,
-                        age: 0.,
-                        delay: 0.,
-                    },
-                ),
-            );
-        }
+        let old = replace_chunk_drops(state, pos, revision, items, drops, watch);
         let reduced = old.into_iter().any(|(id, count)| {
             state
                 .drops
@@ -265,6 +245,7 @@ impl VoxelGame {
             state.chest = None;
         }
         state.drops.retain(|_, (p, _, _)| *p != pos);
+        state.drop_meta.retain(|_, e| e.chunk != pos);
         state.records.retain(|_, rec| chunk(rec.pose.pos_mm) != pos);
         state.motions.retain(|a| chunk(a.curr_pos_mm) != pos);
         state.crew.forget(pos);

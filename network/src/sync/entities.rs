@@ -1,32 +1,8 @@
 //! 把实体变化应用到场景，并校验、重映射掉落物载荷。
-use super::{wire, Entity, Scene};
+use super::decode_drops::remap_drop;
+use super::{Entity, Scene};
 use anyhow::{ensure, Context, Result};
-use mw_wire::{
-    decode_drop_payload, encode_drop_payload, DropPayload, EntityOp, ItemRemap, ItemTable,
-    DROP_ENTITY_KIND,
-};
-
-fn remap_drop(
-    kind: u16,
-    data: Vec<u8>,
-    item_table: &ItemTable,
-    item_remap: Option<&ItemRemap>,
-) -> Result<Vec<u8>> {
-    if kind != DROP_ENTITY_KIND {
-        return Ok(data);
-    }
-    let drop = wire(decode_drop_payload(&data, item_table.len()))?;
-    if let Some(remap) = item_remap {
-        let local_slot = remap.apply(drop.item_slot).context("unknown server item")?;
-        Ok(encode_drop_payload(DropPayload {
-            item_slot: local_slot,
-            count: drop.count,
-        })
-        .to_vec())
-    } else {
-        Ok(data)
-    }
-}
+use mw_wire::{EntityOp, ItemTable};
 
 /// 逐条应用。任何一条对不上当前场景都报错，由调用方丢弃整个场景。
 pub(super) fn apply(

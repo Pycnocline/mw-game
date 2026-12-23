@@ -90,10 +90,24 @@ fn plan(
     st.ensure_player(player, ticket, now)?;
     let snap = st.players.snap(player, st.player_position(player));
     if matches!(action, Action::Throw { .. }) {
-        // 掉落堆落在玩家眼前：脚下的区块要有写权限。
-        let feet = mw_mod_player::PlayerRead::core(&snap, player.0)
-            .map(|c| c.pose.pos)
-            .ok_or_else(|| anyhow!("player missing"))?;
+        // 掉落堆落在玩家眼前：附着空间内先换成外层位置再校验区块写权限，避免误查局部坐标。
+        let feet = match st.aboard(player) {
+            Some(aboard) => {
+                let loc = mw_mod_drops::DropLocation::in_space(st.cur_dim.as_str(), aboard.space);
+                let mm = super::drop_space::outer_pos_mm(
+                    &st.decks,
+                    st.cur_dim.as_str(),
+                    &loc,
+                    aboard.feet,
+                    st.world.now_ms(),
+                )
+                .ok_or_else(|| anyhow!("space missing"))?;
+                mm.map(|v| f64::from(v) / 1000.0)
+            }
+            None => mw_mod_player::PlayerRead::core(&snap, player.0)
+                .map(|c| c.pose.pos)
+                .ok_or_else(|| anyhow!("player missing"))?,
+        };
         let [x, y, z] = feet.map(|v| (v.floor() as i32).div_euclid(CHUNK_SIZE));
         st.grants
             .can_edit(ticket, ChunkPos::new(x, y, z))

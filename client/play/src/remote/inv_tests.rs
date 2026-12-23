@@ -9,6 +9,12 @@ fn drop_at(id: u64, mm: [i32; 3]) -> RemoteDrop {
     RemoteDrop {
         id,
         pos_mm: mm,
+        local_pos_mm: mm,
+        dim: mw_mod_drops::DEFAULT_DIM.into(),
+        space_id: None,
+        frame: mw_mod_drops::DEFAULT_FRAME.into(),
+        time_ms: 0,
+        version: 0,
         item: "base:stone".into(),
         count: 1,
     }
@@ -57,6 +63,43 @@ fn pickup_asks_for_near_drops_once_per_cooldown_and_forgets_removed_ones() {
     assert!(game.remote_pickups(16).is_empty());
     game.apply_remote_scene(pos, 3, Chunk::default(), [drop_at(7, [500, 600, 500])]);
     assert_eq!(game.remote_pickups(16), [RemoteCmd::Pickup { drop_id: 7 }]);
+}
+
+#[test]
+fn stale_chunk_frames_never_resurrect_or_duplicate_moved_drops() {
+    let mut game = remote();
+    let c0 = ChunkPos::new(0, 0, 0);
+    let c1 = ChunkPos::new(1, 0, 0);
+    let in_c0 = RemoteDrop {
+        version: 1,
+        time_ms: 50,
+        ..drop_at(42, [15_000, 1_000, 1_000])
+    };
+    let in_c1 = RemoteDrop {
+        version: 2,
+        time_ms: 100,
+        space_id: Some(7),
+        frame: "space:7".into(),
+        local_pos_mm: [1_000, 2_000, 3_000],
+        ..drop_at(42, [17_000, 1_000, 1_000])
+    };
+    // 跨区块迁移：先收到目标块 c1（v2），后收到旧块 c0（v1）不得复活或双份。
+    game.apply_remote_scene(c1, 2, Chunk::default(), [in_c1.clone()]);
+    game.apply_remote_scene(c0, 1, Chunk::default(), [in_c0.clone()]);
+    let life = game.remote_life.as_ref().unwrap();
+    assert_eq!(life.drops.len(), 1);
+    assert_eq!(life.drops[&42].0, c1);
+    assert_eq!(life.drop_meta[&42].space_id, Some(7));
+    assert_eq!(life.drop_meta[&42].local_pos_mm, [1_000, 2_000, 3_000]);
+    // 同一修订号幂等重发不得清空当前区块内的有效掉落物。
+    game.apply_remote_scene(c1, 2, Chunk::default(), [in_c1.clone()]);
+    assert_eq!(game.remote_life.as_ref().unwrap().drops.len(), 1);
+    // 物品在 c1 被移除（v3）后，旧帧 c1（v2）或 c0（v1）都不能复活它。
+    game.apply_remote_scene(c1, 3, Chunk::default(), []);
+    assert!(game.remote_life.as_ref().unwrap().drops.is_empty());
+    game.apply_remote_scene(c1, 2, Chunk::default(), [in_c1]);
+    game.apply_remote_scene(c0, 1, Chunk::default(), [in_c0]);
+    assert!(game.remote_life.as_ref().unwrap().drops.is_empty());
 }
 
 #[cfg(feature = "factory")]

@@ -64,7 +64,11 @@ mod diet_io;
 mod dim_route;
 mod dim_switch;
 mod dispatch;
+mod drop_field;
 mod drop_replay;
+mod drop_space;
+#[cfg(test)]
+mod drop_space_tests;
 mod economy;
 mod exec;
 mod exec_act;

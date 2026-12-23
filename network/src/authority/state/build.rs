@@ -60,6 +60,9 @@ pub(in crate::authority) fn build_state(
     let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
     let has_runtime = store.read_state("runtime-meta")?.is_some();
     let drops_enabled = !crate::save_read::is_drops_disabled(&save.meta, &cfg.publish);
+    let drop_field = crate::authority::drop_field::ServerDropField::default();
+    drop_field.set_names(block_names.clone());
+    let space_drops = crate::authority::drop_space::ServerSpaceDrops::default();
     let mut set = ModuleSet::new();
     set.add(TerrainModule::new((*blocks).clone(), initial_chunks));
     if drops_enabled {
@@ -67,7 +70,14 @@ pub(in crate::authority) fn build_state(
             .then(|| store.read_state("drops"))
             .transpose()?
             .flatten();
-        crate::authority::pack_wire::add_drops(&mut set, Some(&packs.plan), &blocks, legacy);
+        crate::authority::pack_wire::add_drops_with_field(
+            &mut set,
+            Some(&packs.plan),
+            &blocks,
+            legacy,
+            Arc::new(drop_field.clone()),
+            Arc::new(space_drops.clone()),
+        );
     }
     set.with_pack_plan(packs.plan.clone());
     let (budget, world_threads) = prepare_world(&mut set, &save.meta, cfg.thread_mode)?;
@@ -139,6 +149,8 @@ pub(in crate::authority) fn build_state(
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
         .context("missing terrain snapshot")?
         .1;
+    drop_field.set_table(Arc::clone(&block_table));
+    drop_field.sync(world.revision(TERRAIN_ID).unwrap_or(0), terrain_snap);
     let drops_snap = if drops_enabled {
         world.snapshot_of::<DropsSnapshot>(DROPS_ID).map(|(_, s)| s)
     } else {
@@ -208,6 +220,8 @@ pub(in crate::authority) fn build_state(
             dirty_chunks: BTreeSet::new(),
             circuit,
             decks,
+            drop_field,
+            space_drops,
             publish_dirty: BTreeSet::new(),
             published_drops,
             published_beams: Default::default(),

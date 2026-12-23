@@ -1,9 +1,11 @@
 //! 权威服务与 `sync::Publication` 之间的快照转换与物品名称表辅助函数。
 
+use super::decks::Decks;
+use super::drop_space::{local_pos_mm, outer_pos_mm};
 use crate::sync::{Entity, Publication, Scene};
 use anyhow::{ensure, Context, Result};
 use mw_mod_drops::DropsSnapshot;
-use mw_wire::{encode_drop_payload, DropPayload, DROP_ENTITY_KIND};
+use mw_wire::{encode_drop_meta, encode_drop_payload, DropMeta, DropPayload, DROP_ENTITY_KIND};
 use mw_world::{Chunk, ChunkPos, NameTable, CHUNK_SIZE};
 use mw_worldgen::water_tone::chunk_water_tones;
 use std::collections::{BTreeMap, BTreeSet};
@@ -93,6 +95,93 @@ where
 {
     let mut out = group_drops(snapshot, items, explicit)?;
     out.retain(|pos, _| keep(pos));
+    Ok(out)
+}
+
+/// 按外层世界坐标划分可见区块，并为每堆掉落写入所属维度、空间、参考系、局部坐标与采样时刻。
+///
+/// 附着空间内的掉落物使用 `decks.at(space, now_ms)` 的外层位置决定区块归属，
+/// 避免把舱内局部坐标误投射到普通世界相同位置或跨空间串发。
+#[allow(clippy::too_many_arguments)]
+pub(super) fn group_drops_with_meta<F>(
+    snapshot: &DropsSnapshot,
+    items: &NameTable,
+    explicit: bool,
+    dim: &str,
+    decks: &Decks,
+    time_ms: u64,
+    version: u64,
+    mut keep: F,
+) -> Result<PublishedDrops>
+where
+    F: FnMut(&ChunkPos) -> bool,
+{
+    let mut out = BTreeMap::<_, BTreeMap<_, _>>::new();
+    for d in &snapshot.drops {
+        let loc = snapshot.location_of(d.id);
+        if loc.space.is_some() && loc.dim != dim {
+            continue;
+        }
+        let Some(pos) = outer_pos_mm(decks, dim, &loc, d.pos, time_ms) else {
+            continue;
+        };
+        let [x, y, z] = pos.map(|n| n.div_euclid(CHUNK_SIZE * 1000));
+        let chunk_pos = ChunkPos::new(x, y, z);
+        if !keep(&chunk_pos) {
+            continue;
+        }
+        let slot = if explicit {
+            ensure!(
+                (d.item as usize) < items.names().len(),
+                "drop item {} missing from item table",
+                d.item
+            );
+            d.item
+        } else {
+            let key = format!("base:legacy_item_{}", d.item);
+            items
+                .names()
+                .iter()
+                .position(|n| n == &key)
+                .with_context(|| format!("missing legacy item {key}"))? as u32
+        };
+        let data = if loc.is_overworld() {
+            // 普通世界掉落沿用 8 字节规范载荷：静止物品不因时钟或发布号变化而重编码区块，
+            // 并与 `build_publications` 整帧重建逐字节一致。
+            encode_drop_payload(DropPayload {
+                item_slot: slot,
+                count: d.count,
+            })
+            .to_vec()
+        } else {
+            let local_mm = local_pos_mm(d.pos).context("drop local pos outside range")?;
+            encode_drop_meta(&DropMeta {
+                item_slot: slot,
+                count: d.count,
+                dim: loc.dim,
+                space_id: loc.space,
+                frame: loc.frame,
+                local_pos_mm: local_mm,
+                time_ms,
+                version,
+            })
+            .map_err(|e| anyhow::anyhow!("encode drop meta: {e:?}"))?
+        };
+        ensure!(
+            out.entry(chunk_pos)
+                .or_default()
+                .insert(
+                    d.id,
+                    Entity {
+                        kind: DROP_ENTITY_KIND,
+                        pos,
+                        data,
+                    },
+                )
+                .is_none(),
+            "duplicate drop"
+        );
+    }
     Ok(out)
 }
 

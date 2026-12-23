@@ -5,7 +5,7 @@
 //! 被拒时与背包命令一致：把“未执行”封存在原操作号下，同号重放仍被拒，不会再次挖或拾。
 
 use super::act_terrain::LocalTerrain;
-use super::act_views::{stack_of, DropsSnap};
+use super::act_views::DropsSnap;
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
@@ -13,7 +13,7 @@ use anyhow::{anyhow, bail, Result};
 use mw_actions::base::{run_base, BaseStages, BaseViews};
 use mw_actions::{Action, ContainerOp, Outcome, Request};
 use mw_mod_containers::CONTAINERS_ID;
-use mw_mod_drops::{DropsSnapshot, DROPS_ID};
+use mw_mod_drops::DROPS_ID;
 use mw_mod_player::PlayerRead;
 use mw_runtime::action::{Pin, Scope, ScopeKey};
 use mw_session::{Digest, OpId, PlayerId};
@@ -136,26 +136,9 @@ fn check_and_commit(
             drop_id,
             expect_drop_rev,
         } => {
-            if expect_drop_rev != 0 {
-                expect.push(Pin {
-                    scope: Scope::whole(DROPS_ID),
-                    rev: expect_drop_rev,
-                });
-            }
-            let (_, snapshot) = st
-                .world
-                .snapshot_of::<DropsSnapshot>(DROPS_ID)
-                .ok_or_else(|| anyhow!("drops unavailable"))?;
-            let view = snapshot
-                .drops
-                .binary_search_by_key(&drop_id, |d| d.id)
-                .ok()
-                .map(|i| &snapshot.drops[i])
-                .ok_or_else(|| anyhow!("drop missing"))?;
-            let pile = stack_of(view, &st.items, st.players.registry())
-                .ok_or_else(|| anyhow!("drop item unknown"))?;
-            let at = pile.pos.map(|v| v.floor() as i32);
-            drops = DropsSnap::new(Some(pile), drops_rev(st));
+            let (snap, at, _) =
+                super::drop_space::plan_pickup(st, player, drop_id, expect_drop_rev, &mut expect)?;
+            drops = snap;
             (Action::Pickup { drop_id }, chunk_of_cell(at), vec![at])
         }
         AuthorityCommand::Container {
@@ -279,10 +262,6 @@ fn check_and_commit(
             .create_placed(&st.block_table, &placed, &mut outcome.stages.containers)?;
     }
     super::exec_act_commit::commit(st, who, cmd, Planned { outcome, chunk })
-}
-
-fn drops_rev(st: &AuthorityState) -> u64 {
-    st.world.revision(DROPS_ID).unwrap_or(0)
 }
 
 fn pin_chunk(expect: &mut Vec<Pin>, pos: [i32; 3], rev: u64) {

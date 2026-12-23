@@ -68,6 +68,8 @@ pub(super) struct AuthorityState {
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,
     pub(super) circuit: super::circuit::CircuitHost,
     pub(super) decks: super::decks::Decks,
+    pub(super) drop_field: super::drop_field::ServerDropField,
+    pub(super) space_drops: super::drop_space::ServerSpaceDrops,
     publish_dirty: BTreeSet<ChunkPos>,
     published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
     published_beams: beams::Beams,

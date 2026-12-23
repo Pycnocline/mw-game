@@ -1,11 +1,13 @@
 //! 世界掉落物运行时系统：物理沉降、堆叠合并、玩家拾取与拾取事件。
 
+use crate::space::{SpaceResolver, VoidAirField};
 use crate::{
     codec, commands, DropCollected, DropEnv, DropLocation, DropView, DropsSnapshot, DROPS_ID,
 };
 use mw_drops::{Drops, Field};
 use mw_items::ItemRegistry;
 use mw_runtime::{Context, Stage, System, Wake};
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 struct FlatField {
@@ -39,6 +41,7 @@ pub struct DropsSystem {
     pub(crate) queued: Vec<DropCollected>,
     pub(crate) items: Option<Arc<ItemRegistry>>,
     pub(crate) field: Option<Arc<dyn Field + Send + Sync>>,
+    pub(crate) space_resolver: Option<Arc<dyn SpaceResolver>>,
     pub(crate) rev: u64,
 }
 
@@ -63,6 +66,7 @@ impl DropsSystem {
             queued: Vec::new(),
             items: None,
             field: None,
+            space_resolver: None,
             rev: 0,
         }
     }
@@ -83,36 +87,49 @@ impl DropsSystem {
         self.drops.iter().map(|d| u64::from(d.count)).sum()
     }
 
-    /// 两端点量化到同一个绝对时间网格，分段推进不会产生浮点余量。
+    /// 物理步统一对齐决策 0011 有理 120 Hz（6 步 = 50 ms），与玩法包安装与否无关。
     fn motion(&mut self, from_ms: u64, to_ms: u64) {
-        if !self.drops.is_empty() && to_ms > from_ms {
-            let (steps, dt) = if self.fixed {
-                let frame = |ms| u128::from(ms) * 64 / 1000;
-                (frame(to_ms) - frame(from_ms), 1.0 / 64.0)
-            } else {
-                // 对齐决策 0011 有理 120 Hz 物理步：6 步恰好等于 50 ms。
-                let frame = |ms| u128::from(ms) * 3 / 25;
-                (frame(to_ms) - frame(from_ms), 1.0 / 120.0)
-            };
-            let flat = FlatField {
-                ground_y: self.ground_y,
-            };
-            let field: &dyn Field = match &self.field {
-                Some(f) => f.as_ref(),
-                None => &flat,
-            };
-            let (items, fallback) = (self.items.as_deref(), self.max_stack);
-            let limit = |item: u32| match items {
-                Some(r) if (item as usize) < r.len() => r.max_stack(mw_items::ItemId(item)),
-                _ => fallback,
-            };
-            let env = DropEnv::overworld(self.drops.params.gravity, self.drops.params.terminal);
-            let overworld = DropLocation::overworld();
-            for _ in 0..steps {
-                self.drops.tick_in(&overworld, dt, &env, field, &limit);
-                if self.drops.is_empty() {
-                    break;
+        if self.drops.is_empty() || to_ms <= from_ms {
+            return;
+        }
+        let frame = |ms| u128::from(ms) * 3 / 25;
+        let (f0, f1) = (frame(from_ms), frame(to_ms));
+        let steps = f1 - f0;
+        let dt = 1.0 / 120.0;
+        let flat = FlatField {
+            ground_y: self.ground_y,
+        };
+        let overworld_field: &dyn Field = self.field.as_deref().unwrap_or(&flat);
+        let (items, fallback) = (self.items.as_deref(), self.max_stack);
+        let limit = |item: u32| match items {
+            Some(r) if (item as usize) < r.len() => r.max_stack(mw_items::ItemId(item)),
+            _ => fallback,
+        };
+        let env = DropEnv::overworld(self.drops.params.gravity, self.drops.params.terminal);
+        let locs: BTreeSet<DropLocation> = self
+            .drops
+            .iter()
+            .map(|d| self.drops.location_of(d.id))
+            .collect();
+        let zero_env = DropEnv::vacuum(mw_drops::FrameSample::stationary(0, [0.0; 3]));
+        let void_air = VoidAirField;
+        for step in 0..steps {
+            let step_ms = ((f0 + step + 1) * 25).div_ceil(3) as u64;
+            for loc in &locs {
+                if loc.is_overworld() {
+                    self.drops.tick_in(loc, dt, &env, overworld_field, &limit);
+                } else if let Some((field, senv)) = self
+                    .space_resolver
+                    .as_ref()
+                    .and_then(|r| r.resolve(loc, step_ms))
+                {
+                    self.drops.tick_in(loc, dt, &senv, field.as_ref(), &limit);
+                } else {
+                    self.drops.tick_in(loc, dt, &zero_env, &void_air, &limit);
                 }
+            }
+            if self.drops.is_empty() {
+                break;
             }
         }
     }
@@ -249,12 +266,18 @@ impl System for DropsSystem {
             })
             .collect();
         drops.sort_by_key(|d| d.id);
+        let locs: BTreeMap<u64, DropLocation> = drops
+            .iter()
+            .filter(|d| !self.drops.is_overworld(d.id))
+            .map(|d| (d.id, self.drops.location_of(d.id)))
+            .collect();
         DropsSnapshot {
             now_ms: self.now_ms,
             drop_count: drops.len(),
             total_spawned: self.total_spawned,
             total_picked: self.total_picked,
             drops,
+            locs,
         }
     }
 

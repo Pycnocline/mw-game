@@ -94,7 +94,7 @@ pub(super) fn stack_of(
         pos: view.pos,
         key: ResKey::plain(key.to_owned()),
         count: view.count,
-        delay_ms: (view.delay * 1000.0).ceil() as u32,
+        delay_ms: (view.delay * 1000.0 - 1e-2).max(0.0).ceil() as u32,
     })
 }
 

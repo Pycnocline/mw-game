@@ -123,6 +123,30 @@ impl Drops {
         }
     }
 
+    /// 原子切换掉落物的空间归属、位置与速度，保留稳定编号、数据号、年龄与冷却。
+    pub fn transfer_to(
+        &mut self,
+        id: u64,
+        loc: DropLocation,
+        pos: [f32; 3],
+        vel: [f32; 3],
+    ) -> bool {
+        if !pos.iter().chain(&vel).all(|v| v.is_finite()) {
+            return false;
+        }
+        let Some(drop) = self.list.iter_mut().find(|d| d.id == id) else {
+            return false;
+        };
+        drop.pos = pos;
+        drop.vel = vel;
+        if loc.is_overworld() {
+            self.locs.remove(&id);
+        } else {
+            self.locs.insert(id, loc);
+        }
+        true
+    }
+
     /// 判断两堆掉落物是否处于完全相同的维度、空间与参考系。
     pub fn same_location(&self, a: u64, b: u64) -> bool {
         match (self.locs.get(&a), self.locs.get(&b)) {

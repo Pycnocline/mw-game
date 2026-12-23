@@ -23,6 +23,7 @@ mod domain;
 mod intent;
 mod items;
 mod snapshot;
+mod space;
 mod stage;
 mod state;
 mod system;
@@ -41,6 +42,7 @@ pub use mw_drops::{
     DEFAULT_DROP_MATERIAL, DEFAULT_FRAME, DEFAULT_SURFACE_MATERIAL,
 };
 pub use snapshot::{DropCollected, DropView, DropsSnapshot};
+pub use space::{HostDrops, SpaceResolver};
 pub use stage::{DropsStage, Spawned};
 pub use system::DropsSystem;
 pub use view::{DropStack, DropsRead};
@@ -85,7 +87,7 @@ impl Module for ImportedDrops {
         install(b, drops)
     }
 }
-/// 需要在世界刻之间定时采样的宿主用的掉落域。物理对齐到全局 64 Hz，支持接管旧档。
+/// 需要在世界刻之间定时采样的宿主用的掉落域。物理统一为有理 120 Hz，支持接管旧档。
 pub struct FixedDrops(pub Option<Vec<u8>>);
 
 impl Module for FixedDrops {
@@ -102,7 +104,7 @@ impl Module for FixedDrops {
     }
 }
 
-fn install(b: &mut Builder, drops: DropsSystem) -> Result<(), BuildError> {
+pub(crate) fn install(b: &mut Builder, drops: DropsSystem) -> Result<(), BuildError> {
     b.registry().kind("entity");
     b.registry().ids("entity", ["base:item_drop".into()])?;
     b.system(drops)
