@@ -1,0 +1,333 @@
+{
+ "catalog": "industry",
+ "batch": 5,
+ "sources": [
+  "docs/design/industry-core/content-plants.md"
+ ],
+ "entries": [
+  {
+   "file": "content-plants",
+   "section": "26",
+   "listed_as": "base:plant_terminal_pcb",
+   "ids": [
+    "base:plant_terminal_pcb"
+   ],
+   "name": "电路板厂终端",
+   "kind": "block",
+   "class": "structure",
+   "tier": null,
+   "role": "围合厂房的终端，洁净和排风达标就开工",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:plant_terminal_pcb"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "26",
+   "listed_as": "base:pcb_foil_mill_t4",
+   "ids": [
+    "base:pcb_foil_mill_t4"
+   ],
+   "name": "铜箔压延机",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，铜板慢慢压成铜箔，没有铜厂时用",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:pcb_foil_mill_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "26",
+   "listed_as": "base:pcb_press_t4",
+   "ids": [
+    "base:pcb_press_t4"
+   ],
+   "name": "层压机",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，铜箔和树脂板热压成覆铜基板",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:pcb_press_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "26",
+   "listed_as": "base:pcb_drill_t4",
+   "ids": [
+    "base:pcb_drill_t4"
+   ],
+   "name": "数控钻床",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，给基板成排钻孔",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:pcb_drill_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "26",
+   "listed_as": "base:pcb_etcher_t4",
+   "ids": [
+    "base:pcb_etcher_t4"
+   ],
+   "name": "蚀刻线",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，硫液蚀掉多余的铜，留下线路",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:pcb_etcher_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "26",
+   "listed_as": "base:pcb_printer_t4",
+   "ids": [
+    "base:pcb_printer_t4"
+   ],
+   "name": "丝印机",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，刷上阻焊层",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:pcb_printer_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "26",
+   "listed_as": "base:pcb_mounter_t4",
+   "ids": [
+    "base:pcb_mounter_t4"
+   ],
+   "name": "贴片机",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，把元件贴到板上",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:pcb_mounter_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "26",
+   "listed_as": "base:pcb_reflow_t4",
+   "ids": [
+    "base:pcb_reflow_t4"
+   ],
+   "name": "回流焊炉",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，过炉熔锡焊牢",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:pcb_reflow_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "26",
+   "listed_as": "base:pcb_tester_t4",
+   "ids": [
+    "base:pcb_tester_t4"
+   ],
+   "name": "光学检测台",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，检测合格后出控制板",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:pcb_tester_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "26",
+   "listed_as": "base:pcb_mounter_t5",
+   "ids": [
+    "base:pcb_mounter_t5"
+   ],
+   "name": "芯片贴装机",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t5",
+   "role": "厂房内设备，焊好的板翻面贴上成品芯片",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:pcb_mounter_t5"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "26",
+   "listed_as": "base:pcb_tester_t5",
+   "ids": [
+    "base:pcb_tester_t5"
+   ],
+   "name": "飞针测试台",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t5",
+   "role": "厂房内设备，通电测试后出主板",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:pcb_tester_t5"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "26",
+   "listed_as": "base:pcb_laminate",
+   "ids": [
+    "base:pcb_laminate"
+   ],
+   "name": "覆铜基板",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "压合好、还没加工的板",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:pcb_laminate"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "26",
+   "listed_as": "base:pcb_drilled",
+   "ids": [
+    "base:pcb_drilled"
+   ],
+   "name": "钻孔基板",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "钻好孔的基板",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:pcb_drilled"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "26",
+   "listed_as": "base:pcb_etched",
+   "ids": [
+    "base:pcb_etched"
+   ],
+   "name": "蚀刻线路板",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "蚀出线路的裸板",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:pcb_etched"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "26",
+   "listed_as": "base:pcb_masked",
+   "ids": [
+    "base:pcb_masked"
+   ],
+   "name": "阻焊线路板",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "刷好阻焊层、等着贴片",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:pcb_masked"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "26",
+   "listed_as": "base:pcb_mounted",
+   "ids": [
+    "base:pcb_mounted"
+   ],
+   "name": "贴片线路板",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "元件贴好、等着过炉",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:pcb_mounted"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "26",
+   "listed_as": "base:pcb_soldered",
+   "ids": [
+    "base:pcb_soldered"
+   ],
+   "name": "焊接线路板",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "过完炉的单面板",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:pcb_soldered"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "26",
+   "listed_as": "base:pcb_chipped",
+   "ids": [
+    "base:pcb_chipped"
+   ],
+   "name": "芯片主板半成品",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "背面贴好芯片、等着测试",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:pcb_chipped"
+   ]
+  }
+ ]
+}

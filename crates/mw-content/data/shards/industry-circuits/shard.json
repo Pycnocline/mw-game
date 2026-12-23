@@ -1064,6 +1064,24 @@
   {"id": "base:glass_ribbon", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:glass_sheet", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:glass_blank", "kind": "item", "fields": {"role": "component"}},
-  {"id": "base:substrate_glass", "kind": "item", "fields": {"role": "component"}}
+  {"id": "base:substrate_glass", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:plant_terminal_pcb", "kind": "block", "fields": {"role": "terminal", "hall": "pcb"}},
+  {"id": "base:pcb_foil_mill_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:copper_foil"}},
+  {"id": "base:pcb_press_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:pcb_laminate"}},
+  {"id": "base:pcb_drill_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:pcb_drilled"}},
+  {"id": "base:pcb_etcher_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:pcb_etched"}},
+  {"id": "base:pcb_printer_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:pcb_masked"}},
+  {"id": "base:pcb_mounter_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:pcb_mounted"}},
+  {"id": "base:pcb_reflow_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:pcb_soldered"}},
+  {"id": "base:pcb_tester_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:control_board_t3"}},
+  {"id": "base:pcb_mounter_t5", "kind": "block", "tier": 5, "fields": {"role": "hall_device", "makes": "base:pcb_chipped"}},
+  {"id": "base:pcb_tester_t5", "kind": "block", "tier": 5, "fields": {"role": "hall_device", "makes": "base:control_board_t5"}},
+  {"id": "base:pcb_laminate", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:pcb_drilled", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:pcb_etched", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:pcb_masked", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:pcb_mounted", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:pcb_soldered", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:pcb_chipped", "kind": "item", "fields": {"role": "component"}}
  ]
 }

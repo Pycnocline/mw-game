@@ -21695,6 +21695,116 @@
       },
       "model": "faces"
     },
+    "base:pcb_drill_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_press_glow_t4",
+        "side": "tech_hull_control_press_glow_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "pcb_drill"
+    },
+    "base:pcb_etcher_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_port_drop_copper_t4",
+        "side": "tech_hull_port_drop_copper_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "pcb_etcher"
+    },
+    "base:pcb_foil_mill_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_press_copper_t4",
+        "side": "tech_hull_control_press_copper_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "pcb_foil_mill"
+    },
+    "base:pcb_mounter_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_crane_teal_t4",
+        "side": "tech_hull_control_crane_teal_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "pcb_mounter"
+    },
+    "base:pcb_mounter_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_control_crane_teal_t5",
+        "side": "tech_hull_control_crane_teal_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces",
+      "rig": "pcb_chip_mounter"
+    },
+    "base:pcb_press_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_press_amber_t4",
+        "side": "tech_hull_control_press_amber_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "pcb_press"
+    },
+    "base:pcb_printer_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_port_filter_teal_t4",
+        "side": "tech_hull_port_filter_teal_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "pcb_printer"
+    },
+    "base:pcb_reflow_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_flame_copper_t4",
+        "side": "tech_hull_control_flame_copper_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "pcb_reflow"
+    },
+    "base:pcb_tester_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_target_teal_t4",
+        "side": "tech_hull_machine_target_teal_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "pcb_tester"
+    },
+    "base:pcb_tester_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_machine_target_teal_t5",
+        "side": "tech_hull_machine_target_teal_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces",
+      "rig": "pcb_flying_probe"
+    },
     "base:pen_fence": {
       "faces": {
         "all": "planks"
@@ -23233,6 +23343,16 @@
         "down": "tech_hull_top",
         "front": "tech_hull_machine_chip_violet",
         "side": "tech_hull_machine_chip_violet",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:plant_terminal_pcb": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_chip_teal",
+        "side": "tech_hull_machine_chip_teal",
         "up": "tech_hull_top"
       },
       "model": "faces"

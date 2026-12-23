@@ -102,6 +102,15 @@ pub(super) const TRIALS: &[Trial] = &[
         look: (0., 0.15),
         scene: Scene::Flat(scenes::catalyst),
     },
+    Trial {
+        id: "pcb",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[],
+        look: (0., -0.1),
+        scene: Scene::Flat(pcb),
+    },
 ];
 
 /// 玻璃厂房样板，备好料正在出玻璃。进场站在过道西头朝东看。
@@ -112,4 +121,9 @@ fn glass(game: &mut mw_play::VoxelGame) -> Result<(), String> {
 /// 铜厂房样板，备好料正在出铜线和铜箔。进场站在门内过道上朝东看。
 fn copper(game: &mut mw_play::VoxelGame) -> Result<(), String> {
     scenes::running_hall(game, "copper-hall", [6, 1, 13])
+}
+
+/// 电路板厂房，备好料正在出控制板。进场站在南墙外的洁净门前，朝北看进去。
+fn pcb(game: &mut mw_play::VoxelGame) -> Result<(), String> {
+    scenes::running_hall(game, "pcb-hall", [30, 1, 30])
 }

@@ -39,6 +39,7 @@ mod nuclear_warm;
 mod pack_hall;
 mod pack_shop;
 mod pack_yard;
+mod pcb_hall;
 mod plants;
 mod port_tanks;
 mod refinery_hall;

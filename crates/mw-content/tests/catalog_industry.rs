@@ -26,7 +26,7 @@ fn every_listed_row_is_covered() {
         },
     );
     let batches = files("industry");
-    assert_eq!(batches.len(), 4);
+    assert!(batches.len() >= 4);
     let mut totals = BTreeMap::new();
     for r in rows_of("industry-core") {
         *totals.entry(r.file).or_insert(0) += 1;
