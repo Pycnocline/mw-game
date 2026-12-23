@@ -22,7 +22,7 @@ fn charge_follows_plant_score_and_clamps_at_cap() {
     assert_eq!(a.view().cur, 2400);
     assert!(!a.advance(1_000_000, 1_001_000, 0));
     // 扫描请求没人答复时（这里没有宿主）不靠时间唤醒。
-    assert_eq!(a.view().requests.len(), 6);
+    assert_eq!(a.view().requests.len(), 9);
     assert!(a.delay_ms(1_001_000).is_none());
     // 刚放下就要扫一次周围植物；没扫到之前上限是 0。
     let mut b = RiteAltar::place(&[]).unwrap();
@@ -106,7 +106,7 @@ fn unreadable_scan_keeps_charge_instead_of_counting_no_plants() {
     let mut a = charged();
     a.advance(0, 2000, 0); // 储量 48，同时发出一轮扫描
     let reads: Vec<_> = a.view().requests;
-    assert_eq!(reads.len(), 6);
+    assert_eq!(reads.len(), 9);
     for (i, r) in reads.iter().enumerate() {
         let WorldRequest::Read { id, offsets } = r else {
             panic!("应为读请求");
@@ -123,4 +123,109 @@ fn unreadable_scan_keeps_charge_instead_of_counting_no_plants() {
     }
     let v = a.view();
     assert_eq!((v.cap, v.cur), (2400, 48));
+}
+
+/// 按给定的方块名答复挂着的法阵读请求；植物扫描那几条不答，储量上限保持不变。
+fn answer(a: &mut RiteAltar, name: impl Fn([i32; 3]) -> &'static str) {
+    for r in a.view().requests {
+        let WorldRequest::Read { id, offsets } = r else {
+            continue;
+        };
+        if !offsets
+            .iter()
+            .all(|&o| [3.0, 5.0, 7.0].iter().any(|&r| on_ring(o, r)))
+        {
+            continue;
+        }
+        let mut words = vec![id.to_string()];
+        words.extend(offsets.iter().map(|&o| name(o).to_owned()));
+        let words: Vec<&str> = words.iter().map(String::as_str).collect();
+        a.edit("world", &words).unwrap();
+    }
+}
+
+/// 把剩下的植物扫描按“读不到”答掉，站点才会发起下一轮。
+fn blind_plants(a: &mut RiteAltar) {
+    for r in a.view().requests {
+        if let WorldRequest::Read { id, offsets } = r {
+            let mut words = vec![id.to_string()];
+            words.extend(offsets.iter().map(|_| "?".to_owned()));
+            let words: Vec<&str> = words.iter().map(String::as_str).collect();
+            a.edit("world", &words).unwrap();
+        }
+    }
+}
+
+/// 半径 `r` 的一圈刻线：到中心的距离四舍五入等于 `r`。
+fn on_ring([x, y, z]: [i32; 3], r: f64) -> bool {
+    y == 0 && f64::from(x * x + z * z).sqrt().round() == r
+}
+
+#[test]
+fn rituals_need_the_circle_laid_on_the_ground() {
+    let mut a = charged();
+    a.advance(0, 100_000, 0); // 满储量 2400
+    a.edit("offer", &["base:herb_bundle", "4"]).unwrap();
+    assert_eq!(a.view().circle, 0);
+    assert!(a.edit("grow", &[]).is_err());
+    assert_eq!(a.view().cur, 2400);
+
+    answer(&mut a, |o| {
+        if on_ring(o, 3.0) {
+            "base:ritual_circle_mark"
+        } else {
+            "base:air"
+        }
+    });
+    assert_eq!(a.view().circle, 3);
+    // 三阶仪式在一阶法阵里做不了。
+    assert!(a.edit("echo", &[]).is_err());
+    a.edit("grow", &[]).unwrap();
+    assert_eq!(a.view().cur, 900);
+}
+
+#[test]
+fn a_broken_circle_is_forgotten_but_an_unloaded_one_is_kept() {
+    let mut a = charged();
+    a.advance(0, 1000, 0);
+    answer(&mut a, |o| {
+        if on_ring(o, 5.0) {
+            "base:ritual_circle_mark"
+        } else {
+            "base:air"
+        }
+    });
+    assert_eq!(a.view().circle, 5);
+    blind_plants(&mut a);
+    a.advance(1000, 10_000, 0);
+    answer(&mut a, |_| "?");
+    assert_eq!(a.view().circle, 5);
+    blind_plants(&mut a);
+    a.advance(10_000, 20_000, 0);
+    answer(&mut a, |_| "base:air");
+    assert_eq!(a.view().circle, 0);
+}
+
+#[test]
+fn field_echo_restores_a_quarter_then_cools_down() {
+    let mut a = charged();
+    a.advance(0, 1000, 0); // 储量 24
+    answer(&mut a, |o| {
+        if on_ring(o, 7.0) {
+            "base:ritual_circle_mark"
+        } else {
+            "base:air"
+        }
+    });
+    let before = a.view().cur;
+    a.edit("offer", &["base:herb_bundle", "4"]).unwrap();
+    a.edit("echo", &[]).unwrap();
+    assert_eq!(a.view().cur, before + 600);
+    assert_eq!(a.view().offerings.get("base:herb_bundle"), Some(&2));
+    assert!(a.edit("echo", &[]).is_err());
+    let back = RiteAltar::decode(&a.encode()).unwrap();
+    assert_eq!(back, a);
+    a.advance(1000, 1_801_000, 0);
+    assert_eq!(a.view().echo_wait_ms, 0);
+    a.edit("echo", &[]).unwrap();
 }

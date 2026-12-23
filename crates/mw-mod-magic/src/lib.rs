@@ -8,6 +8,7 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 mod altar_field;
+mod altar_view;
 mod base_spectra;
 mod brew;
 mod charm;
@@ -44,6 +45,7 @@ mod table_craft;
 mod transmute;
 mod tuning;
 
+pub use altar_view::AltarView;
 pub use brew::{BrewCauldron, BrewView, BREW_ID};
 pub use charm::{NourishCharm, ShieldCharm};
 pub use desk::{ResearchDesk, DESK_ID};
@@ -61,7 +63,7 @@ pub use net_tank::TankKind;
 pub use net_view::{BenchView, CraftOrder, NetView, PortView, TankView};
 pub use pot::{Brew, MagicModule, MagicSnapshot, RiteFinished, Ritual, MAGIC_ID};
 pub use research::{research_need, TeamResearch, RESEARCH_ID};
-pub use rite_altar::{AltarView, RiteAltar, ALTAR_ID};
+pub use rite_altar::{RiteAltar, ALTAR_ID};
 pub use site_modules::{
     BrewCauldronModule, DistillModule, EssenceStoreModule, FurnaceModule, InfusionTableModule,
     ResearchDeskModule, ResearchSiteModule, RiteAltarModule, SlowTransmuterModule, ALTAR_BLOCK,

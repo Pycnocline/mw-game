@@ -1,15 +1,17 @@
-//! 祭台周围的世界：扫描植物给储量评分，生长仪式把周围作物催长一阶。
+//! 祭台周围的世界：扫描植物给储量评分、认地上摆出来的法阵，生长仪式把法阵里的作物催长一阶。
 //!
 //! 站点不碰世界，经请求箱读格子、带 `expect` 写格子（见 `mw_runtime::sites::world_link`）。
 //! 评分见 `ritual-circles.md`：同一种植物最多算 6 格，乘权重后求和。数值暂定，待平衡。
 //! 扫描范围先取半径 4、上下共四层；设计里的半径 8 要读的格数太多。
 
+use mw_rites::magic_ritual_circles_1::CIRCLES;
+use mw_rites::magic_ritual_circles_2::CIRCLE_MARK;
 use mw_rites::Plant;
 use mw_runtime::sites::world_link::Outbox;
 use std::collections::BTreeMap;
 
-/// 重新扫描植物的间隔（游戏毫秒）。
-pub(crate) const SCAN_MS: u64 = 10_000;
+/// 重新扫描植物与法阵的间隔（游戏毫秒）。摆完法阵最多等这么久就认出来。
+pub(crate) const SCAN_MS: u64 = 3_000;
 /// 宿主对读不到的格子给的名字。
 const UNREAD: &str = "?";
 /// 本轮扫描有格子读不到；要能进存档，所以写成合法标识。
@@ -18,8 +20,6 @@ const BLIND: &str = "base:unread";
 pub(crate) const GROWTH_COST: u32 = 1_500;
 /// 生长仪式要的供奉物（不带 `base:`）与件数。
 pub(crate) const GROWTH_OFFERING: (&str, u32) = ("herb_bundle", 1);
-/// 生长仪式的法阵半径。
-pub(crate) const GROWTH_RADIUS: i32 = 3;
 
 /// 作物阶段方块：前三阶可以催长一阶。与农耕玩法包的阶段方块同名（模组之间不依赖，只认名字）。
 const CROP: [&str; 4] = [
@@ -50,6 +50,14 @@ fn weight(block: &str) -> u32 {
     }
 }
 
+/// 半径 `radius` 的法阵要摆满的格子：到祭台的距离四舍五入后等于半径的一圈，与祭台同层。
+fn ring(radius: i32) -> Vec<[i32; 3]> {
+    let (low, high) = ((2 * radius - 1).pow(2), (2 * radius + 1).pow(2));
+    let mut out = layer(radius, 0..=0);
+    out.retain(|[x, _, z]| (low..high).contains(&(4 * (x * x + z * z))));
+    out
+}
+
 fn layer(radius: i32, ys: std::ops::RangeInclusive<i32>) -> Vec<[i32; 3]> {
     let mut out = Vec::new();
     for y in ys {
@@ -70,6 +78,10 @@ pub(crate) struct Field {
     pub scan: Vec<u32>,
     /// 本轮扫描到的各种植物格数。
     pub tally: BTreeMap<String, u32>,
+    /// 还没答复的法阵读请求：编号与它是 [`CIRCLES`] 的第几圈。
+    pub rings: Vec<(u32, u8)>,
+    /// 摆满了的法阵圈，第几位对应 [`CIRCLES`] 的第几圈。
+    pub complete: u8,
     /// 生长仪式还没答复的读请求编号。
     pub grow: Vec<u32>,
     /// 等请求箱有空位再写的作物：偏移与现在的阶段（1 起）。
@@ -91,15 +103,30 @@ impl Field {
                 self.scan.push(id);
             }
         }
+        for (i, (_, radius, _)) in CIRCLES.iter().enumerate() {
+            if let Ok(id) = self.out.read(ring(*radius as i32)) {
+                self.rings.push((id, i as u8));
+            }
+        }
         true
     }
 
-    /// 发起生长仪式要读的格子；请求箱没空位时报错，什么都不动。
-    pub fn start_growth(&mut self) -> Result<(), String> {
+    /// 摆满了的法阵里最大的半径；一圈都没摆满是 0。
+    pub fn circle(&self) -> u32 {
+        let done = |i: &usize| self.complete & (1 << i) != 0;
+        (0..CIRCLES.len())
+            .rev()
+            .find(done)
+            .map_or(0, |i| CIRCLES[i].1)
+    }
+
+    /// 发起生长仪式要读的格子（半径 `radius` 的圆内）；请求箱没空位时报错，什么都不动。
+    pub fn start_growth(&mut self, radius: i32) -> Result<(), String> {
         if !self.grow.is_empty() || !self.queue.is_empty() {
             return Err("上一次仪式还没做完".into());
         }
-        let cells = layer(GROWTH_RADIUS, 0..=0);
+        let mut cells = layer(radius, 0..=0);
+        cells.retain(|[x, _, z]| x * x + z * z <= radius * radius);
         let mut out = self.out.clone();
         let mut ids = Vec::new();
         for chunk in cells.chunks(64) {
@@ -113,6 +140,16 @@ impl Field {
     pub fn on_read(&mut self, args: &[&str]) -> Result<Option<Vec<Plant>>, String> {
         let id: u32 = args.first().and_then(|a| a.parse().ok()).ok_or("缺编号")?;
         let (offsets, names) = self.out.take_read(args)?;
+        if let Some(at) = self.rings.iter().position(|r| r.0 == id) {
+            let bit = 1 << self.rings.remove(at).1;
+            if names.iter().all(|n| n == CIRCLE_MARK) {
+                self.complete |= bit;
+            } else if names.iter().all(|n| n != UNREAD) {
+                self.complete &= !bit;
+            }
+            self.write_queued();
+            return Ok(None);
+        }
         if let Some(at) = self.grow.iter().position(|&g| g == id) {
             self.grow.remove(at);
             for (offset, name) in offsets.iter().zip(&names) {

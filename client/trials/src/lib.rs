@@ -9,6 +9,7 @@ mod creatures;
 mod glass;
 mod list;
 mod monitor;
+mod rites;
 mod scenes;
 mod stage;
 mod storage;

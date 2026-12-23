@@ -10,17 +10,19 @@
 //! - `plants 数量 权重 …`：重新喂入周围植物评分，成对给出；空参数表示没有植物；
 //! - `offer 物品 数量`：供奉台放入供奉物；
 //! - `preview 仪式 成本 [物品 数量 …]`：只读检查，不扣；缺项写进错误；
-//! - `grow`：生长仪式，成本与供奉物固定，催长半径 3 内的作物一阶；
+//! - `grow`：生长仪式，成本与供奉物固定，要半径 3 以上的法阵，催长法阵里的作物一阶；
+//! - `echo`：谐场回涌，要半径 7 的法阵，只耗供奉物，储量立即回补上限的 25%，有冷却；
 //! - `store 物品 件数`：玩家把供奉物放上供奉台；
 //! - `world 编号 方块名…`、`done 编号 0|1`：宿主答复扫描与写方块请求（见 `altar_field`）；
 //! - `launch 仪式 半径 供奉台数 成本 [物品 数量 …]`：启动，失败不扣任何东西。
 
-use crate::altar_field::{Field, GROWTH_COST, GROWTH_OFFERING, GROWTH_RADIUS, SCAN_MS};
+use crate::altar_field::{Field, GROWTH_COST, GROWTH_OFFERING, SCAN_MS};
+use crate::altar_view::AltarView;
 use crate::rite_codec::{decode_altar, encode_altar};
 use crate::tuning::MAX_OFFERING_KINDS;
-use mw_rites::magic_ritual_circles_1::{launch, preview};
+use mw_rites::magic_ritual_circles_1::{launch, preview, ECHO_COOLDOWN_MS, ECHO_PCT};
 use mw_rites::{EnvAltar, Plant};
-use mw_runtime::sites::world_link::{Stocked, WorldRequest, WorldRequests};
+use mw_runtime::sites::world_link::Stocked;
 use mw_runtime::sites::{next_second, parse, Site};
 use std::collections::BTreeMap;
 use std::num::NonZeroU64;
@@ -28,51 +30,17 @@ use std::num::NonZeroU64;
 /// 站点系统与存档域标识。
 pub const ALTAR_ID: &str = "base:ritual_altar_site";
 
-/// 祭台的只读视图。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct AltarView {
-    /// 当前储量。
-    pub cur: u32,
-    /// 储量上限。
-    pub cap: u32,
-    /// 每秒回复。
-    pub regen_per_s: u32,
-    /// 供奉台上的供奉物。
-    pub offerings: BTreeMap<String, u32>,
-    /// 累计启动次数；效果系统据此认出新的一次。
-    pub launched: u32,
-    /// 最近一次启动的仪式标识。
-    pub last: Option<String>,
-    /// 挂着的世界请求。
-    pub requests: Vec<WorldRequest>,
-}
-
-impl WorldRequests for AltarView {
-    fn world_requests(&self) -> Vec<WorldRequest> {
-        self.requests.clone()
-    }
-}
-
 /// 生长仪式的标识。
 const GROWTH: &str = "base:ritual_growth";
 
-/// 供奉台上每种最多放几件。
-const OFFER_CAP: u32 = 16;
+/// 谐场回涌的标识。
+const ECHO: &str = "base:ritual_field_echo";
 
-impl Stocked for AltarView {
-    /// 供奉物只进不出；仪式产生的是世界里的效果。
-    fn stock(&self) -> Vec<(String, u64)> {
-        Vec::new()
-    }
+/// 谐场回涌耗的药草束件数。规则没有给供奉物清单，暂定，待平衡。
+const ECHO_OFFERING: u32 = 2;
 
-    fn accepts(&self, item: &str) -> u64 {
-        if item != GROWTH_OFFERING.0 {
-            return 0;
-        }
-        let have = self.offerings.get(&format!("base:{item}")).copied();
-        u64::from(OFFER_CAP.saturating_sub(have.unwrap_or(0)))
-    }
-}
+/// 储量上限是评分的 100 倍、每秒回复评分点，所以回补上限的百分之几就是攒几秒。
+const ECHO_CHARGE_MS: u64 = ECHO_PCT as u64 * 1_000;
 
 /// 一座仪式祭台。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -81,6 +49,7 @@ pub struct RiteAltar {
     pub(crate) offerings: BTreeMap<String, u32>,
     pub(crate) launched: u32,
     pub(crate) last: Option<String>,
+    pub(crate) echo_wait_ms: u64,
     pub(crate) field: Field,
 }
 
@@ -128,6 +97,7 @@ impl Site for RiteAltar {
             offerings: BTreeMap::new(),
             launched: 0,
             last: None,
+            echo_wait_ms: 0,
             field: Field::default(),
         })
     }
@@ -177,17 +147,35 @@ impl Site for RiteAltar {
             }
             ("grow", []) => {
                 let mut field = self.field.clone();
-                field.start_growth()?;
+                let radius = field.circle();
+                field.start_growth(radius as i32)?;
                 let mut env = self.env.clone();
                 let mut have = self.offerings.clone();
                 let need = [(format!("base:{}", GROWTH_OFFERING.0), GROWTH_OFFERING.1)];
-                let radius = GROWTH_RADIUS as u32;
                 launch(&mut env, radius, GROWTH, GROWTH_COST, 1, &mut have, &need)
                     .map_err(|e| e.to_string())?;
                 have.retain(|_, n| *n > 0);
                 (self.env, self.offerings, self.field) = (env, have, field);
                 self.launched = self.launched.checked_add(1).ok_or("次数溢出")?;
                 self.last = Some(GROWTH.to_owned());
+                Ok(self.launched.to_le_bytes().to_vec())
+            }
+            ("echo", []) => {
+                if self.echo_wait_ms > 0 {
+                    let left = self.echo_wait_ms.div_ceil(60_000);
+                    return Err(format!("谐场回涌还要冷却 {left} 分钟"));
+                }
+                let mut env = self.env.clone();
+                let mut have = self.offerings.clone();
+                let need = [(format!("base:{}", GROWTH_OFFERING.0), ECHO_OFFERING)];
+                launch(&mut env, self.field.circle(), ECHO, 0, 1, &mut have, &need)
+                    .map_err(|e| e.to_string())?;
+                env.step(ECHO_CHARGE_MS);
+                have.retain(|_, n| *n > 0);
+                (self.env, self.offerings) = (env, have);
+                self.echo_wait_ms = ECHO_COOLDOWN_MS;
+                self.launched = self.launched.checked_add(1).ok_or("次数溢出")?;
+                self.last = Some(ECHO.to_owned());
                 Ok(self.launched.to_le_bytes().to_vec())
             }
             ("world", words) => {
@@ -247,6 +235,7 @@ impl Site for RiteAltar {
     fn advance(&mut self, from: u64, to: u64, _: u64) -> bool {
         let before = self.env.cur();
         self.env.step(to - from);
+        self.echo_wait_ms = self.echo_wait_ms.saturating_sub(to - from);
         let scanning = self.field.tick(to - from);
         scanning || self.env.cur() != before
     }
@@ -259,6 +248,8 @@ impl Site for RiteAltar {
             offerings: self.offerings.clone(),
             launched: self.launched,
             last: self.last.clone(),
+            circle: self.field.circle(),
+            echo_wait_ms: self.echo_wait_ms,
             requests: self.field.out.pending().to_vec(),
         }
     }

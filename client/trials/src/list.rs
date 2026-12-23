@@ -6,6 +6,7 @@
 mod action;
 mod factory;
 mod logistics;
+mod magic;
 mod mega;
 mod travel;
 mod visuals;
@@ -29,6 +30,10 @@ pub const GROUPS: &[Group] = &[
     Group {
         id: "logistics",
         trials: logistics::TRIALS,
+    },
+    Group {
+        id: "magic",
+        trials: magic::TRIALS,
     },
     Group {
         id: "travel",

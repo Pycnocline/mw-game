@@ -1,4 +1,4 @@
-//! 仪式祭台站点页：储量、供奉台与生长仪式按钮。供奉物经背包放入。
+//! 仪式祭台站点页：储量、法阵、供奉台与仪式按钮。供奉物经背包放入。
 
 use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_magic::{AltarView, ALTAR_ID};
@@ -15,6 +15,10 @@ fn page(view: &AltarView) -> SitePage {
     let charge = format!("{} / {}", view.cur, view.cap);
     let rows = vec![
         ("altar_charge".into(), SiteValue::Text(charge)),
+        (
+            "altar_circle".into(),
+            SiteValue::Text(view.circle.to_string()),
+        ),
         (
             "altar_regen".into(),
             SiteValue::Text(view.regen_per_s.to_string()),
@@ -37,6 +41,7 @@ fn page(view: &AltarView) -> SitePage {
         actions: vec![
             act("put:herb_bundle:1", "", ""),
             act("rite_grow", ALTAR_ID, "grow"),
+            act("rite_echo", ALTAR_ID, "echo"),
         ],
     }
 }

@@ -6,7 +6,7 @@ use mw_rites::{EnvAltar, RiteState};
 use mw_runtime::sites::world_link::Outbox;
 use std::collections::BTreeMap;
 
-const VERSION: u8 = 2;
+const VERSION: u8 = 3;
 
 fn put_str(out: &mut Vec<u8>, s: &str) {
     out.extend((s.len() as u16).to_le_bytes());
@@ -31,6 +31,7 @@ pub(crate) fn encode_altar(a: &RiteAltar) -> Vec<u8> {
         }
         None => out.push(0),
     }
+    out.extend(a.echo_wait_ms.to_le_bytes());
     encode_field(&mut out, &a.field);
     out
 }
@@ -43,6 +44,12 @@ fn put_ids(out: &mut Vec<u8>, ids: &[u32]) {
 fn encode_field(out: &mut Vec<u8>, f: &Field) {
     out.extend(f.wait_ms.to_le_bytes());
     put_ids(out, &f.scan);
+    out.push(f.rings.len() as u8);
+    for (id, ring) in &f.rings {
+        out.extend(id.to_le_bytes());
+        out.push(*ring);
+    }
+    out.push(f.complete);
     put_ids(out, &f.grow);
     out.push(f.tally.len() as u8);
     for (name, n) in &f.tally {
@@ -88,6 +95,13 @@ impl Reader<'_> {
     fn field(&mut self) -> Result<Field, String> {
         let wait_ms = u64::from_le_bytes(self.take(8)?.try_into().unwrap());
         let scan = self.ids()?;
+        let rings = (0..self.u8()?)
+            .map(|_| Ok((self.u32()?, self.u8()?)))
+            .collect::<Result<Vec<_>, String>>()?;
+        let complete = self.u8()?;
+        if complete >= 8 || rings.iter().any(|r| r.1 >= 3) {
+            return Err("法阵记录无效".into());
+        }
         let grow = self.ids()?;
         let mut tally = BTreeMap::new();
         for _ in 0..self.u8()? {
@@ -112,6 +126,8 @@ impl Reader<'_> {
             wait_ms,
             scan,
             tally,
+            rings,
+            complete,
             grow,
             queue,
         })
@@ -139,6 +155,7 @@ pub(crate) fn decode_altar(bytes: &[u8]) -> Result<RiteAltar, String> {
         1 => Some(r.string()?),
         _ => return Err("记录标记无效".into()),
     };
+    let echo_wait_ms = u64::from_le_bytes(r.take(8)?.try_into().unwrap());
     let field = r.field()?;
     if !r.0.is_empty() {
         return Err("存档有多余字节".into());
@@ -148,6 +165,7 @@ pub(crate) fn decode_altar(bytes: &[u8]) -> Result<RiteAltar, String> {
         offerings,
         launched,
         last,
+        echo_wait_ms,
         field,
     })
 }

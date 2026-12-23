@@ -140,19 +140,28 @@ fn growth_ritual_advances_nearby_wheat() {
         game.set_block(at, id);
     };
     place(&mut game, p, "base:ritual_altar");
-    // 六块树叶和三块小麦：评分 6×2 + 3×2 = 18，上限 1800。
-    for x in -3..3 {
-        place(
-            &mut game,
-            BlockPos::new(p.x + x, p.y + 1, p.z + 2),
-            "base:leaves",
-        );
+    // 六株花和三块小麦：评分 6×3 + 3×2 = 24，上限 2400。没有树干的树叶会自己消失，不用它。
+    for x in -1..=1 {
+        for z in 1..=2 {
+            let at = BlockPos::new(p.x + x, p.y, p.z + z);
+            place(&mut game, BlockPos::new(at.x, at.y - 1, at.z), "base:grass");
+            place(&mut game, at, "base:flower_red");
+        }
     }
     let wheat: Vec<_> = (0..3)
         .map(|x| BlockPos::new(p.x + x - 1, p.y, p.z - 2))
         .collect();
     for &w in &wheat {
         place(&mut game, w, "base:crop_wheat_s1");
+    }
+    // 半径 3 的法阵：到祭台的距离四舍五入等于 3 的一圈。
+    for x in -3i32..=3 {
+        for z in -3i32..=3 {
+            if f64::from(x * x + z * z).sqrt().round() == 3.0 {
+                let at = BlockPos::new(p.x + x, p.y, p.z + z);
+                place(&mut game, at, "base:ritual_circle_mark");
+            }
+        }
     }
     let (items, _) = mw_play::default_items().unwrap();
     let mut inv = PlayerInv::new();
@@ -164,7 +173,7 @@ fn growth_ritual_advances_nearby_wheat() {
         items: &items,
         mode: Mode::Survival,
     };
-    frames(&mut game, 1200);
+    frames(&mut game, 1000);
     game.put_input(&mut s, p, "herb_bundle", 1).unwrap();
     press(&mut game, p, "rite_grow");
     frames(&mut game, 50);
