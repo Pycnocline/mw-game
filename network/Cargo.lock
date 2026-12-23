@@ -1519,6 +1519,7 @@ dependencies = [
 name = "mw-mod-magic"
 version = "0.2.0"
 dependencies = [
+ "mw-gear",
  "mw-magic",
  "mw-rites",
  "mw-runtime",
@@ -1967,6 +1968,7 @@ dependencies = [
 name = "mw-sandbox"
 version = "0.2.0"
 dependencies = [
+ "mw-gear",
  "mw-items",
  "mw-world",
 ]

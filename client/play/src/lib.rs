@@ -241,6 +241,8 @@ pub mod vehicles;
 mod view_distance;
 pub mod village;
 mod voyage;
+#[cfg(feature = "factory")]
+mod wand_use;
 mod water_tone;
 #[cfg(all(test, feature = "factory"))]
 mod wells;

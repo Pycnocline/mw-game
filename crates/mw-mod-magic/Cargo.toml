@@ -9,3 +9,4 @@ publish.workspace = true
 mw-runtime.workspace = true
 mw-magic.workspace = true
 mw-rites.workspace = true
+mw-gear.workspace = true

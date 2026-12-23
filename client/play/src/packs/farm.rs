@@ -5,7 +5,9 @@ use crate::look_extra::LookLine;
 use crate::pack::GameplayPack;
 use crate::pack_ctx::{InteractionOutcome, PackContext};
 use crate::packs::farm_data::{FARMLAND_BLOCK, FARM_PACK_ID, FARM_PLOTS_DOMAIN};
-use crate::packs::farm_ops::{crop_stage_of, format_look, harvest_cell, refresh_cell, step_frame};
+use crate::packs::farm_ops::{
+    crop_stage_of, format_look, grow_with_wand, harvest_cell, refresh_cell, step_frame,
+};
 use crate::packs::farm_plants::{
     handle_feed_sapling, handle_feed_wild, handle_plant_sapling, handle_plant_wild, look_plant,
     on_break_plant,
@@ -181,7 +183,7 @@ impl GameplayPack for FarmPack {
             }
             Some(UseKind::FeedSapling) => handle_feed_sapling(&mut self.host, pos, ctx),
             Some(UseKind::FeedWild) => handle_feed_wild(&mut self.host, pos, ctx),
-            None => InteractionOutcome::Ignored,
+            None => grow_with_wand(&mut self.host, pos, &name, ctx),
         }
     }
 

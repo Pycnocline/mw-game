@@ -13,6 +13,7 @@ pub mod magic_enchantment_overcharge_later;
 pub mod magic_fiber_weaving_equipment;
 pub mod magic_life_essence_gear;
 pub mod magic_wand_industrial_assembly;
+pub mod magic_wand_state;
 pub mod material;
 pub mod tool;
 pub mod tools_accessory_slots;

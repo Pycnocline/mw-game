@@ -182,6 +182,8 @@ impl VoxelGame {
             }
         }
         crate::drawer_use::depth_kit_use(self, input, survival, &mut out);
+        #[cfg(feature = "factory")]
+        crate::wand_use::wand_use(self, input, survival, &mut out);
         if !used_door {
             bucket_use(self, input, survival, &mut out);
             crate::vehicles::vehicle_use(self, input, survival, &mut out);

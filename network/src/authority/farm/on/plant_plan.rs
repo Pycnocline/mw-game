@@ -25,6 +25,8 @@ pub(super) struct PlantCtx<'a, 'b> {
     pub pos: [i32; 3],
     pub name: &'a str,
     pub now: u64,
+    /// 用催长棒头催熟时扣谐的那一步，代替扣堆肥。
+    pub wand: Option<Op>,
 }
 
 /// 作物和树苗挡不住视线：否则一块田里前排种下后，后排既种不了也收不到。
@@ -144,7 +146,11 @@ fn feed_crop(ctx: PlantCtx<'_, '_>) -> Result<bool> {
     if !used && boost == CompostResult::NotApplicable {
         return Ok(false);
     }
-    ctx.stages.player = take_one(ctx.views, ctx.player, ctx.creative, COMPOST)?;
+    ctx.stages.player = match ctx.wand {
+        Some(op) if !ctx.creative => player_stage(ctx.views, ctx.player, vec![op])?,
+        Some(_) => PlayerStage::default(),
+        None => take_one(ctx.views, ctx.player, ctx.creative, COMPOST)?,
+    };
     Ok(true)
 }
 

@@ -224,6 +224,7 @@ mod rules;
 mod sites;
 mod vacuum;
 pub(super) mod vault;
+pub(super) mod wand;
 pub(super) use domain::{current_rev, redo};
 #[cfg(test)]
 mod cargo_codec_tests;

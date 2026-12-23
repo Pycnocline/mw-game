@@ -38,6 +38,18 @@ impl VoxelGame {
         sites.command(target, op, pos, args)
     }
 
+    /// `pos` 处充谐台上的四种基谐；那里不是充谐台为 `None`。
+    #[cfg(feature = "factory")]
+    pub fn charger_stock(&mut self, pos: BlockPos) -> Option<[u32; 4]> {
+        let f = self
+            .dim
+            .simulation
+            .edit(mw_mod_machine::MACHINE_ID)?
+            .factory
+            .as_mut()?;
+        mw_packs::charger_stock(f.sites.as_ref()?.sim(), [pos.x, pos.y, pos.z])
+    }
+
     /// 向不绑方块的世界级系统（团队研究、谐质装备）发一条命令，`text` 原样为负载。站点宿主未装配时报错。
     pub fn site_system_command(
         &mut self,

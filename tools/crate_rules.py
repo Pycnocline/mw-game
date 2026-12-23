@@ -98,7 +98,7 @@ CRATES = {
     "mw-sites": ("crates/mw-sites", {"mw-world", "mw-worldgen"}),
     "mw-hamlet": ("crates/mw-hamlet", {"mw-world", "mw-worldgen"}),
     "mw-runtime": ("crates/mw-runtime", {"mw-coord", "mw-migrate", "mw-save", "mw-telemetry", "rayon"}),
-    "mw-sandbox": ("crates/mw-sandbox", {"mw-items", "mw-world"}),
+    "mw-sandbox": ("crates/mw-sandbox", {"mw-gear", "mw-items", "mw-world"}),
     "mw-save": ("crates/mw-save", {"mw-coord", "mw-world"}),
     "mw-sea-lane": ("crates/mw-sea-lane", set()),
     "mw-script": ("crates/mw-script", {"mlua", "mw-filter"}),

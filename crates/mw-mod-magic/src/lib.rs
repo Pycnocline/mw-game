@@ -13,6 +13,7 @@ mod altar_view;
 mod arm;
 mod base_spectra;
 mod brew;
+mod charger;
 mod charm;
 mod codec;
 mod desk;
@@ -53,6 +54,7 @@ mod tuning;
 pub use altar_view::AltarView;
 pub use arm::{ArmView, InfusionArm, ARM_ID};
 pub use brew::{BrewCauldron, BrewView, BREW_ID};
+pub use charger::{ChargerView, CHARGER_ID};
 pub use charm::{NourishCharm, ShieldCharm};
 pub use desk::{ResearchDesk, DESK_ID};
 pub use distill::{DistillView, HerbDistillery, DISTILL_ID};
@@ -80,12 +82,13 @@ pub use site_modules::{
     DISTILL_BLOCK, FURNACE_BLOCK, GENERATOR_BLOCKS, PIPE_BLOCKS, PORT_BLOCKS, RESEARCH_BLOCK,
     STORE_BLOCK, TABLE_BLOCKS, TANK_BLOCKS, TRANSMUTER_BLOCK,
 };
+pub use site_modules::{ChargerModule, CHARGER_BLOCK};
 pub use store::{EssenceStore, StoreView, STORE_ID};
 pub use store_codec::kind_key;
 pub use table::{InfusionTable, TableView, TABLE_ID};
 pub use table_craft::{recipe_ingredients, stability_of, INFUSION_RECIPES};
 pub use transmute::{SlowTransmuter, TransmuteView, TRANSMUTE_ID};
 pub use tuning::{
-    DISTILL_HERB_CAP, DISTILL_WATER_CAP_ML, LINK_RANGE, MAX_CELLS, MAX_OFFERING_KINDS, MAX_SAMPLES,
-    PORT_BUFFER, RESEARCH_NEEDS, TABLE_TANK_T1, TABLE_TANK_T2,
+    CHARGER_CAP, DISTILL_HERB_CAP, DISTILL_WATER_CAP_ML, LINK_RANGE, MAX_CELLS, MAX_OFFERING_KINDS,
+    MAX_SAMPLES, PORT_BUFFER, RESEARCH_NEEDS, TABLE_TANK_T1, TABLE_TANK_T2,
 };

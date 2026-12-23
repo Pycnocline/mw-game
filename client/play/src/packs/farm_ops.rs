@@ -2,6 +2,7 @@
 //! 成长、杂交与存档规则都在 `mw-mod-farm`，这里只把世界变化翻译成读数和命令。
 
 use crate::look_extra::LookLine;
+use crate::pack_ctx::InteractionOutcome;
 use crate::packs::farm_data::{ClientGrid, FARMLAND_BLOCK};
 use crate::packs::farm_plants::step_plants;
 use crate::PackContext;
@@ -209,3 +210,35 @@ mod irrigation_tests;
 mod support;
 #[cfg(test)]
 mod weather_tests;
+
+/// 催长棒头点作物：和施一次堆肥一样，付的是棒里的谐。
+pub(crate) fn grow_with_wand(
+    host: &mut FarmHost,
+    pos: BlockPos,
+    name: &str,
+    ctx: &mut PackContext<'_>,
+) -> InteractionOutcome {
+    use InteractionOutcome as Outcome;
+    let edit = crop_stage_of(name).and_then(|_| {
+        let inv = ctx.inv.as_deref()?;
+        mw_sandbox::wand::spend(
+            ctx.items,
+            &inv.inv,
+            inv.selected,
+            mw_sandbox::wand::Focus::Grow,
+        )
+    });
+    let Some(edit) = edit else {
+        return Outcome::Ignored;
+    };
+    let farm_pos = pos.offset([0, -1, 0]);
+    refresh_cell(host, ctx, farm_pos);
+    if !host.feed_seeded(farm_pos, ctx.now_ms, ctx.seed).0 {
+        return Outcome::Ignored;
+    }
+    if let Some(inv) = ctx.inv.as_deref_mut() {
+        inv.inv.set(edit.slot, edit.stack);
+    }
+    refresh_cell(host, ctx, farm_pos);
+    Outcome::Consumed
+}

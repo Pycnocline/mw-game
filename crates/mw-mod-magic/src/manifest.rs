@@ -2,8 +2,8 @@
 
 use crate::GENERATOR_ID;
 use crate::{
-    ALTAR_ID, ARM_ID, BREW_ID, DISTILL_ID, FURNACE_ID, GEAR_ID, MAGIC_ID, RESEARCH_ID, STORE_ID,
-    TABLE_ID,
+    ALTAR_ID, ARM_ID, BREW_ID, CHARGER_ID, DISTILL_ID, FURNACE_ID, GEAR_ID, MAGIC_ID, RESEARCH_ID,
+    STORE_ID, TABLE_ID,
 };
 
 /// 玩法包静态清单，供依赖解析与离线冲突检查使用。
@@ -26,5 +26,6 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
         GEAR_ID,
         FURNACE_ID,
         GENERATOR_ID,
+        CHARGER_ID,
     ],
 };

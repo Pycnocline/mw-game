@@ -277,6 +277,15 @@ pub fn pack_sites() -> PackSites {
             mw_runtime::sites::world_link::collect::<mw_mod_magic::GeneratorView>,
         ));
     }
+    #[cfg(feature = "magic")]
+    {
+        modules.add(mw_mod_magic::ChargerModule);
+        sites.push(PackSite {
+            block: mw_mod_magic::CHARGER_BLOCK,
+            target: mw_mod_magic::CHARGER_ID,
+            place_args: "",
+        });
+    }
     PackSites {
         modules,
         sites,

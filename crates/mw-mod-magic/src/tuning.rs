@@ -79,3 +79,6 @@ pub const RESEARCH_NEEDS: &[(&str, &[(&str, u32)])] = &[
 pub const TRANSMUTE_RECIPES: &[(&str, &str)] = &[("base:dirt", "base:grass")];
 /// 缓转台最多欠着的周期数（暂定，待平衡）。
 pub const TRANSMUTE_OWED_CAP: u32 = 64;
+
+/// 充谐台每种基谐能存多少（暂定，待平衡）：够把一级谐导棒充满两次。
+pub const CHARGER_CAP: u32 = 100;

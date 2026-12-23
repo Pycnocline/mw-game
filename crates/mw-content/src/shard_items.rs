@@ -78,6 +78,14 @@ pub use tool_recipes::tool_recipes;
 
 /// 没有分片给出堆叠上限时的默认值，与现有物品表一致。
 pub const DEFAULT_STACK: u32 = 64;
+
+/// 带着自己状态的手持物品（谐导棒）一格一件。
+fn stack_of(key: &str) -> u32 {
+    match key {
+        "wand_t1" | "wand_t2" | "wand_t3" => 1,
+        _ => DEFAULT_STACK,
+    }
+}
 /// 没有贴图时界面色块使用的中性灰。
 pub const DEFAULT_COLOR: u32 = 0x8C_8C_8C;
 /// 无机器的配方使用的工位名；有机器的配方因缺能耗暂不接入。
@@ -136,7 +144,7 @@ pub fn append_shard_items(
                 .or_else(|| e.fields.get("name").and_then(Value::as_str))
                 .unwrap_or(key);
             json!({"key": key, "name": name, "category": "material",
-                   "max_stack": DEFAULT_STACK, "color": DEFAULT_COLOR})
+                   "max_stack": stack_of(key), "color": DEFAULT_COLOR})
         })
         .collect();
     report.items_added = items.len();

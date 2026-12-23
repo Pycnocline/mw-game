@@ -17,6 +17,7 @@ mod fire;
 mod furnace;
 mod inv;
 mod open;
+mod wand;
 #[cfg(feature = "vault")]
 pub(crate) use open::WindowAsk;
 mod place;

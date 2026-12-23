@@ -108,7 +108,8 @@ impl VoxelGame {
         if area {
             out.action = None;
         }
-        let fire = self.pick_remote_fire(out.action, survival.as_deref());
+        let fire = self.pick_remote_fire(out.action, survival.as_deref())
+            || self.pick_remote_wand(input.use_pressed, out.target, survival.as_deref());
         let used = area || boat || villager || fire || self.pick_remote_use(out.action);
         let used = used
             || matches!(out.action, Some(UseAction::Use(c))

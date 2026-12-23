@@ -36,6 +36,8 @@ impl VoxelGame {
                     .and_then(|b| self.registry.def(b))
                     .is_some_and(|d| {
                         mw_mod_farm::host::use_kind(&d.name, held.as_deref()).is_some()
+                            || (mw_mod_farm::host::crop_stage_of(&d.name).is_some()
+                                && held.as_deref().is_some_and(mw_sandbox::wand::is_wand_item))
                     });
                 if !works {
                     continue;
