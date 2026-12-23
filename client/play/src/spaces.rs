@@ -21,6 +21,7 @@ mod ring;
 #[cfg(feature = "factory")]
 mod rotors;
 mod shell;
+mod sound;
 mod stance;
 mod walk;
 
@@ -30,6 +31,7 @@ pub(crate) use fleet::DeckFeet;
 pub use fleet::{preset::PRESETS, DeckPose};
 pub use remote::RemoteDecks;
 pub use ring::{RingPlan, RingReadout, RingSpinMode};
+pub use sound::{SpaceBlockAction, SpaceBlockCue};
 pub use stance::Stance;
 pub(crate) use walk::Loaded;
 
@@ -112,6 +114,8 @@ pub(crate) struct SpaceHost {
     flying: bool,
     /// 这一帧瞄准的格子。
     target: Option<aim::Target>,
+    /// 这一帧附着空间里产生的挖掘/破坏音效提示。
+    block_cue: Option<SpaceBlockCue>,
     /// 这一帧右键打开的载具窗口。
     opened: Option<fleet::Opened>,
     /// 可能有方块已经没了、东西还没还给玩家的口袋。

@@ -117,6 +117,7 @@ impl VoxelGame {
         }
         let feet = self.dim.spaces.rider.outer_feet(&self.player);
         let feet = feet.map(|v| v as f32);
+        let world_at = self.dim.spaces.world_center(key, at);
         let Some(old) = self
             .dim
             .spaces
@@ -128,6 +129,9 @@ impl VoxelGame {
         };
         if !self.reweigh(key, at, old, survival.as_deref_mut()) {
             return;
+        }
+        if let Some(world_at) = world_at {
+            self.dim.spaces.note_break(old, world_at);
         }
         let inside = self.unpack(key, at);
         self.hand_out(inside, feet, true, survival.as_deref_mut());

@@ -110,3 +110,112 @@ fn open_without_a_sound_card_or_pack_still_works() {
         "默认包的 sounds.txt 能读到"
     );
 }
+
+#[test]
+fn breaking_vehicle_block_plays_wood_dig_and_break_at_world_pos() {
+    use mw_audio::Surface;
+    use mw_world::BlockRegistry;
+    let dir = std::env::temp_dir().join(format!("mw-sfx-vehicle-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let cfg = StreamConfig {
+        radius_h: 3,
+        radius_v: 1,
+        threads: 2,
+        ..StreamConfig::default()
+    };
+    let mut g = VoxelGame::open(Some(dir.clone()), 2026, cfg).unwrap();
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let mut sfx = Sfx::new(SoundTable::default(), Box::new(Log(log.clone())));
+    let dt = 1.0 / 60.0;
+    let floor = 180;
+    let idle = FrameInput::default();
+    g.player_mut().body.can_fly = true;
+    g.player_mut().body.flying = true;
+    g.player_mut()
+        .teleport(glam::Vec3::new(0.5, floor as f32 + 1.0, 0.5));
+    for _ in 0..500 {
+        g.frame(&idle, dt);
+        if g.block(BlockPos::new(0, floor, 10)).is_some()
+            && g.block(BlockPos::new(0, floor, 0)).is_some()
+        {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+    let stone = g.registry().lookup("base:stone").unwrap();
+    for x in -20..20 {
+        for z in -20..20 {
+            g.set_block(BlockPos::new(x, floor, z), stone);
+        }
+    }
+    let at = BlockPos::new(0, floor + 1, 10);
+    let core = g.build_vehicle("car", at).unwrap();
+    let key = g.launch_vehicle(core).unwrap();
+    g.player_mut().body.flying = false;
+    g.player_mut().body.can_fly = false;
+    for _ in 0..20 {
+        g.frame(&idle, dt);
+    }
+
+    let pose = g.vehicle_pose(key).unwrap();
+    let world_of = |p: [f64; 3]| glam::Vec3::from(pose.point_out(p).map(|v| v as f32));
+    let planks = g.registry().lookup("base:planks").unwrap();
+    let target = (0..=4)
+        .flat_map(|x| (-4..=4).map(move |z| [x, 0, z]))
+        .find(|&[x, y, z]| g.space_block(key, BlockPos::new(x, y, z)) == Some(planks))
+        .expect("车辆应有木板");
+    let beside = world_of([target[0] as f64 + 3.0, 0.0, target[2] as f64 + 0.5]);
+    g.player_mut()
+        .teleport(glam::Vec3::new(beside.x, floor as f32 + 1.0, beside.z));
+    for _ in 0..10 {
+        g.frame(&idle, dt);
+    }
+    let center = world_of([
+        target[0] as f64 + 0.5,
+        target[1] as f64 + 0.5,
+        target[2] as f64 + 0.5,
+    ]);
+    let way = (center - g.player().camera().eye).normalize();
+    g.player_mut().look.yaw = way.x.atan2(-way.z);
+    g.player_mut().look.pitch = way.y.asin();
+    log.borrow_mut().clear();
+
+    // 挖掘阶段：应触发 Wood 的 Dig 音效，位置靠近主世界木板中心。
+    let dig = FrameInput {
+        attack_held: true,
+        ..idle
+    };
+    for _ in 0..4 {
+        let out = g.frame(&dig, dt);
+        sfx.update(&g, &out, dt);
+    }
+    assert!(
+        has(&log, |s| s == Sound::Dig(Surface::Wood)),
+        "挖掘载具木板应播放木质挖掘音效"
+    );
+
+    // 创造瞬破（重置为默认材质 Stone 的新 Sfx，证明直接由 SpaceBlockCue 解析出 Wood）。
+    let mut sfx = Sfx::new(SoundTable::default(), Box::new(Log(log.clone())));
+    log.borrow_mut().clear();
+    let instant = FrameInput {
+        attack_held: true,
+        creative_break: true,
+        ..idle
+    };
+    let out = g.frame(&instant, dt);
+    sfx.update(&g, &out, dt);
+    let break_play = log
+        .borrow()
+        .iter()
+        .find(|p| p.sound == Some(Sound::Break(Surface::Wood)))
+        .cloned()
+        .expect("瞬破载具木板应播放木质破坏音效");
+    let at = break_play.at.expect("破坏音效须带三维声源位置");
+    let dist = (glam::Vec3::from_array(at) - center).length();
+    assert!(
+        dist < 1.5,
+        "声源应位于载具方块主世界位置附近: at={at:?}, center={center:?}"
+    );
+    drop(g);
+    let _ = std::fs::remove_dir_all(&dir);
+}

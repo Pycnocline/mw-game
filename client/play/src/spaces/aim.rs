@@ -52,6 +52,9 @@ impl SpaceHost {
                 _ => None,
             },
         });
+        if let MiningEvent::Progress { cell, .. } = out.mining {
+            self.note_dig(key, BlockPos::new(cell.x, cell.y, cell.z));
+        }
     }
 }
 

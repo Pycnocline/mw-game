@@ -223,6 +223,7 @@ impl VoxelGame {
             autosave_due,
             save_notices,
             placed,
+            space_mining: self.dim.spaces.take_block_cue(),
             bench: windows.bench,
             environment: self.environment_view(),
             actors: self.dim.actors.instances(1.0),

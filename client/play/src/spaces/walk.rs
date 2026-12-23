@@ -119,6 +119,7 @@ impl VoxelGame {
     ) -> FrameOutput {
         self.dim.spaces.now_ms = now_ms;
         self.dim.spaces.target = None;
+        self.dim.spaces.block_cue = None;
         self.dim.spaces.flying = self.player.body.flying;
         #[cfg(feature = "factory")]
         self.turn_rotors(now_ms);

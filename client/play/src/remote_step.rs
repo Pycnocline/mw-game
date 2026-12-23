@@ -200,6 +200,7 @@ impl VoxelGame {
             autosave_due: false,
             save_notices: vec![],
             placed,
+            space_mining: self.dim.spaces.take_block_cue(),
             bench: ask.bench,
             environment: self.environment_view(),
             actors: self.actor_instances(alpha),
