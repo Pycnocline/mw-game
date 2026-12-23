@@ -90,3 +90,27 @@ fn converge_needs_array_and_idle() {
     f.advance(1);
     assert!(!f.set_mode(Mode::Converge));
 }
+
+/// 手算：攒满 7,200,000 毫秒；半程 500‰ 时每批 800、返还 735。停机 60 秒不掉，之后两倍速退。
+#[test]
+fn focus_builds_while_running_and_drains_after_the_grace() {
+    use mw_endgame::catalyst_focus::Focus;
+    let mut f = Focus::default();
+    f.run(3_600_000);
+    assert_eq!(f.permille(), 500);
+    let half = Mode::Focus(f.permille());
+    assert_eq!((half.cost_ml(), half.residue_ml()), (800, 735));
+    f.run(10_000_000);
+    assert_eq!(f.permille(), 1_000);
+    let full = Mode::Focus(1_000);
+    assert_eq!((full.cost_ml(), full.residue_ml()), (600, 570));
+    f.rest(60_000);
+    assert_eq!(f.permille(), 1_000);
+    // 分几段停和一次停一样：再停 1,800,000 毫秒退掉 3,600,000。
+    for _ in 0..1_800 {
+        f.rest(1_000);
+    }
+    assert_eq!(f.permille(), 500);
+    f.rest(1_800_000);
+    assert_eq!(f.permille(), 0);
+}

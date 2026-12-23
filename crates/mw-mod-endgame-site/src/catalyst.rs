@@ -19,6 +19,8 @@ pub struct CatalystReading {
     pub running: bool,
     /// 完工批数。
     pub batches: u32,
+    /// 汇聚度百分数；没装汇聚阵列时为 `None`。
+    pub focus: Option<u8>,
     /// 没开工的原因。
     pub wait: Option<CatalystWait>,
 }
@@ -37,6 +39,7 @@ pub struct CatalystSite {
     /// 口方块到它在 [`Row::hatches`] 里的序号。
     hatches: BTreeMap<BlockId, usize>,
     energy: BTreeMap<BlockId, u8>,
+    array: Option<BlockId>,
     tracked: BTreeSet<BlockPos>,
     pub(crate) forges: Forges,
     pub(crate) pending: BTreeMap<BlockPos, Kept>,
@@ -69,6 +72,7 @@ impl CatalystSite {
                 .into_iter()
                 .filter_map(|n| Some((id(&blueprint::catalyst_energy_port_name(n))?, n)))
                 .collect(),
+            array: id(blueprint::CATALYST_ARRAY),
             tracked: BTreeSet::new(),
             forges,
             pending: BTreeMap::new(),
@@ -86,6 +90,7 @@ impl CatalystSite {
         rows.get(&pos).map(|r| CatalystReading {
             running: r.unit.forge().in_flight() > 0,
             batches: r.unit.forge().done,
+            focus: (r.unit.forge().converge_array).then(|| (r.unit.focus_permille() / 10) as u8),
             wait: r.wait,
         })
     }
@@ -165,8 +170,13 @@ impl CatalystSite {
                     power = Some((p, tier));
                 }
             }
+            let array = info.cells.iter().any(|&p| {
+                let block = world.block(p);
+                block.is_some() && block == self.array
+            });
             let row = rows.entry(pos).or_insert_with(|| {
                 let mut row = Row::new(power.map_or(6, |(_, t)| t));
+                row.unit.set_array(array);
                 if let Some(kept) = self.pending.remove(&pos) {
                     if let Err(e) = row.unit.restore(&kept.unit) {
                         eprintln!("存档里 {pos:?} 的催化熔炉读不出，按新建处理：{e}");
@@ -175,6 +185,7 @@ impl CatalystSite {
                 }
                 row
             });
+            row.unit.set_array(array);
             for (hatch, at) in row.hatches.iter_mut().zip(hatches) {
                 // 区块流出时读不到口方块，保留原来记下的位置。
                 if at.is_some() {

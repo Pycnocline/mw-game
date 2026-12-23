@@ -86,6 +86,9 @@ fn catalyst(r: &CatalystReading) -> SitePage {
         None => "idle",
     };
     let mut p = page("catalyst_forge", state);
+    if let Some(percent) = r.focus {
+        text(&mut p, "catalyst_focus", format!("{percent}%"));
+    }
     text(&mut p, "endgame_batches", r.batches.to_string());
     p
 }

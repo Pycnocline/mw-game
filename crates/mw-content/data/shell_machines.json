@@ -1414,6 +1414,21 @@
    ]
   },
   {
+   "block": "base:catalyst_regenerator",
+   "station": "catalyst_regenerator",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    4000
+   ],
+   "tanks_out": [
+    4000
+   ]
+  },
+  {
    "block": "base:hot_medium_cooler",
    "station": "hot_medium_cooler",
    "tier": 4,
@@ -1785,6 +1800,42 @@
    ],
    "time_ms": 5000,
    "energy": 200
+  },
+  {
+   "key": "regen_catalyst_t6",
+   "station": "catalyst_regenerator",
+   "inputs": [
+    [
+     "catalyst_residue_t6",
+     100
+    ]
+   ],
+   "outputs": [
+    [
+     "catalyst_fluid_t6",
+     100
+    ]
+   ],
+   "time_ms": 1000,
+   "energy": 20
+  },
+  {
+   "key": "regen_catalyst_t7",
+   "station": "catalyst_regenerator",
+   "inputs": [
+    [
+     "catalyst_residue_t7",
+     100
+    ]
+   ],
+   "outputs": [
+    [
+     "catalyst_fluid_t7",
+     100
+    ]
+   ],
+   "time_ms": 1000,
+   "energy": 20
   },
   {
    "key": "cool_hot_medium",

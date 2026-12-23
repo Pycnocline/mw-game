@@ -8,40 +8,38 @@
 /// 每台再生槽每毫秒推进的毫升数的分母：10 毫秒 1 毫升。
 const MS_PER_ML: u64 = 10;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Mode {
     /// 常规：1,000 毫升催化液，返还 900，配方功率，结构并行。
+    #[default]
     Normal,
-    /// 汇聚：600 毫升，返还 570，功率与并行翻倍。需要汇聚阵列。
+    /// 汇聚拉满：600 毫升，返还 570，功率与并行翻倍。需要汇聚阵列。
     Converge,
+    /// 按汇聚度（千分之几）在常规与拉满之间按比例取值。需要汇聚阵列。
+    Focus(u16),
 }
 
 impl Mode {
-    pub fn cost_ml(self) -> u64 {
+    /// 汇聚度，千分之几。
+    pub fn permille(self) -> u64 {
         match self {
-            Mode::Normal => 1_000,
-            Mode::Converge => 600,
+            Mode::Normal => 0,
+            Mode::Converge => 1_000,
+            Mode::Focus(p) => u64::from(p.min(1_000)),
         }
     }
 
+    pub fn cost_ml(self) -> u64 {
+        1_000 - 400 * self.permille() / 1_000
+    }
+
     pub fn residue_ml(self) -> u64 {
-        match self {
-            Mode::Normal => 900,
-            Mode::Converge => 570,
-        }
+        900 - 330 * self.permille() / 1_000
     }
 
     /// 每批净损耗（毫升）。
     pub fn net_loss_ml(self) -> u64 {
         self.cost_ml() - self.residue_ml()
-    }
-
-    /// 功率与并行的倍数。
-    pub fn multiplier(self) -> u32 {
-        match self {
-            Mode::Normal => 1,
-            Mode::Converge => 2,
-        }
     }
 }
 
@@ -107,7 +105,7 @@ impl Forge {
 
     /// 切换模式。模式在开工时锁定，所以有在制批次时拒绝；没装汇聚阵列时不能切汇聚。
     pub fn set_mode(&mut self, mode: Mode) -> bool {
-        if !self.running.is_empty() || (mode == Mode::Converge && !self.converge_array) {
+        if !self.running.is_empty() || (mode.permille() > 0 && !self.converge_array) {
             return false;
         }
         self.mode = mode;
@@ -115,7 +113,7 @@ impl Forge {
     }
 
     pub fn cap(&self) -> usize {
-        (self.parallel * self.mode.multiplier()) as usize
+        (u64::from(self.parallel) * (1_000 + self.mode.permille()) / 1_000) as usize
     }
 
     pub fn in_flight(&self) -> usize {
@@ -238,7 +236,7 @@ impl Forge {
 /// 可存档的熔炉状态（不含结构参数：并行、再生槽数、罐容、批时长由结构重建）。
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct Saved {
-    pub converge: bool,
+    pub mode: Mode,
     pub catalyst_ml: u64,
     pub residue_ml: u64,
     pub waiting: u32,
@@ -252,7 +250,7 @@ pub struct Saved {
 impl Forge {
     pub fn save(&self) -> Saved {
         Saved {
-            converge: self.mode == Mode::Converge,
+            mode: self.mode,
             catalyst_ml: self.catalyst_ml,
             residue_ml: self.residue_ml,
             waiting: self.waiting,
@@ -265,11 +263,7 @@ impl Forge {
     }
 
     pub fn load(&mut self, s: &Saved) {
-        self.mode = if s.converge {
-            Mode::Converge
-        } else {
-            Mode::Normal
-        };
+        self.mode = s.mode;
         self.catalyst_ml = s.catalyst_ml;
         self.residue_ml = s.residue_ml;
         self.waiting = s.waiting;

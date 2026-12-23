@@ -17,10 +17,6 @@ pub const CATALYST_OUTPUT: (&str, u32) = ("catalyst_alloy_ingot", 8);
 pub const CATALYST_FLUIDS: [&str; 2] = ["catalyst_fluid_t6", "catalyst_residue_t6"];
 /// 加工功率，单位每秒（暂定）。
 pub const CATALYST_POWER: Power = 1_000;
-/// 一批的催化液与残液，毫升（常规模式）。
-const COST_ML: u32 = 1_000;
-const RESIDUE_ML: u64 = 900;
-
 /// 口在数组里的序号。
 pub(crate) const ITEM_IN: usize = 0;
 pub(crate) const ITEM_OUT: usize = 1;
@@ -121,9 +117,18 @@ impl Row {
             self.unit.take_residue(moved);
         }
         self.wait = None;
-        if self.unit.forge().in_flight() == 0 {
+        // 汇聚度拉满时可以同时做两批，有空位就接着备料。
+        while self.unit.forge().in_flight() < self.slots() {
             self.wait = self.feed(ids);
+            if self.wait.is_some() {
+                break;
+            }
         }
+    }
+
+    fn slots(&self) -> usize {
+        let p = self.unit.next_mode().permille();
+        (1_000 + p) as usize / 1_000
     }
 
     /// 备料开工；开不了时返回缺口，一样料都不扣。
@@ -142,7 +147,10 @@ impl Row {
         if items != Some(true) {
             return Some(CatalystWait::Items);
         }
-        if !self.hatches[FLUID_IN].holds_batch(fluid, COST_ML) {
+        let mode = self.unit.next_mode();
+        // 一批不超过 1,000 毫升。
+        let cost = mode.cost_ml() as u32;
+        if !self.hatches[FLUID_IN].holds_batch(fluid, cost) {
             return Some(CatalystWait::Catalyst);
         }
         let room = self.hatches[RESIDUE_OUT].with(|m| {
@@ -159,7 +167,8 @@ impl Row {
                 })
                 .sum::<u64>()
         });
-        if self.unit.forge().residue_ml > 0 || room.unwrap_or(0) < RESIDUE_ML {
+        let batches = self.unit.forge().in_flight() as u64 + 1;
+        if self.unit.forge().residue_ml > 0 || room.unwrap_or(0) < mode.residue_ml() * batches {
             return Some(CatalystWait::ResidueFull);
         }
         self.hatches[ITEM_IN].with(|m| {
@@ -167,8 +176,8 @@ impl Row {
                 m.input.extract(i, n);
             }
         });
-        let drawn = self.hatches[FLUID_IN].draw_batches(fluid, COST_ML, 1);
-        self.unit.add_catalyst(u64::from(drawn * COST_ML));
+        let drawn = self.hatches[FLUID_IN].draw_batches(fluid, cost, 1);
+        self.unit.add_catalyst(u64::from(drawn * cost));
         self.unit.order(1);
         None
     }

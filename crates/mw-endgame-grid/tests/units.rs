@@ -1,5 +1,5 @@
 //! 终局设备经 PowerClient 接电网：验收样例沿用 `docs/design/endgame/` 的数值。
-use mw_endgame::catalyst::{Forge, Mode};
+use mw_endgame::catalyst::Forge;
 use mw_endgame::resolver::{Blocked, Resolver, Rings, SampleKind, Yield};
 use mw_endgame_grid::{CatalystUnit, CollectorUnit, ResolverUnit};
 use mw_power::{Port, Power, PowerClient};
@@ -108,16 +108,21 @@ fn catalyst_power_scales_with_mode_and_batches() {
     u.order(2);
     // 常规模式：并行 2，两批同时在制，每批 100。
     assert_eq!(u.requests(0)[0].demand, 200);
-    let mut f = Forge::new(2, 1, 100_000, 1_000_000);
+    let mut f = Forge::new(2, 1, 10_000_000, 100_000_000);
     f.converge_array = true;
-    assert!(f.set_mode(Mode::Converge));
     let mut c = CatalystUnit::new(port(), f, 100);
+    // 连续开工 2 小时（每 20 秒两批，共 720 批）汇聚度攒满。
+    c.order(720);
+    drive(&mut c, 7_200_000, &|_| true);
+    assert_eq!((c.forge().done, c.focus_permille()), (720, 1_000));
+    let before = c.spent_milli();
     c.order(4);
-    // 汇聚：并行翻倍到 4，单批功率翻倍，峰值是常规开满的四倍。
+    // 汇聚拉满：并行翻倍到 4，单批功率翻倍，峰值是常规开满的四倍。
     assert_eq!(c.requests(0)[0].demand, 800);
-    drive(&mut c, 20_000, &|_| true);
-    assert_eq!(c.forge().done, 4);
-    assert_eq!(c.spent_milli(), 800 * 20_000);
+    // drive 的时刻是绝对游戏时间。
+    drive(&mut c, 7_220_000, &|_| true);
+    assert_eq!(c.forge().done, 724);
+    assert_eq!(c.spent_milli() - before, 800 * 20_000);
     let bytes = c.snapshot();
     let mut d = CatalystUnit::new(
         port(),

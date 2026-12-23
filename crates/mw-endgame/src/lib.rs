@@ -7,6 +7,7 @@
 
 pub mod archive;
 pub mod catalyst;
+pub mod catalyst_focus;
 pub mod endgame_cls_component_1;
 pub mod endgame_cls_component_2;
 pub mod endgame_cls_component_later;

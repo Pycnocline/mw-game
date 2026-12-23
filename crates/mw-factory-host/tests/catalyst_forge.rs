@@ -222,3 +222,20 @@ fn a_batch_pauses_without_power_and_survives_save_and_load() {
     assert_eq!(r.residue(), 900);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// 装了阵列的炉读得出汇聚度，没装的没有这一项。
+#[test]
+fn a_converge_array_shows_its_focus_and_it_climbs_with_work() {
+    let mut s = Site::open(None);
+    s.put([0, 2, 0], "catalyst_converge_array");
+    s.build(true);
+    assert_eq!(s.reading().focus, Some(0));
+    s.load(2);
+    s.run(45_000);
+    assert_eq!(s.made(), 16);
+    // 开工 40 秒 / 7,200 秒，不到 1%。
+    assert_eq!(s.reading().focus, Some(0));
+    let mut plain = Site::open(None);
+    plain.build(true);
+    assert_eq!(plain.reading().focus, None);
+}

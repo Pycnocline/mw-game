@@ -1827,6 +1827,7 @@ ui.site.row.endgame_short = 还差：{v}
 ui.site.row.endgame_level = 结构等级：{v}
 ui.site.row.endgame_rings = 压缩 / 时滞 / 稳定环：{v}
 ui.site.row.endgame_batches = 完工批数：{v}
+ui.site.row.catalyst_focus = 汇聚度：{v}
 ui.site.value.tower_stabilizers = 缺稳定器，已停
 ui.site.value.tower_overfull = 层数不够装下存量，已停
 ui.site.value.resolver_output_full = 产物出口满了

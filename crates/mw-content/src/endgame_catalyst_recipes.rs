@@ -46,6 +46,24 @@ pub(crate) const CATALYST_RECIPES: &[(&str, u64, crate::endgame_forge_recipes::I
         &[("casing_t6", 2), ("drive_t6", 1)],
     ),
     (
+        "catalyst_regenerator",
+        1,
+        &[
+            ("casing_t6", 4),
+            ("catalyst_alloy_ingot", 4),
+            ("drive_t6", 2),
+        ],
+    ),
+    (
+        "catalyst_converge_array",
+        1,
+        &[
+            ("casing_t6", 4),
+            ("catalyst_alloy_ingot", 8),
+            ("control_board_t6", 2),
+        ],
+    ),
+    (
         "catalyst_precursor_t6",
         1,
         &[("red_crystal", 2), ("powder_sulfur", 2), ("tube_resin", 1)],

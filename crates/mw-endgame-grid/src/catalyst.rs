@@ -3,6 +3,7 @@
 
 use crate::bytes::{R, W};
 use mw_endgame::catalyst::{Blocked, Forge, Mode, Saved};
+use mw_endgame::catalyst_focus::Focus;
 use mw_power::{LoadReq, Port, Power, PowerClient};
 
 #[derive(Clone)]
@@ -14,6 +15,7 @@ pub struct CatalystUnit {
     now: u64,
     held: bool,
     spent_milli: u64,
+    focus: Focus,
 }
 
 impl CatalystUnit {
@@ -25,6 +27,7 @@ impl CatalystUnit {
             now: 0,
             held: false,
             spent_milli: 0,
+            focus: Focus::default(),
         }
     }
 
@@ -35,6 +38,7 @@ impl CatalystUnit {
     /// 下订单（总批数）。已有批在等或在制时累加。
     pub fn order(&mut self, batches: u32) {
         self.forge.waiting += batches;
+        self.forge.mode = self.next_mode();
         self.settle();
     }
 
@@ -48,8 +52,26 @@ impl CatalystUnit {
         self.forge.residue_ml = self.forge.residue_ml.saturating_sub(ml);
     }
 
-    pub fn set_mode(&mut self, mode: Mode) -> bool {
-        self.forge.set_mode(mode)
+    /// 装上或拆掉汇聚阵列。拆掉后下一批回到常规。
+    pub fn set_array(&mut self, present: bool) {
+        self.forge.converge_array = present;
+        if !present {
+            self.focus = Focus::default();
+        }
+    }
+
+    /// 现在的汇聚度，千分之几。
+    pub fn focus_permille(&self) -> u16 {
+        self.focus.permille()
+    }
+
+    /// 下一批按当前汇聚度开工。在制批次的催化液与返还开工时已定，不受影响。
+    pub fn next_mode(&self) -> Mode {
+        if !self.forge.converge_array {
+            Mode::Normal
+        } else {
+            Mode::Focus(self.focus.permille())
+        }
     }
 
     pub fn blocked(&self) -> Option<Blocked> {
@@ -62,7 +84,8 @@ impl CatalystUnit {
 
     /// 在制批数乘以功率的当前需求，每秒。
     pub fn demand(&self) -> Power {
-        self.recipe_power * self.forge.mode.multiplier() as u64 * self.forge.in_flight() as u64
+        let factor = 1_000 + self.forge.mode.permille();
+        self.recipe_power * factor / 1_000 * self.forge.in_flight() as u64
     }
 
     fn settle(&mut self) {
@@ -77,17 +100,28 @@ impl CatalystUnit {
             return;
         }
         if self.forge.in_flight() == 0 {
+            self.focus.rest(dt);
             self.forge.advance(dt);
         } else if self.held {
             self.spent_milli += self.demand() * dt;
+            if self.forge.converge_array {
+                self.focus.run(dt);
+            }
             self.forge.advance(dt);
+        } else {
+            self.focus.rest(dt);
         }
     }
 
     pub fn snapshot(&self) -> Vec<u8> {
         let f = self.forge.save();
         let mut w = W::default();
-        w.u8(f.converge as u8)
+        let mode = match f.mode {
+            Mode::Normal => u32::MAX,
+            Mode::Converge => u32::MAX - 1,
+            Mode::Focus(p) => u32::from(p),
+        };
+        w.u32(mode)
             .u64(f.catalyst_ml)
             .u64(f.residue_ml)
             .u32(f.waiting);
@@ -95,6 +129,7 @@ impl CatalystUnit {
             .u64(f.clock_ms)
             .u32(f.done)
             .u64(f.consumed_ml);
+        w.u64(self.focus.charge_ms).u64(self.focus.idle_ms);
         w.u64(self.spent_milli).u32(f.running.len() as u32);
         for (ms, ml) in &f.running {
             w.u32(*ms).u64(*ml);
@@ -105,22 +140,31 @@ impl CatalystUnit {
     pub fn restore(&mut self, bytes: &[u8]) -> Result<(), String> {
         let mut r = R(bytes);
         let mut s = Saved {
-            converge: r.u8()? == 1,
+            mode: match r.u32()? {
+                u32::MAX => Mode::Normal,
+                v if v == u32::MAX - 1 => Mode::Converge,
+                v => Mode::Focus(u16::try_from(v).map_err(|_| "催化模式超限")?),
+            },
             ..Saved::default()
         };
         (s.catalyst_ml, s.residue_ml, s.waiting) = (r.u64()?, r.u64()?, r.u32()?);
         (s.regen_acc, s.clock_ms, s.done, s.consumed_ml) = (r.u64()?, r.u64()?, r.u32()?, r.u64()?);
+        let focus = Focus {
+            charge_ms: r.u64()?,
+            idle_ms: r.u64()?,
+        };
         let spent = r.u64()?;
         let n = r.u32()? as usize;
         s.running = (0..n)
             .map(|_| Ok((r.u32()?, r.u64()?)))
             .collect::<Result<_, String>>()?;
         r.end()?;
-        if s.converge && !self.forge.converge_array {
+        if s.mode.permille() > 0 && !self.forge.converge_array {
             return Err("没有汇聚阵列却存了汇聚模式".into());
         }
         self.forge.load(&s);
         self.spent_milli = spent;
+        self.focus = focus;
         self.held = false;
         Ok(())
     }
