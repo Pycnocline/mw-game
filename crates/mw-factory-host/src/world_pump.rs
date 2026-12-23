@@ -30,12 +30,6 @@ pub(crate) struct Watch {
     names: Vec<(BlockId, &'static str)>,
 }
 
-/// 一个会改世界的站点模块：请求由宿主带着可写的世界口来取。
-pub(crate) type Writer = (
-    fn(&mut SiteHost, &str, &mut dyn WorldAccess) -> usize,
-    &'static str,
-);
-
 /// 一个关心天气的站点模块。
 pub(crate) type RainWatch = (fn(&mut SiteHost, &str, bool), &'static str);
 
@@ -81,7 +75,7 @@ impl WorldAccess for ReadOnly<'_> {
 
 impl SiteHost {
     /// 登记只读世界请求：`target` 站点（视图类型 `V`）要认得出 `blocks` 里的方块。
-    /// 写请求一律答复失败；要改世界的模块由宿主用 [`Self::pump_world`] 接自己的授权路径。
+    /// 写请求一律答复失败；要改世界的模块登记在 [`Self::set_world_sites`]。
     pub fn watch_world<V: WorldRequests + Send + Sync + 'static>(
         &mut self,
         target: &'static str,
@@ -97,21 +91,6 @@ impl SiteHost {
             target,
             names,
         });
-    }
-
-    /// 登记会改世界的站点模块（视图类型 `V`）。它的请求不在喂事件时处理，
-    /// 要等宿主调用 [`Self::pump_writers`] 给出可写的世界口。没有可写口的宿主里请求一直挂着。
-    pub fn watch_writes<V: WorldRequests + Send + Sync + 'static>(&mut self, target: &'static str) {
-        self.writers.push((Self::pump_world::<V>, target));
-    }
-
-    /// 执行所有会改世界的站点当前挂着的请求，返回处理的请求数。宿主在推进之后调用。
-    pub fn pump_writers(&mut self, world: &mut dyn WorldAccess) -> usize {
-        let writers = self.writers.clone();
-        writers
-            .into_iter()
-            .map(|(pump, target)| pump(self, target, world))
-            .sum()
     }
 
     /// 登记关心天气的站点模块：之后 [`Self::set_raining`] 的状态在喂世界事件时告诉它。

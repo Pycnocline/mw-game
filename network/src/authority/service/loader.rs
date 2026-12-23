@@ -77,6 +77,21 @@ impl Loader {
             .into_iter()
             .filter_map(|n| original.lookup(n).map(|id| (n, id)))
             .collect();
+        let pin = match def {
+            Some(d) => d.pin.clone(),
+            None => read_pin(&meta.records).map_err(anyhow::Error::msg)?,
+        };
+        // 固定地图的方块同样不在调色板里，只在钉了这个预设时补。
+        let district = pin.preset == mw_packs::expedition::EXPEDITION_PRESET;
+        if district {
+            for name in mw_packs::expedition::STAGE_BLOCKS {
+                if original.lookup(name).is_none() {
+                    original
+                        .register(BlockDef::solid(name, 1))
+                        .map_err(anyhow::Error::msg)?;
+                }
+            }
+        }
         let site_ids: BTreeMap<&str, BlockId> = mw_sites::EXTRA_BLOCKS
             .iter()
             .copied()
@@ -103,11 +118,8 @@ impl Loader {
                 .transpose()?
                 .unwrap_or_default(),
         };
-        let pin = match def {
-            Some(d) => d.pin.clone(),
-            None => read_pin(&meta.records).map_err(anyhow::Error::msg)?,
-        };
         let mut catalog = GeneratorCatalog::new();
+        let flat_palette = palette.clone();
         catalog
             .register(1, move |seed, preset| {
                 match preset {
@@ -135,7 +147,15 @@ impl Loader {
                 }
             })
             .map_err(anyhow::Error::msg)?;
-        let generator = catalog.create(&pin, seed).map_err(anyhow::Error::msg)?;
+        let mut generator = if district {
+            WorldGen::flat(seed, flat_palette)
+        } else {
+            catalog.create(&pin, seed).map_err(anyhow::Error::msg)?
+        };
+        if district {
+            let stage = mw_packs::expedition::district_stage(&original);
+            generator.stages.push(stage.map_err(anyhow::Error::msg)?);
+        }
         Ok(Self {
             dir,
             registry,

@@ -112,12 +112,16 @@ pub fn pack_sites() -> PackSites {
         });
     }
     #[cfg(feature = "blocks")]
-    for (module, block) in crate::expedition::modules(&mut modules) {
-        sites.push(PackSite {
-            block,
-            target: module,
-            place_args: "",
-        });
+    {
+        for (module, block) in crate::expedition::modules(&mut modules) {
+            sites.push(PackSite {
+                block,
+                target: module,
+                place_args: "",
+            });
+        }
+        // 点灯、开闸要读写世界。
+        world_sites.extend(crate::expedition::world_sites());
     }
     #[cfg(feature = "blocks")]
     {

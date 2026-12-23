@@ -12,7 +12,7 @@ pub mod rules;
 mod stage;
 
 pub use mw_worldgen::Stage;
-pub use stage::{DistrictBlocks, DistrictStage};
+pub use stage::{DistrictBlocks, DistrictStage, STAGE_BLOCKS};
 
 /// 存档里钉选废城探险固定地图的生成预设名。
 pub const EXPEDITION_PRESET: &str = "expedition";

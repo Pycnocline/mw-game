@@ -25,6 +25,12 @@ pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
         sites.watch_crafts::<mw_packs::EssenceNetView>(mw_packs::ESSENCE_NET_ID);
         sites.set_resolver(super::domain::site_button);
         sites.watch_stock::<mw_packs::PuzzleView>(mw_packs::PUZZLE_ID);
+        {
+            use mw_packs::expedition as exp;
+            sites.watch_stock::<exp::DepotView>(exp::DEPOT_ID);
+            sites.watch_stock::<exp::PumpView>(exp::PUMP_ID);
+            sites.watch_stock::<exp::LockerView>(exp::LOCKER_ID);
+        }
         sites.watch_world::<mw_packs::FarmDeviceView>(
             mw_packs::FARM_DEVICES_ID,
             &mw_packs::DEVICE_PROBES,

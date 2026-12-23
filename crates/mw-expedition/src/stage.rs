@@ -4,6 +4,19 @@ use crate::map::*;
 use mw_world::{BlockId, BlockRegistry};
 use mw_worldgen::{ChunkAccess, GenCtx, Stage};
 
+/// 铺地图要用到的全部方块名；生成器的编号表里缺哪个就按名字补哪个。
+pub const STAGE_BLOCKS: [&str; 9] = [
+    "base:stone",
+    "base:planks",
+    "base:water",
+    DEPOT,
+    PUMP,
+    LOCKER,
+    LAMP_OFF,
+    LAMP_ON,
+    SLUICE,
+];
+
 /// 地图用到的方块编号。
 #[derive(Clone, Copy, Debug)]
 pub struct DistrictBlocks {

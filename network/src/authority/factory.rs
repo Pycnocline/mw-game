@@ -234,6 +234,8 @@ mod domain_tests;
 #[cfg(test)]
 mod exec_tests;
 #[cfg(test)]
+mod expedition_tests;
+#[cfg(test)]
 mod link_tests;
 #[cfg(test)]
 mod locked_tank_tests;

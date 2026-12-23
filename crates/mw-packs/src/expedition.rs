@@ -1,8 +1,9 @@
 //! 废城探险固定地图的内容声明：方块与三种站点。方块只出现在固定地图里，拆不掉也造不出。
 
-use mw_expedition::map::{DEPOT, LAMP_OFF, LAMP_ON, LOCKER, PUMP, SLUICE};
-pub use mw_expedition::EXPEDITION_PRESET;
+use map::{DEPOT, LAMP_OFF, LAMP_ON, LOCKER, PUMP, SLUICE};
+pub use mw_expedition::{map, rules, EXPEDITION_PRESET, STAGE_BLOCKS};
 pub use mw_mod_expedition::{DepotView, LockerView, PumpView, DEPOT_ID, LOCKER_ID, PUMP_ID};
+use mw_runtime::sites::world_link::{collect, CollectRequests};
 use mw_runtime::ModuleSet;
 use mw_world::{BlockRegistry, Registry, TextureLayout, UNBREAKABLE};
 
@@ -41,6 +42,14 @@ pub(crate) fn modules(set: &mut ModuleSet) -> [(&'static str, &'static str); 3] 
         (mw_mod_expedition::DEPOT_ID, DEPOT),
         (mw_mod_expedition::PUMP_ID, PUMP),
         (mw_mod_expedition::LOCKER_ID, LOCKER),
+    ]
+}
+
+/// 要读写世界的站点（登记台点灯、泵站开闸），宿主按这个顺序泵它们。
+pub(crate) fn world_sites() -> [(&'static str, CollectRequests); 2] {
+    [
+        (DEPOT_ID, collect::<DepotView>),
+        (PUMP_ID, collect::<PumpView>),
     ]
 }
 
