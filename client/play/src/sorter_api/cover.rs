@@ -3,6 +3,7 @@
 use crate::game::VoxelGame;
 use crate::survival::Survival;
 use glam::IVec3;
+use mw_player::{Hit, UseAction};
 use mw_world::{BlockPos, BlockRegistry};
 
 /// 设置文本的编解码，窗口和这里共用同一套。
@@ -45,6 +46,20 @@ impl VoxelGame {
             .find(|n| name.split(':').take(2).eq(n.split(':')))
     }
 
+    /// 这次右键若是手持面件点在宿主上，给出目标。
+    pub(crate) fn pick_cover(
+        &mut self,
+        action: Option<UseAction>,
+        hit: Option<Hit>,
+        survival: Option<&Survival>,
+    ) -> Option<CoverTarget> {
+        let Some(UseAction::Use(c)) = action else {
+            return None;
+        };
+        let normal = hit.map_or(IVec3::Y, |h| h.normal);
+        self.cover_target(BlockPos::new(c.x, c.y, c.z), normal, survival)
+    }
+
     /// 手持面件右键时的目标；手里不是面件、或那一格装不了面件时为 `None`。
     pub(crate) fn cover_target(
         &mut self,
@@ -68,9 +83,16 @@ impl VoxelGame {
         .iter()
         .position(|&n| n == normal)? as u8;
         let item = item.clone();
-        let base = &self.dim.simulation.state().base;
-        let chest = base.chests.is_chest(self.dim.streamer.world(), pos);
-        let host = chest || self.factory_window_target(pos).is_some() || self.is_tank_at(pos);
+        let host = if self.remote_edits.is_some() {
+            // 联机本机没有工厂状态：可能开得出窗口的格都算宿主，装不装得上由服务端裁决。
+            let at = IVec3::new(pos.x, pos.y, pos.z);
+            let ask = self.pick_remote_window(Some(UseAction::Use(at)));
+            ask.chest.or(ask.tank).or(ask.opened).is_some()
+        } else {
+            let base = &self.dim.simulation.state().base;
+            let chest = base.chests.is_chest(self.dim.streamer.world(), pos);
+            chest || self.factory_window_target(pos).is_some() || self.is_tank_at(pos)
+        };
         host.then_some(CoverTarget { pos, face, item })
     }
 }

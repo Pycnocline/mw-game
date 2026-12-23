@@ -125,6 +125,13 @@ impl VoxelGame {
         // 农活认手持物和方块，做了就不再放置或开窗；按住扫过的格和潜行的周围八格一并做。
         #[cfg(feature = "farm")]
         let used = used || self.pick_remote_farm(&input, &mut out, survival.as_deref());
+        // 手持面件右键宿主：开面件窗口，不开宿主自己的窗口。
+        #[cfg(feature = "factory")]
+        let cover = (!used)
+            .then(|| self.pick_cover(out.action, out.target, survival.as_deref()))
+            .flatten();
+        #[cfg(feature = "factory")]
+        let used = used || cover.is_some();
         if !used {
             ask = self.pick_remote_window(out.action);
             #[cfg(feature = "vault")]
@@ -146,7 +153,11 @@ impl VoxelGame {
             }
         }
         #[cfg(feature = "factory")]
-        self.pick_remote_quick(&input, &out, survival.as_deref(), &mut ask);
+        match &cover {
+            // 按住不放也不再当成往这台里放料。
+            Some(target) => self.swept = Some(target.pos),
+            None => self.pick_remote_quick(&input, &out, survival.as_deref(), &mut ask),
+        }
         #[cfg(feature = "factory")]
         if pouch {
             ask.opened = Some(crate::POUCH);
@@ -217,7 +228,7 @@ impl VoxelGame {
             #[cfg(feature = "factory")]
             sorter: None,
             #[cfg(feature = "factory")]
-            cover: None,
+            cover,
             #[cfg(feature = "factory")]
             tank: ask.tank,
             #[cfg(feature = "factory")]
