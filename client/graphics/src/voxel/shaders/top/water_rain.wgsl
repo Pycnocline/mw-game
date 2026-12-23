@@ -8,9 +8,12 @@ const PELT = 1.6;
 // 下雨多半有风：雨最大时四张波形图各再高几成。水塘的长波起来，才会把天上的亮块拉弯。
 const GUSTY = vec4(1.6, 2.2, 1.2, 0.3);
 
-// 下雨时四张波形图各放大几倍。`size` 见 liveliness；大的河湖和海本来就有浪，不再加。
+// 大些的河湖本来就有浪，雨点砸下来反而把短波压平，长波照旧，四周的倒影才成形。
+const BEATEN = vec4(1.2, 0.9, 0.35, 0.3);
+
+// 下雨时四张波形图各剩几倍。`size` 见 liveliness；海不变。
 fn gusts(rain: f32, size: f32, sea: f32) -> vec4<f32> {
-    return 1. + GUSTY * rain * (1. - sea) * (1. - smoothstep(STILL, 0.6, size));
+    return mix(vec4(1.), mix(1. + GUSTY, BEATEN, smoothstep(STILL, 0.6, size)), rain * (1. - sea));
 }
 
 // 这里淋着多大的雨，0..1。只有露天的水面才有。

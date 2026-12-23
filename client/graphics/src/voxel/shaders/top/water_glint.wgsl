@@ -4,9 +4,11 @@
 // 朝向按细浪的方差抽取，平均亮度与抹匀时相同。格子钉在水面上，镜头移动时闪点不跟着跑。
 
 // 晨雾最浓时，雾把日光散开多少，折合成坡度方差。
-const VEILED = 0.12;
+const VEILED = 0.17;
+// 全阴时隔着薄云看太阳，圆盘散成一片柔光，折合成坡度方差。
+const CLOUDED = 0.009;
 // 雾里亮起来的不只是太阳那一点，水面多映出的亮光折成日光的几成。
-const SILVERY = 0.8;
+const SILVERY = 2.;
 
 // 日光被晨雾散开几成。傍晚的尘霾和雨天的雾也记在 haze.x 里，但都没有晨雾浓（见 client/src/voxel/mist.rs），
 // 不能算：雨天的水面会多出一片刺眼的亮斑。月光路不受影响。
@@ -14,10 +16,19 @@ fn misty() -> f32 {
     return smoothstep(0.0026, 0.0038, day.haze.x) * (1. - smoothstep(0.1, 0.5, day.cloud.w)) * day.haze.w;
 }
 
+// 晨雾里水面（河湖和海都算）映的多半是四面发白的雾，不是金色的太阳：颜色去掉八成，成一片银光。
+fn silvered(light: vec3<f32>) -> vec3<f32> {
+    let plain = dot(light, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.02, 1., 1.02);
+    return mix(light, plain, 0.8 * misty());
+}
+
+// 太阳被薄云遮散几成。
+fn veiled_sun() -> f32 { return day.cloud.w * day.haze.w; }
+
 // 主光圆盘折合成的坡度方差：圆盘越大，碎光越散。
 fn light_spread() -> f32 {
     let wide = select(day.moon.w, day.sun.w, day.haze.w > 0.5);
-    return wide * wide / 16. + VEILED * misty();
+    return wide * wide / 16. + VEILED * misty() + CLOUDED * veiled_sun();
 }
 
 // 日月光路横着收窄多少，近处和天边。横向的偏差按这么多倍算；照实算太宽，往天边也收得不明显。
@@ -67,8 +78,8 @@ fn facet(s: Slope, p: vec2<f32>, size: f32, v: vec3<f32>, l: vec3<f32>, spread: 
 
 // 宽 `width` 的一块水面。取相邻两种大小的格子按远近过渡，走近时闪点不会突然换一批。
 fn glints(s: Slope, p: vec2<f32>, width: f32, v: vec3<f32>, l: vec3<f32>, spread: f32) -> f32 {
-    // 日光被雾散开后哪个小波面都亮，没有单个的闪点，再一格格画就只剩格子的花纹，所以按平均算。
-    let mist = smoothstep(0., 0.6, misty());
+    // 日光被雾或云散开后哪个小波面都亮，没有单个的闪点，再一格格画就只剩格子的花纹，所以按平均算。
+    let mist = max(smoothstep(0., 0.6, misty()), smoothstep(0., 0.5, veiled_sun()));
     var even = 0.;
     if mist > 0. { even = glitter(s, v, l, spread); }
     if mist >= 1. { return even; }

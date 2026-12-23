@@ -75,8 +75,8 @@ fn spectrum(layer: usize) -> Vec<Wave> {
         // 波长按对数均匀分布，每个倍频程的坡度相近。
         let place = (waves.len() as f32 + dice.roll()) / PER_LAYER as f32;
         let n = CYCLES[0] * (CYCLES[1] / CYCLES[0]).powf(place);
-        // 长波大多顺风，短波各个方向都有。
-        let spread = 0.75 + 0.35 * layer as f32;
+        // 长波大多顺风，看得出往哪边吹；短波各个方向都有。
+        let spread = 0.4 + 0.45 * layer as f32;
         let bell = (dice.roll() + dice.roll() + dice.roll()) / 1.5 - 1.;
         let angle = WIND - TURNS[layer] + bell * spread * 1.7;
         let cycles = [(n * angle.cos()).round(), (n * angle.sin()).round()];

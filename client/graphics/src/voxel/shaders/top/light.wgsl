@@ -136,7 +136,11 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, select(0.25, 0.5, lit.w > 0.)) * shape.a;
     if sun.r + sun.b > 1e-5 && (dot(face, g.sun.xyz) > 0. || lit.w > 0.) {
         let beam = sun * sunlit(shadow_place(world, face), world) * ground_shade(world) * sun_tint(world) * mix(vec3(1.), DAWN_GOLD, dawn);
-        c += material_direct(skin, v, g.sun.xyz, beam);
+        // 湿的侧面从水里往上看，斜斜映着太阳，白成一条，把灯窗的颜色都盖住了；倒影里除了金属都只留散开的光。
+        // 再粗就会带上布料那样的绒毛光。
+        var plain = skin;
+        if lens.planes.z != 0. { plain.rough = max(plain.rough, 0.86 * (1. - skin.metal)); }
+        c += material_direct(plain, v, g.sun.xyz, beam);
         // 贴图上深一点的格子是叶子之间的缝，水珠少。
         let tips = 0.35 + 0.65 * smoothstep(0.02, 0.16, bright_of(skin.albedo));
         // 水珠映的是云缝里那片天，比直射光白。

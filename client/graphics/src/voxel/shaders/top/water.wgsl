@@ -294,7 +294,7 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     if foam > 0. { c = mix(c, 0.6 * received(i.world, up, vec4(i.light, 0., 0.), 1.), foam); }
     if sparkle > 0. {
         let open = smoothstep(0.35, 0.95, i.light.x) * sunlit(shadow_place(i.world, up), i.world) * cloud_shade(i.world);
-        c += min(main_light() * sparkle * open, vec3(60.)) * mix(MOON_GLINT, 1. + SILVERY * misty(), day.haze.w);
+        c += min(silvered(main_light()) * sparkle * open, vec3(60.)) * mix(MOON_GLINT, 1. + SILVERY * misty(), day.haze.w);
     }
     return WaterSeen(vec4(into_sky(c, to), 1.), vec4(i.light, 0., 0.));
 }
