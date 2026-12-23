@@ -82,7 +82,10 @@ fn air_votes_and_ties_go_to_the_visible_block() {
     let fill = |n: i32| {
         world(move |w| {
             for i in 0..n {
-                w.set_block(BlockPos::new(i % 4, (i / 4) % 4, i / 16), STONE);
+                w.set_block(
+                    BlockPos::new(coord(i % 4), coord((i / 4) % 4), coord(i / 16)),
+                    STONE,
+                );
             }
         })
     };

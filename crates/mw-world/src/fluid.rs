@@ -62,11 +62,8 @@ pub fn submerged_in(
     registry: &dyn BlockRegistry,
     point: [f32; 3],
 ) -> Option<FluidInfo> {
-    let pos = BlockPos::new(
-        point[0].floor() as i32,
-        point[1].floor() as i32,
-        point[2].floor() as i32,
-    );
+    let [x, y, z] = point.map(|v| mw_coord::floor(f64::from(v)));
+    let pos = BlockPos::new(x?, y?, z?);
     let top = surface_y(world, registry, pos)?;
     (point[1] < top)
         .then(|| fluid_at(world, registry, pos))

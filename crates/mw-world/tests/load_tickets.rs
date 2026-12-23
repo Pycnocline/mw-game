@@ -1,5 +1,6 @@
 //! 加载票规则测试：出生区配置、重叠去重预算、到期回收、原子拒绝与存读档编解码。
 
+use mw_coord::coord;
 use mw_world::{
     ChunkPos, LoadTickets, TicketBudget, TicketError, TicketSource, DEFAULT_PLAYER_TICKET_LIMIT,
     DEFAULT_SPAWN_LOAD_RADIUS, DEFAULT_WORLD_TICKET_LIMIT,
@@ -84,7 +85,7 @@ fn budget_dedups_overlaps_and_rejects_atomically() {
         w.add(
             TicketSource::Command,
             i + 1,
-            ChunkPos::new((i as i32) * 20, 0, 0),
+            ChunkPos::new(coord((i as i32) * 20), 0, 0),
             1,
             1,
             None,

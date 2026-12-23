@@ -19,9 +19,7 @@ impl LoadTickets {
             out.extend_from_slice(&t.id.to_le_bytes());
             out.push(t.source as u8);
             out.extend_from_slice(&t.owner.to_le_bytes());
-            out.extend_from_slice(&t.center.x.to_le_bytes());
-            out.extend_from_slice(&t.center.y.to_le_bytes());
-            out.extend_from_slice(&t.center.z.to_le_bytes());
+            mw_coord::put3(&mut out, [t.center.x, t.center.y, t.center.z]);
             out.push(t.radius_h);
             out.push(t.radius_v);
             match t.expires_at_ms {
@@ -63,7 +61,7 @@ impl LoadTickets {
             let source = TicketSource::from_byte(cur.u8()?)
                 .ok_or_else(|| TicketError::Corrupt("未知的票据来源".into()))?;
             let owner = cur.u64()?;
-            let center = ChunkPos::new(cur.i32()?, cur.i32()?, cur.i32()?);
+            let center = cur.chunk()?;
             let radius_h = cur.u8()?;
             let radius_v = cur.u8()?;
             let expires_at_ms = match cur.u8()? {
@@ -123,9 +121,10 @@ impl<'a> Cursor<'a> {
         Ok(u32::from_le_bytes(b))
     }
 
-    fn i32(&mut self) -> Result<i32, TicketError> {
-        let b: [u8; 4] = self.take(4)?.try_into().expect("4 bytes");
-        Ok(i32::from_le_bytes(b))
+    fn chunk(&mut self) -> Result<ChunkPos, TicketError> {
+        let [x, y, z] = mw_coord::take3(&mut self.rest)
+            .map_err(|_| TicketError::Corrupt("区块坐标不完整或超出范围".into()))?;
+        Ok(ChunkPos::new(x, y, z))
     }
 
     fn u64(&mut self) -> Result<u64, TicketError> {

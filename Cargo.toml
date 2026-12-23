@@ -104,6 +104,7 @@ mw-keymap = { path = "crates/mw-keymap" }
 mw-ui = { path = "crates/mw-ui" }
 mw-ruins = { path = "crates/mw-ruins" }
 mw-oredist = { path = "crates/mw-oredist" }
+mw-coord = { path = "crates/mw-coord" }
 mw-world = { path = "crates/mw-world" }
 mw-gates = { path = "crates/mw-gates" }
 mw-chronicle = { path = "crates/mw-chronicle" }

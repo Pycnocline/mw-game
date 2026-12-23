@@ -4,7 +4,7 @@
 use crate::dispatch::{SerialDispatch, WorkDispatch};
 use crate::generator::WorldGen;
 use crate::terrain::SEA_LEVEL;
-use mw_world::{BlockPos, Chunk, ChunkPos};
+use mw_world::{BlockPos, Chunk, ChunkPos, Coord};
 use std::collections::HashMap;
 
 #[derive(Clone, Debug)]
@@ -83,7 +83,7 @@ struct Cache<'a> {
 
 impl Cache<'_> {
     fn block(&mut self, x: i64, y: i64, z: i64) -> mw_world::BlockId {
-        let b = BlockPos::new(x as i32, y as i32, z as i32);
+        let b = BlockPos::new(x as Coord, y as Coord, z as Coord);
         let wg = self.wg;
         self.chunks
             .entry(b.chunk())

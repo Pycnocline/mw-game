@@ -1,7 +1,7 @@
 //! 生态到水色下标和降水种类的对应，以及按区块算出整张气候标记表（单机客户端和权威端共用）。
 
 use crate::climate::{Biome, ClimateSource, LatticeClimate};
-use mw_world::{set_column_climate, ChunkPos, Precipitation, WaterTones, CHUNK_SIZE};
+use mw_world::{coord, set_column_climate, ChunkPos, Precipitation, WaterTones, CHUNK_SIZE};
 
 /// 水色下标：0 原色，1 热带青绿，2 沼泽浑绿，3 寒带深蓝。
 pub fn water_tone(biome: Biome) -> u8 {
@@ -36,7 +36,10 @@ pub fn chunk_water_tones(seed: i64, chunk: ChunkPos) -> Option<WaterTones> {
     let mut tones: WaterTones = [0; 128];
     for z in 0..CHUNK_SIZE {
         for x in 0..CHUNK_SIZE {
-            let (wx, wz) = (i64::from(origin.x + x), i64::from(origin.z + z));
+            let (wx, wz) = (
+                i64::from(origin.x + coord(x)),
+                i64::from(origin.z + coord(z)),
+            );
             let biome = climate.biome(seed, wx, wz);
             let (tone, kind) = (water_tone(biome), precipitation(biome));
             set_column_climate(&mut tones, x as usize, z as usize, tone, kind);

@@ -1,7 +1,7 @@
 //! 地表装饰与深层地质：只摆在合适的地方，分布稳定。
 mod common;
 use common::make;
-use mw_world::{BlockPos, ChunkPos, ChunkSource};
+use mw_world::{coord, BlockPos, ChunkPos, ChunkSource};
 
 fn scan(seed: i64, mut f: impl FnMut(BlockPos, mw_world::BlockId)) {
     let g = make(seed);
@@ -14,9 +14,9 @@ fn scan(seed: i64, mut f: impl FnMut(BlockPos, mw_world::BlockId)) {
                     let o = pos.origin();
                     f(
                         BlockPos::new(
-                            o.x + i32::from(local.x),
-                            o.y + i32::from(local.y),
-                            o.z + i32::from(local.z),
+                            o.x + coord(i32::from(local.x)),
+                            o.y + coord(i32::from(local.y)),
+                            o.z + coord(i32::from(local.z)),
                         ),
                         b,
                     );

@@ -39,7 +39,7 @@ impl World {
         for dy in -reach..=reach {
             for dz in -reach..=reach {
                 for dx in -reach..=reach {
-                    let pos = ChunkPos::new(center.x + dx, center.y + dy, center.z + dz);
+                    let pos = center.offset([dx, dy, dz]);
                     if let Some(chunk) = self.chunks.get(&pos) {
                         out.push(SharedChunk {
                             pos,

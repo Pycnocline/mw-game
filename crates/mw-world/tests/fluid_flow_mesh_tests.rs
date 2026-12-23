@@ -42,7 +42,7 @@ fn mesh(mesher: &dyn ChunkMesher, w: &World, r: &Registry) -> ChunkMesh {
 #[test]
 fn a_sloping_surface_says_which_way_it_flows() {
     let (r, src, flow) = reg();
-    let tops = |cells: &[(i32, i32, i32, BlockId)]| {
+    let tops = |cells: &[(Coord, Coord, Coord, BlockId)]| {
         let mut w = world();
         for &(x, y, z, id) in cells {
             w.set_block(BlockPos::new(x, y, z), id);
@@ -75,7 +75,7 @@ fn a_sloping_surface_says_which_way_it_flows() {
     let all = tops(&cells);
     assert!(all.iter().any(|(_, uv)| uv[0].hypot(uv[1]) > 0.5));
     for (pos, uv) in &all {
-        let touches = |c: i32, p: f32| c as f32 == p || (c + 1) as f32 == p;
+        let touches = |c: Coord, p: f32| c as f32 == p || (c + 1) as f32 == p;
         let round = cells
             .iter()
             .filter(|c| touches(c.0, pos[0]) && touches(c.2, pos[2]));
@@ -89,11 +89,11 @@ fn a_sloping_surface_says_which_way_it_flows() {
     }
     // 跨区块也连着：两个区块在共用的边上算出同样的流向。
     let mut w = world();
-    w.set_block(BlockPos::new(CHUNK_SIZE - 2, 3, 3), BlockId(1));
-    w.set_block(BlockPos::new(CHUNK_SIZE - 1, 3, 3), src);
-    w.set_block(BlockPos::new(CHUNK_SIZE, 3, 3), flow);
+    w.set_block(BlockPos::new(coord(CHUNK_SIZE - 2), 3, 3), BlockId(1));
+    w.set_block(BlockPos::new(coord(CHUNK_SIZE - 1), 3, 3), src);
+    w.set_block(BlockPos::new(coord(CHUNK_SIZE), 3, 3), flow);
     let along = |chunk: i32| {
-        let m = GreedyMesher.mesh(&w, &r, ChunkPos::new(chunk, 0, 0));
+        let m = GreedyMesher.mesh(&w, &r, ChunkPos::new(coord(chunk), 0, 0));
         let seam = (CHUNK_SIZE * (1 - chunk)) as f32;
         let on_seam = |v: &&Vertex| v.flags & FLAG_LIQUID_SURFACE != 0 && v.pos[0] == seam;
         let near = m.translucent.vertices.iter().filter(on_seam);

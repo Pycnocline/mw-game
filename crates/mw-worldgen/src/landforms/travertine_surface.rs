@@ -240,6 +240,7 @@ pub fn apply(ctx: &SurfaceCtx, chunk: &mut dyn ChunkAccess) {
 mod tests {
     use super::*;
     use crate::access::{digest, Slab};
+    use mw_world::Coord;
 
     #[test]
     fn travertine_tiers_sealing_and_digest() {
@@ -270,8 +271,7 @@ mod tests {
                 m |= 1u8 << t;
                 if !ok {
                     let y = s.water_y(t) - d;
-                    let q =
-                        mw_world::ChunkPos::new((x >> 4) as i32, (y >> 4) as i32, (z >> 4) as i32);
+                    let q = mw_world::BlockPos::new(x as Coord, y as Coord, z as Coord).chunk();
                     let (mut a, mut b) = (Slab::new(q, mw_world::AIR), Slab::new(q, mw_world::AIR));
                     apply(&cx, &mut a);
                     let _ = voronoi_edge(42, x, z);

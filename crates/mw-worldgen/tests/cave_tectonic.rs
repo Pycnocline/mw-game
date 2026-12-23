@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use mw_world::{BlockRegistry, ChunkPos, Registry};
+use mw_world::{BlockRegistry, ChunkPos, Coord, Registry};
 use mw_worldgen::access::{digest, ChunkAccess, Slab, SIZE};
 use mw_worldgen::cave_graph::region_nodes;
 use mw_worldgen::cave_mask::CaveMask;
@@ -68,7 +68,10 @@ fn a3_dome_has_flat_protected_floor_headroom_and_stone_bridge() {
     for cy in rng(dome.y_floor - 2, dome.y_floor + dome.ry + 2) {
         for cz in rng(dome.cz - dome.rz - 4, dome.cz + dome.rz + 4) {
             for cx in rng(dome.cx - dome.rx - 4, dome.cx + dome.rx + 4) {
-                let mut slab = Slab::new(ChunkPos::new(cx as i32, cy as i32, cz as i32), p.stone);
+                let mut slab = Slab::new(
+                    ChunkPos::new(cx as Coord, cy as Coord, cz as Coord),
+                    p.stone,
+                );
                 let (mut mask, (ox, oy, oz)) = (CaveMask::empty(), slab.origin());
                 let zone = ZoneParams::sample(ctx.seed, ox + 8, oz + 8);
                 pass.apply_pass(&ctx, zone, &blocks, &mut mask, &mut slab);
@@ -129,7 +132,7 @@ fn a4_fault_has_displaced_strata_and_boosted_ore_wall() {
     for cz in bcz - 2..=bcz + 2 {
         for cx in bcx - 2..=bcx + 2 {
             for cy in 1..=3 {
-                let mut slab = Slab::new(ChunkPos::new(cx as i32, cy, cz as i32), p.stone);
+                let mut slab = Slab::new(ChunkPos::new(cx as Coord, cy, cz as Coord), p.stone);
                 let (mut mask, (ox, oy, oz)) = (CaveMask::empty(), slab.origin());
                 let zone = ZoneParams::sample(ctx.seed, ox + 8, oz + 8);
                 pass.apply_pass(&ctx, zone, &blocks, &mut mask, &mut slab);
@@ -211,7 +214,10 @@ fn a5_vault_has_three_continuous_roots_and_bioluminescent_flora() {
     for cy in rng(vault.cy - vault.ry - 2, vault.cy + vault.ry + 2) {
         for cz in rng(vault.cz - vault.rz - 2, vault.cz + vault.rz + 2) {
             for cx in rng(vault.cx - vault.rx - 2, vault.cx + vault.rx + 2) {
-                let mut slab = Slab::new(ChunkPos::new(cx as i32, cy as i32, cz as i32), p.stone);
+                let mut slab = Slab::new(
+                    ChunkPos::new(cx as Coord, cy as Coord, cz as Coord),
+                    p.stone,
+                );
                 let (mut mask, (ox, oy, oz)) = (CaveMask::empty(), slab.origin());
                 let zone = ZoneParams::sample(ctx.seed, ox + 8, oz + 8);
                 pass.apply_pass(&ctx, zone, &blocks, &mut mask, &mut slab);

@@ -2,6 +2,7 @@
 
 mod background_common;
 use background_common::temp;
+use mw_coord::coord;
 use mw_save::paged::{is_page_directory, read_paged, write_paged, PageLedger, MAX_PAGE_BYTES};
 use mw_save::paged_entries::{read_entries, read_records, write_entries, write_records};
 use mw_save::{encode_entries, DirStore, StateStore, WorldMeta};
@@ -120,12 +121,10 @@ fn block_entries_rewrite_only_the_touched_region() {
 
 /// 一条坐标开头的记录，末字节是内容。
 fn record(x: i32, value: u8) -> (BlockPos, Vec<u8>) {
-    let mut bytes = [x, 0, 0]
-        .iter()
-        .flat_map(|v| v.to_le_bytes())
-        .collect::<Vec<_>>();
+    let mut bytes = Vec::new();
+    mw_coord::put3(&mut bytes, [coord(x), 0, 0]);
     bytes.push(value);
-    (BlockPos::new(x, 0, 0), bytes)
+    (BlockPos::new(coord(x), 0, 0), bytes)
 }
 
 #[test]
@@ -147,7 +146,8 @@ fn record_lists_rewrite_only_the_changed_page_and_read_back_whole() {
     let whole = read_records(&mut store, "crates", &mut Default::default());
     let whole = whole.unwrap().unwrap();
     assert_eq!(whole[..5], [7, 3, 0, 0, 0]);
-    assert_eq!(whole.len(), 5 + 3 * 13);
+    let records: usize = list.iter().map(|(_, bytes)| bytes.len()).sum();
+    assert_eq!(whole.len(), 5 + records);
     for (_, bytes) in &list {
         assert!(whole.windows(bytes.len()).any(|w| w == bytes));
     }

@@ -24,7 +24,7 @@ fn world(extra: &[[i32; 3]]) -> World {
         }
     }
     for p in extra {
-        w.set_block(BlockPos::new(p[0], p[1], p[2]), STONE);
+        w.set_block(BlockPos::new(coord(p[0]), coord(p[1]), coord(p[2])), STONE);
     }
     FloodLight.update(&mut w, &registry());
     w

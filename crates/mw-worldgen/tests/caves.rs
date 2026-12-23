@@ -1,7 +1,7 @@
 //! 裂谷与洞穴植物。
 mod common;
 use common::make;
-use mw_world::{BlockPos, ChunkPos, ChunkSource};
+use mw_world::{coord, BlockPos, ChunkPos, ChunkSource};
 use mw_worldgen::caves::CaveStage;
 
 #[test]
@@ -40,9 +40,9 @@ fn cave_plants_grow_on_cave_floors_and_some_glow() {
                     plants += 1;
                     let o = pos.origin();
                     let at = BlockPos::new(
-                        o.x + i32::from(local.x),
-                        o.y + i32::from(local.y),
-                        o.z + i32::from(local.z),
+                        o.x + coord(i32::from(local.x)),
+                        o.y + coord(i32::from(local.y)),
+                        o.z + coord(i32::from(local.z)),
                     );
                     if d.flora(mw_worldgen::decor::Flora::GlowFern) == b
                         || d.flora(mw_worldgen::decor::Flora::SporeBulb) == b

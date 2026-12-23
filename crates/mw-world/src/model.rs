@@ -18,6 +18,7 @@ use crate::mesh::{ChunkMesh, ChunkMesher, MeshData};
 use crate::model_ghost::{GhostRegistry, Hollow};
 use crate::world::BlockAccess;
 use crate::BlockId;
+use mw_coord::delta3;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, RwLock};
 
@@ -202,7 +203,7 @@ fn skin(
             .and_then(|p| p.get(&id))
             .copied()
             .unwrap_or((id, layer.fit));
-        let at = [pos.x - origin.x, pos.y - origin.y, pos.z - origin.z];
+        let at = delta3([pos.x, pos.y, pos.z], [origin.x, origin.y, origin.z]);
         for (fi, face) in Face::ALL.into_iter().enumerate() {
             let Some(info) = s.face_info_for(pos, look, face) else {
                 continue;

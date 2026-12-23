@@ -119,7 +119,12 @@ impl HeightSource for LayeredTerrain {
             h += crag * relief.peaks / 200 * (h - SEA_LEVEL).min(CRAG_SHORE) / CRAG_SHORE;
         }
         // 出生地附近保持平缓：离原点 CALM_NEAR 以内没有海盆和山脉，到 CALM_FAR 才完全放开。
-        let dist = (x * x + z * z).isqrt();
+        // 远处直接算放开：平方在三十亿格以外会溢出。
+        let dist = if x.abs().max(z.abs()) >= CALM_FAR {
+            CALM_FAR
+        } else {
+            (x * x + z * z).isqrt()
+        };
         let open = ((dist - CALM_NEAR) * 1024 / (CALM_FAR - CALM_NEAR)).clamp(0, 1024);
         let c = self.continent.sample(seed, x, z) * open / 1024;
         // 山脉：渐入的山势乘以山脊线，脊线处最高，山脚缓缓抬起。

@@ -2,6 +2,7 @@
 //!
 //! 只算竖直向下的一趟，不向四周传：结果不会比真实光照亮，露天的地面和建筑则已经是最终亮度。
 
+use mw_coord::Coord;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -21,7 +22,7 @@ const OPEN: Layer = [15; 256];
 const DARK: Layer = [0; 256];
 
 /// 一列里的一个区块：高度、在待估列表里的下标（只用来挡光的没有）、内容。
-type Entry = (i32, Option<usize>, Arc<Chunk>);
+type Entry = (Coord, Option<usize>, Arc<Chunk>);
 
 /// 天光穿过一个区块，`each` 按从上到下的次序收到每层下标与该层的天光。
 /// 全黑之后下面各层也全黑，不再回调。
@@ -66,7 +67,7 @@ pub fn estimate_sky(
     if parts.iter().all(|p| p.lit.is_some()) {
         return;
     }
-    let mut columns: HashMap<(i32, i32), Vec<Entry>> = HashMap::new();
+    let mut columns: HashMap<(Coord, Coord), Vec<Entry>> = HashMap::new();
     let mut add = |pos: ChunkPos, at: Option<usize>, chunk: &Arc<Chunk>| {
         let column = columns.entry((pos.x, pos.z)).or_default();
         column.push((pos.y, at, Arc::clone(chunk)));

@@ -3,6 +3,7 @@
 //! 本模块只提供纯数据与查询方法，不涉及加载票存储或命令（预留给后续强制加载票接入）。
 
 use crate::ChunkPos;
+use mw_coord::{delta, Coord};
 use std::collections::BTreeSet;
 
 /// 有效局部模拟范围：`各玩家水平模拟半径之并集 ∪ 外部强制加载区块集合`。
@@ -47,12 +48,13 @@ impl SimRange {
     pub fn contains(&self, pos: ChunkPos) -> bool {
         self.forced.contains(&pos)
             || self.centers.iter().any(|c| {
-                c.x.abs_diff(pos.x) <= self.radius_h && c.z.abs_diff(pos.z) <= self.radius_h
+                let near = |a, b| delta(a, b).unsigned_abs() <= self.radius_h;
+                near(c.x, pos.x) && near(c.z, pos.z)
             })
     }
 
     /// 某区块坐标数组 `[x, y, z]` 是否在有效模拟范围内。
-    pub fn contains_arr(&self, pos: [i32; 3]) -> bool {
+    pub fn contains_arr(&self, pos: [Coord; 3]) -> bool {
         self.contains(ChunkPos::new(pos[0], pos[1], pos[2]))
     }
 
@@ -67,8 +69,11 @@ impl SimRange {
         out
     }
 
-    /// 同 [`Self::active_chunks`]，返回 `[i32; 3]` 集合供物理/掉落域直接使用。
-    pub fn active_pos_set(&self, loaded: impl IntoIterator<Item = ChunkPos>) -> BTreeSet<[i32; 3]> {
+    /// 同 [`Self::active_chunks`]，返回 `[Coord; 3]` 集合供物理/掉落域直接使用。
+    pub fn active_pos_set(
+        &self,
+        loaded: impl IntoIterator<Item = ChunkPos>,
+    ) -> BTreeSet<[Coord; 3]> {
         self.active_chunks(loaded)
             .into_iter()
             .map(|c| [c.x, c.y, c.z])

@@ -8,6 +8,7 @@ use crate::face::Sampler;
 use crate::look::class;
 use crate::mesh::{MeshData, Vertex, FLAG_CARD};
 use crate::petals::blossom;
+use mw_coord::hash_bits;
 
 /// 叶簇半边长（方块）。贴图画 2×2 格，四周留 3 像素不用。
 const HALF: f32 = 13. / 16.;
@@ -22,9 +23,9 @@ const FACING: f32 = 0.3;
 
 /// 坐标散列，只用整数运算，各平台一致。
 pub(crate) fn hash(p: BlockPos) -> u32 {
-    let mut h = (p.x as u32).wrapping_mul(0x9E37_79B1)
-        ^ (p.y as u32).wrapping_mul(0x85EB_CA77)
-        ^ (p.z as u32).wrapping_mul(0xC2B2_AE3D);
+    let mut h = hash_bits(p.x).wrapping_mul(0x9E37_79B1)
+        ^ hash_bits(p.y).wrapping_mul(0x85EB_CA77)
+        ^ hash_bits(p.z).wrapping_mul(0xC2B2_AE3D);
     h = (h ^ (h >> 15)).wrapping_mul(0x2C1B_3C6D);
     h ^ (h >> 13)
 }

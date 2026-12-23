@@ -7,7 +7,7 @@ pub enum SaveError {
     Io(std::io::Error),
     /// 文件内容损坏或不完整。
     Corrupt(String),
-    /// 存档格式比本程序新，不能读。
+    /// 存档格式和本程序不同（更新，或坐标还是旧的 32 位写法），不能读。
     Version(u32),
 }
 
@@ -16,7 +16,7 @@ impl fmt::Display for SaveError {
         match self {
             SaveError::Io(e) => write!(f, "读写存档失败：{e}"),
             SaveError::Corrupt(what) => write!(f, "存档已损坏：{what}"),
-            SaveError::Version(v) => write!(f, "存档版本 {v} 高于本程序支持的版本"),
+            SaveError::Version(v) => write!(f, "存档版本 {v} 与本程序不同，读不了"),
         }
     }
 }

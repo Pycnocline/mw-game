@@ -1,5 +1,5 @@
 //! 别的包登记的稀有矿：深度、稀有度、确定性。
-use mw_world::{BlockDef, BlockId, ChunkPos, ChunkSource, Registry};
+use mw_world::{coord, BlockDef, BlockId, ChunkPos, ChunkSource, Coord, Registry};
 use mw_worldgen::rare_ore::RareOre;
 use mw_worldgen::{Palette, WorldGen};
 
@@ -27,8 +27,8 @@ fn gen(seed: i64) -> (WorldGen, BlockId, BlockId) {
     (WorldGen::standard(seed, palette.with_rare_ores(rare)), a, b)
 }
 
-fn count(g: &WorldGen, id: BlockId) -> (usize, i32, i32) {
-    let (mut n, mut lo, mut hi) = (0, i32::MAX, i32::MIN);
+fn count(g: &WorldGen, id: BlockId) -> (usize, Coord, Coord) {
+    let (mut n, mut lo, mut hi) = (0, Coord::MAX, Coord::MIN);
     for cz in -6..6 {
         for cx in -6..6 {
             for cy in 0..4 {
@@ -36,7 +36,7 @@ fn count(g: &WorldGen, id: BlockId) -> (usize, i32, i32) {
                 for (l, b) in c.iter() {
                     if b == id {
                         n += 1;
-                        let y = cy * 16 + i32::from(l.y);
+                        let y = cy * 16 + coord(i32::from(l.y));
                         lo = lo.min(y);
                         hi = hi.max(y);
                     }

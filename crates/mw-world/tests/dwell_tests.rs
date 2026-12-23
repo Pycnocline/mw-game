@@ -1,5 +1,6 @@
 //! 停留留存规则（`DwellTracker`）与 `World::mark_modified` 单元测试。
 
+use mw_coord::coord;
 use mw_world::{Chunk, ChunkPos, DwellTracker, World, DEFAULT_DWELL_MS, DWELL_MAX_ENTRIES};
 
 const MAIN: &str = "base:overworld";
@@ -122,13 +123,13 @@ fn lru_evicts_oldest_pending_beyond_8192_and_persists_across_unload() {
     // 随后推进足够多互不重叠的 3×3×3 区块，总量远超 8192。
     let batch_count = (DWELL_MAX_ENTRIES / 27) + 10;
     for i in 1..=batch_count {
-        let far = ChunkPos::new(i as i32 * 4, 0, 0);
+        let far = ChunkPos::new(coord(i as i32 * 4), 0, 0);
         tracker.advance(MAIN, &[far], 1_000);
     }
     assert_eq!(tracker.pending_len(), DWELL_MAX_ENTRIES);
     // 最久未访问的 first 已被 LRU 淘汰，重新访问从 0 重新计。
     assert_eq!(tracker.pending_ms(MAIN, first), None);
-    let newest = ChunkPos::new(batch_count as i32 * 4, 0, 0);
+    let newest = ChunkPos::new(coord(batch_count as i32 * 4), 0, 0);
     assert_eq!(tracker.pending_ms(MAIN, newest), Some(1_000));
 }
 

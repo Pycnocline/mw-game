@@ -56,7 +56,7 @@ fn build(water: BlockId) -> World {
                     0 => terrain(x, z, water),
                     _ => Chunk::default(),
                 };
-                w.insert_chunk(ChunkPos::new(x, y, z), c);
+                w.insert_chunk(ChunkPos::new(coord(x), y, coord(z)), c);
             }
         }
     }
@@ -83,7 +83,7 @@ fn bench_single_cell_edit() {
     ] {
         let mut us = Vec::new();
         for i in 0..200i32 {
-            let p = BlockPos::new(x0 + (i * 7) % 24, y, (i * 11) % 24 - 12);
+            let p = BlockPos::new(coord(x0 + (i * 7) % 24), y, coord((i * 11) % 24 - 12));
             let old = w.block_or_air(p);
             let new = if old == STONE { AIR } else { STONE };
             w.set_block_with(p, new, &reg);

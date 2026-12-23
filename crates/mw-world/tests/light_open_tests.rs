@@ -75,7 +75,7 @@ fn a_fresh_crater_is_estimated_close_to_its_final_light() {
     };
     let (before, after) = (estimate(false), estimate(true));
     light_all(&mut w, &reg);
-    let dark = |seen: &BTreeMap<(i32, i32, i32), u8>| {
+    let dark = |seen: &BTreeMap<(Coord, Coord, Coord), u8>| {
         let short = |h: &&BlockPos| {
             let real = w.light(**h).sky;
             let got = seen[&(h.x, h.y, h.z)];

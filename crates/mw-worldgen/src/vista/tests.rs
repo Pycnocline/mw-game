@@ -1,6 +1,6 @@
 //! 景观预设的核对：名称往返、生成与坐标对应、水面和树。
 use super::*;
-use mw_world::{ChunkPos, LocalPos, Registry};
+use mw_world::{coord, ChunkPos, LocalPos, Registry};
 
 fn palette() -> Palette {
     Palette::register(&mut Registry::new()).unwrap()
@@ -31,7 +31,7 @@ fn the_viewpoint_stands_on_open_ground() {
         let (x, z) = Vista::LampRoom.to_world(u, v);
         let split = |c: i64| (c.div_euclid(SIZE) as i32, c.rem_euclid(SIZE) as u8);
         let ((cx, lx), (cy, ly), (cz, lz)) = (split(x), split(y), split(z));
-        gen.chunk(ChunkPos::new(cx, cy, cz))
+        gen.chunk(ChunkPos::new(coord(cx), coord(cy), coord(cz)))
             .get(LocalPos::new(lx, ly, lz))
     };
     for vista in Vista::ALL {

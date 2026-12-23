@@ -1,7 +1,7 @@
 //! 沉积岩盖层、冻土、淤泥和苔石：都出现，且只在合适的位置。
 mod common;
 use common::make;
-use mw_world::{ChunkPos, ChunkSource};
+use mw_world::{coord, ChunkPos, ChunkSource};
 use mw_worldgen::climate::Biome;
 
 /// 在种子 0 的世界里找一个属于给定地貌带的列。
@@ -30,7 +30,7 @@ fn count_near(g: &mw_worldgen::WorldGen, at: (i64, i64), id: mw_world::BlockId) 
     for dz in -2..2 {
         for dx in -2..2 {
             for cy in 0..8 {
-                let c = g.generate(ChunkPos::new(cx + dx, cy, cz + dz));
+                let c = g.generate(ChunkPos::new(coord(cx + dx), cy, coord(cz + dz)));
                 n += c.iter().filter(|(_, b)| *b == id).count();
             }
         }

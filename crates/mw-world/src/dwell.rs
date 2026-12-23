@@ -6,6 +6,7 @@
 
 use crate::coords::ChunkPos;
 use crate::world::World;
+use mw_coord::coord;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
@@ -139,15 +140,15 @@ impl DwellTracker {
         }
         let mut covered = BTreeSet::new();
         for &c in centers {
-            for dy in -DWELL_RADIUS..=DWELL_RADIUS {
+            for dy in -coord(DWELL_RADIUS)..=coord(DWELL_RADIUS) {
                 let Some(y) = c.y.checked_add(dy) else {
                     continue;
                 };
-                for dz in -DWELL_RADIUS..=DWELL_RADIUS {
+                for dz in -coord(DWELL_RADIUS)..=coord(DWELL_RADIUS) {
                     let Some(z) = c.z.checked_add(dz) else {
                         continue;
                     };
-                    for dx in -DWELL_RADIUS..=DWELL_RADIUS {
+                    for dx in -coord(DWELL_RADIUS)..=coord(DWELL_RADIUS) {
                         let Some(x) = c.x.checked_add(dx) else {
                             continue;
                         };

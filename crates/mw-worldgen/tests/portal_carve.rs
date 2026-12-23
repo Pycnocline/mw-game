@@ -1,6 +1,6 @@
 //! `#2802` 门控入口雕刻与远景包络联动验收测试。
 
-use mw_world::{ChunkPos, Registry};
+use mw_world::{coord, ChunkPos, Registry};
 use mw_worldgen::access::{digest, ChunkAccess, Slab, SIZE};
 use mw_worldgen::envelope::ColumnEnvelope;
 use mw_worldgen::generator::WorldGen;
@@ -48,7 +48,7 @@ fn setup(seed: i64) -> WorldGen {
 }
 fn cpos(x: i64, y: i64, z: i64) -> ChunkPos {
     let c = |v: i64| v.div_euclid(SIZE) as i32;
-    ChunkPos::new(c(x), c(y), c(z))
+    ChunkPos::new(coord(c(x)), coord(c(y)), coord(c(z)))
 }
 fn sctx<'a>(
     gen: &'a GenCtx<'a>,

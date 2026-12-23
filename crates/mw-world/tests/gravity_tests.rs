@@ -52,7 +52,7 @@ fn world() -> World {
 }
 
 fn p(x: i32, y: i32, z: i32) -> BlockPos {
-    BlockPos::new(x, y, z)
+    BlockPos::new(coord(x), coord(y), coord(z))
 }
 
 /// 把世界事件喂给重力，再一直走到没有待查格为止。

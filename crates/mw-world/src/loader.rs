@@ -4,6 +4,7 @@
 use crate::chunk::Chunk;
 use crate::coords::{BlockPos, ChunkPos};
 use crate::world::World;
+use mw_coord::delta;
 
 /// 区块内容的提供者，地形生成或存档读取实现它。
 /// 同一坐标必须总是给出同样的结果，与调用顺序和线程无关。
@@ -59,9 +60,9 @@ impl ChunkLoader {
     }
 
     fn within(c: ChunkPos, center: ChunkPos, rh: i32, rv: i32) -> bool {
-        let dx = (c.x - center.x) as i64;
-        let dz = (c.z - center.z) as i64;
-        dx * dx + dz * dz <= (rh as i64 * rh as i64) && (c.y - center.y).abs() <= rv
+        let flat = ChunkPos::new(center.x, c.y, center.z);
+        c.dist_sq(flat) <= i64::from(rh) * i64::from(rh)
+            && (-rv..=rv).contains(&delta(c.y, center.y))
     }
 
     /// 生成按距离由近到远、同距离按坐标排序的 `(dx, dy, dz)` 偏移表。
@@ -97,7 +98,7 @@ impl ChunkLoader {
         let (rh, rv) = (self.radius_h, self.radius_v);
         let load: Vec<ChunkPos> = Self::sorted_offsets(rh, rv)
             .into_iter()
-            .map(|[dx, dy, dz]| ChunkPos::new(cc.x + dx, cc.y + dy, cc.z + dz))
+            .map(|d| cc.offset(d))
             .filter(|&c| !world.is_loaded(c))
             .collect();
         let unload = self.plan_unload(world, center);

@@ -4,6 +4,7 @@ use super::manifest::{bad, FileRef, Manifest, MAGIC, MAX_VERSION};
 use super::names::Pos3;
 use crate::checksum::ChecksumAlgo;
 use crate::error::SaveError;
+use mw_coord::Coord;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn put<K: Ord, V>(map: &mut BTreeMap<K, V>, k: K, v: V) -> Result<(), SaveError> {
@@ -100,7 +101,7 @@ impl Manifest {
                 })
             };
             let pos = |x: &str, y: &str, z: &str| -> Result<Pos3, SaveError> {
-                let p = [x, y, z].map(|v| v.parse::<i32>());
+                let p = [x, y, z].map(|v| v.parse::<Coord>());
                 let [Ok(x), Ok(y), Ok(z)] = p else {
                     return Err(bad("区域坐标不对"));
                 };

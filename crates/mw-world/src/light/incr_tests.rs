@@ -6,6 +6,7 @@ use crate::block::{BlockDef, BlockId, Registry};
 use crate::chunk::Chunk;
 use crate::coords::{BlockPos, ChunkPos};
 use crate::world::World;
+use mw_coord::coord;
 
 const STONE: BlockId = BlockId(1);
 
@@ -55,7 +56,7 @@ fn chunks_without_a_baseline_force_a_full_flood() {
 fn bulk_changes_fall_back_to_full_flood() {
     let (reg, mut w) = setup();
     for i in 0..=super::incremental::MAX_CHANGED as i32 {
-        let p = BlockPos::new(i % 32 - 16, i / 32 % 32 - 16, i / 1024);
+        let p = BlockPos::new(coord(i % 32 - 16), coord(i / 32 % 32 - 16), coord(i / 1024));
         w.set_block_with(p, STONE, &reg);
     }
     assert_eq!(changed(&w, &reg), None);

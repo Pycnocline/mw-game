@@ -4,8 +4,8 @@ use crate::error::SaveError;
 use mw_world::NameTable;
 use std::collections::BTreeMap;
 
-/// 本程序写出的存档格式版本。
-pub const FORMAT_VERSION: u32 = 1;
+/// 本程序写出的存档格式版本。坐标换成 64 位时各文件的字节格式一起变，升到 4（2、3 是多代布局的占位文件用掉的）。
+pub const FORMAT_VERSION: u32 = if mw_coord::WIDE { 4 } else { 1 };
 const MAGIC: &str = "mw-world-save";
 
 /// 世界元数据：种子、方块名称表、出生点和调用方记录。`to_text` / `from_text` 读写纯文本格式。
@@ -62,7 +62,7 @@ impl WorldMeta {
         s
     }
 
-    /// 解析纯文本。文件头版本高于 [`FORMAT_VERSION`] 返回 `SaveError::Version`；
+    /// 解析纯文本。文件头版本与 [`FORMAT_VERSION`] 不同返回 `SaveError::Version`；
     /// 版本为 0、文件头错误或缺少种子等格式问题返回 `SaveError::Corrupt`。
     pub fn from_text(text: &str) -> Result<Self, SaveError> {
         let bad = |what: &str| SaveError::Corrupt(format!("元数据：{what}"));
@@ -76,7 +76,7 @@ impl WorldMeta {
         if version == 0 {
             return Err(bad("版本无效"));
         }
-        if version > FORMAT_VERSION {
+        if version != FORMAT_VERSION {
             return Err(SaveError::Version(version));
         }
         let mut meta = WorldMeta::default();

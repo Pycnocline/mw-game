@@ -127,9 +127,9 @@ fn compare(lamps: bool) {
             .wrapping_add(1442695040888963407);
         let h = s >> 33;
         let pos = BlockPos::new(
-            (h % 16) as i32,
-            ((h / 16) % 8) as i32,
-            ((h / 128) % 16) as i32,
+            coord((h % 16) as i32),
+            coord(((h / 16) % 8) as i32),
+            coord(((h / 128) % 16) as i32),
         );
         let b = match h % 11 {
             0 if lamps => LAMP,

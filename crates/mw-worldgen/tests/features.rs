@@ -1,6 +1,6 @@
 mod common;
 use common::{make, ScopedDispatch};
-use mw_world::{BlockPos, ChunkPos, ChunkSource};
+use mw_world::{coord, BlockPos, ChunkPos, ChunkSource, Coord};
 use mw_worldgen::spawn::{candidates, find_spawn_with_dispatch, Reject};
 use mw_worldgen::{find_spawn, SpawnPreset};
 
@@ -15,7 +15,7 @@ fn count_in(
     for cy in cy {
         for cz in -6..6 {
             for cx in -6..6 {
-                let c = g.generate(ChunkPos::new(cx, cy, cz));
+                let c = g.generate(ChunkPos::new(cx, coord(cy), cz));
                 n += c.iter().filter(|(_, b)| ids.contains(b)).count();
             }
         }
@@ -84,11 +84,9 @@ fn spawn_is_stable_across_threads_and_passes_checks() {
     if let Ok(s) = &results[0] {
         assert!(s.index < 81);
         assert!(candidates(&SpawnPreset::default()).contains(&s.candidate));
-        let ground = g.generate(BlockPos::new(s.x as i32, s.y as i32 - 1, s.z as i32).chunk());
-        assert_ne!(
-            ground.get(BlockPos::new(s.x as i32, s.y as i32 - 1, s.z as i32).local()),
-            g.palette.air
-        );
+        let below = BlockPos::new(s.x as Coord, s.y as Coord - 1, s.z as Coord);
+        let ground = g.generate(below.chunk());
+        assert_ne!(ground.get(below.local()), g.palette.air);
     }
 }
 
@@ -122,7 +120,8 @@ fn spawn_has_clear_headroom_and_open_surroundings() {
             continue;
         };
         let at = |dx: i32, dy: i32, dz: i32| {
-            let b = BlockPos::new(s.x as i32 + dx, s.y as i32 + dy, s.z as i32 + dz);
+            let at = BlockPos::new(s.x as Coord, s.y as Coord, s.z as Coord);
+            let b = at.offset([dx, dy, dz]);
             g.generate(b.chunk()).get(b.local())
         };
         // 脚在 y，眼睛约在 y+1.6：头顶 3 格和周围一圈 3 格内都是空气。
@@ -144,7 +143,7 @@ fn spawn_has_clear_headroom_and_open_surroundings() {
 
 mod guarantee {
     use super::{make, ScopedDispatch};
-    use mw_world::{BlockPos, ChunkPos, ChunkSource};
+    use mw_world::{BlockPos, ChunkPos, ChunkSource, Coord};
     use mw_worldgen::guarantee::{
         find_spawn_guaranteed, find_spawn_guaranteed_with, plan, GuaranteePreset,
     };
@@ -193,7 +192,7 @@ mod guarantee {
         let mut order: Vec<ChunkPos> = p
             .iter()
             .flat_map(|o| {
-                let c = BlockPos::new(o.x as i32, 60, o.z as i32).chunk();
+                let c = BlockPos::new(o.x as Coord, 60, o.z as Coord).chunk();
                 (0..8).map(move |cy| ChunkPos::new(c.x, cy, c.z))
             })
             .collect();
@@ -218,7 +217,7 @@ mod guarantee {
         assert!(!p.is_empty());
         for o in p {
             let y = g.height.surface(g.seed, o.x, o.z);
-            let pos = BlockPos::new(o.x as i32, y as i32 + 1, o.z as i32);
+            let pos = BlockPos::new(o.x as Coord, y as Coord + 1, o.z as Coord);
             assert_eq!(
                 g.generate(pos.chunk()).get(pos.local()),
                 g.palette.specialty[o.specialty]
@@ -244,7 +243,7 @@ mod guarantee {
 
 mod scatter {
     use super::make;
-    use mw_world::{ChunkPos, ChunkSource};
+    use mw_world::{coord, ChunkPos, ChunkSource};
     use mw_worldgen::scatter::ScatterStage;
 
     /// 一整根柱在某个深度带里的痕量矿块数，数实际生成的方块。
@@ -252,7 +251,7 @@ mod scatter {
         let g = make(seed);
         let mut n = 0;
         for cy in y0.div_euclid(16)..=y1.div_euclid(16) {
-            let c = g.generate(ChunkPos::new(cx, cy, cz));
+            let c = g.generate(ChunkPos::new(coord(cx), coord(cy), coord(cz)));
             n += c
                 .iter()
                 .filter(|(p, b)| {

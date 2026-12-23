@@ -1,12 +1,13 @@
 //! 强制加载票据的值类型、常量、预算与错误定义。
 
 use crate::coords::ChunkPos;
+use mw_coord::Coord;
 use std::fmt;
 
 /// 存档域名称，供单机与服务端按维度保存和读取加载票。
 pub const LOAD_TICKETS_DOMAIN: &str = "load_tickets";
 /// 当前加载票存档格式版本号。
-pub const LOAD_TICKETS_VERSION: u32 = 1;
+pub const LOAD_TICKETS_VERSION: u32 = if mw_coord::WIDE { 2 } else { 1 };
 /// 每个世界默认允许的最大去重强制区块数。
 pub const DEFAULT_WORLD_TICKET_LIMIT: usize = 256;
 /// 服务端单名玩家默认允许的最大去重强制区块数。
@@ -84,10 +85,10 @@ impl LoadTicket {
         self.expires_at_ms.is_some_and(|at| at <= now_ms)
     }
 
-    /// 展开该票据覆盖的所有区块坐标（升序）；若坐标超出 `i32` 范围则返回错误。
+    /// 展开该票据覆盖的所有区块坐标（升序）；若坐标超出 [`Coord`] 范围则返回错误。
     pub fn try_chunks(&self) -> Result<Vec<ChunkPos>, TicketError> {
         validate_radius(self.center, self.radius_h, self.radius_v)?;
-        let (rh, rv) = (i32::from(self.radius_h), i32::from(self.radius_v));
+        let (rh, rv) = (Coord::from(self.radius_h), Coord::from(self.radius_v));
         let side_h = usize::from(self.radius_h) * 2 + 1;
         let side_v = usize::from(self.radius_v) * 2 + 1;
         let mut out = Vec::with_capacity(side_h * side_h * side_v);
@@ -187,7 +188,7 @@ pub(crate) fn validate_radius(
     if radius_h > MAX_TICKET_RADIUS || radius_v > MAX_TICKET_RADIUS {
         return Err(TicketError::RadiusOutOfRange { radius_h, radius_v });
     }
-    let (rh, rv) = (i32::from(radius_h), i32::from(radius_v));
+    let (rh, rv) = (Coord::from(radius_h), Coord::from(radius_v));
     let ok = center.x.checked_sub(rh).is_some()
         && center.x.checked_add(rh).is_some()
         && center.y.checked_sub(rv).is_some()

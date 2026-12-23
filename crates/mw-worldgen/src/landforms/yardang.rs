@@ -230,6 +230,7 @@ mod tests {
     use crate::portals::NoPortals;
     use crate::province::LayeredProvinces;
     use crate::surface_ctx::NoExclusion;
+    use mw_world::Coord;
     use mw_world::{ChunkPos, Registry, AIR};
 
     #[test]
@@ -273,9 +274,9 @@ mod tests {
         }
         assert!(ratio >= 25, "ratio={ratio}");
         let p = ChunkPos::new(
-            (hd.cx >> 4) as i32,
-            ((hd.base + hd.height - 2) >> 4) as i32,
-            (hd.cz >> 4) as i32,
+            (hd.cx >> 4) as Coord,
+            ((hd.base + hd.height - 2) >> 4) as Coord,
+            (hd.cz >> 4) as Coord,
         );
         let (mut a, mut b) = (Slab::new(p, AIR), Slab::new(p, AIR));
         apply(&ctx, &mut a);

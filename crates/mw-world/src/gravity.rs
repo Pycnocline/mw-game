@@ -11,6 +11,7 @@
 //! （火把、半砖、植物）时，下落的方块碎成物品，由调用方决定掉在哪里；
 //! 其余情况（整格实心方块、未加载的区块）原地不动。
 
+use mw_coord::Coord;
 use std::collections::BTreeSet;
 
 use crate::block::{BlockId, BlockRegistry, AIR};
@@ -43,14 +44,14 @@ pub enum Fall {
 /// 所以每个重力方块每步最多落一格，一整根沙柱会一起逐格落下，不会互相卡住。
 #[derive(Default, Debug)]
 pub struct Gravity {
-    pending: BTreeSet<(i32, i32, i32)>,
+    pending: BTreeSet<(Coord, Coord, Coord)>,
 }
 
-fn key(p: BlockPos) -> (i32, i32, i32) {
+fn key(p: BlockPos) -> (Coord, Coord, Coord) {
     (p.y, p.x, p.z)
 }
 
-fn at(k: (i32, i32, i32)) -> BlockPos {
+fn at(k: (Coord, Coord, Coord)) -> BlockPos {
     BlockPos::new(k.1, k.0, k.2)
 }
 

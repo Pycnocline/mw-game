@@ -1,3 +1,4 @@
+use mw_world::{coord, Coord};
 use mw_worldgen::hash::{below, hash2};
 use mw_worldgen::land::Species;
 use mw_worldgen::tree_growth::planted_cells_varied;
@@ -5,7 +6,7 @@ use mw_worldgen::tree_shapes::Shape;
 use mw_worldgen::trees::{planted_cells, planted_cells_varied as reexported};
 use std::collections::HashSet;
 
-fn crown_metrics(logs: &[[i32; 3]], leaves: &[[i32; 3]]) -> (i32, i32, i32) {
+fn crown_metrics(logs: &[[Coord; 3]], leaves: &[[Coord; 3]]) -> (Coord, Coord, Coord) {
     let top = logs.iter().map(|p| p[1]).max().unwrap();
     let x0 = logs[0][0];
     let z0 = logs[0][2];
@@ -15,7 +16,7 @@ fn crown_metrics(logs: &[[i32; 3]], leaves: &[[i32; 3]]) -> (i32, i32, i32) {
         .map(|p| (p[0] - x0).abs().max((p[2] - z0).abs()))
         .max()
         .unwrap();
-    (logs.len() as i32, max_dy, max_r)
+    (logs.len() as Coord, max_dy, max_r)
 }
 
 #[test]
@@ -109,14 +110,14 @@ fn outer_corner_pruning_works_and_stays_in_bounds() {
     for salt in 0..300u64 {
         let (logs, leaves) = planted_cells_varied(77, salt, 0, base_y, 0, Species::Pine);
         let top = logs.iter().map(|p| p[1]).max().unwrap();
-        let leaf_set: HashSet<[i32; 3]> = leaves.iter().copied().collect();
+        let leaf_set: HashSet<[Coord; 3]> = leaves.iter().copied().collect();
         assert!(leaves.iter().all(|p| p[1] >= base_y));
 
         for &(dy, r) in Shape::Cone.crown() {
             for dz in -r..=r {
                 for dx in -r..=r {
                     let inside = r < 2 || dx * dx + dz * dz <= r * r + r / 2;
-                    let cell = [dx as i32, top + dy as i32, dz as i32];
+                    let cell = [dx as Coord, top + dy as Coord, dz as Coord];
                     if !inside {
                         assert!(!leaf_set.contains(&cell));
                         continue;
@@ -146,12 +147,12 @@ fn outer_corner_pruning_works_and_stays_in_bounds() {
 
 #[test]
 fn legacy_planted_cells_is_unchanged() {
-    let (seed, x, y, z) = (555i64, 10i32, 70i32, -8i32);
+    let (seed, x, y, z) = (555i64, coord(10), coord(70), coord(-8));
     let (min, count) = Shape::Round.trunk();
     let expected_trunk =
-        (min + below(hash2(seed, 0x503, i64::from(x), i64::from(z)), count) as i64) as i32;
+        (min + below(hash2(seed, 0x503, i64::from(x), i64::from(z)), count) as i64) as Coord;
     let (logs, leaves) = planted_cells(seed, x, y, z, Species::Oak);
-    assert_eq!(logs.len() as i32, expected_trunk);
+    assert_eq!(logs.len() as Coord, expected_trunk);
     assert_eq!(logs.first().copied(), Some([x, y, z]));
     assert_eq!(logs.last().copied(), Some([x, y - 1 + expected_trunk, z]));
     // Shape::Round 层 (-2,2), (-1,2), (0,1), (1,1) -> 21 + 21 + 9 + 9 = 60

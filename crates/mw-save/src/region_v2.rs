@@ -1,10 +1,10 @@
 //! 区域文件 v2 格式：带尾部索引目录与 64 位分块校验和，支持增量追加、自动压紧与尾部恢复。
 //!
 //! 布局：
-//! - 文件头（8 字节）：`MWRG` + 版本 `2u32` 小端；
-//! - 记录流（从偏移 8 起追加）：每条 `x y z len data`（16 字节头 + 区块载荷）；
+//! - 文件头（8 字节）：`MWRG` + 版本（坐标 32 位时为 `2u32`，64 位时为 `3u32`）小端；
+//! - 记录流（从偏移 8 起追加）：每条 `x y z len data`（坐标定长，见 [`mw_coord::put_fixed`]；后接区块载荷）；
 //! - 索引目录：`MRD2` + `kind(u8)` + `algo(u8)` + `reserved(u16)` + `entry_count(u32)`
-//!   + `live_bytes(u64)` + `append_count(u32)` + 升序条目表（每条 32 字节：`x y z offset len sum`）；
+//!   + `live_bytes(u64)` + `append_count(u32)` + 升序条目表（每条定长：`x y z offset len sum`）；
 //! - 文件尾（20 字节）：`dir_offset(u64)` + `MRF2` + `footer_sum(u64)`，覆盖 `MRD2..footer_sum`。
 
 use crate::checksum::{fast_checksum64, ChecksumAlgo};
@@ -15,7 +15,7 @@ use mw_world::ChunkPos;
 pub use crate::region_v2_io::{append_or_compact, decode_recover, decode_strict, get_chunk_bytes};
 
 /// 区域 v2 格式版本号。
-pub const REGION_V2_VERSION: u32 = 2;
+pub const REGION_V2_VERSION: u32 = if mw_coord::WIDE { 3 } else { 2 };
 /// 单个区域连续增量追加达到该次数后自动压紧。
 pub const COMPACT_APPENDS: u32 = 8;
 /// 死字节或增量字节触发自动压紧的最小字节阈值（16 KiB）。
@@ -27,10 +27,11 @@ pub const KIND_BASE: u8 = 0;
 pub const KIND_DELTA: u8 = 1;
 
 pub(crate) const HEADER_LEN: usize = 8;
-pub(crate) const REC_HEADER_LEN: usize = 16;
+pub(crate) const POS_LEN: usize = 3 * mw_coord::LEN;
+pub(crate) const REC_HEADER_LEN: usize = POS_LEN + 4;
 pub(crate) const DIR_MAGIC: &[u8; 4] = b"MRD2";
 pub(crate) const DIR_HEADER_LEN: usize = 24;
-pub(crate) const ENTRY_LEN: usize = 32;
+pub(crate) const ENTRY_LEN: usize = POS_LEN + 20;
 pub(crate) const FOOTER_MAGIC: &[u8; 4] = b"MRF2";
 pub(crate) const TRAILER_LEN: usize = 20;
 pub(crate) const MIN_V2_LEN: usize = HEADER_LEN + DIR_HEADER_LEN + TRAILER_LEN;
@@ -69,8 +70,9 @@ pub(crate) fn u32_at(b: &[u8], at: usize) -> Result<u32, SaveError> {
     Ok(u32::from_le_bytes([s[0], s[1], s[2], s[3]]))
 }
 
-pub(crate) fn i32_at(b: &[u8], at: usize) -> Result<i32, SaveError> {
-    Ok(u32_at(b, at)? as i32)
+pub(crate) fn pos_at(b: &[u8], at: usize) -> Result<ChunkPos, SaveError> {
+    let [x, y, z] = mw_coord::fixed_at(b, at).ok_or_else(|| bad("提前结束"))?;
+    Ok(ChunkPos::new(x, y, z))
 }
 
 pub(crate) fn u64_at(b: &[u8], at: usize) -> Result<u64, SaveError> {
@@ -105,9 +107,7 @@ pub fn needs_compaction(meta: &RegionV2Meta) -> bool {
 }
 
 pub(crate) fn write_record(out: &mut Vec<u8>, pos: ChunkPos, data: &[u8]) -> DirEntry {
-    out.extend_from_slice(&pos.x.to_le_bytes());
-    out.extend_from_slice(&pos.y.to_le_bytes());
-    out.extend_from_slice(&pos.z.to_le_bytes());
+    mw_coord::put_fixed(out, [pos.x, pos.y, pos.z]);
     out.extend_from_slice(&(data.len() as u32).to_le_bytes());
     let offset = out.len() as u64;
     out.extend_from_slice(data);
@@ -136,9 +136,7 @@ pub(crate) fn write_dir_and_footer(
     out.extend_from_slice(&live_bytes.to_le_bytes());
     out.extend_from_slice(&append_count.to_le_bytes());
     for e in index.iter() {
-        out.extend_from_slice(&e.pos.x.to_le_bytes());
-        out.extend_from_slice(&e.pos.y.to_le_bytes());
-        out.extend_from_slice(&e.pos.z.to_le_bytes());
+        mw_coord::put_fixed(out, [e.pos.x, e.pos.y, e.pos.z]);
         out.extend_from_slice(&e.offset.to_le_bytes());
         out.extend_from_slice(&e.len.to_le_bytes());
         out.extend_from_slice(&e.sum.to_le_bytes());

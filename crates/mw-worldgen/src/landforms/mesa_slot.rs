@@ -218,13 +218,14 @@ mod tests {
     use crate::portals::NoPortals;
     use crate::province::LayeredProvinces;
     use crate::surface_ctx::NoExclusion;
+    use mw_world::Coord;
     use mw_world::{ChunkPos, Registry, AIR};
 
     fn pos_at(x: i64, y: i64, z: i64) -> ChunkPos {
         ChunkPos::new(
-            x.div_euclid(16) as i32,
-            y.div_euclid(16) as i32,
-            z.div_euclid(16) as i32,
+            x.div_euclid(16) as Coord,
+            y.div_euclid(16) as Coord,
+            z.div_euclid(16) as Coord,
         )
     }
 

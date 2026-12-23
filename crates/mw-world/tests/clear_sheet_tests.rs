@@ -40,9 +40,9 @@ fn lake_at(level: i32) -> (Registry, World) {
     for z in -16..32 {
         for x in -16..32 {
             for y in 0..level {
-                w.set_block(BlockPos::new(x, y, z), water);
+                w.set_block(BlockPos::new(x, coord(y), z), water);
             }
-            w.set_block(BlockPos::new(x, level, z), ice);
+            w.set_block(BlockPos::new(x, coord(level), z), ice);
         }
     }
     (r, w)

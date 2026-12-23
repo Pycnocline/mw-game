@@ -10,6 +10,7 @@
 //! 而且只载入光照真正走到的区块，其余区块不读也不写；
 //! 初次加载和边界光照待重算的区块没有基线，整区泛洪。
 
+use mw_coord::Coord;
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 
@@ -57,7 +58,7 @@ impl LightEngine for FloodLight {
     fn update(&self, world: &mut World, registry: &dyn BlockRegistry) -> usize {
         // 自上而下处理：上方先算好，天光向下接力时下方只需算一遍。
         let key = |c: ChunkPos| (Reverse(c.y), c.x, c.z);
-        let mut pending: BTreeMap<(Reverse<i32>, i32, i32), ChunkPos> = BTreeMap::new();
+        let mut pending: BTreeMap<(Reverse<Coord>, Coord, Coord), ChunkPos> = BTreeMap::new();
         let mut changed_total = 0;
         loop {
             for c in world.take_light_dirty() {
@@ -199,8 +200,8 @@ fn origin(n: usize) -> (usize, usize, usize) {
 /// 范围内下标 `n` 对应的区块。
 fn chunk_at(base: ChunkPos, n: usize) -> ChunkPos {
     ChunkPos::new(
-        base.x + (n % 3) as i32,
-        base.y + (n / 9) as i32,
-        base.z + ((n / 3) % 3) as i32,
+        base.x + (n % 3) as Coord,
+        base.y + (n / 9) as Coord,
+        base.z + ((n / 3) % 3) as Coord,
     )
 }

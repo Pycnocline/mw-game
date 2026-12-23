@@ -14,6 +14,7 @@ use crate::lod_votes::Votes;
 use crate::mesh::{ChunkMesh, ChunkMesher};
 use crate::world::BlockAccess;
 use crate::{lod_lid, lod_liquid};
+use mw_coord::{coord, Coord};
 
 const MAX: usize = CHUNK_SIZE as usize; // 粗格最多每边 16 个（step=1）
 
@@ -58,7 +59,7 @@ impl ChunkMesher for LodMesher {
         let s = self.step;
         let n = (CHUNK_SIZE / s) as usize;
         let o = chunk.origin();
-        let base = [o.x.div_euclid(s), o.y.div_euclid(s), o.z.div_euclid(s)];
+        let base = [o.x, o.y, o.z].map(|v| v.div_euclid(coord(s)));
         let mut out = ChunkMesh::default();
         let near = Near::new(world, registry, chunk);
         if near.buried(chunk) {
@@ -75,7 +76,7 @@ impl ChunkMesher for LodMesher {
                     for (i, slot) in row.iter_mut().enumerate().take(n) {
                         let mut c = [0i32; 3];
                         (c[an], c[au], c[av]) = (layer as i32, i as i32, j as i32);
-                        let cell = [base[0] + c[0], base[1] + c[1], base[2] + c[2]];
+                        let cell = mw_coord::shift(base, c);
                         *slot = self.face_cell(&near, &mut votes, cell, face);
                     }
                 }
@@ -125,14 +126,18 @@ impl ChunkMesher for LodMesher {
 
 impl LodMesher {
     /// 粗格 `cell` 朝 `face` 的面；被遮住或是空气则为 `None`。
-    fn face_cell(&self, near: &Near, votes: &mut Votes, cell: [i32; 3], face: Face) -> Cell {
+    fn face_cell(&self, near: &Near, votes: &mut Votes, cell: [Coord; 3], face: Face) -> Cell {
         let (world, registry) = (near.world, near.registry);
         let id = votes.cell(cell);
         if id == AIR {
             return None;
         }
         let (nv, _, _) = face.axes();
-        let nb = [cell[0] + nv[0], cell[1] + nv[1], cell[2] + nv[2]];
+        let nb = [
+            cell[0] + coord(nv[0]),
+            cell[1] + coord(nv[1]),
+            cell[2] + coord(nv[2]),
+        ];
         let nid = votes.cell(nb);
         let translucent = registry.is_translucent(id);
         if registry.is_opaque(nid) || (translucent && nid == id) {

@@ -1,5 +1,6 @@
 //! 后台写盘模式下的区域增量补丁、自动压紧、巡检与跨代读取一致性测试（#1210）。
 
+use mw_coord::coord;
 use mw_save::inspect::inspect;
 use mw_save::region_v2::COMPACT_APPENDS;
 use mw_save::{ChunkStore, DirStore, WorldMeta};
@@ -38,7 +39,11 @@ fn background_mode_writes_deltas_compacts_and_matches_on_reopen() {
     s.enable_background().unwrap();
     for i in 0..512usize {
         s.put(
-            ChunkPos::new((i % 8) as i32, ((i / 8) % 8) as i32, (i / 64) as i32),
+            ChunkPos::new(
+                coord((i % 8) as i32),
+                coord(((i / 8) % 8) as i32),
+                coord((i / 64) as i32),
+            ),
             &make_chunk(i),
         );
     }
@@ -102,7 +107,7 @@ fn corrupted_delta_file_in_generation_falls_back_to_previous_or_errors() {
     let mut s = DirStore::create(&d, &r, WorldMeta::default()).unwrap();
     for i in 0..64usize {
         s.put(
-            ChunkPos::new((i % 8) as i32, (i / 8) as i32, 0),
+            ChunkPos::new(coord((i % 8) as i32), coord((i / 8) as i32), 0),
             &make_chunk(i),
         );
     }
@@ -143,7 +148,7 @@ fn crash_at_every_step_of_delta_append_and_compaction() {
     let mut base_store = GenStore::open(FaultIo::new()).unwrap();
     let mut full = BTreeMap::new();
     for i in 0..8i32 {
-        full.insert(ChunkPos::new(i, 0, 0), enc(&make_chunk(i as usize)));
+        full.insert(ChunkPos::new(coord(i), 0, 0), enc(&make_chunk(i as usize)));
     }
     let mut tx = base_store.begin_commit();
     tx.set_meta(b"seed 1\n".to_vec());
@@ -250,7 +255,11 @@ fn dirstore_sync_delta_write_amplification_and_compaction() {
     let mut s = DirStore::create(&d, &r, WorldMeta::default()).unwrap();
     for i in 0..512usize {
         s.put(
-            ChunkPos::new((i % 8) as i32, ((i / 8) % 8) as i32, (i / 64) as i32),
+            ChunkPos::new(
+                coord((i % 8) as i32),
+                coord(((i / 8) % 8) as i32),
+                coord((i / 64) as i32),
+            ),
             &make_chunk(i),
         );
     }

@@ -145,7 +145,7 @@ pub fn random_world(rng: &mut Rng, r: &Registry, ids: &[BlockId], noise: usize) 
         for y in lo[1]..hi[1] {
             for z in lo[2]..hi[2] {
                 for x in lo[0]..hi[0] {
-                    w.set_block(BlockPos::new(x, y, z), id);
+                    w.set_block(BlockPos::new(coord(x), coord(y), coord(z)), id);
                 }
             }
         }
@@ -160,7 +160,10 @@ pub fn random_world(rng: &mut Rng, r: &Registry, ids: &[BlockId], noise: usize) 
     }
     for _ in 0..48 * 48 * 48 * noise / 1000 {
         let p = [0; 3].map(|_| rng.below(48) as i32 - 16);
-        w.set_block(BlockPos::new(p[0], p[1], p[2]), ids[rng.below(ids.len())]);
+        w.set_block(
+            BlockPos::new(coord(p[0]), coord(p[1]), coord(p[2])),
+            ids[rng.below(ids.len())],
+        );
     }
     FloodLight.update(&mut w, r);
     w

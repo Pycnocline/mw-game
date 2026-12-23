@@ -6,6 +6,7 @@
 use crate::block::{BlockId, AIR};
 use crate::coords::{BlockPos, CHUNK_SIZE};
 use crate::lod_near::{trait_bit as bit, Near};
+use mw_coord::{coord, Coord};
 
 /// 至少连续这么长才算，格。
 const LONG: usize = 12;
@@ -14,36 +15,36 @@ struct Look<'a> {
     near: &'a Near<'a>,
     /// 粗格边长；细的意思是不超过它的一半。
     step: i32,
-    base: [i32; 3],
+    base: [Coord; 3],
 }
 
 impl Look<'_> {
-    fn filled(&self, p: [i32; 3]) -> bool {
+    fn filled(&self, p: [Coord; 3]) -> bool {
         let at = self.near.at(BlockPos::new(p[0], p[1], p[2]));
         at.is(bit::FAR) && at.seen != AIR
     }
 
     /// 能算结构的方块：树叶和液体不算。
-    fn firm(&self, p: [i32; 3]) -> Option<BlockId> {
+    fn firm(&self, p: [Coord; 3]) -> Option<BlockId> {
         let at = self.near.at(BlockPos::new(p[0], p[1], p[2]));
         let plain = at.is(bit::FAR) && !at.is(bit::FAR_LIQUID | bit::FAR_WAVING);
         (plain && at.seen != AIR).then_some(at.seen)
     }
 
     /// 从 `p` 沿 `axis` 量，两侧都是空气而且厚度不超过半个粗格时，返回这一段从哪开始。
-    fn slim(&self, p: [i32; 3], axis: usize) -> Option<i32> {
+    fn slim(&self, p: [Coord; 3], axis: usize) -> Option<Coord> {
         let half = self.step / 2;
         let filled = |d: &i32| self.filled(shift(p, axis, *d));
         let back = (1..=half).take_while(|d| filled(&-d)).count() as i32;
         let ahead = (1..=half).take_while(filled).count() as i32;
-        (back + 1 + ahead <= half).then_some(p[axis] - back)
+        (back + 1 + ahead <= half).then_some(p[axis] - coord(back))
     }
 
     /// 从 `p` 起沿 `run` 贯穿整格，沿 `side` 看又细又长时，返回起点的方块。
     ///
     /// 中间穿过更粗的地方（楼板、箍）不算断，但那几格不计入长度，所以立在地上的短桩不会因为
     /// 脚下是地面就变长。骑在格线上的只认它开始的那一格，不会画成两倍粗。
-    fn long(&self, p: [i32; 3], run: usize, side: usize) -> Option<BlockId> {
+    fn long(&self, p: [Coord; 3], run: usize, side: usize) -> Option<BlockId> {
         let first = self.firm(p)?;
         let whole = (0..self.step).all(|d| {
             let q = shift(p, run, d);
@@ -69,14 +70,14 @@ impl Look<'_> {
     }
 }
 
-fn shift(mut p: [i32; 3], axis: usize, by: i32) -> [i32; 3] {
-    p[axis] += by;
+fn shift(mut p: [Coord; 3], axis: usize, by: i32) -> [Coord; 3] {
+    p[axis] += coord(by);
     p
 }
 
 /// 粗格 `cell` 里有贯穿整格的细长结构时返回它的方块。竖着的看左右或前后是否悬空，横着的看上下。
-pub(crate) fn within(step: i32, near: &Near, cell: [i32; 3]) -> Option<BlockId> {
-    let base = cell.map(|c| c * step);
+pub(crate) fn within(step: i32, near: &Near, cell: [Coord; 3]) -> Option<BlockId> {
+    let base = cell.map(|c| c * coord(step));
     let look = Look { near, step, base };
     [
         (1, [0, 2], &[0, 2][..]),

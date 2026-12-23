@@ -3,8 +3,10 @@
 //! 主维度 [`MAIN_DIM`] 保留现有磁盘名；其他维度的文件名多一段 `FileSlug`。slug 与域名都不含 `.`，
 //! 坐标是整数，所以两种名字按字段数即可区分，同一代号下不同维度的同坐标区域也不会重名。
 
+use mw_coord::Coord;
+
 /// 区域坐标，与 `region::RegionPos` 一致（三维）。
-pub type Pos3 = [i32; 3];
+pub type Pos3 = [Coord; 3];
 
 /// 主维度的 `FileSlug`。主维度的文件沿用没有维度成分的旧名字。
 pub const MAIN_DIM: &str = "base-overworld";

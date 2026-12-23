@@ -117,7 +117,7 @@ impl World {
         for dx in reach(l.x) {
             for dy in reach(l.y) {
                 for dz in reach(l.z) {
-                    let n = ChunkPos::new(c.x + dx, c.y + dy, c.z + dz);
+                    let n = c.offset([dx, dy, dz]);
                     if n != c && self.chunks.contains_key(&n) {
                         self.dirty.insert(n);
                     }

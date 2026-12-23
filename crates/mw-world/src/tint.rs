@@ -6,6 +6,7 @@
 //! 岩浆湖附近常有上千格光源，逐格求和太慢。沿 x 相邻的同种光源并成一段，
 //! 一行 18 格的光色用差分一次算完，查到哪一行才算哪一行。
 
+use mw_coord::Coord;
 use std::cell::OnceCell;
 
 use crate::block::{BlockId, BlockRegistry, WHITE};
@@ -41,7 +42,7 @@ type Row = [[u8; 3]; BUF];
 /// 某个区块网格附近的发光方块。
 #[derive(Clone, Debug, Default)]
 pub struct TintField {
-    origin: [i32; 3],
+    origin: Option<BlockPos>,
     runs: Vec<Run>,
     /// 区块及外扩一格范围内各行的光色，行号为 `y * 18 + z`，用到才算。没有光源时为空。
     rows: Vec<OnceCell<Row>>,
@@ -177,7 +178,7 @@ impl TintField {
         };
         for i in 0..27 {
             let d = [i % 3 - 1, i / 9 - 1, i / 3 % 3 - 1];
-            let cp = ChunkPos::new(chunk.x + d[0], chunk.y + d[1], chunk.z + d[2]);
+            let cp = chunk.offset(d);
             if world.is_uniform_air(cp) {
                 continue;
             }
@@ -188,7 +189,7 @@ impl TintField {
         }
         let rows = if found.runs.is_empty() { 0 } else { BUF * BUF };
         TintField {
-            origin: [origin.x, origin.y, origin.z],
+            origin: Some(origin),
             runs: found.runs,
             rows: vec![OnceCell::new(); rows],
         }
@@ -202,11 +203,15 @@ impl TintField {
     /// `pos` 处的光色：各发光方块的颜色按“剩余亮度”加权平均，再拉满到最亮通道 255。
     /// 附近没有发光方块时为白色。`pos` 应在区块内或紧贴区块，更远处不保证有意义，一律给白色。
     pub fn at(&self, pos: BlockPos) -> [u8; 3] {
-        if self.is_plain() {
+        let Some(from) = self.origin.filter(|_| !self.is_plain()) else {
             return WHITE;
-        }
-        let local = |a: i32, k: usize| a.wrapping_sub(self.origin[k]).wrapping_add(1) as u32;
-        let [x, y, z] = [local(pos.x, 0), local(pos.y, 1), local(pos.z, 2)].map(|v| v as usize);
+        };
+        let local = |a: Coord, from: Coord| a.wrapping_sub(from).wrapping_add(1) as usize;
+        let [x, y, z] = [
+            local(pos.x, from.x),
+            local(pos.y, from.y),
+            local(pos.z, from.z),
+        ];
         if x >= BUF || y >= BUF || z >= BUF {
             return WHITE;
         }

@@ -1,9 +1,9 @@
 //! `#2806` `lava_v2` 局域熔岩与 A6 玄武岩六棱柱廊验收测试。
 
+use mw_world::{coord, ChunkPos, Coord, Registry};
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
-use mw_world::{ChunkPos, Registry};
 use mw_worldgen::access::{digest, ChunkAccess, Slab, SIZE};
 use mw_worldgen::cave_basalt::{tube_for_node, BasaltLavaPass, BasaltTube};
 use mw_worldgen::cave_graph::region_nodes;
@@ -97,7 +97,7 @@ fn a6_tube_has_varied_columns_recessed_trough_and_walkways() {
     for cy in chunk_range(fy - rec - 3, fy + h + 2) {
         for cz in chunk_range(cz0 - pad, cz0 + pad) {
             for cx in chunk_range(cx0 - pad, cx0 + pad) {
-                let pos = ChunkPos::new(cx, cy, cz);
+                let pos = ChunkPos::new(coord(cx), coord(cy), coord(cz));
                 let mut slab = Slab::new(pos, p.stone);
                 let (ox, _, oz) = slab.origin();
                 let mut mask = CaveMask::empty();
@@ -109,9 +109,9 @@ fn a6_tube_has_varied_columns_recessed_trough_and_walkways() {
     }
     let get = |x: i64, y: i64, z: i64| {
         let pos = ChunkPos::new(
-            x.div_euclid(SIZE) as i32,
-            y.div_euclid(SIZE) as i32,
-            z.div_euclid(SIZE) as i32,
+            x.div_euclid(SIZE) as Coord,
+            y.div_euclid(SIZE) as Coord,
+            z.div_euclid(SIZE) as Coord,
         );
         map.get(&pos).and_then(|(s, _)| s.get(x, y, z))
     };
@@ -222,9 +222,9 @@ fn basalt_trough_and_lining_preserve_locked_cells() {
     let blocks = CaveBlocksV2::default();
     for (y, flag, block) in cases {
         let pos = ChunkPos::new(
-            cx.div_euclid(SIZE) as i32,
-            y.div_euclid(SIZE) as i32,
-            cz.div_euclid(SIZE) as i32,
+            cx.div_euclid(SIZE) as Coord,
+            y.div_euclid(SIZE) as Coord,
+            cz.div_euclid(SIZE) as Coord,
         );
         let mut slab = Slab::new(pos, p.stone);
         let (ox, oy, oz) = slab.origin();

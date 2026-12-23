@@ -24,7 +24,7 @@ fn world(reach: [i32; 3], fill: impl Fn(ChunkPos) -> Option<BlockId>) -> World {
     for y in -reach[1]..=reach[1] {
         for z in -reach[2]..=reach[2] {
             for x in -reach[0]..=reach[0] {
-                let pos = ChunkPos::new(x, y, z);
+                let pos = ChunkPos::new(coord(x), coord(y), coord(z));
                 if let Some(id) = fill(pos) {
                     w.insert_chunk(pos, Chunk::filled(id));
                 }
@@ -135,7 +135,11 @@ fn update_frequency_and_condensing_do_not_change_the_result() {
         for i in 0..240 {
             seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
             let at = |shift: u32, n: u32| ((seed >> shift) % n) as i32;
-            let p = BlockPos::new(at(8, 48) - 16, at(13, 12) - 6, at(18, 24) - 8);
+            let p = BlockPos::new(
+                coord(at(8, 48) - 16),
+                coord(at(13, 12) - 6),
+                coord(at(18, 24) - 8),
+            );
             let id = [STONE, AIR, LAMP][at(24, 3) as usize];
             w.set_block_with(p, id, &reg);
             if i % batch == batch - 1 {

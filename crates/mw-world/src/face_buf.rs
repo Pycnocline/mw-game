@@ -78,7 +78,7 @@ impl Overlap {
             _ => (0, 1),
         };
         Overlap {
-            pos: ChunkPos::new(chunk.x + d[0], chunk.y + d[1], chunk.z + d[2]),
+            pos: chunk.offset(d),
             from: d.map(|d| range(d).0),
             to: d.map(|d| range(d).1),
             shift: d.map(|d| d * CHUNK_SIZE + 1),
@@ -209,9 +209,9 @@ impl NeighborBuf {
 
     #[inline]
     fn index(&self, pos: BlockPos) -> Option<usize> {
-        let x = pos.x.wrapping_sub(self.origin.x).wrapping_add(1) as u32 as usize;
-        let y = pos.y.wrapping_sub(self.origin.y).wrapping_add(1) as u32 as usize;
-        let z = pos.z.wrapping_sub(self.origin.z).wrapping_add(1) as u32 as usize;
+        let x = pos.x.wrapping_sub(self.origin.x).wrapping_add(1) as usize;
+        let y = pos.y.wrapping_sub(self.origin.y).wrapping_add(1) as usize;
+        let z = pos.z.wrapping_sub(self.origin.z).wrapping_add(1) as usize;
         (x < BUF && y < BUF && z < BUF).then(|| buf_idx(x, y, z))
     }
 

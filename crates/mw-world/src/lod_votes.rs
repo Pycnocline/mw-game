@@ -4,6 +4,7 @@ use crate::block::{BlockId, AIR};
 use crate::coords::{BlockPos, LocalPos, CHUNK_SIZE};
 use crate::lod_lid;
 use crate::lod_near::{trait_bit as bit, Near};
+use mw_coord::{coord, Coord};
 
 /// 树冠下面最多补几格柱子。
 const CROWN_PILLAR: i32 = 2;
@@ -18,7 +19,7 @@ pub(crate) struct Votes<'a> {
     near: &'a Near<'a>,
     step: i32,
     /// 存放范围的低角（粗格坐标）与水平边长。
-    low: [i32; 3],
+    low: [Coord; 3],
     side: usize,
     /// 补柱之后的代表方块。
     cells: Vec<Option<BlockId>>,
@@ -30,7 +31,7 @@ pub(crate) struct Votes<'a> {
 
 impl<'a> Votes<'a> {
     /// `base` 是区块原点所在的粗格。
-    pub(crate) fn new(near: &'a Near<'a>, step: i32, base: [i32; 3]) -> Votes<'a> {
+    pub(crate) fn new(near: &'a Near<'a>, step: i32, base: [Coord; 3]) -> Votes<'a> {
         let side = (CHUNK_SIZE / step) as usize + 2;
         let room = side * side * (side + CROWN_PILLAR as usize);
         Votes {
@@ -44,7 +45,7 @@ impl<'a> Votes<'a> {
         }
     }
 
-    fn index(&self, cell: [i32; 3]) -> usize {
+    fn index(&self, cell: [Coord; 3]) -> usize {
         let [x, y, z]: [usize; 3] = std::array::from_fn(|a| (cell[a] - self.low[a]) as usize);
         debug_assert!(x < self.side && z < self.side, "粗格超出存放范围");
         (y * self.side + z) * self.side + x
@@ -52,7 +53,7 @@ impl<'a> Votes<'a> {
 
     /// 粗格的代表方块：先投票；投出空气时，若正上方不远处是随风摆动的植被（树冠），
     /// 就用它代替，让树冠下面补出一根柱子，而不是悬在半空。柱子最多补 [`CROWN_PILLAR`] 格。
-    pub(crate) fn cell(&mut self, cell: [i32; 3]) -> BlockId {
+    pub(crate) fn cell(&mut self, cell: [Coord; 3]) -> BlockId {
         let at = self.index(cell);
         if let Some(id) = self.cells[at] {
             return id;
@@ -62,7 +63,7 @@ impl<'a> Votes<'a> {
         id
     }
 
-    fn pillar_or_vote(&mut self, cell: [i32; 3]) -> BlockId {
+    fn pillar_or_vote(&mut self, cell: [Coord; 3]) -> BlockId {
         let (near, step) = (self.near, self.step);
         let (id, filled) = self.raw_vote(cell);
         if id != AIR {
@@ -72,7 +73,7 @@ impl<'a> Votes<'a> {
             return trunk;
         }
         for up in 1..=CROWN_PILLAR {
-            let (above, _) = self.raw_vote([cell[0], cell[1] + up, cell[2]]);
+            let (above, _) = self.raw_vote([cell[0], cell[1] + coord(up), cell[2]]);
             if above == AIR {
                 continue;
             }
@@ -87,7 +88,7 @@ impl<'a> Votes<'a> {
         thin.flatten().unwrap_or(AIR)
     }
 
-    fn raw_vote(&mut self, cell: [i32; 3]) -> Vote {
+    fn raw_vote(&mut self, cell: [Coord; 3]) -> Vote {
         let at = self.index(cell);
         if let Some(vote) = self.raw[at] {
             return vote;
@@ -99,10 +100,11 @@ impl<'a> Votes<'a> {
 
     /// 单格投票。空气也参与投票：可见方块的总数多于空气（平票算可见）才是实心，
     /// 实心时取出现最多的可见方块，同数取露在上面的，再同取编号小的。这样地表最多抬高半个粗格，不会凭空长出沙脊。
-    fn vote(&mut self, cell: [i32; 3]) -> Vote {
+    fn vote(&mut self, cell: [Coord; 3]) -> Vote {
         let s = self.step;
         let all = (s * s * s) as u32;
-        let low = BlockPos::new(cell[0] * s, cell[1] * s, cell[2] * s);
+        let [x, y, z] = cell.map(|c| c * coord(s));
+        let low = BlockPos::new(x, y, z);
         // 粗格不会跨区块，整块同一种方块时不用数。
         let slot = self.near.slot(low.chunk());
         let same = slot.and_then(|slot| slot.uniform());

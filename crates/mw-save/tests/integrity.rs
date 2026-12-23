@@ -1,6 +1,7 @@
 //! 存档完整性回归测试：不可读区域、刷盘顺序与脏集保留、严格解析、只读查询与另存清理。
 
-use mw_save::{encode_chunk, ChunkStore, DirStore, SaveError, StateStore, WorldMeta};
+use mw_save::{encode_chunk, region_v2::REGION_V2_VERSION, ChunkStore, DirStore};
+use mw_save::{SaveError, StateStore, WorldMeta, FORMAT_VERSION};
 use mw_world::{BlockDef, BlockId, BlockRegistry, Chunk, ChunkPos, Registry};
 use std::fs;
 use std::path::PathBuf;
@@ -166,11 +167,11 @@ fn region_decode_rejects_zero_version_duplicates_and_trailing_bytes() {
         store.read_checked(pos),
         Err(SaveError::Corrupt(_))
     ));
-    let future_ver = build_region(3, &[(pos, data.clone())], &[]);
+    let future_ver = build_region(REGION_V2_VERSION + 1, &[(pos, data.clone())], &[]);
     fs::write(&path, future_ver).unwrap();
     assert!(matches!(
         store.read_checked(pos),
-        Err(SaveError::Version(3))
+        Err(SaveError::Version(v)) if v == REGION_V2_VERSION + 1
     ));
     let dup = build_region(1, &[(pos, data.clone()), (pos, data.clone())], &[]);
     fs::write(&path, dup).unwrap();
@@ -196,17 +197,18 @@ fn region_decode_rejects_zero_version_duplicates_and_trailing_bytes() {
 
 #[test]
 fn meta_rejects_bad_header_zero_version_and_malformed_spawn() {
+    let now = |rest: &str| format!("mw-world-save {FORMAT_VERSION}{rest}");
     for bad in [
-        "mw-world-save 0\nseed 1\n",
-        "mw-world-save1\nseed 1\n",
-        "mw-world-save  1\nseed 1\n",
-        "mw-world-save 1 extra\nseed 1\n",
-        "mw-world-save 1\nseed 1\nspawn 1 bad 2 x 3\n",
-        "mw-world-save 1\nseed 1\nspawn 1 2\n",
-        "mw-world-save 1\nseed 1\nspawn 1 2 3 4\n",
+        "mw-world-save 0\nseed 1\n".to_string(),
+        "mw-world-save1\nseed 1\n".into(),
+        "mw-world-save  1\nseed 1\n".into(),
+        now(" extra\nseed 1\n"),
+        now("\nseed 1\nspawn 1 bad 2 x 3\n"),
+        now("\nseed 1\nspawn 1 2\n"),
+        now("\nseed 1\nspawn 1 2 3 4\n"),
     ] {
         assert!(
-            matches!(WorldMeta::from_text(bad), Err(SaveError::Corrupt(_))),
+            matches!(WorldMeta::from_text(&bad), Err(SaveError::Corrupt(_))),
             "expected Corrupt for {bad:?}"
         );
     }
@@ -214,7 +216,7 @@ fn meta_rejects_bad_header_zero_version_and_malformed_spawn() {
         WorldMeta::from_text("mw-world-save 2\nseed 1\n"),
         Err(SaveError::Version(2))
     ));
-    let ok = WorldMeta::from_text("mw-world-save 1\nseed 1\nspawn -1 2 3\n").unwrap();
+    let ok = WorldMeta::from_text(&now("\nseed 1\nspawn -1 2 3\n")).unwrap();
     assert_eq!(ok.spawn, Some([-1, 2, 3]));
 }
 

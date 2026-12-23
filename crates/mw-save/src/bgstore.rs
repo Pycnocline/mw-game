@@ -8,6 +8,7 @@ use crate::background::{RegionReader, Saver};
 use crate::error::SaveError;
 use crate::generation::{DirIo, FileRef};
 use crate::store::DirStore;
+use mw_coord::Coord;
 use mw_world::{BlockId, Chunk, ChunkPos};
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
@@ -172,7 +173,7 @@ impl DirStore {
 
     pub(crate) fn bg_region_entries(
         &self,
-        r: [i32; 3],
+        r: [Coord; 3],
     ) -> Result<Option<crate::region::Entries>, SaveError> {
         self.bg
             .as_ref()

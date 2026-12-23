@@ -1,8 +1,8 @@
 //! `#2807` A7 承压暗河虹吸、气穴室与 `FLAG_LINED` 防水封壳验收测试。
 
+use mw_world::{coord, ChunkPos, Coord, Registry};
 use std::collections::HashMap;
 
-use mw_world::{ChunkPos, Registry};
 use mw_worldgen::access::{digest, ChunkAccess, Slab, SIZE};
 use mw_worldgen::cave_aquifer::{aquifer_for_node, AquiferPass, AquiferSpec, Fill};
 use mw_worldgen::cave_graph::region_nodes;
@@ -53,7 +53,7 @@ fn render_spec(ctx: &GenCtx, sp: &AquiferSpec) -> HashMap<ChunkPos, (Slab, CaveM
     for cy in chunk_range(lc.h_head - max_b - 4, lc.h_head + max_b + 4) {
         for cz in chunk_range(lc.z0 - pad, lc.z0 + pad) {
             for cx in chunk_range(lc.x0 - pad, lc.x0 + pad) {
-                let pos = ChunkPos::new(cx, cy, cz);
+                let pos = ChunkPos::new(coord(cx), coord(cy), coord(cz));
                 let mut slab = Slab::new(pos, p.stone);
                 let (ox, _, oz) = slab.origin();
                 let mut mask = CaveMask::empty();
@@ -78,9 +78,9 @@ fn aquifer_head_siphon_bells_and_zero_leaks() {
     let map = render_spec(&ctx, &sp);
     let sample = |x: i64, y: i64, z: i64| {
         let pos = ChunkPos::new(
-            x.div_euclid(SIZE) as i32,
-            y.div_euclid(SIZE) as i32,
-            z.div_euclid(SIZE) as i32,
+            x.div_euclid(SIZE) as Coord,
+            y.div_euclid(SIZE) as Coord,
+            z.div_euclid(SIZE) as Coord,
         );
         map.get(&pos).map(|(s, m)| {
             let (ox, oy, oz) = s.origin();
@@ -221,9 +221,9 @@ fn aquifer_respects_higher_priority_and_seals_precarved_neighbors() {
     let cz = lc.z0 + (wp * lc.ux) / 1000;
     let wy = lc.h_head - sp.radius - 1;
     let pos = ChunkPos::new(
-        cx.div_euclid(SIZE) as i32,
-        wy.div_euclid(SIZE) as i32,
-        cz.div_euclid(SIZE) as i32,
+        cx.div_euclid(SIZE) as Coord,
+        wy.div_euclid(SIZE) as Coord,
+        cz.div_euclid(SIZE) as Coord,
     );
     let mut slab = Slab::new(pos, p.air);
     let (ox, oy, oz) = slab.origin();

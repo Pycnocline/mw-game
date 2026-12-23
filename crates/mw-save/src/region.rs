@@ -4,6 +4,7 @@
 //! - v2（新格式，默认写入）：见 [`crate::region_v2`]，带尾部索引目录与 64 位分块校验和。
 
 use crate::error::SaveError;
+use mw_coord::{coord, Coord};
 use mw_world::ChunkPos;
 use std::collections::BTreeMap;
 
@@ -12,11 +13,11 @@ pub const REGION_SIZE: i32 = 8;
 pub(crate) const MAGIC: &[u8; 4] = b"MWRG";
 const VERSION: u32 = 1;
 
-pub type RegionPos = [i32; 3];
+pub type RegionPos = [Coord; 3];
 pub type Entries = BTreeMap<ChunkPos, Vec<u8>>;
 
 pub fn region_of(p: ChunkPos) -> RegionPos {
-    [p.x, p.y, p.z].map(|v| v.div_euclid(REGION_SIZE))
+    [p.x, p.y, p.z].map(|v| v.div_euclid(coord(REGION_SIZE)))
 }
 
 pub fn file_name(r: RegionPos) -> String {
@@ -34,9 +35,7 @@ pub fn encode(entries: &Entries) -> Vec<u8> {
     out.extend_from_slice(&VERSION.to_le_bytes());
     out.extend_from_slice(&(entries.len() as u32).to_le_bytes());
     for (p, data) in entries {
-        for v in [p.x, p.y, p.z] {
-            out.extend_from_slice(&v.to_le_bytes());
-        }
+        mw_coord::put_fixed(&mut out, [p.x, p.y, p.z]);
         out.extend_from_slice(&(data.len() as u32).to_le_bytes());
         out.extend_from_slice(data);
     }
@@ -60,11 +59,11 @@ pub fn decode(bytes: &[u8]) -> Result<Entries, SaveError> {
     if version == crate::region_v2::REGION_V2_VERSION {
         return crate::region_v2::decode_strict(bytes).map(|(e, _)| e);
     }
-    if version > crate::region_v2::REGION_V2_VERSION {
-        return Err(SaveError::Version(version));
-    }
     if version == 0 {
         return Err(bad("版本无效"));
+    }
+    if version != VERSION {
+        return Err(SaveError::Version(version));
     }
     if bytes.len() < 16 {
         return Err(bad("文件头不对"));
@@ -81,10 +80,11 @@ pub fn decode(bytes: &[u8]) -> Result<Entries, SaveError> {
     let count = u32::from_le_bytes(word(8)?) as usize;
     let (mut at, mut entries) = (12, Entries::new());
     for _ in 0..count {
-        let c = |i: usize| -> Result<i32, SaveError> { Ok(i32::from_le_bytes(word(at + 4 * i)?)) };
-        let pos = ChunkPos::new(c(0)?, c(1)?, c(2)?);
-        let len = u32::from_le_bytes(word(at + 12)?) as usize;
-        at += 16;
+        let [x, y, z] = mw_coord::fixed_at(body, at).ok_or_else(|| bad("提前结束"))?;
+        let pos = ChunkPos::new(x, y, z);
+        at += 3 * mw_coord::LEN;
+        let len = u32::from_le_bytes(word(at)?) as usize;
+        at += 4;
         let end = at.checked_add(len).ok_or_else(|| bad("数据越界"))?;
         let data = body.get(at..end).ok_or_else(|| bad("数据越界"))?;
         if entries.insert(pos, data.to_vec()).is_some() {

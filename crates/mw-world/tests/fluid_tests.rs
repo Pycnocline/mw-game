@@ -74,7 +74,7 @@ fn settle(w: &mut World, sim: &mut FluidSim, s: &Setup, budget: usize) -> u64 {
 }
 
 fn level(w: &World, s: &Setup, x: i32, y: i32, z: i32) -> u8 {
-    fluid_at(w, &s.reg, BlockPos::new(x, y, z)).map_or(0, |f| f.level)
+    fluid_at(w, &s.reg, BlockPos::new(coord(x), coord(y), coord(z))).map_or(0, |f| f.level)
 }
 
 fn snapshot(w: &World) -> Vec<BlockId> {

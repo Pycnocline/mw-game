@@ -59,7 +59,7 @@ fn mesh(cells: &[(i32, i32, i32, u32)]) -> ChunkMesh {
         w.insert_chunk(ChunkPos::new(x, 0, 0), Chunk::default());
     }
     for &(x, y, z, id) in cells {
-        w.set_block(BlockPos::new(x, y, z), BlockId(id));
+        w.set_block(BlockPos::new(coord(x), coord(y), coord(z)), BlockId(id));
     }
     let (r, home) = (registry(), ChunkPos::new(0, 0, 0));
     let out = GreedyMesher.mesh(&w, &r, home);

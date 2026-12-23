@@ -1,18 +1,6 @@
 //! 世界坐标。x、z 为水平轴，y 向上。区块为 16 × 16 × 16 的立方体，向上下无限延伸。
 
-/// 水平方向唯一的世界边界上限（单位：格）。
-///
-/// 后续翻转到 64 位坐标时继续复用本常量；当前 `i32` 坐标下实际生效上限见 [`HORIZONTAL_LIMIT`]。
-pub const WORLD_LIMIT: i64 = 100_000_000_000;
-
-/// 当前坐标宽度下实际生效的水平边界绝对值上限（单位：格）。
-///
-/// 翻转到 64 位坐标前取 `min(WORLD_LIMIT, i32::MAX)`；翻转后直接等于 [`WORLD_LIMIT`]。
-pub const HORIZONTAL_LIMIT: i64 = if (i32::MAX as i64) < WORLD_LIMIT {
-    i32::MAX as i64
-} else {
-    WORLD_LIMIT
-};
+pub use mw_coord::{coord, coord3, delta, delta3, hash_bits, Coord, HORIZONTAL_LIMIT, WORLD_LIMIT};
 
 /// 单精度浮点位置下可无损落入 [`HORIZONTAL_LIMIT`] 的最大水平绝对值。
 ///
@@ -64,16 +52,9 @@ pub fn pos_in_horizontal_f32(pos: [f32; 3]) -> bool {
         && pos[2].abs() <= HORIZONTAL_LIMIT_F32
 }
 
-/// 把双精度世界坐标向下取整为整数格坐标；非有限或超出 `i32` / [`HORIZONTAL_LIMIT`] 时返回 `None`。
-pub fn floor_to_coord(v: f64) -> Option<i32> {
-    let f = v.floor();
-    if !f.is_finite() || f.abs() > HORIZONTAL_LIMIT as f64 {
-        return None;
-    }
-    if f < i32::MIN as f64 || f > i32::MAX as f64 {
-        return None;
-    }
-    Some(f as i32)
+/// 把双精度世界坐标向下取整为整数格坐标；非有限或超出 [`HORIZONTAL_LIMIT`] 时返回 `None`。
+pub fn floor_to_coord(v: f64) -> Option<Coord> {
+    mw_coord::floor(v)
 }
 
 /// 区块边长的二进制位数。
@@ -145,22 +126,26 @@ impl Face {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct BlockPos {
     /// x 坐标，可为负。
-    pub x: i32,
+    pub x: Coord,
     /// y 坐标，向上为正，可为负。
-    pub y: i32,
+    pub y: Coord,
     /// z 坐标，可为负。
-    pub z: i32,
+    pub z: Coord,
 }
 
 impl BlockPos {
     /// 由三个坐标创建。
-    pub const fn new(x: i32, y: i32, z: i32) -> Self {
+    pub const fn new(x: Coord, y: Coord, z: Coord) -> Self {
         Self { x, y, z }
     }
 
     /// 平移 `d` 格得到的新坐标。
     pub fn offset(self, d: [i32; 3]) -> Self {
-        Self::new(self.x + d[0], self.y + d[1], self.z + d[2])
+        Self::new(
+            self.x + coord(d[0]),
+            self.y + coord(d[1]),
+            self.z + coord(d[2]),
+        )
     }
 
     /// 朝 `face` 方向相邻的一格。
@@ -179,7 +164,7 @@ impl BlockPos {
 
     /// 区块内局部坐标。
     pub fn local(self) -> LocalPos {
-        let m = CHUNK_SIZE - 1;
+        let m = coord(CHUNK_SIZE - 1);
         LocalPos::new((self.x & m) as u8, (self.y & m) as u8, (self.z & m) as u8)
     }
 }
@@ -188,16 +173,16 @@ impl BlockPos {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct ChunkPos {
     /// 区块 x 坐标。
-    pub x: i32,
+    pub x: Coord,
     /// 区块 y 坐标。
-    pub y: i32,
+    pub y: Coord,
     /// 区块 z 坐标。
-    pub z: i32,
+    pub z: Coord,
 }
 
 impl ChunkPos {
     /// 由三个区块坐标创建。
-    pub const fn new(x: i32, y: i32, z: i32) -> Self {
+    pub const fn new(x: Coord, y: Coord, z: Coord) -> Self {
         Self { x, y, z }
     }
 
@@ -210,10 +195,18 @@ impl ChunkPos {
         )
     }
 
+    /// 平移 `d` 个区块得到的新坐标。
+    pub fn offset(self, d: [i32; 3]) -> Self {
+        Self::new(
+            self.x + coord(d[0]),
+            self.y + coord(d[1]),
+            self.z + coord(d[2]),
+        )
+    }
+
     /// 朝 `face` 方向相邻的区块。
     pub fn neighbor(self, face: Face) -> Self {
-        let n = face.normal();
-        Self::new(self.x + n[0], self.y + n[1], self.z + n[2])
+        self.offset(face.normal())
     }
 
     /// 面、棱、角相邻的 26 个区块，按 y、z、x 升序。
@@ -231,10 +224,9 @@ impl ChunkPos {
         v
     }
 
-    /// 两区块坐标差的平方和，用于按远近排序。
+    /// 两区块坐标差的平方和，用于按远近排序；远到溢出时封顶。
     pub fn dist_sq(self, other: ChunkPos) -> i64 {
-        let d = |a: i32, b: i32| (a as i64 - b as i64).pow(2);
-        d(self.x, other.x) + d(self.y, other.y) + d(self.z, other.z)
+        mw_coord::dist_sq([self.x, self.y, self.z], [other.x, other.y, other.z])
     }
 }
 

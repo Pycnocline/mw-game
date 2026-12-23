@@ -11,7 +11,7 @@ RUNTIME = "mw-runtime"
 ORCHESTRATION = {"mw-actions", "mw-packs", "mw-factory-host", "mw-vault-host", "mw-rehearsal"}
 # 叠在其他编排层之上的只有两处：离线预演把工厂宿主整个搬到浏览器，库网订单要给工厂机器送料。
 STACKED = {"mw-rehearsal": {"mw-factory-host", "mw-packs"}, "mw-vault-host": {"mw-factory-host"}}
-RUNTIME_SUPPORT = {"mw-save", "mw-migrate", "mw-telemetry"}
+RUNTIME_SUPPORT = {"mw-coord", "mw-save", "mw-migrate", "mw-telemetry"}
 HOST_SERVICES = {"mw-bench", "mw-session", "mw-console-gateway"}
 TIMING_TOOLS = {"mw-telemetry", "mw-trace", "mw-bench"}
 ASYNC_RUNTIME = {"tokio", "async-std", "smol", "glommio", "async-executor", "monoio"}

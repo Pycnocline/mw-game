@@ -1,5 +1,7 @@
 //! 草丛的分布：哪几列落在同一丛里、离丛心多远。只看水平坐标，和世界状态无关。
 
+use mw_coord::{coord, delta, hash_bits, Coord};
+
 /// 疏密斑块的大小（方块）。
 const PATCH: i32 = 11;
 /// 每这么大一格地面（方块）至多一丛草。
@@ -10,10 +12,10 @@ const RADIUS: [f32; 2] = [1.1, 2.4];
 const SHARE: [f32; 2] = [0.5, 0.85];
 
 /// 坐标散列，只用整数运算，各平台一致。
-pub(super) fn hash(x: i32, y: i32, z: i32) -> u32 {
-    let mut h = (x as u32).wrapping_mul(0x9E37_79B1)
-        ^ (y as u32).wrapping_mul(0x85EB_CA77)
-        ^ (z as u32).wrapping_mul(0xC2B2_AE3D);
+pub(super) fn hash(x: Coord, y: Coord, z: Coord) -> u32 {
+    let mut h = hash_bits(x).wrapping_mul(0x9E37_79B1)
+        ^ hash_bits(y).wrapping_mul(0x85EB_CA77)
+        ^ hash_bits(z).wrapping_mul(0xC2B2_AE3D);
     h = (h ^ (h >> 15)).wrapping_mul(0x2C1B_3C6D);
     h = (h ^ (h >> 12)).wrapping_mul(0x297A_2D39);
     h ^ (h >> 15)
@@ -25,15 +27,15 @@ pub(super) fn unit(h: u32, shift: u32) -> f32 {
 }
 
 /// 疏密：0（斑秃）到 1（最密），在 [`PATCH`] 格的格点之间平滑过渡。
-fn lushness(x: i32, z: i32) -> f32 {
-    let (gx, gz) = (x.div_euclid(PATCH), z.div_euclid(PATCH));
-    let ease = |v: i32| {
-        let t = v.rem_euclid(PATCH) as f32 / PATCH as f32;
+fn lushness(x: Coord, z: Coord) -> f32 {
+    let (gx, gz) = (x.div_euclid(coord(PATCH)), z.div_euclid(coord(PATCH)));
+    let ease = |v: Coord| {
+        let t = v.rem_euclid(coord(PATCH)) as f32 / PATCH as f32;
         t * t * (3. - 2. * t)
     };
     let (tx, tz) = (ease(x), ease(z));
-    let node = |dx: i32, dz: i32| unit(hash(gx + dx, 77, gz + dz), 8);
-    let row = |dz: i32| node(0, dz) + (node(1, dz) - node(0, dz)) * tx;
+    let node = |dx: Coord, dz: Coord| unit(hash(gx + dx, 77, gz + dz), 8);
+    let row = |dz: Coord| node(0, dz) + (node(1, dz) - node(0, dz)) * tx;
     row(0) + (row(1) - row(0)) * tz
 }
 
@@ -50,22 +52,24 @@ pub(super) struct Spot {
 /// `(x, z)` 这一列落在哪丛草里；丛与丛之间的草坪返回 `None`。`amount` 是长草的多少，0 到 1。
 ///
 /// 丛只由水平坐标决定，跨过台阶也是同一丛。
-pub(super) fn clump_at(x: i32, z: i32, amount: f32) -> Option<Spot> {
-    let (gx, gz) = (x.div_euclid(CLUMP), z.div_euclid(CLUMP));
+pub(super) fn clump_at(x: Coord, z: Coord, amount: f32) -> Option<Spot> {
+    let (gx, gz) = (x.div_euclid(coord(CLUMP)), z.div_euclid(coord(CLUMP)));
     let mut best: Option<Spot> = None;
     for (dx, dz) in (-1..=1).flat_map(|dx| (-1..=1).map(move |dz| (dx, dz))) {
         let h = hash(gx + dx, 131, gz + dz);
-        let at = [(gx + dx, 0), (gz + dz, 8)]
-            .map(|(g, bits)| (g as f32 + 0.15 + 0.7 * unit(h, bits)) * CLUMP as f32);
+        // 丛心相对这一列的位置：先按整数相减再转浮点，离原点多远都一样准。
+        let at = [(gx + dx, x, 0), (gz + dz, z, 8)].map(|(g, here, bits)| {
+            delta(g * coord(CLUMP), here) as f32 + (0.15 + 0.7 * unit(h, bits)) * CLUMP as f32
+        });
         // 草密的一带丛多，斑秃的一带几乎没有。
-        let lush = lushness((gx + dx) * CLUMP, (gz + dz) * CLUMP);
+        let lush = lushness((gx + dx) * coord(CLUMP), (gz + dz) * coord(CLUMP));
         if unit(h, 16) >= amount * (0.3 + 0.8 * lush) {
             continue;
         }
         let radius = RADIUS[0] + (RADIUS[1] - RADIUS[0]) * unit(h, 24);
         let roll = unit(hash(gz + dz, 57, gx + dx), 8);
         let rank = 1 + SHARE.iter().filter(|&&share| roll >= share).count() as u8;
-        let out = [x as f32 + 0.5 - at[0], z as f32 + 0.5 - at[1]].map(|v| v / radius);
+        let out = at.map(|v| (0.5 - v) / radius);
         let depth = 1. - out[0].hypot(out[1]);
         if depth > best.as_ref().map_or(0., |b| b.depth) {
             best = Some(Spot { depth, rank, out });

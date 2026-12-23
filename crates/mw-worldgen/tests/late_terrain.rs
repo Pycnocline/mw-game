@@ -1,6 +1,6 @@
 //! 后期地形阶段：形体格数手算，生成结果对照规则与基线逐格核对。
 
-use mw_world::{BlockRegistry, Chunk, ChunkPos, Registry};
+use mw_world::{coord, BlockRegistry, Chunk, ChunkPos, Coord, Registry};
 use mw_worldgen::climate::Biome;
 use mw_worldgen::decor::Flora;
 use mw_worldgen::late_landmarks::shape;
@@ -81,7 +81,7 @@ fn diffs(seed: i64, span: i32, cys: std::ops::Range<i32>) -> Vec<((i64, i64, i64
     for cy in cys {
         for cz in -span..span {
             for cx in -span..span {
-                let pos = ChunkPos::new(cx, cy, cz);
+                let pos = ChunkPos::new(coord(cx), coord(cy), coord(cz));
                 let (a, b): (Chunk, Chunk) = (base.chunk(pos), late.chunk(pos));
                 for (lp, id) in b.iter() {
                     let was = a.get(lp);
@@ -246,7 +246,7 @@ fn a_landmark_is_whole_across_chunk_borders() {
     let cells = shape(a.kind, a.roll);
     for (dx, dy, dz) in &cells {
         let (x, y, z) = (a.x + dx, a.ground + dy, a.z + dz);
-        let p = mw_world::BlockPos::new(x as i32, y as i32, z as i32);
+        let p = mw_world::BlockPos::new(x as Coord, y as Coord, z as Coord);
         let local = late.ctx().height.surface(seed, x, z);
         // 埋在地里的格不放；其余格都应是地标岩。
         if y <= local || late.chunk(p.chunk()).get(p.local()) == id {

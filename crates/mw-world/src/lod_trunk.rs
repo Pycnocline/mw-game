@@ -4,6 +4,7 @@
 use crate::block::{BlockId, AIR};
 use crate::coords::BlockPos;
 use crate::lod_near::{trait_bit as bit, Far, Near};
+use mw_coord::{coord, Coord};
 
 /// 往上最多找几格方块的树冠。
 const REACH: i32 = 24;
@@ -31,13 +32,13 @@ fn part(at: Far) -> Option<Part> {
 ///
 /// 树干指从粗格底部起不断开、往上碰到树叶的一列，紧挨树叶的同种实心方块至少两格高。
 /// 石柱、栅栏这类上面没有树叶的不算。
-pub(crate) fn under_crown(step: i32, near: &Near, cell: [i32; 3]) -> Option<BlockId> {
-    let base = cell.map(|c| c * step);
+pub(crate) fn under_crown(step: i32, near: &Near, cell: [Coord; 3]) -> Option<BlockId> {
+    let base = cell.map(|c| c * coord(step));
     (0..step * step).find_map(|k| {
-        let (x, z) = (base[0] + k % step, base[2] + k / step);
+        let (x, z) = (base[0] + coord(k % step), base[2] + coord(k / step));
         // 列里紧挨树冠的那种实心方块和它连续的格数；下面可以是泥土等别的实心方块。
         let mut trunk: Option<(BlockId, u32)> = None;
-        for y in base[1]..base[1] + step + REACH {
+        for y in base[1]..base[1] + coord(step + REACH) {
             match part(near.at(BlockPos::new(x, y, z))) {
                 Some(Part::Trunk(id)) => {
                     let run = trunk.filter(|t| t.0 == id).map_or(0, |t| t.1);

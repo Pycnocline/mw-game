@@ -57,9 +57,9 @@ fn apply_region_is_atomic_when_last_chunk_revision_is_stale() {
     // 把 region 的前 26 项修订号对齐到 w，只让最后一个区块 (1,1,1) 的修订号过期。
     for (n, rev) in region.revisions.iter_mut().enumerate().take(26) {
         let cp = ChunkPos::new(
-            (n % 3) as i32 - 1,
-            (n / 9) as i32 - 1,
-            ((n / 3) % 3) as i32 - 1,
+            coord((n % 3) as i32 - 1),
+            coord((n / 9) as i32 - 1),
+            coord(((n / 3) % 3) as i32 - 1),
         );
         *rev = w.light_revision(cp);
     }
@@ -68,9 +68,9 @@ fn apply_region_is_atomic_when_last_chunk_revision_is_stale() {
     let before_all: Vec<_> = (0..27usize)
         .map(|n| {
             let cp = ChunkPos::new(
-                (n % 3) as i32 - 1,
-                (n / 9) as i32 - 1,
-                ((n / 3) % 3) as i32 - 1,
+                coord((n % 3) as i32 - 1),
+                coord((n / 9) as i32 - 1),
+                coord(((n / 3) % 3) as i32 - 1),
             );
             (cp, w.light_chunk(cp).cloned())
         })

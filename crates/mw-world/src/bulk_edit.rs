@@ -35,7 +35,7 @@ impl Reach {
     fn chunks(&self, c: ChunkPos) -> impl Iterator<Item = ChunkPos> + '_ {
         (0i32..27)
             .filter(|i| (self.0 >> i) & 1 == 1)
-            .map(move |i| ChunkPos::new(c.x + i % 3 - 1, c.y + i / 9 - 1, c.z + i / 3 % 3 - 1))
+            .map(move |i| c.offset([i % 3 - 1, i / 9 - 1, i / 3 % 3 - 1]))
     }
 }
 

@@ -6,6 +6,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+mw-coord.workspace = true
 mw-world = { path = "../mw-world" }
 
 [dev-dependencies]

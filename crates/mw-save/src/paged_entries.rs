@@ -9,6 +9,7 @@ use crate::error::SaveError;
 use crate::paged::{is_page_directory, read_paged, read_paged_with, write_paged};
 use crate::paged::{PageLedger, ReadDomain};
 use crate::state::StateStore;
+use mw_coord::Coord;
 use mw_world::BlockPos;
 use std::collections::BTreeMap;
 
@@ -17,8 +18,9 @@ const PAGE_BITS: [u32; 3] = [5, 3, 5];
 
 /// 位置所在的页键。页键只由坐标决定，增删设备不会让别的设备换页。
 pub fn page_of(p: BlockPos) -> u64 {
-    // 每轴取页坐标的低 21 位，负坐标按欧几里得除法落桶。
-    let part = |v: i32, bits: u32| u64::from((v >> bits) as u32) & 0x1f_ffff;
+    // 每轴取页坐标的低 21 位，负坐标按欧几里得除法落桶。相隔数千万格的两页会同键，
+    // 只是并成一页写，读写都不出错。
+    let part = |v: Coord, bits: u32| (v >> bits) as u64 & 0x1f_ffff;
     let (y, z) = (part(p.y, PAGE_BITS[1]), part(p.z, PAGE_BITS[2]));
     part(p.x, PAGE_BITS[0]) | (y << 21) | (z << 42)
 }
@@ -95,7 +97,7 @@ pub fn read_entries(
 }
 
 /// 整域形态：`版本 u8、记录数 u32 小端`，后接各记录。记录自带长度信息，
-/// 且以方块坐标（三个小端 `i32`）开头。箱子与储罐都是这种写法。
+/// 且以方块坐标（[`mw_coord::put3`] 的格式）开头。箱子与储罐都是这种写法。
 fn assemble(version: u8, count: u32, body: &[u8]) -> Vec<u8> {
     let mut out = vec![version];
     out.extend_from_slice(&count.to_le_bytes());
@@ -154,13 +156,14 @@ pub fn join_records(
     };
     let (mut count, mut body) = (0u32, Vec::new());
     for (key, _, page) in &saved.pages {
-        let head = page.get(..17).ok_or_else(|| corrupt("页太短"))?;
-        let word = |at: usize| i32::from_le_bytes(head[at..at + 4].try_into().unwrap());
-        if head[0] != version || page_of(BlockPos::new(word(5), word(9), word(13))) != *key {
+        let (head, mut records) = page.split_at_checked(5).ok_or_else(|| corrupt("页太短"))?;
+        let records_in_page = u32::from_le_bytes([head[1], head[2], head[3], head[4]]);
+        let [x, y, z] = mw_coord::take3(&mut records).map_err(|_| corrupt("页太短"))?;
+        if head[0] != version || page_of(BlockPos::new(x, y, z)) != *key {
             return Err(corrupt("页版本或归属不符"));
         }
         count = count
-            .checked_add(word(1) as u32)
+            .checked_add(records_in_page)
             .ok_or_else(|| corrupt("记录数超出上限"))?;
         body.extend_from_slice(&page[5..]);
     }

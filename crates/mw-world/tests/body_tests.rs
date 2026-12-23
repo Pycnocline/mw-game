@@ -148,7 +148,7 @@ fn a_big_machine_is_one_machine_from_any_cell() {
     let count = |w: &World| {
         let all = span(-14, 14)
             .flat_map(|x| span(0, 9).flat_map(move |y| span(-14, 14).map(move |z| (x, y, z))));
-        all.filter(|&(x, y, z)| w.block(BlockPos::new(x, y, z)) != Some(AIR))
+        all.filter(|&(x, y, z)| w.block(BlockPos::new(coord(x), coord(y), coord(z))) != Some(AIR))
             .count()
     };
     let home = BlockPos::new(0, 0, 0);

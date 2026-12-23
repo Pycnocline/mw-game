@@ -1,5 +1,6 @@
 //! 区域增量追加、自动压紧、Fast64 校验和、双读兼容与崩溃注入测试（#1210）。
 
+use mw_coord::coord;
 use mw_save::region_v2::{
     append_or_compact, decode_recover, decode_strict, encode_base, encode_delta, get_chunk_bytes,
     COMPACT_APPENDS,
@@ -57,7 +58,10 @@ fn fast_checksum64_is_deterministic_and_sensitive_to_every_byte() {
 fn region_v2_append_compaction_and_binary_lookup() {
     let mut base = BTreeMap::new();
     for i in 0..16i32 {
-        base.insert(ChunkPos::new(i % 8, i / 8, 0), enc(&make_chunk(i as usize)));
+        base.insert(
+            ChunkPos::new(coord(i % 8), coord(i / 8), 0),
+            enc(&make_chunk(i as usize)),
+        );
     }
     let mut bytes = encode_base(&base);
     let (_, meta0) = decode_strict(&bytes).unwrap();

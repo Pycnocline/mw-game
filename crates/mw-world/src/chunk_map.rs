@@ -23,6 +23,11 @@ impl Hasher for PosHasher {
         self.0 = (self.0.rotate_left(26) ^ u64::from(v as u32)).wrapping_mul(0x9E37_79B9_7F4A_7C15);
     }
 
+    #[inline]
+    fn write_i64(&mut self, v: i64) {
+        self.0 = (self.0.rotate_left(26) ^ v as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    }
+
     fn write(&mut self, bytes: &[u8]) {
         bytes.iter().for_each(|&b| self.write_i32(i32::from(b)));
     }

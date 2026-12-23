@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use mw_world::{BlockId, ChunkPos, Registry};
+use mw_world::{BlockId, ChunkPos, Coord, Registry};
 use mw_worldgen::access::{digest, ChunkAccess, Slab, SIZE};
 use mw_worldgen::cave_graph::{region_nodes, CaveNode};
 use mw_worldgen::cave_karst::{
@@ -57,7 +57,10 @@ fn run_box(
     for cy in cy0..=cy1 {
         for cz in cz0..=cz1 {
             for cx in cx0..=cx1 {
-                let mut slab = Slab::new(ChunkPos::new(cx as i32, cy as i32, cz as i32), pal.stone);
+                let mut slab = Slab::new(
+                    ChunkPos::new(cx as Coord, cy as Coord, cz as Coord),
+                    pal.stone,
+                );
                 let (ox, oy, oz) = slab.origin();
                 let zone = ZoneParams::sample(ctx.seed, ox + SIZE / 2, oz + SIZE / 2);
                 let mut mask = CaveMask::empty();

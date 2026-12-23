@@ -45,7 +45,7 @@ fn setup(f: impl Fn(&mut World, &Ids)) -> (World, Registry) {
     (w, r)
 }
 
-fn at(w: &mut World, p: [i32; 3], id: BlockId) {
+fn at(w: &mut World, p: [Coord; 3], id: BlockId) {
     w.set_block(BlockPos::new(p[0], p[1], p[2]), id);
 }
 

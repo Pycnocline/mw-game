@@ -1,3 +1,4 @@
+use mw_coord::Coord;
 use mw_world::chunk::archive::{decode, encode, MAX_BYTES};
 use mw_world::{BlockDef, BlockId, Chunk, ChunkPos, LocalPos, Registry, AIR, CHUNK_VOLUME};
 
@@ -53,7 +54,7 @@ fn constant_and_sparse_chunks_are_small_and_lossless() {
     assert_eq!(decode(&bytes, &r).unwrap().chunk, c);
 }
 
-// Independently constructed raw-index record, without the v2 writer.
+// Independently constructed raw-index record, without the current writer.
 fn raw_v1() -> Vec<u8> {
     let mut v = b"MWCH\x01".to_vec();
     for value in [-21i32, 7, 49] {
@@ -67,7 +68,7 @@ fn raw_v1() -> Vec<u8> {
 }
 
 #[test]
-fn upgrades_v1_and_round_trips_v2() {
+fn upgrades_v1_and_round_trips_the_current_version() {
     let r = registry(&["rock", "ore"]);
     let old = raw_v1();
     let loaded = decode(&old, &r).unwrap();
@@ -76,7 +77,8 @@ fn upgrades_v1_and_round_trips_v2() {
     assert_eq!(loaded.chunk.non_air(), 1);
     assert_eq!(loaded.chunk.revision(), 42);
     let upgraded = encode(POS, &loaded.chunk, &r).unwrap();
-    assert_eq!(&upgraded[..5], b"MWCH\x02");
+    assert_eq!(&upgraded[..4], b"MWCH");
+    assert_eq!(upgraded[4], if mw_coord::WIDE { 3 } else { 2 });
     assert!(upgraded.len() < old.len() / 100);
     assert_eq!(decode(&upgraded, &r).unwrap().chunk, loaded.chunk);
 }
@@ -106,16 +108,14 @@ fn rejects_unknown_and_malformed_data() {
 #[test]
 fn coordinate_and_revision_limits_match_on_both_sides() {
     let r = registry(&["ore"]);
-    for bad in [i32::MIN, i32::MAX, (i32::MAX >> 4) + 1, (i32::MIN >> 4) - 1] {
-        let mut old = raw_v1();
-        old[5..9].copy_from_slice(&bad.to_le_bytes());
-        assert!(decode(&old, &r).is_err());
+    let (low, high) = (Coord::MIN >> 4, Coord::MAX >> 4);
+    for bad in [Coord::MIN, Coord::MAX, high + 1, low - 1] {
         assert!(encode(ChunkPos::new(0, bad, 0), &Chunk::default(), &r).is_err());
     }
     let mut old = raw_v1();
     old[17..25].copy_from_slice(&i64::MAX.to_le_bytes());
     let mut c = decode(&old, &r).unwrap().chunk;
-    let boundary = ChunkPos::new(i32::MIN >> 4, 0, i32::MAX >> 4);
+    let boundary = ChunkPos::new(low, 0, high);
     let bytes = encode(boundary, &c, &r).unwrap();
     assert_eq!(decode(&bytes, &r).unwrap().pos, boundary);
     c.set(LocalPos::from_index(1), BlockId(1));

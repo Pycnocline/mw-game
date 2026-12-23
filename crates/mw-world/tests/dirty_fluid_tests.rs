@@ -139,7 +139,7 @@ fn set_block_with_matches_conservative_light_under_random_edits() {
             (rng.next() % 10) as i32 - 2,
             (rng.next() % 20) as i32 - 4,
         );
-        let p = BlockPos::new(x, y, z);
+        let p = BlockPos::new(coord(x), coord(y), coord(z));
         let id = palette[(rng.next() as usize) % palette.len()];
         w_opt.set_block_with(p, id, &reg);
         w_ref.set_block(p, id);
@@ -214,7 +214,7 @@ fn fluid_new_enqueue_matches_unfiltered_enqueue_under_random_edits() {
     let (mut rng, mut now) = (Rng(0xF101_D510_1076_0001), 0u64);
     for _ in 0..80 {
         let (x, y) = ((rng.next() % 14) as i32 - 3, (rng.next() % 4) as i32);
-        let p = BlockPos::new(x, y, (rng.next() % 14) as i32 - 3);
+        let p = BlockPos::new(coord(x), coord(y), coord((rng.next() % 14) as i32 - 3));
         let id = [AIR, STONE, src, src][(rng.next() % 4) as usize];
         w_new.set_block_with(p, id, &reg);
         w_ref.set_block(p, id);

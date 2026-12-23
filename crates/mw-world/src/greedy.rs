@@ -183,9 +183,7 @@ fn draws_nothing(world: &dyn BlockAccess, registry: &dyn BlockRegistry, chunk: C
     }
     own.present().all(|id| Look::new(registry, id).seals())
         && Face::ALL.into_iter().all(|face| {
-            let [x, y, z] = face.normal();
-            let next = ChunkPos::new(chunk.x + x, chunk.y + y, chunk.z + z);
-            world.chunk_ref(next).is_some_and(|c| {
+            world.chunk_ref(chunk.neighbor(face)).is_some_and(|c| {
                 c.present()
                     .all(|id| registry.face_occludes(id, face.opposite()))
             })

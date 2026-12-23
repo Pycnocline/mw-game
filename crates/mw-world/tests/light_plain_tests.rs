@@ -124,9 +124,9 @@ fn shortcuts_match_full_flood_whatever_order_chunks_arrive_in() {
         // 编辑、替换和卸载之后仍然一致。
         for step in 0..6 {
             let p = ChunkPos::new(
-                rng.below(4) as i32,
-                rng.below(3) as i32,
-                rng.below(4) as i32,
+                coord(rng.below(4) as i32),
+                coord(rng.below(3) as i32),
+                coord(rng.below(4) as i32),
             );
             match step % 3 {
                 0 => {

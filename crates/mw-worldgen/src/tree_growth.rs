@@ -4,6 +4,7 @@ use crate::hash::{below, hash3};
 use crate::land::Species;
 use crate::tree_shapes::Shape;
 use crate::trees::covers;
+use mw_world::Coord;
 
 const PURPOSE_TREE_SHAPE: u32 = 0x504;
 const PURPOSE_TREE_PRUNE: u32 = 0x505;
@@ -34,11 +35,11 @@ fn pick_shape(species: Species, h: u64) -> Shape {
 pub fn planted_cells_varied(
     seed: i64,
     salt: u64,
-    x: i32,
-    y: i32,
-    z: i32,
+    x: Coord,
+    y: Coord,
+    z: Coord,
     species: Species,
-) -> (Vec<[i32; 3]>, Vec<[i32; 3]>) {
+) -> (Vec<[Coord; 3]>, Vec<[Coord; 3]>) {
     let s = mixed_seed(seed, salt);
     let h = hash3(
         s,
@@ -49,7 +50,7 @@ pub fn planted_cells_varied(
     );
     let shape = pick_shape(species, h);
     let (min, count) = shape.trunk();
-    let trunk = (min + below(h.rotate_left(19), count) as i64) as i32;
+    let trunk = (min + below(h.rotate_left(19), count) as i64) as Coord;
     let top = y - 1 + trunk;
     let logs = (y..=top).map(|ly| [x, ly, z]).collect();
     let crown = shape.crown();
@@ -61,9 +62,9 @@ pub fn planted_cells_varied(
                 if !covers(1, r, dx, dz) {
                     continue;
                 }
-                let bx = x + dx as i32;
-                let by = top + dy as i32;
-                let bz = z + dz as i32;
+                let bx = x + dx as Coord;
+                let by = top + dy as Coord;
+                let bz = z + dz as Coord;
                 let is_outer_corner = r >= 2 && dy != max_dy && dx * dx + dz * dz > r * r;
                 if is_outer_corner {
                     let ph = hash3(

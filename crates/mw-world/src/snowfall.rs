@@ -11,6 +11,7 @@ use crate::support::supports;
 use crate::{
     BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, Precipitation, AIR, CHUNK_SIZE,
 };
+use mw_coord::{coord, hash_bits, Coord};
 use std::collections::BTreeMap;
 
 /// 薄雪层的方块名。
@@ -40,7 +41,7 @@ pub fn snowfall(
     seed: u64,
     step: u64,
     chunks: impl IntoIterator<Item = ChunkPos>,
-    kind: impl Fn(i32, i32) -> Precipitation,
+    kind: impl Fn(Coord, Coord) -> Precipitation,
 ) -> Vec<(BlockPos, BlockId)> {
     let Some(layer) = registry.lookup(SNOW_LAYER) else {
         return Vec::new();
@@ -99,24 +100,24 @@ fn draws(
     step: u64,
     chunks: impl IntoIterator<Item = ChunkPos>,
     period: u64,
-) -> Vec<(i32, i32, i32, i32)> {
+) -> Vec<(Coord, Coord, Coord, Coord)> {
     // 每个区块柱已加载的最高与最低区块。
-    let mut columns: BTreeMap<(i32, i32), (i32, i32)> = BTreeMap::new();
+    let mut columns: BTreeMap<(Coord, Coord), (Coord, Coord)> = BTreeMap::new();
     for c in chunks {
         let span = columns.entry((c.x, c.z)).or_insert((c.y, c.y));
         *span = (span.0.min(c.y), span.1.max(c.y));
     }
-    let size = CHUNK_SIZE;
+    let size = coord(CHUNK_SIZE);
     let mut out = Vec::new();
     for ((cx, cz), (low, high)) in columns {
-        let column = mix(seed ^ mix((cx as u64) << 32 | u64::from(cz as u32)));
+        let column = mix(seed ^ mix(u64::from(hash_bits(cx)) << 32 | u64::from(hash_bits(cz))));
         if column.wrapping_add(step) % period != 0 {
             continue;
         }
         for draw in 0..BATCH {
             let h = mix(column ^ mix(step * BATCH + draw));
-            let x = cx * size + (h % size as u64) as i32;
-            let z = cz * size + ((h >> 32) % size as u64) as i32;
+            let x = cx * size + (h % size as u64) as Coord;
+            let z = cz * size + ((h >> 32) % size as u64) as Coord;
             out.push((x, z, low * size, (high + 1) * size));
         }
     }

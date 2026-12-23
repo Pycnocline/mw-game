@@ -38,7 +38,7 @@ fn empty_world() -> World {
 }
 
 fn level(w: &World, x: i32, y: i32, z: i32) -> Light {
-    w.light(BlockPos::new(x, y, z))
+    w.light(BlockPos::new(coord(x), coord(y), coord(z)))
 }
 
 #[test]
@@ -112,9 +112,9 @@ fn incremental_matches_full_recompute() {
             .wrapping_add(1442695040888963407);
         let h = s >> 33;
         let pos = BlockPos::new(
-            (h % 40) as i32 - 20,
-            ((h / 40) % 30) as i32 - 10,
-            ((h / 1200) % 40) as i32 - 20,
+            coord((h % 40) as i32 - 20),
+            coord(((h / 40) % 30) as i32 - 10),
+            coord(((h / 1200) % 40) as i32 - 20),
         );
         edits.push((pos, [AIR, STONE, TORCH][(h % 3) as usize]));
     }

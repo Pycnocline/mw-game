@@ -1,6 +1,7 @@
 //! 后台写盘测试共用：区块构造与可卡住、可注入失败的真实目录 I/O。
 #![allow(dead_code)]
 
+use mw_coord::coord;
 use mw_save::generation::{DirIo, SaveIo};
 use mw_save::SaveError;
 use mw_world::{BlockId, BlockRegistry, Chunk, ChunkPos, LocalPos};
@@ -44,7 +45,7 @@ pub fn temp(name: &str) -> PathBuf {
 }
 
 pub fn pos(x: i32) -> ChunkPos {
-    ChunkPos::new(x, 0, 0)
+    ChunkPos::new(coord(x), 0, 0)
 }
 
 /// 控制开关：卡住 fsync、让写操作失败、记录是否已进入写盘。

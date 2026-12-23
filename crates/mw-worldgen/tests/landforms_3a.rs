@@ -1,6 +1,6 @@
 //! 叶子 3a（冰斗、U 形谷、受控悬谷瀑布与地表钙华彩池）定量集成验收测试。
 
-use mw_world::{BlockId, ChunkPos, Registry, AIR};
+use mw_world::{BlockId, ChunkPos, Coord, Registry, AIR};
 use mw_worldgen::access::{digest, ChunkAccess, Slab};
 use mw_worldgen::generator::WorldGen;
 use mw_worldgen::landforms::glacial as gl;
@@ -38,7 +38,7 @@ fn sample_region(
     for cy in (y0 >> 4)..=(y1 >> 4) {
         for cz in (z0 >> 4)..=(z1 >> 4) {
             for cx in (x0 >> 4)..=(x1 >> 4) {
-                let mut s = Slab::new(ChunkPos::new(cx as i32, cy as i32, cz as i32), AIR);
+                let mut s = Slab::new(ChunkPos::new(cx as Coord, cy as Coord, cz as Coord), AIR);
                 gl::apply(ctx, &mut s);
                 let (ox, oy, oz) = s.origin();
                 for z in oz.max(z0)..=(oz + 15).min(z1) {
@@ -116,7 +116,7 @@ fn glacial_profile_cirque_hanging_sealing_and_digest() {
     }
     assert!(pool_water > 0, "承水潭应包含封闭水体格");
 
-    let pos = ChunkPos::new((lx >> 4) as i32, (ly >> 4) as i32, (lz >> 4) as i32);
+    let pos = ChunkPos::new((lx >> 4) as Coord, (ly >> 4) as Coord, (lz >> 4) as Coord);
     let (mut a, mut b) = (Slab::new(pos, AIR), Slab::new(pos, AIR));
     gl::apply(&ctx, &mut a);
     let _ = gl::cirque_in_cell(&ctx, 1, 2);

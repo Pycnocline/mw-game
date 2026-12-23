@@ -62,9 +62,14 @@ fn needs_upgrade_rejects_future_manifest_version_and_detects_journal() {
     )
     .unwrap();
 
-    fs::write(d.join("save.2.manifest"), "mw-save-manifest 4\ngen 2\n").unwrap();
+    let future = mw_save::generation::MAX_MANIFEST_VERSION + 1;
+    let text = format!("mw-save-manifest {future}\ngen 2\n");
+    fs::write(d.join("save.2.manifest"), text).unwrap();
     let err = needs_upgrade(&DirFs::new(&d), &current_targets()).unwrap_err();
-    assert!(matches!(err, Refusal::TooNew { found: 4, .. }), "{err:?}");
+    assert!(
+        matches!(err, Refusal::TooNew { found, .. } if found == future),
+        "{err:?}"
+    );
 
     fs::remove_file(d.join("save.2.manifest")).unwrap();
     fs::write(d.join("migrate.journal"), "pending").unwrap();

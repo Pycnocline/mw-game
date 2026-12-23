@@ -8,6 +8,7 @@
 //!
 //! 下方是未加载的区块时不判断，等区块载入后再说；下方是流体、空气、植物、半砖都算没有支撑。
 
+use mw_coord::Coord;
 use std::collections::BTreeSet;
 
 use crate::block::{BlockId, BlockRegistry, AIR};
@@ -28,10 +29,10 @@ pub struct Broke {
 /// 待检查的格子。按 y 从低到高处理，一根竖着的植物会自下而上依次掉落。
 #[derive(Default, Debug)]
 pub struct Support {
-    pending: BTreeSet<(i32, i32, i32)>,
+    pending: BTreeSet<(Coord, Coord, Coord)>,
 }
 
-fn key(p: BlockPos) -> (i32, i32, i32) {
+fn key(p: BlockPos) -> (Coord, Coord, Coord) {
     (p.y, p.x, p.z)
 }
 

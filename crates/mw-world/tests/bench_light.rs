@@ -29,7 +29,7 @@ fn bench_batch_load() {
                     0 => terrain(x, z),
                     _ => Chunk::default(),
                 };
-                w.insert_chunk(ChunkPos::new(x, y, z), c);
+                w.insert_chunk(ChunkPos::new(coord(x), y, coord(z)), c);
             }
         }
     }

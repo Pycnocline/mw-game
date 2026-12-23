@@ -1,7 +1,8 @@
 //! Independent 16³ block records. Integers are little-endian. MWCH + version,
 //! signed xyz, revision, u16 palette length, u8-length UTF-8 names (air first).
-//! V1 uses one u16 slot per cell. V2 adds a mode byte, chooses raw or runs
+//! V1 uses i32 coordinates and one u16 slot per cell. V2 adds a mode byte, chooses raw or runs
 //! (u16 count, u16 slot), and ends in a CRC32 of the preceding bytes.
+//! V3 is V2 with 64-bit coordinates in the format of `mw_coord::put`.
 //! Coordinates and palette slots are local to the record, never registry ids.
 
 use super::cells::{Cells, Packed};
@@ -12,7 +13,7 @@ use std::io::{self, ErrorKind, Read};
 
 /// 单条区块记录的字节上限（1 MiB）。
 pub const MAX_BYTES: usize = 1024 * 1024;
-const VERSION: u8 = 2;
+const VERSION: u8 = if mw_coord::WIDE { 3 } else { 2 };
 
 /// 读出的区块及其位置。
 #[derive(Debug)]
@@ -64,9 +65,7 @@ pub fn encode(pos: ChunkPos, chunk: &Chunk, registry: &dyn BlockRegistry) -> io:
     validate(pos, chunk.revision)?;
     let mut bytes = b"MWCH".to_vec();
     bytes.push(VERSION);
-    for n in [pos.x, pos.y, pos.z] {
-        bytes.extend(n.to_le_bytes());
-    }
+    mw_coord::put3(&mut bytes, [pos.x, pos.y, pos.z]);
     bytes.extend(chunk.revision.to_le_bytes());
     let offset = bytes.len();
     bytes.extend([0, 0]);
@@ -131,8 +130,12 @@ fn header(bytes: &[u8]) -> io::Result<(u8, &[u8])> {
 /// Load into a new value. A successful V1 import is upgraded on its next write.
 pub fn decode(bytes: &[u8], registry: &dyn BlockRegistry) -> io::Result<Loaded> {
     let (version, mut input) = header(bytes)?;
-    let [x, y, z] =
-        [read(&mut input)?, read(&mut input)?, read(&mut input)?].map(i32::from_le_bytes);
+    let [x, y, z] = if version == 1 {
+        [read(&mut input)?, read(&mut input)?, read(&mut input)?]
+            .map(|b| crate::coord(i32::from_le_bytes(b)))
+    } else {
+        mw_coord::take3(&mut input).map_err(|_| invalid())?
+    };
     let revision = u64::from_le_bytes(read(&mut input)?);
     let pos = ChunkPos::new(x, y, z);
     validate(pos, revision)?;

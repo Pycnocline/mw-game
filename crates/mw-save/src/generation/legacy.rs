@@ -9,6 +9,7 @@ use crate::error::SaveError;
 use crate::gens::{is_stub, STUB};
 use crate::meta::WorldMeta;
 use crate::region;
+use mw_coord::Coord;
 use std::path::Path;
 
 /// 一次导入的结果。
@@ -28,13 +29,13 @@ pub struct LegacyImport {
     pub removed: usize,
 }
 
-fn legacy_region(name: &str) -> Option<[i32; 3]> {
+fn legacy_region(name: &str) -> Option<[Coord; 3]> {
     let parts: Vec<&str> = name
         .strip_prefix("r.")?
         .strip_suffix(".mwr")?
         .split('.')
         .collect();
-    let v: Vec<i32> = parts.iter().filter_map(|p| p.parse().ok()).collect();
+    let v: Vec<Coord> = parts.iter().filter_map(|p| p.parse().ok()).collect();
     (parts.len() == 3 && v.len() == 3 && region::file_name([v[0], v[1], v[2]]) == name)
         .then(|| [v[0], v[1], v[2]])
 }

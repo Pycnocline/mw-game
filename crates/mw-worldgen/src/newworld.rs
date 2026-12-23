@@ -79,6 +79,7 @@ pub fn decode_overrides(text: &str) -> Option<Vec<Override>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mw_world::Coord;
     use mw_world::{ChunkPos, Registry};
 
     fn palette() -> Palette {
@@ -93,7 +94,7 @@ mod tests {
         assert!(!w.overrides.is_empty());
         let again = restore_world(2, palette(), w.overrides.clone());
         for o in &w.overrides {
-            let c = mw_world::BlockPos::new(o.x as i32, 64, o.z as i32).chunk();
+            let c = mw_world::BlockPos::new(o.x as Coord, 64, o.z as Coord).chunk();
             for cy in 3..6 {
                 let p = ChunkPos::new(c.x, cy, c.z);
                 assert_eq!(w.gen.chunk(p), again.chunk(p));

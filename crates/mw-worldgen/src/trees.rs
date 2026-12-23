@@ -10,7 +10,7 @@ use crate::terrain::SEA_LEVEL;
 pub use crate::tree_growth::planted_cells_varied;
 pub use crate::tree_shapes::Shape;
 use crate::tree_shapes::{species, REACH};
-use mw_world::BlockId;
+use mw_world::{BlockId, Coord};
 
 /// 各生态 `tree_permille` 的上限：掷点超过它的列不用再查气候。
 const MAX_PERMILLE: u64 = 130;
@@ -122,18 +122,18 @@ impl Stage for TreeStage {
 /// 玩家种下的树苗长成后占的格子：`(树干, 树叶)`。`(x, y, z)` 是树苗所在格。
 pub fn planted_cells(
     seed: i64,
-    x: i32,
-    y: i32,
-    z: i32,
+    x: Coord,
+    y: Coord,
+    z: Coord,
     species: Species,
-) -> (Vec<[i32; 3]>, Vec<[i32; 3]>) {
+) -> (Vec<[Coord; 3]>, Vec<[Coord; 3]>) {
     let shape = match species {
         Species::Pine | Species::Redwood => Shape::Cone,
         _ => Shape::Round,
     };
     let (min, count) = shape.trunk();
     let h = hash2(seed, 0x503, i64::from(x), i64::from(z));
-    let trunk = (min + below(h, count) as i64) as i32;
+    let trunk = (min + below(h, count) as i64) as Coord;
     let top = y - 1 + trunk;
     let logs = (y..=top).map(|ly| [x, ly, z]).collect();
     let mut leaves = Vec::new();
@@ -141,7 +141,7 @@ pub fn planted_cells(
         for dz in -r..=r {
             for dx in -r..=r {
                 if covers(1, r, dx, dz) {
-                    leaves.push([x + dx as i32, top + dy as i32, z + dz as i32]);
+                    leaves.push([x + dx as Coord, top + dy as Coord, z + dz as Coord]);
                 }
             }
         }

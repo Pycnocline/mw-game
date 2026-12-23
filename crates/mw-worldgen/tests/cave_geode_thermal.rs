@@ -1,8 +1,8 @@
 //! `#2808` A8 晶洞/盐丘与 A9 地热烟囱热泉廊道定量验收测试。
 
+use mw_world::{coord, ChunkPos, Coord, Registry};
 use std::collections::{BTreeSet, HashMap};
 
-use mw_world::{ChunkPos, Registry};
 use mw_worldgen::access::{digest, ChunkAccess, Slab, SIZE};
 use mw_worldgen::cave_geode::{geode_for_node, GeodeChamber, GeodeKind};
 use mw_worldgen::cave_graph::region_nodes;
@@ -36,7 +36,7 @@ fn render_box(
     for cy in chunk_range(lo.1, hi.1) {
         for cz in chunk_range(lo.2, hi.2) {
             for cx in chunk_range(lo.0, hi.0) {
-                let pos = ChunkPos::new(cx, cy, cz);
+                let pos = ChunkPos::new(coord(cx), coord(cy), coord(cz));
                 let mut slab = Slab::new(pos, p.stone);
                 let (ox, _, oz) = slab.origin();
                 let mut mask = CaveMask::empty();
@@ -59,9 +59,9 @@ fn get_block(
     (x, y, z): (i64, i64, i64),
 ) -> Option<mw_world::BlockId> {
     let pos = ChunkPos::new(
-        x.div_euclid(SIZE) as i32,
-        y.div_euclid(SIZE) as i32,
-        z.div_euclid(SIZE) as i32,
+        x.div_euclid(SIZE) as Coord,
+        y.div_euclid(SIZE) as Coord,
+        z.div_euclid(SIZE) as Coord,
     );
     map.get(&pos).and_then(|(s, _)| s.get(x, y, z))
 }

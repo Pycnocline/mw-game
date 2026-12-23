@@ -73,6 +73,7 @@ impl WorldGen {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mw_world::Coord;
     use mw_world::{ChunkPos, LocalPos, Registry};
 
     fn at(c: &mw_world::Chunk, y: u8) -> mw_world::BlockId {
@@ -84,7 +85,7 @@ mod tests {
         let mut reg = Registry::new();
         let pal = Palette::register(&mut reg).unwrap();
         let gen = WorldGen::flat(7, pal.clone());
-        let top_cy = FLAT_SURFACE.div_euclid(SIZE) as i32;
+        let top_cy = FLAT_SURFACE.div_euclid(SIZE) as Coord;
         let top_y = FLAT_SURFACE.rem_euclid(SIZE) as u8;
         for (cx, cz) in [(0, 0), (-5, 9), (100, -100)] {
             let c = gen.chunk(ChunkPos::new(cx, top_cy, cz));

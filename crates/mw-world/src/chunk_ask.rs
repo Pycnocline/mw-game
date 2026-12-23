@@ -3,6 +3,7 @@
 
 use crate::coords::{BlockPos, ChunkPos, CHUNK_SIZE};
 use crate::{BlockAccess, BlockId};
+use mw_coord::{coord, Coord};
 use std::ops::Range;
 
 /// 这个区块里可不可能有满足 `wanted` 的方块。只看现有的方块种类，不逐格读；
@@ -20,8 +21,8 @@ pub fn chunk_may_have<W: BlockAccess + ?Sized>(
 /// 与这个区块同一段 x 的坐标范围，用来从按坐标排序的表里取候选；取出后还要比对 [`BlockPos::chunk`]。
 pub fn chunk_slab(chunk: ChunkPos) -> Range<BlockPos> {
     let x = chunk.origin().x;
-    let edge = |x| BlockPos::new(x, i32::MIN, i32::MIN);
-    edge(x)..edge(x.saturating_add(CHUNK_SIZE))
+    let edge = |x| BlockPos::new(x, Coord::MIN, Coord::MIN);
+    edge(x)..edge(x.saturating_add(coord(CHUNK_SIZE)))
 }
 
 #[cfg(test)]

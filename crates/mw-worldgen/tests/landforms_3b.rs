@@ -1,6 +1,6 @@
 //! 叶子 3b（火山口湖、玄武岩海崖/海蚀柱与冲积阶地/辫状河/牛轭湖平原）定量验收测试。
 
-use mw_world::{ChunkPos, Registry, AIR};
+use mw_world::{ChunkPos, Coord, Registry, AIR};
 use mw_worldgen::access::{digest, ChunkAccess, Slab, SIZE};
 use mw_worldgen::decor::Flora;
 use mw_worldgen::envelope::column_envelope;
@@ -54,9 +54,9 @@ fn mk_ctx<'a>(g: &'a mw_worldgen::GenCtx<'a>, pr: &'a LayeredProvinces) -> Surfa
 
 fn sample_block(ctx: &SurfaceCtx, x: i64, y: i64, z: i64, volcano: bool) -> mw_world::BlockId {
     let pos = ChunkPos::new(
-        x.div_euclid(SIZE) as i32,
-        y.div_euclid(SIZE) as i32,
-        z.div_euclid(SIZE) as i32,
+        x.div_euclid(SIZE) as Coord,
+        y.div_euclid(SIZE) as Coord,
+        z.div_euclid(SIZE) as Coord,
     );
     let mut slab = Slab::new(pos, AIR);
     if volcano {
@@ -245,9 +245,9 @@ fn alluvial_terrace_has_flat_20_block_bench_and_detached_oxbow() {
         arch: p.stone,
     };
     let pos = ChunkPos::new(
-        lake.center.0.div_euclid(SIZE) as i32,
-        (SEA_LEVEL - 1).div_euclid(SIZE) as i32,
-        lake.center.1.div_euclid(SIZE) as i32,
+        lake.center.0.div_euclid(SIZE) as Coord,
+        (SEA_LEVEL - 1).div_euclid(SIZE) as Coord,
+        lake.center.1.div_euclid(SIZE) as Coord,
     );
     apply_with_late(&ctx, Some(&late), &mut Slab::new(pos, AIR));
 }

@@ -8,6 +8,7 @@
 //! 主格是 [`StateKind::Facing4`] 状态族，朝向变了，占的格子跟着转。
 //! 世界里两边对不上时（爆炸炸掉一角、命令改了主格）由 [`mend`] 收拾。
 
+use mw_coord::{coord, delta3, Coord};
 use std::collections::{BTreeSet, VecDeque};
 use std::sync::Arc;
 
@@ -165,7 +166,7 @@ pub fn home_of(
     match reg.body(block)? {
         Body::Home(_) => Some((at, block)),
         Body::Fill(link) => {
-            let look = |p: [i32; 3]| world.block(BlockPos::new(p[0], p[1], p[2]));
+            let look = |p: [Coord; 3]| world.block(BlockPos::new(p[0], p[1], p[2]));
             let home = trace([at.x, at.y, at.z], *link, look, |b| reg.body(b).cloned())?;
             let home = BlockPos::new(home[0], home[1], home[2]);
             Some((home, world.block(home)?))
@@ -176,13 +177,13 @@ pub fn home_of(
 /// `at` 处放着（或刚拆掉）占位格 `link` 时，顺着退回它所属的主格。
 /// 中途断了，或主格并不占着这一格时为空。
 pub fn trace(
-    at: [i32; 3],
+    at: [Coord; 3],
     link: [i32; 3],
-    block: impl Fn([i32; 3]) -> Option<BlockId>,
+    block: impl Fn([Coord; 3]) -> Option<BlockId>,
     body: impl Fn(BlockId) -> Option<Body>,
-) -> Option<[i32; 3]> {
-    let back = |p: [i32; 3], by: [i32; 3]| -> Option<[i32; 3]> {
-        let step = |i: usize| p[i].checked_sub(by[i]);
+) -> Option<[Coord; 3]> {
+    let back = |p: [Coord; 3], by: [i32; 3]| -> Option<[Coord; 3]> {
+        let step = |i: usize| p[i].checked_sub(coord(by[i]));
         Some([step(0)?, step(1)?, step(2)?])
     };
     let mut home = back(at, link)?;
@@ -190,7 +191,7 @@ pub fn trace(
         match body(block(home)?)? {
             Body::Fill(next) => home = back(home, next)?,
             Body::Home(cells) => {
-                let at = back(at, home)?;
+                let at = delta3(at, home);
                 return holds(&cells, Cell { at, link }).then_some(home);
             }
         }
@@ -236,7 +237,7 @@ pub fn mend(
                 }
             }
             Some(Body::Fill(link)) if old != new && world.block(pos) != Some(old) => {
-                let look = |p: [i32; 3]| world.block(BlockPos::new(p[0], p[1], p[2]));
+                let look = |p: [Coord; 3]| world.block(BlockPos::new(p[0], p[1], p[2]));
                 let home = trace([pos.x, pos.y, pos.z], *link, look, |b| reg.body(b).cloned());
                 let home = home.map(|h| BlockPos::new(h[0], h[1], h[2]));
                 if let Some((home, block)) = home.and_then(|h| Some((h, world.block(h)?))) {

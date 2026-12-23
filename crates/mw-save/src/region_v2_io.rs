@@ -4,9 +4,9 @@ use crate::checksum::{fast_checksum64, ChecksumAlgo};
 use crate::error::SaveError;
 use crate::region::{Entries, MAGIC};
 use crate::region_v2::{
-    bad, encode_base, i32_at, needs_compaction, u32_at, u64_at, write_dir_and_footer, write_record,
+    bad, encode_base, needs_compaction, pos_at, u32_at, u64_at, write_dir_and_footer, write_record,
     DirEntry, RegionV2Meta, DIR_HEADER_LEN, DIR_MAGIC, ENTRY_LEN, FOOTER_MAGIC, HEADER_LEN,
-    KIND_BASE, KIND_DELTA, MIN_V2_LEN, REC_HEADER_LEN, REGION_V2_VERSION, TRAILER_LEN,
+    KIND_BASE, KIND_DELTA, MIN_V2_LEN, POS_LEN, REC_HEADER_LEN, REGION_V2_VERSION, TRAILER_LEN,
 };
 use mw_world::ChunkPos;
 use std::collections::BTreeMap;
@@ -54,18 +54,15 @@ fn parse_frame(bytes: &[u8], end: usize) -> Result<(Vec<DirEntry>, RegionV2Meta)
     let mut prev: Option<ChunkPos> = None;
     for i in 0..entry_count {
         let at = dir_offset + DIR_HEADER_LEN + i * ENTRY_LEN;
-        let pos = ChunkPos::new(
-            i32_at(view, at)?,
-            i32_at(view, at + 4)?,
-            i32_at(view, at + 8)?,
-        );
+        let pos = pos_at(view, at)?;
+        let at = at + POS_LEN;
         if prev.is_some_and(|p| (p.x, p.y, p.z) >= (pos.x, pos.y, pos.z)) {
             return Err(bad("区块重复或未排序"));
         }
         prev = Some(pos);
-        let offset = u64_at(view, at + 12)?;
-        let len = u32_at(view, at + 20)?;
-        let sum = u64_at(view, at + 24)?;
+        let offset = u64_at(view, at)?;
+        let len = u32_at(view, at + 8)?;
+        let sum = u64_at(view, at + 12)?;
         let off = offset as usize;
         let data_end = off
             .checked_add(len as usize)
@@ -74,11 +71,7 @@ fn parse_frame(bytes: &[u8], end: usize) -> Result<(Vec<DirEntry>, RegionV2Meta)
             return Err(bad("记录偏移越界"));
         }
         let rh = off - REC_HEADER_LEN;
-        if i32_at(view, rh)? != pos.x
-            || i32_at(view, rh + 4)? != pos.y
-            || i32_at(view, rh + 8)? != pos.z
-            || u32_at(view, rh + 12)? != len
-        {
+        if pos_at(view, rh)? != pos || u32_at(view, rh + POS_LEN)? != len {
             return Err(bad("记录头与索引不符"));
         }
         if fast_checksum64(&view[off..data_end]) != sum {
@@ -220,23 +213,18 @@ pub fn get_chunk_bytes(bytes: &[u8], pos: ChunkPos) -> Result<Option<Vec<u8>>, S
     if dir_offset + DIR_HEADER_LEN + count * ENTRY_LEN != tr {
         return Err(bad("目录长度不符"));
     }
-    let target = (pos.x, pos.y, pos.z);
     let (mut lo, mut hi) = (0usize, count);
     while lo < hi {
         let mid = lo + (hi - lo) / 2;
         let at = dir_offset + DIR_HEADER_LEN + mid * ENTRY_LEN;
-        let key = (
-            i32_at(bytes, at)?,
-            i32_at(bytes, at + 4)?,
-            i32_at(bytes, at + 8)?,
-        );
-        match key.cmp(&target) {
+        match pos_at(bytes, at)?.cmp(&pos) {
             std::cmp::Ordering::Less => lo = mid + 1,
             std::cmp::Ordering::Greater => hi = mid,
             std::cmp::Ordering::Equal => {
-                let offset = u64_at(bytes, at + 12)? as usize;
-                let len = u32_at(bytes, at + 20)? as usize;
-                let sum = u64_at(bytes, at + 24)?;
+                let at = at + POS_LEN;
+                let offset = u64_at(bytes, at)? as usize;
+                let len = u32_at(bytes, at + 8)? as usize;
+                let sum = u64_at(bytes, at + 12)?;
                 let end = offset.checked_add(len).ok_or_else(|| bad("数据越界"))?;
                 if offset < HEADER_LEN + REC_HEADER_LEN || end > dir_offset {
                     return Err(bad("记录偏移越界"));

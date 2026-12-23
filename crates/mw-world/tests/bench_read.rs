@@ -28,7 +28,11 @@ fn chunk(pos: ChunkPos) -> Chunk {
         let p = LocalPos::from_index(i);
         c.set(
             p,
-            cell(o.x + p.x as i32, o.y + p.y as i32, o.z + p.z as i32),
+            cell(
+                delta(o.x, 0) + p.x as i32,
+                delta(o.y, 0) + p.y as i32,
+                delta(o.z, 0) + p.z as i32,
+            ),
         );
     }
     c
@@ -53,7 +57,7 @@ fn bench_reads() {
     for y in 0..3 {
         for z in 0..SIDE {
             for x in 0..SIDE {
-                list.push(ChunkPos::new(x, y, z));
+                list.push(ChunkPos::new(coord(x), y, coord(z)));
             }
         }
     }
@@ -77,7 +81,11 @@ fn bench_reads() {
     let n = 1_000_000u32;
     let at = |i: u32| {
         let h = i.wrapping_mul(2_654_435_761);
-        BlockPos::new(h as i32 & 63, (h >> 8) as i32 & 31, (h >> 16) as i32 & 63)
+        BlockPos::new(
+            (h & 63) as Coord,
+            (h >> 8 & 31) as Coord,
+            (h >> 16 & 63) as Coord,
+        )
     };
     let per = |t: Instant| t.elapsed().as_nanos() * 100 / u128::from(n);
     let block = median(|| {

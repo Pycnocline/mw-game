@@ -106,7 +106,7 @@ fn water_dims_sky_light_by_depth() {
         }
     }
     FloodLight.update(&mut w, &r);
-    let sky = |y: i32| w.light(BlockPos::new(8, y, 8)).sky;
+    let sky = |y: i32| w.light(BlockPos::new(8, coord(y), 8)).sky;
     assert_eq!(sky(4), 15);
     assert_eq!((sky(3), sky(2), sky(1), sky(0)), (14, 12, 10, 8));
 }

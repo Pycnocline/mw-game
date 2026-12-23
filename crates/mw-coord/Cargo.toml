@@ -1,0 +1,10 @@
+[package]
+name = "mw-coord"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[features]
+# 格子坐标用 64 位。默认关闭；各包都换好写法后再打开。
+wide = []

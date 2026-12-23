@@ -44,6 +44,7 @@ mod tests {
     use crate::portals::NoPortals;
     use crate::province::{calm_weight, LayeredProvinces};
     use crate::surface_ctx::{ExclusionMask, NoExclusion, SurfaceCtx};
+    use mw_world::Coord;
     use mw_world::{ChunkPos, Registry, AIR};
 
     struct BlockAll;
@@ -99,9 +100,9 @@ mod tests {
         }
         let t = found.expect("应找到喀斯特塔峰");
         let pos = ChunkPos::new(
-            t.cx.div_euclid(16) as i32,
-            (t.base + 8).div_euclid(16) as i32,
-            t.cz.div_euclid(16) as i32,
+            t.cx.div_euclid(16) as Coord,
+            (t.base + 8).div_euclid(16) as Coord,
+            t.cz.div_euclid(16) as Coord,
         );
         let mut slab = Slab::new(pos, AIR);
         apply_karst(&ctx, &mut slab);
@@ -157,8 +158,8 @@ mod tests {
         let mut env = column_envelope(&gen_ctx, mx, mz);
         apply_bridge_envelope(&ctx, mx, mz, &mut env);
         let (e_lo, e_hi, _) = env.bridge_span.expect("桥中列应汇报 bridge_span");
-        let (cx, cz) = (mx.div_euclid(16) as i32, mz.div_euclid(16) as i32);
-        let cy0 = (my - 16).div_euclid(16) as i32;
+        let (cx, cz) = (mx.div_euclid(16) as Coord, mz.div_euclid(16) as Coord);
+        let cy0 = (my - 16).div_euclid(16) as Coord;
         let (mut a_lo, mut a_hi) = (i64::MAX, i64::MIN);
         for cy in cy0..=cy0 + 2 {
             let mut s = Slab::new(ChunkPos::new(cx, cy, cz), AIR);
@@ -224,9 +225,9 @@ mod tests {
         let ceil = carved_hi.expect("岩厦核心列应有可雕刻空间");
         assert!(col_top - ceil >= MIN_ROOF_THICKNESS);
         let pos = ChunkPos::new(
-            tx.div_euclid(16) as i32,
-            (ceil + 1).div_euclid(16) as i32,
-            tz.div_euclid(16) as i32,
+            tx.div_euclid(16) as Coord,
+            (ceil + 1).div_euclid(16) as Coord,
+            tz.div_euclid(16) as Coord,
         );
         let mut slab = Slab::new(pos, palette.stone);
         let _ = slab.set(tx, ceil + 1, tz, palette.sand);

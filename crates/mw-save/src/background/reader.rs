@@ -6,6 +6,7 @@ use crate::codec::decode_chunk;
 use crate::error::SaveError;
 use crate::generation::{FileRef, SaveIo};
 use crate::region::{self, Entries};
+use mw_coord::Coord;
 use mw_world::{Chunk, ChunkPos, ChunkSource, IdRemap};
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
@@ -40,7 +41,7 @@ impl RegionReader {
         }
     }
 
-    fn entries(&self, r: [i32; 3]) -> Result<Option<Arc<Entries>>, SaveError> {
+    fn entries(&self, r: [Coord; 3]) -> Result<Option<Arc<Entries>>, SaveError> {
         // 读到一半快照换代、旧文件被回收时重试一次。
         let mut last = None;
         for _ in 0..2 {
@@ -107,7 +108,7 @@ impl RegionReader {
     }
 
     /// 最新已提交一代里某区域的完整合并条目（基础文件 + 增量补丁链，已校验）。
-    pub fn region_entries(&self, r: [i32; 3]) -> Result<Option<Entries>, SaveError> {
+    pub fn region_entries(&self, r: [Coord; 3]) -> Result<Option<Entries>, SaveError> {
         let Some(m) = self.manifest() else {
             return Ok(None);
         };
@@ -126,7 +127,7 @@ impl RegionReader {
     }
 
     /// 最新已提交一代里某区域基础文件的字节（已校验）。
-    pub fn region_bytes(&self, r: [i32; 3]) -> Result<Option<Vec<u8>>, SaveError> {
+    pub fn region_bytes(&self, r: [Coord; 3]) -> Result<Option<Vec<u8>>, SaveError> {
         let f = self.manifest().and_then(|m| m.regions.get(&r).cloned());
         f.map(|f| self.read_ref(&f)).transpose()
     }
@@ -138,7 +139,11 @@ impl RegionReader {
     }
 
     /// 最新已提交一代里某非主维度区域的完整合并条目（基础文件 + 增量补丁链，已校验）。
-    pub fn dim_region_entries(&self, dim: &str, r: [i32; 3]) -> Result<Option<Entries>, SaveError> {
+    pub fn dim_region_entries(
+        &self,
+        dim: &str,
+        r: [Coord; 3],
+    ) -> Result<Option<Entries>, SaveError> {
         let Some(m) = self.manifest() else {
             return Ok(None);
         };
@@ -158,7 +163,7 @@ impl RegionReader {
     }
 
     /// 最新已提交一代里某非主维度区域基础文件的字节（已校验）。
-    pub fn dim_region_bytes(&self, dim: &str, r: [i32; 3]) -> Result<Option<Vec<u8>>, SaveError> {
+    pub fn dim_region_bytes(&self, dim: &str, r: [Coord; 3]) -> Result<Option<Vec<u8>>, SaveError> {
         let f = self
             .manifest()
             .and_then(|m| m.dim_regions.get(&(dim.to_string(), r)).cloned());

@@ -3,26 +3,24 @@
 use crate::block::BlockId;
 use crate::coords::{BlockPos, Face};
 use crate::lod_near::{trait_bit as bit, Near};
+use mw_coord::{coord, Coord};
 
 /// 代表方块为 `id` 的粗格在 `face` 这一面该按哪种方块取贴图。只改实心地面的顶面：
 /// 水面、树冠和其他面照旧；格里一半以上的列没有实心顶时（树干、细柱）也照旧。
-pub(crate) fn shown(step: i32, near: &Near, cell: [i32; 3], face: Face, id: BlockId) -> BlockId {
+pub(crate) fn shown(step: i32, near: &Near, cell: [Coord; 3], face: Face, id: BlockId) -> BlockId {
     let registry = near.registry;
     let ground = |id| registry.is_opaque(id) && !registry.is_waving(id);
     if face != Face::PosY || !ground(id) {
         return id;
     }
+    let [x, y, z] = cell.map(|c| c * coord(step));
+    let low = BlockPos::new(x, y, z);
     // 各列最高的可见方块，连同它所在的层。
     let tops: Vec<(BlockId, i32)> = (0..step * step)
         .filter_map(|column| {
             let (dx, dz) = (column % step, column / step);
             (0..step).rev().find_map(|dy| {
-                let p = BlockPos::new(
-                    cell[0] * step + dx,
-                    cell[1] * step + dy,
-                    cell[2] * step + dz,
-                );
-                let top = near.at(p);
+                let top = near.at(low.offset([dx, dy, dz]));
                 top.is(bit::FAR).then_some((top, dy))
             })
         })

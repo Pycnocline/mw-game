@@ -50,14 +50,16 @@ fn terrain(cp: ChunkPos, water: BlockId) -> Chunk {
     let mut c = Chunk::default();
     for lx in 0..16u8 {
         for lz in 0..16u8 {
-            let (gx, gz) = (cp.x * 16 + lx as i32, cp.z * 16 + lz as i32);
+            let (gx, gz) = (cp.x * 16 + lx as Coord, cp.z * 16 + lz as Coord);
             let h = ((gx * 7 + gz * 3).unsigned_abs() % 6) as i32 + 1;
             for ly in 0..16u8 {
-                let gy = cp.y * 16 + ly as i32;
-                let id = if gy < h - 1 || gy < -8 || (gy < 0 && !(gy >= -7 && gz.rem_euclid(8) < 3))
+                let gy = cp.y * 16 + ly as Coord;
+                let id = if gy < coord(h - 1)
+                    || gy < -8
+                    || (gy < 0 && !(gy >= -7 && gz.rem_euclid(8) < 3))
                 {
                     STONE
-                } else if gy < 7 && gx < 16 && gy >= h - 1 && cp.y >= 0 {
+                } else if gy < 7 && gx < 16 && gy >= coord(h - 1) && cp.y >= 0 {
                     water
                 } else {
                     AIR
@@ -108,7 +110,7 @@ fn random_edit(w: &mut World, reg: &Registry, rng: &mut Rng, water: BlockId) {
         _ => rng.range(-1, 8),
     };
     let id = [STONE, AIR, AIR, water, LAMP, STONE][(rng.next() % 6) as usize];
-    let p = BlockPos::new(x, y, z);
+    let p = BlockPos::new(coord(x), coord(y), coord(z));
     if rng.next() % 5 == 0 {
         w.set_block(p, id);
     } else {

@@ -5,9 +5,16 @@ use crate::coords::Face;
 use crate::face::FaceInfo;
 use crate::lod_near::Near;
 use crate::mesh::{FLAG_EMISSIVE, FLAG_LIQUID_SURFACE};
+use mw_coord::Coord;
 
 /// 粗格某个面的属性。
-pub(crate) fn face_info(near: &Near, id: BlockId, cell: [i32; 3], face: Face, s: i32) -> FaceInfo {
+pub(crate) fn face_info(
+    near: &Near,
+    id: BlockId,
+    cell: [Coord; 3],
+    face: Face,
+    s: i32,
+) -> FaceInfo {
     let light = crate::lod_light::outside(near, cell, face, s);
     let registry = near.registry;
     let (sky, block) = (light.sky * 17, light.block * 17);

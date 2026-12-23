@@ -31,7 +31,7 @@ fn by_definition(lights: &[(BlockPos, BlockId)], r: &Registry, p: BlockPos) -> [
     let (mut sum, mut total) = ([0u32; 3], 0);
     for &(l, id) in lights {
         let far = (l.x - p.x).abs() + (l.y - p.y).abs() + (l.z - p.z).abs();
-        let w = (i32::from(r.emission(id)) - far).max(0) as u32;
+        let w = (Coord::from(r.emission(id)) - far).max(0) as u32;
         total += w;
         for (s, c) in sum.iter_mut().zip(r.emission_color(id)) {
             *s += w * u32::from(c);

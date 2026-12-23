@@ -121,7 +121,7 @@ impl<'a> Near<'a> {
         Near {
             world,
             registry,
-            corner: ChunkPos::new(home.x - 1, home.y - 1, home.z - 1),
+            corner: home.offset([-1; 3]),
             slots: [const { OnceCell::new() }; 27],
             asked: RefCell::default(),
         }
@@ -171,10 +171,8 @@ impl<'a> Near<'a> {
 
     /// `home` 和贴着它的六个区块全是不透明方块：里外都被埋住，一个面也露不出来。
     pub(crate) fn buried(&self, home: ChunkPos) -> bool {
-        let sides = crate::coords::Face::ALL.into_iter().map(|f| {
-            let [x, y, z] = f.axes().0;
-            ChunkPos::new(home.x + x, home.y + y, home.z + z)
-        });
+        let sides = crate::coords::Face::ALL.into_iter();
+        let sides = sides.map(|f| home.offset(f.axes().0));
         std::iter::once(home).chain(sides).all(|c| {
             self.world.chunk_ref(c).is_some_and(|chunk| {
                 let solid = bit::FAR | bit::FAR_OPAQUE;
