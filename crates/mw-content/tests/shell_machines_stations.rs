@@ -23,7 +23,7 @@ fn smelting_line_machines_share_one_recipe_list_per_station() {
     let c = Content::load_shell(&items, &recipes, &full).unwrap();
     let id = |n: &str| full.lookup(&format!("base:{n}")).unwrap();
     let key = |item: u32| items.get(mw_items::ItemId(item)).key.clone();
-    // 每个工位的配方条数由 ore_recipes 的表独立数出：洗选 2、分离 1、熔炼 2；二、三档熔炉另有炉渣出铅锭、钨矿出钨锭各 1 条。
+    // 每个工位的配方条数由 ore_recipes 的表独立数出：洗选 2、分离 1、熔炼 2；二、三档熔炉另有炉渣出铅锭、钨矿出钨锭各 1 条；分离另有炉渣提铬、铅锭脱银各 1 条。
     for (blocks, want) in [
         (vec!["washer_t1", "washer_t2", "washer_t3", "washer_t4"], 2),
         (
@@ -33,7 +33,7 @@ fn smelting_line_machines_share_one_recipe_list_per_station() {
                 "separator_t5",
                 "separator_t6",
             ],
-            1,
+            3,
         ),
         (vec!["furnace_t2", "furnace_t3"], 4),
     ] {
@@ -68,7 +68,11 @@ fn smelting_line_machines_share_one_recipe_list_per_station() {
     );
     assert_eq!(smelt.modes[0].power, 80 * 1000 / 4000);
     // 分离：4 份尾砂补收 1 份粉，5000 毫秒，功率 2：共 200 单位。
-    let sep = &c.recipes_for(id("separator_t6"))[0];
+    let sep = c
+        .recipes_for(id("separator_t6"))
+        .iter()
+        .find(|r| key(r.inputs[0].0) == "tailings")
+        .unwrap();
     assert_eq!(
         (key(sep.inputs[0].0), sep.inputs[0].1, sep.outputs.len()),
         ("tailings".to_owned(), 4, 1)
@@ -83,9 +87,9 @@ fn alloyers_share_one_alloy_list_and_conserve_mass() {
     let c = Content::load_shell(&items, &recipes, &full).unwrap();
     let id = |n: &str| full.lookup(&format!("base:{n}")).unwrap();
     let key = |item: u32| items.get(mw_items::ItemId(item)).key.clone();
-    // 合金配方 5 条：青铜、黄铜、琥珀金、镍铬、焊料；一至五档共用。
+    // 合金配方 6 条：青铜、黄铜、琥珀金、镍铬、不锈钢、焊料；一至五档共用。
     for t in 1..=5 {
-        assert_eq!(c.recipes_for(id(&format!("alloyer_t{t}"))).len(), 5, "t{t}");
+        assert_eq!(c.recipes_for(id(&format!("alloyer_t{t}"))).len(), 6, "t{t}");
     }
     // 质量守恒：投入锭数等于产出锭数，不损耗。
     for r in c.recipes_for(id("alloyer_t3")) {

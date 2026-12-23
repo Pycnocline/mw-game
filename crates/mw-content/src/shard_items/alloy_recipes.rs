@@ -3,7 +3,7 @@
 //! 分片 `industry-cls-machine-later` 只说“两三种原料按声明比例整批混合，投入份额等于产出份额”，
 //! 分片 `industry-cls-material-later` 只给出合金的成分，比例是 `null`。这里按质量守恒给每种合金
 //! 落一条暂定配方：投入锭数等于产出锭数，不损耗。铜、铁用旧表的锭，其余用分片物品 `ingot_*`。
-//! 钢与不锈钢的配料没有声明（需要碳与铬铁比例），不接入。编号带 `shardm_alloy_` 前缀。
+//! 钢的配料没有声明（需要碳的比例），由钢铁厂出钢；不锈钢按暂定的钢、铬、镍配。编号带 `shardm_alloy_` 前缀。
 
 use serde_json::{json, Value};
 
@@ -46,6 +46,16 @@ const ALLOYS: &[Alloy] = &[
         tail: "nichrome",
         inputs: &[("ingot_nickel", 4), ("ingot_chromium", 1)],
         output: ("ingot_nichrome", 5),
+        time_ms: 5000,
+    },
+    Alloy {
+        tail: "stainless",
+        inputs: &[
+            ("ingot_steel", 3),
+            ("ingot_chromium", 1),
+            ("ingot_nickel", 1),
+        ],
+        output: ("ingot_stainless", 5),
         time_ms: 5000,
     },
     Alloy {
