@@ -80,8 +80,10 @@ fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, mark: vec2<f32>, x: v
     // 只看离得多远、斜到什么程度，原地转头时不变。
     let pixel = far * length(lens.down.xyz) / f32(textureDimensions(behind_color).y) / c;
     let texel = texel_of(i.own, own_normal, f32(textureDimensions(details).x >> u32(drawn_level(i.tile))), pixel);
-    let n = turn * ice_waves(texel.own, own_normal, far, c);
-    let texel_dir = refract(normalize(i.near + turn * (texel.own - i.own)), i.normal, INTO_ICE) * turn;
+    // 先取出成普通 vec3，避免 Metal 后端在矩阵乘法里保留 packed_float3。
+    let texel_own = vec3<f32>(texel.own);
+    let n = turn * ice_waves(texel_own, own_normal, far, c);
+    let texel_dir = refract(normalize(i.near + turn * (texel_own - i.own)), i.normal, INTO_ICE) * turn;
 
     // 厚度：到最近的冰背面，或者冻在冰里、贴在冰后面的东西。后面那块冰没有记下背面，按一格算。
     let floor_at = ahead_of(textureLoad(behind_depth, vec2<i32>(i.clip.xy), 0));
@@ -110,7 +112,8 @@ fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, mark: vec2<f32>, x: v
     let inside = around + sun * (0.3 + 0.7 * facing + ahead_glow);
 
     // 无限厚时回来多少，蓝光被吸得少，来回散射的次数多，所以深处发蓝。
-    let share = sqrt(1. - cloud / max(lost, vec3(1e-4)));
+    // Metal 的快速除法在 soak == 0 时可能算出略大于 1 的比值，先钳到非负避免开方出 NaN。
+    let share = sqrt(max(1. - cloud / max(lost, vec3(1e-4)), vec3(0.)));
     let deep = (1. - share) / (1. + share);
     var glow = deep * (1. - exp(-(lost + soak) * deep_path)) * inside;
 
