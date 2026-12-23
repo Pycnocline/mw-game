@@ -95,7 +95,8 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "hot_copper_ingot", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "basalt_dust",
               "dense_frame", "dense_block", "dense_matrix",
               "copper_charge", "copper_matte", "blister_copper", "copper_anode", "copper_cathode", "copper_foil", "copper_busbar",
-              "water_sludge", "sludge_cake")
+              "water_sludge", "sludge_cake",
+              "cement_feed", "raw_meal", "hot_meal", "clinker_hot", "clinker", "cement")
 
 
 def shard_item_keys():

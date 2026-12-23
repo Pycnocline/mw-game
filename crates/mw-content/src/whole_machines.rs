@@ -11,6 +11,7 @@ use serde_json::json;
 
 /// 全部主题，按模块名排序，一行一个；先后就是登记顺序。
 const TOPICS: &[Topic] = &[
+    crate::cement_items::TOPIC,
     crate::copperworks_items::TOPIC,
     crate::press_line_items::TOPIC,
     crate::rig_stage_items::TOPIC,

@@ -16,6 +16,7 @@ wafer_saw | pearl machine saw steel
 plant_terminal_steel | hull machine heat copper
 plant_terminal_copper | hull machine chip copper
 plant_terminal_water | hull machine chip steel
+plant_terminal_cement | hull machine chip amber
 water_settler | hull port drop water
 water_aerator | hull port wind steel
 water_filter | hull port filter violet

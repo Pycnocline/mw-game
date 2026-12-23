@@ -1255,6 +1255,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:cement",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:cement_feed",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:chair",
       "texture": "item/chair"
     },
@@ -1381,6 +1389,14 @@
     {
       "key": "base:cleansing_cloth",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:clinker",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:clinker_hot",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:clock_block",
@@ -4251,6 +4267,10 @@
       "texture": "item/copper_ingot"
     },
     {
+      "key": "base:hot_meal",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:hot_slab",
       "texture": "item/parcel"
     },
@@ -6605,6 +6625,10 @@
     {
       "key": "base:raw_fish",
       "texture": "item/raw_fish"
+    },
+    {
+      "key": "base:raw_meal",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:raw_meat",

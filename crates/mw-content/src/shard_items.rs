@@ -20,6 +20,7 @@ mod battery_recipes;
 mod building_recipes;
 mod car_recipes;
 mod cell_recipes;
+mod cement_recipes;
 mod charge_recipes;
 mod chip_board_recipes;
 mod comb_recipes;
@@ -230,6 +231,7 @@ pub fn append_shard_items(
     recipes.extend(station_recipes::station_recipes(&all_known));
     recipes.extend(car_recipes::car_recipes(&all_known));
     recipes.extend(alum_recipes::alum_recipes(&all_known));
+    recipes.extend(cement_recipes::cement_recipes(&all_known));
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(

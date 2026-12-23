@@ -1927,6 +1927,7 @@ ui.site.act.print_glass_shop = 图纸：玻璃车间（22×18）
 ui.site.act.print_ship_shop = 图纸：船台车间（41×55）
 ui.site.act.print_ship_hall = 图纸：造船厂房（63×71）
 ui.site.act.print_water_shop = 图纸：净水车间（35×37）
+ui.site.act.print_cement_shop = 图纸：水泥车间（35×36）
 ui.site.act.print_water_hall = 图纸：净水厂房（69×63）
 ui.site.act.print_copper_hall = 图纸：铜厂房（51×33）
 ui.site.act.print_copper_shop = 图纸：铜车间（47×24）

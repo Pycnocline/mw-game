@@ -32,6 +32,12 @@ lye | dust snow
 alum_liquor | dust bronze
 alum_hydroxide | dust pearl
 alumina | dust glass
+cement_feed | dust bronze
+raw_meal | dust pearl
+hot_meal | dust bronze
+clinker_hot | dust bronze
+clinker | dust glass
+cement | dust pearl
 copper_charge | sack bronze
 copper_matte | lump slate
 blister_copper | lump copper

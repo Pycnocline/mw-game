@@ -494,6 +494,13 @@ link	base:catwalk_steel	3ff
 link	base:catwalk_titanium	3ff
 link	base:catwalk_wood	3ff
 link	base:ceiling_lamp	3ff
+link	base:cement_caster_t3	3ff
+link	base:cement_cooler_t3	3ff
+link	base:cement_crusher_t3	3ff
+link	base:cement_finish_mill_t3	3ff
+link	base:cement_kiln_t3	3ff
+link	base:cement_preheater_t3	3ff
+link	base:cement_raw_mill_t3	3ff
 link	base:centrifuge_t1	c00003ff
 link	base:centrifuge_t2	3ff
 link	base:centrifuge_t3	3ff
@@ -1215,6 +1222,7 @@ link	base:plant_siding	c00003ff
 link	base:plant_terminal_alum	c00003ff
 link	base:plant_terminal_battery	c00003ff
 link	base:plant_terminal_car	c00003ff
+link	base:plant_terminal_cement	c00003ff
 link	base:plant_terminal_copper	c00003ff
 link	base:plant_terminal_glass	c00003ff
 link	base:plant_terminal_pack	c00003ff
