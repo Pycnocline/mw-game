@@ -11,6 +11,7 @@ use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
 use crate::inventory_layout::layout;
 use crate::slots::{Containers, Region, SlotEvent, SlotPanel, Target};
+use crate::ui_audio::UiSound;
 use crate::Data;
 
 pub struct InventoryScreen {
@@ -23,6 +24,7 @@ pub struct InventoryScreen {
     dim: usize,
     key: (usize, usize),
     title: &'static str,
+    sounds: Vec<UiSound>,
 }
 
 struct Ctx<'a> {
@@ -172,6 +174,7 @@ impl InventoryScreen {
             } else {
                 "ui.inv.workbench"
             },
+            sounds: Vec::new(),
         }
     }
 
@@ -202,6 +205,7 @@ impl InventoryScreen {
     pub fn event(&mut self, ev: &UiEvent, data: &Data, player: &mut PlayerInv) -> Vec<UiAction> {
         if matches!(ev, UiEvent::Key(Key::Inventory | Key::Escape)) {
             let mut actions = self.close(data.items, player);
+            self.sounds.push(UiSound::Back);
             actions.push(UiAction::Closed);
             return actions;
         }
@@ -222,6 +226,7 @@ impl InventoryScreen {
         let mut actions = Vec::new();
         let first = self.panel.ops.len();
         let events = self.panel.event(ev, data.items, &mut ctx);
+        self.sounds.extend(self.panel.take_sounds());
         // 取成品的记录补上合成格边长，宿主据此翻成 `Craft`。
         let dim = u16::try_from(self.dim).unwrap_or(2);
         for op in self.panel.ops.iter_mut().skip(first) {
@@ -243,7 +248,11 @@ impl InventoryScreen {
                 {
                     ctx.player.sort_main(data.items)
                 }
-                SlotEvent::ToggleLock(i) => ctx.player.toggle_lock(i),
+                SlotEvent::ToggleLock(i) => {
+                    ctx.player.toggle_lock(i);
+                    self.sounds
+                        .push(UiSound::Toggle(ctx.player.locked.contains(&i)));
+                }
                 _ => {}
             }
         }

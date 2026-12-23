@@ -8,7 +8,8 @@ use crate::action::UiAction;
 use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
-use crate::widgets::{button, grid_rects, grid_width, panel, slot};
+use crate::ui_audio::UiSound;
+use crate::widgets::{grid_rects, grid_width, panel, slot, tab, text_field};
 use crate::Data;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,6 +37,7 @@ pub struct RecipeScreen {
     rect: Rect,
     size: (f32, f32),
     pointer: (f32, f32),
+    sounds: Vec<UiSound>,
 }
 
 impl RecipeScreen {
@@ -61,7 +63,13 @@ impl RecipeScreen {
             ),
             size,
             pointer: (0.0, 0.0),
+            sounds: Vec::new(),
         }
+    }
+
+    /// 取出并清空配方查询页产生的界面音效事件。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     /// 直接跳到某个物品，例如在背包里对物品按查询键。
@@ -92,17 +100,36 @@ impl RecipeScreen {
     pub fn event(&mut self, ev: &UiEvent, data: &Data) -> Vec<UiAction> {
         let rows = self.results.len().div_ceil(COLS).saturating_sub(ROWS);
         match *ev {
-            UiEvent::Key(Key::Escape | Key::Recipes) => return vec![UiAction::Closed],
+            UiEvent::Key(Key::Escape | Key::Recipes) => {
+                self.sounds.push(UiSound::Back);
+                return vec![UiAction::Closed];
+            }
             UiEvent::Move { x, y } => self.pointer = (x, y),
             UiEvent::Char(c) if !c.is_control() => self.requery(data.items, |q| q.push(c)),
             UiEvent::Key(Key::Backspace) => self.requery(data.items, |q| {
                 q.pop();
             }),
-            UiEvent::Key(Key::Tab) => self.flip(),
-            UiEvent::Key(Key::Left) => self.page = self.page.saturating_sub(1),
-            UiEvent::Key(Key::Right) => self.page += 1,
+            UiEvent::Key(Key::Tab) => {
+                self.flip();
+                self.sounds.push(UiSound::Tab);
+            }
+            UiEvent::Key(Key::Left) => {
+                let before = self.page;
+                self.page = self.page.saturating_sub(1);
+                if self.page != before {
+                    self.sounds.push(UiSound::Tick);
+                }
+            }
+            UiEvent::Key(Key::Right) => {
+                self.page += 1;
+                self.sounds.push(UiSound::Tick);
+            }
             UiEvent::Scroll(d) => {
-                self.scroll = (self.scroll as i32 + d).clamp(0, rows as i32) as usize
+                let before = self.scroll;
+                self.scroll = (self.scroll as i32 + d).clamp(0, rows as i32) as usize;
+                if self.scroll != before {
+                    self.sounds.push(UiSound::Tick);
+                }
             }
             UiEvent::Press {
                 button: Button::Left,
@@ -114,13 +141,22 @@ impl RecipeScreen {
                     if self.mode == Mode::Tree {
                         self.flow = Some(id);
                     }
-                } else if self.tab(0).contains(x, y) {
-                    (self.mode, self.page) = (Mode::HowToMake, 0);
-                } else if self.tab(1).contains(x, y) {
-                    (self.mode, self.page) = (Mode::UsedFor, 0);
-                } else if self.tab(2).contains(x, y) {
-                    (self.mode, self.page) = (Mode::Tree, 0);
-                    self.flow = self.selected;
+                    self.sounds.push(UiSound::Click);
+                } else if let Some(mode) = [Mode::HowToMake, Mode::UsedFor, Mode::Tree]
+                    .into_iter()
+                    .enumerate()
+                    .find_map(|(i, m)| self.tab(i).contains(x, y).then_some(m))
+                {
+                    let changed = self.mode != mode;
+                    (self.mode, self.page) = (mode, 0);
+                    if mode == Mode::Tree {
+                        self.flow = self.selected;
+                    }
+                    if changed {
+                        self.sounds.push(UiSound::Tab);
+                    } else if mode == Mode::Tree && self.selected.is_some() {
+                        self.sounds.push(UiSound::Click);
+                    }
                 }
             }
             _ => {}
@@ -153,22 +189,9 @@ impl RecipeScreen {
             grid_width(COLS),
             24.0,
         );
-        out.fill(search_box, SLOT);
-        out.frame(search_box, PANEL_EDGE, 1.0);
         let hint = crate::i18n::tr("ui.recipe.search_hint");
-        let (text, color) = if self.query.is_empty() {
-            (hint.as_str(), TEXT_DIM)
-        } else {
-            (self.query.as_str(), TEXT)
-        };
-        out.text(
-            search_box.x + 6.0,
-            search_box.y + 6.0,
-            text,
-            TEXT_SIZE,
-            color,
-            Align::Left,
-        );
+        let hover = search_box.contains(self.pointer.0, self.pointer.1);
+        text_field(out, search_box, &self.query, &hint, true, hover);
         for (r, id) in self.cells() {
             let hover = r.contains(self.pointer.0, self.pointer.1);
             slot(
@@ -188,15 +211,10 @@ impl RecipeScreen {
         .iter()
         .enumerate()
         {
-            let on = i == self.mode as usize;
+            let active = i == self.mode as usize;
             let t = self.tab(i);
-            button(
-                out,
-                t,
-                &crate::i18n::tr(key),
-                on || t.contains(self.pointer.0, self.pointer.1),
-                true,
-            );
+            let hover = t.contains(self.pointer.0, self.pointer.1);
+            tab(out, t, &crate::i18n::tr(key), active, hover);
         }
         let Some(item) = self.selected else {
             out.text(
@@ -210,23 +228,11 @@ impl RecipeScreen {
             return;
         };
         let x = self.rect.x + grid_width(COLS) + 2.0 * PAD;
+        let name = crate::i18n::item_def_name(reg.get(item));
+        out.text(x, self.rect.y + 62.0, name, TITLE_SIZE, TEXT, Align::Left);
         if self.mode == Mode::Tree {
-            out.text(
-                x,
-                self.rect.y + 62.0,
-                crate::i18n::item_def_name(reg.get(item)),
-                TITLE_SIZE,
-                TEXT,
-                Align::Left,
-            );
-            out.text(
-                x,
-                self.rect.y + 90.0,
-                crate::i18n::tr("ui.recipe.tree.open"),
-                TEXT_SIZE,
-                TEXT_DIM,
-                Align::Left,
-            );
+            let msg = crate::i18n::tr("ui.recipe.tree.open");
+            out.text(x, self.rect.y + 90.0, msg, TEXT_SIZE, TEXT_DIM, Align::Left);
             return;
         }
         let list = if self.mode == Mode::HowToMake {
@@ -234,23 +240,9 @@ impl RecipeScreen {
         } else {
             used_for(data.recipes, item, inv)
         };
-        out.text(
-            x,
-            self.rect.y + 62.0,
-            crate::i18n::item_def_name(reg.get(item)),
-            TITLE_SIZE,
-            TEXT,
-            Align::Left,
-        );
         if list.is_empty() {
-            out.text(
-                x,
-                self.rect.y + 90.0,
-                crate::i18n::tr("ui.recipe.none"),
-                TEXT_SIZE,
-                TEXT_DIM,
-                Align::Left,
-            );
+            let msg = crate::i18n::tr("ui.recipe.none");
+            out.text(x, self.rect.y + 90.0, msg, TEXT_SIZE, TEXT_DIM, Align::Left);
             return;
         }
         let page = self.page.min(list.len() - 1);

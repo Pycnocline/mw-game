@@ -10,6 +10,8 @@ mod tip;
 
 use mw_items::ItemId;
 
+use crate::ui_audio::UiSound;
+
 pub(crate) use draw::draw;
 pub(crate) use events::Hit;
 pub use model::{Card, Cell, Page};
@@ -43,9 +45,19 @@ struct View {
 pub struct RecipeWindow {
     view: Option<View>,
     back: Vec<View>,
+    sounds: Vec<UiSound>,
 }
 
 impl RecipeWindow {
+    /// 取出并清空配方窗口产生的界面音效事件。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
+    }
+
+    pub(crate) fn push_sound(&mut self, sound: UiSound) {
+        self.sounds.push(sound);
+    }
+
     pub fn is_open(&self) -> bool {
         self.view.is_some()
     }

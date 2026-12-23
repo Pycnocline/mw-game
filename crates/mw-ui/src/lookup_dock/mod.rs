@@ -13,6 +13,7 @@ use mw_items::{ItemId, ItemRegistry, StationBook};
 
 use crate::draw::Rect;
 use crate::recipe_window::{RecipeWindow, Target};
+use crate::ui_audio::UiSound;
 
 /// 物品格边长，格子之间不留缝。
 pub(crate) const CELL: f32 = 32.0;
@@ -47,6 +48,7 @@ pub struct LookupDock {
     /// 机器等级与流体配方，宿主装入前为空。
     pub(crate) book: Rc<StationBook>,
     pub window: RecipeWindow,
+    sounds: Vec<UiSound>,
 }
 
 /// 查询栏的摆法。
@@ -80,6 +82,17 @@ pub fn place(size: (f32, f32), panel: Rect) -> Option<Placement> {
 }
 
 impl LookupDock {
+    /// 取出并清空查询栏与内部配方窗口产生的界面音效事件。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        let mut out = std::mem::take(&mut self.sounds);
+        out.extend(self.window.take_sounds());
+        out
+    }
+
+    pub(crate) fn push_sound(&mut self, sound: UiSound) {
+        self.sounds.push(sound);
+    }
+
     /// 当前搜索词命中的物品，按类别排序。
     pub fn results(&mut self, reg: &ItemRegistry) -> Rc<[ItemId]> {
         self.cache.order(reg, &self.query, &[])

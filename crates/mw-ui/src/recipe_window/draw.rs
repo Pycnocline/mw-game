@@ -7,13 +7,25 @@ use super::names::{fluid_color, fluid_name, station_item, station_name};
 use super::{Card, Cell, Page};
 use crate::draw::{Align, Color, DrawList, Rect};
 use crate::inventory_screen::fill::FillState;
-use crate::pixel::{arrow, bevel, raised, sunken, ART, RAISED, SUNKEN};
-use crate::skin::{BAD_INK as BAD, BAND, GOOD_INK as OK, INK, INK_DIM};
+use crate::pixel::{arrow, raised, sunken, ART, RAISED, SUNKEN};
 use crate::theme::*;
-use crate::widgets::{count_label, durability_bar};
+use crate::widgets::{button_state, count_label, durability_bar, ButtonState};
 
-const PLUS: Color = Color::rgb(0x4fae62);
-const PLUS_OFF: Color = Color::rgb(0x6d7078);
+fn hover_wash(out: &DrawList) -> Color {
+    out.look
+        .palette()
+        .map_or(SLOT_HOVER.with_alpha(150), |p| p.well_hover.with_alpha(150))
+}
+
+fn surface(out: &mut DrawList, r: Rect) {
+    if out.look.palette().is_some() {
+        raised(out, r, RAISED);
+    } else {
+        out.fill(r, PANEL);
+        out.frame(r, PANEL_EDGE, 2.0);
+        out.frame(r.inset(2.0), PANEL_LIGHT, 1.0);
+    }
+}
 
 fn item_icon(out: &mut DrawList, reg: &ItemRegistry, r: Rect, s: ItemStack) {
     out.item(r.inset(3.0), s.item, Color::rgb(reg.get(s.item).color));
@@ -22,12 +34,18 @@ fn item_icon(out: &mut DrawList, reg: &ItemRegistry, r: Rect, s: ItemStack) {
 }
 
 fn cell(out: &mut DrawList, reg: &ItemRegistry, r: Rect, c: &Cell, hover: bool) {
-    sunken(out, r, SUNKEN);
+    if out.look.palette().is_some() {
+        sunken(out, r, SUNKEN);
+    } else {
+        out.fill(r, SLOT);
+        out.frame(r, PANEL_EDGE, 1.0);
+    }
     match c {
         Cell::Empty => {}
         Cell::Item { stack, missing } => {
             if *missing {
-                out.fill(r.inset(ART), Color(179, 48, 44, 90));
+                let tint = out.look.text(WARN).with_alpha(90);
+                out.fill(r.inset(ART), tint);
             }
             item_icon(out, reg, r, *stack);
         }
@@ -53,36 +71,35 @@ fn cell(out: &mut DrawList, reg: &ItemRegistry, r: Rect, c: &Cell, hover: bool) 
         }
     }
     if hover && *c != Cell::Empty {
-        out.fill(r.inset(ART), Color(255, 255, 255, 60));
+        out.fill(r.inset(ART), hover_wash(out));
+        out.frame(r, ACCENT, 1.0);
     }
 }
 
-fn button(out: &mut DrawList, r: Rect, hover: bool) {
-    raised(out, r, RAISED);
-    if hover {
-        bevel(
-            out,
-            r.inset(ART),
-            Color::rgb(0x8ea2ff),
-            Color::rgb(0x3a4a8c),
-        );
-    }
+fn win_button(out: &mut DrawList, r: Rect, hover: bool, enabled: bool) {
+    let state = ButtonState {
+        hover,
+        enabled,
+        ..ButtonState::default()
+    };
+    button_state(out, r, "", state);
 }
 
 fn step_row(out: &mut DrawList, row: (Rect, Rect), label: &str, pointer: (f32, f32)) {
     let (l, r) = row;
     let strip = Rect::new(l.right() + 4.0, l.y, r.x - l.right() - 8.0, l.h);
-    out.fill(strip, BAND);
+    out.fill(strip, PANEL_LIGHT);
+    let fg = out.look.text(TEXT);
     for (b, right) in [(l, false), (r, true)] {
-        button(out, b, b.contains(pointer.0, pointer.1));
-        arrow(out, b, right, INK);
+        win_button(out, b, b.contains(pointer.0, pointer.1), true);
+        arrow(out, b, right, fg);
     }
     out.text(
         strip.x + strip.w / 2.0,
         strip.y + 3.0,
         label,
         TEXT_SIZE,
-        INK,
+        TEXT,
         Align::Center,
     );
 }
@@ -93,9 +110,17 @@ fn tabs(out: &mut DrawList, reg: &ItemRegistry, l: &Layout, page: &Page, pointer
         let on = i == page.category;
         // 选中的页签高一点，和窗口连在一起。
         let tab = Rect::new(r.x, r.y + if on { 0.0 } else { 3.0 }, r.w, r.h);
-        raised(out, tab, RAISED);
-        if !on {
-            out.fill(tab.inset(2.0 * ART), BAND);
+        if out.look.palette().is_some() {
+            raised(out, tab, RAISED);
+            if !on {
+                out.fill(tab.inset(2.0 * ART), PANEL_LIGHT);
+            }
+        } else {
+            out.fill(tab, if on { PANEL_LIGHT } else { SLOT });
+            out.frame(tab, if on { ACCENT } else { PANEL_EDGE }, 1.0);
+        }
+        if on {
+            out.fill(Rect::new(tab.x, tab.y, tab.w, ART), ACCENT);
         }
         let side = (tab.w - 6.0).min(22.0);
         let icon = Rect::new(tab.x + (tab.w - side) / 2.0, tab.y + 5.0, side, side);
@@ -108,13 +133,14 @@ fn tabs(out: &mut DrawList, reg: &ItemRegistry, l: &Layout, page: &Page, pointer
                     tab.y + 8.0,
                     first,
                     TEXT_SIZE,
-                    INK,
+                    TEXT,
                     Align::Center,
                 );
             }
         }
-        if tab.contains(pointer.0, pointer.1) {
-            out.fill(tab.inset(2.0 * ART), Color(255, 255, 255, 60));
+        if !on && tab.contains(pointer.0, pointer.1) {
+            out.fill(tab.inset(ART), hover_wash(out));
+            out.frame(tab, ACCENT, 1.0);
         }
     }
 }
@@ -126,14 +152,15 @@ fn recipe_card(
     card: &Card,
     pointer: (f32, f32),
 ) {
-    raised(out, place.rect, RAISED);
+    surface(out, place.rect);
     let a = place.arrow;
+    let arrow_c = out.look.text(TEXT_DIM);
     out.fill(
         Rect::new(a.x, a.y + a.h / 2.0 - 4.0, a.w - 10.0, 8.0),
-        INK_DIM,
+        arrow_c,
     );
     let head = Rect::new(a.right() - 12.0, a.y, 12.0, a.h);
-    arrow(out, head, true, INK_DIM);
+    arrow(out, head, true, arrow_c);
     for (r, c) in &place.cells {
         cell(out, reg, *r, c, r.contains(pointer.0, pointer.1));
     }
@@ -145,15 +172,15 @@ fn recipe_card(
             place.rect.y + 8.0,
             label,
             TEXT_SIZE - 1.0,
-            INK_DIM,
+            TEXT_DIM,
             Align::Right,
         );
     }
     if let Some(ok) = card.craftable {
         let (key, color) = if ok {
-            ("ui.recipe.avail.ok", OK)
+            ("ui.recipe.avail.ok", GOOD)
         } else {
-            ("ui.recipe.avail.missing", BAD)
+            ("ui.recipe.avail.missing", WARN)
         };
         let y = if card.process.is_some() {
             place.rect.y + 8.0
@@ -185,7 +212,7 @@ fn recipe_card(
             y,
             line,
             TEXT_SIZE - 1.0,
-            INK_DIM,
+            TEXT_DIM,
             Align::Left,
         );
     }
@@ -193,8 +220,8 @@ fn recipe_card(
 
 fn plus(out: &mut DrawList, r: Rect, state: FillState, pointer: (f32, f32)) {
     let ready = state == FillState::Ready;
-    button(out, r, ready && r.contains(pointer.0, pointer.1));
-    let color = if ready { PLUS } else { PLUS_OFF };
+    win_button(out, r, r.contains(pointer.0, pointer.1), ready);
+    let color = out.look.text(if ready { GOOD } else { TEXT_DIM });
     let c = r.inset(2.0 * ART + 1.0);
     out.fill(Rect::new(c.x, c.y + c.h / 2.0 - ART / 2.0, c.w, ART), color);
     out.fill(Rect::new(c.x + c.w / 2.0 - ART / 2.0, c.y, ART, c.h), color);
@@ -213,20 +240,21 @@ pub(crate) fn draw(
 ) {
     let l = layout(area, page);
     tabs(out, reg, &l, page, pointer);
-    raised(out, l.body, RAISED);
+    surface(out, l.body);
+    let fg = out.look.text(TEXT);
     for (b, right) in [(l.back, false), (l.close, true)] {
-        button(out, b, b.contains(pointer.0, pointer.1));
+        win_button(out, b, b.contains(pointer.0, pointer.1), true);
         if right {
             out.text(
                 b.x + b.w / 2.0,
                 b.y + 3.0,
                 "×",
                 TITLE_SIZE,
-                INK,
+                TEXT,
                 Align::Center,
             );
         } else {
-            arrow(out, b, false, INK);
+            arrow(out, b, false, fg);
         }
     }
     if page.categories.is_empty() {
@@ -236,20 +264,16 @@ pub(crate) fn draw(
             at.y + at.h / 2.0,
             crate::i18n::tr("ui.recipe.none"),
             TEXT_SIZE,
-            INK,
+            TEXT,
             Align::Center,
         );
         return;
     }
-    button(out, l.flow, l.flow.contains(pointer.0, pointer.1));
-    out.text(
-        l.flow.x + l.flow.w / 2.0,
-        l.flow.y + 5.0,
-        crate::i18n::tr("ui.flow.open"),
-        TEXT_SIZE,
-        INK,
-        Align::Center,
-    );
+    let flow_state = ButtonState {
+        hover: l.flow.contains(pointer.0, pointer.1),
+        ..ButtonState::default()
+    };
+    button_state(out, l.flow, &crate::i18n::tr("ui.flow.open"), flow_state);
     let mut title = station_name(reg, page.station());
     if let Some(t) = tier {
         title = crate::i18n::tr_args(

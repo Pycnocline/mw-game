@@ -3,6 +3,7 @@
 use super::{Mode, QuickScreen, WHEEL_PAGES, WHEEL_SLOTS};
 use crate::action::UiAction;
 use crate::input::{Button, Key, UiEvent};
+use crate::ui_audio::UiSound;
 
 /// 搜索框最多收多少个字。
 const QUERY_MAX: usize = 24;
@@ -35,7 +36,10 @@ impl QuickScreen {
                     }
                 }
             }
-            UiEvent::Key(Key::Escape) => return Self::close(None),
+            UiEvent::Key(Key::Escape) => {
+                self.sounds.push(UiSound::Back);
+                return Self::close(None);
+            }
             _ if self.mode == Mode::Wheel => return self.wheel_event(ev),
             _ => return self.list_event(ev),
         }
@@ -46,12 +50,21 @@ impl QuickScreen {
         match *ev {
             UiEvent::Scroll(d) => {
                 let pages = WHEEL_PAGES as i32;
-                self.page = (self.page as i32 + d.signum()).rem_euclid(pages) as usize;
+                let next = (self.page as i32 + d.signum()).rem_euclid(pages) as usize;
+                if next != self.page {
+                    self.page = next;
+                    self.sounds.push(UiSound::Tab);
+                }
             }
             UiEvent::Press {
                 button: Button::Left,
                 ..
-            } => self.drag = self.wheel_at().map(|i| self.page * WHEEL_SLOTS + i),
+            } => {
+                self.drag = self.wheel_at().map(|i| self.page * WHEEL_SLOTS + i);
+                if self.drag.is_some() {
+                    self.sounds.push(UiSound::Click);
+                }
+            }
             UiEvent::Press {
                 button: Button::Right,
                 ..
@@ -65,6 +78,7 @@ impl QuickScreen {
                         hint: String::new(),
                     });
                     self.cursor = 0;
+                    self.sounds.push(UiSound::Click);
                 }
             }
             UiEvent::Release {
@@ -90,6 +104,7 @@ impl QuickScreen {
         let Some(id) = self.matches().get(i).map(|e| e.id.clone()) else {
             return vec![];
         };
+        self.sounds.push(UiSound::Click);
         match self.mode {
             Mode::Assign(slot) => {
                 self.slots[slot] = id;
@@ -127,11 +142,27 @@ impl QuickScreen {
             UiEvent::Key(Key::Number(n)) if self.mode == Mode::Menu => {
                 return self.choose(usize::from(n).wrapping_sub(1));
             }
-            UiEvent::Key(Key::Up) => self.cursor = self.cursor.saturating_sub(1),
-            UiEvent::Key(Key::Down) => self.cursor = (self.cursor + 1).min(count.saturating_sub(1)),
+            UiEvent::Key(Key::Up) => {
+                let next = self.cursor.saturating_sub(1);
+                if next != self.cursor {
+                    self.cursor = next;
+                    self.sounds.push(UiSound::Tick);
+                }
+            }
+            UiEvent::Key(Key::Down) => {
+                let next = (self.cursor + 1).min(count.saturating_sub(1));
+                if next != self.cursor {
+                    self.cursor = next;
+                    self.sounds.push(UiSound::Tick);
+                }
+            }
             UiEvent::Scroll(d) => {
-                let next = self.cursor as i32 + d.signum();
-                self.cursor = next.clamp(0, count.saturating_sub(1) as i32) as usize;
+                let next = (self.cursor as i32 + d.signum())
+                    .clamp(0, count.saturating_sub(1) as i32) as usize;
+                if next != self.cursor {
+                    self.cursor = next;
+                    self.sounds.push(UiSound::Tick);
+                }
             }
             UiEvent::Key(Key::Enter) => return self.choose(self.cursor),
             _ => {}

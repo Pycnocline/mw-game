@@ -12,6 +12,7 @@ use std::rc::Rc;
 use mw_items::flow::{FlowBook, Graph, Res};
 use mw_items::Inventory;
 
+use crate::ui_audio::UiSound;
 use layout::Layout;
 
 /// 超过这么多节点时默认只展开靠近目标的几层。
@@ -41,6 +42,7 @@ pub struct FlowView {
     camera: Option<Camera>,
     pointer: (f32, f32),
     drag: Option<(f32, f32)>,
+    sounds: Vec<UiSound>,
 }
 
 /// 图上坐标到屏幕坐标。
@@ -76,7 +78,14 @@ impl FlowView {
             camera: None,
             pointer: (-1.0, -1.0),
             drag: None,
+            sounds: Vec::new(),
         })
+    }
+
+    /// 取出并清空流程图产生的界面音效事件（待 `ui_lookup.rs` 统一汇总排空）。
+    #[allow(dead_code)]
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     fn graph(&self, inv: &Inventory) -> Graph {

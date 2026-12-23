@@ -5,6 +5,7 @@
 
 use crate::draw::{Align, Color, DrawList, Rect};
 use crate::theme::*;
+use crate::widgets;
 use mw_items::ItemId;
 
 /// 一张信息卡的内容。
@@ -19,18 +20,21 @@ pub struct LookCard {
 const ICON: f32 = 28.0;
 const LINE: f32 = 16.0;
 
-fn text_width(t: &str) -> f32 {
-    t.chars()
-        .map(|c| if c.is_ascii() { 7.0 } else { 13.0 })
-        .sum()
-}
-
-/// 信息卡占的矩形：屏幕上方居中。
+/// 信息卡占的矩形：屏幕上方居中，过长文本按窄屏安全收束。
 pub fn card_rect(card: &LookCard, size: (f32, f32)) -> Rect {
-    let text = card.lines.iter().map(|l| text_width(l)).fold(0.0, f32::max);
-    let w = text + ICON + 24.0;
+    let text = card
+        .lines
+        .iter()
+        .enumerate()
+        .map(|(i, l)| {
+            let sz = if i == 0 { TEXT_SIZE + 3.0 } else { TEXT_SIZE };
+            widgets::text_width_at(l, sz)
+        })
+        .fold(0.0, f32::max);
+    let max_w = (size.0 - 16.0).max(ICON + 24.0);
+    let w = (text + ICON + 24.0).min(max_w);
     let h = (card.lines.len() as f32 * LINE + 14.0).max(ICON + 14.0);
-    Rect::new(((size.0 - w) / 2.0).floor(), 10.0, w, h)
+    Rect::new(((size.0 - w) / 2.0).floor().max(0.0), 10.0, w, h)
 }
 
 pub fn draw(card: &LookCard, reg: &mw_items::ItemRegistry, size: (f32, f32), out: &mut DrawList) {
@@ -38,8 +42,22 @@ pub fn draw(card: &LookCard, reg: &mw_items::ItemRegistry, size: (f32, f32), out
         return;
     }
     let r = card_rect(card, size);
-    out.fill(r, PANEL_EDGE.with_alpha(215));
-    out.frame(r, ACCENT_DIM, 1.0);
+    let (bg, border, border_w, title_c, id_c, body_c) = if let Some(p) = out.look.palette() {
+        let bw = if out.look.flat() { 1.0 } else { 2.0 };
+        (
+            p.panel.with_alpha(TIP_BG.3),
+            p.accent,
+            bw,
+            p.ink,
+            p.accent,
+            p.dim,
+        )
+    } else {
+        (TIP_BG, ACCENT, 1.5, TEXT, ACCENT, TEXT_DIM)
+    };
+    let look = std::mem::take(&mut out.look);
+    out.fill(r, bg);
+    out.frame(r, border, border_w);
     if let Some(item) = card.icon {
         let icon = Rect::new(r.x + 8.0, r.y + 8.0, ICON, ICON);
         out.item(icon, item, Color::rgb(reg.get(item).color));
@@ -47,11 +65,11 @@ pub fn draw(card: &LookCard, reg: &mw_items::ItemRegistry, size: (f32, f32), out
     let x = r.x + 16.0 + ICON;
     for (i, line) in card.lines.iter().enumerate() {
         let (size, color) = match i {
-            0 => (TEXT_SIZE + 3.0, TEXT),
-            1 => (TEXT_SIZE, ACCENT),
-            _ => (TEXT_SIZE, TEXT_DIM),
+            0 => (TEXT_SIZE + 3.0, title_c),
+            1 => (TEXT_SIZE, id_c),
+            _ => (TEXT_SIZE, body_c),
         };
-        out.text(
+        out.plain_text(
             x,
             r.y + 7.0 + i as f32 * LINE,
             line,
@@ -60,4 +78,5 @@ pub fn draw(card: &LookCard, reg: &mw_items::ItemRegistry, size: (f32, f32), out
             Align::Left,
         );
     }
+    out.look = look;
 }

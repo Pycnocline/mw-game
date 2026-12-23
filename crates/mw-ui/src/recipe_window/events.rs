@@ -78,13 +78,42 @@ impl RecipeWindow {
     /// 点击的效果；“摆进合成格”由外层处理。
     pub(crate) fn act(&mut self, hit: &Hit, uses: bool, page: &Page) {
         match hit {
-            Hit::Back => self.go_back(),
-            Hit::Close => self.close(),
-            Hit::Tab(i) => self.set_category(*i),
-            Hit::Category(step) => self.step_category(*step, page.categories.len()),
-            Hit::Page(step) => self.step_page(*step, page.pages),
-            Hit::Cell(c) => self.follow(c, uses),
-            Hit::Plus(_) | Hit::Flow | Hit::Body => {}
+            Hit::Back => {
+                self.go_back();
+                self.push_sound(crate::ui_audio::UiSound::Back);
+            }
+            Hit::Close => {
+                self.close();
+                self.push_sound(crate::ui_audio::UiSound::Back);
+            }
+            Hit::Tab(i) => {
+                if *i != page.category {
+                    self.set_category(*i);
+                    self.push_sound(crate::ui_audio::UiSound::Tab);
+                }
+            }
+            Hit::Category(step) => {
+                self.step_category(*step, page.categories.len());
+                self.push_sound(if page.categories.len() > 1 {
+                    crate::ui_audio::UiSound::Tab
+                } else {
+                    crate::ui_audio::UiSound::Denied
+                });
+            }
+            Hit::Page(step) => {
+                self.step_page(*step, page.pages);
+                self.push_sound(if page.pages > 1 {
+                    crate::ui_audio::UiSound::Tab
+                } else {
+                    crate::ui_audio::UiSound::Denied
+                });
+            }
+            Hit::Cell(c) => {
+                self.follow(c, uses);
+                self.push_sound(crate::ui_audio::UiSound::Click);
+            }
+            Hit::Flow => self.push_sound(crate::ui_audio::UiSound::Click),
+            Hit::Plus(_) | Hit::Body => {}
         }
     }
 }

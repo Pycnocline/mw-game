@@ -6,6 +6,7 @@ use super::{DockMode, LookupDock, Placement};
 use crate::action::UiAction;
 use crate::input::{Button, Key, UiEvent};
 use crate::recipe_window::Target;
+use crate::ui_audio::UiSound;
 
 impl LookupDock {
     /// 处理一个事件。返回 `None` 表示查询栏不要它，交给下面的窗口；
@@ -36,11 +37,16 @@ impl LookupDock {
             }
             UiEvent::Key(Key::Escape | Key::Enter) if self.focus => {
                 self.focus = false;
+                self.push_sound(UiSound::Back);
                 Some(vec![])
             }
             UiEvent::Scroll(d) if inside => {
                 let pages = self.pages(place.rect, reg, marks);
+                let before = self.page;
                 self.turn(d.signum(), pages);
+                if self.page != before {
+                    self.push_sound(UiSound::Tick);
+                }
                 Some(vec![])
             }
             UiEvent::Press { button, shift } if inside => {
@@ -78,23 +84,30 @@ impl LookupDock {
             return false;
         };
         let key = &reg.get(id).key;
-        match marks.iter().position(|k| k == key) {
+        let added = match marks.iter().position(|k| k == key) {
             Some(i) => {
                 marks.remove(i);
+                false
             }
-            None => marks.push(key.clone()),
-        }
+            None => {
+                marks.push(key.clone());
+                true
+            }
+        };
+        self.push_sound(UiSound::Toggle(added));
         true
     }
 
     fn press(&mut self, place: Placement, button: Button, reg: &ItemRegistry, marks: &[String]) {
         let (x, y) = self.pointer;
         let rect = place.rect;
+        let was_focus = self.focus;
         self.focus = Self::search_box(rect, place.mark).contains(x, y);
         let (prev, next) = Self::arrows(rect);
         if place.mark.contains(x, y) {
             self.only_marks = !self.only_marks;
             self.page = 0;
+            self.push_sound(UiSound::Toggle(self.only_marks));
         } else if let Some(id) = self.cell_at(place, reg, marks) {
             // 左键看怎么做，右键看能用来做什么。
             let mode = if button == Button::Right {
@@ -103,14 +116,28 @@ impl LookupDock {
                 DockMode::HowToMake
             };
             self.show(id, mode);
+            self.push_sound(UiSound::Click);
         } else if prev.contains(x, y) {
             let pages = self.pages(rect, reg, marks);
             self.turn(-1, pages);
+            self.push_sound(if pages > 1 {
+                UiSound::Tab
+            } else {
+                UiSound::Denied
+            });
         } else if next.contains(x, y) {
             let pages = self.pages(rect, reg, marks);
             self.turn(1, pages);
+            self.push_sound(if pages > 1 {
+                UiSound::Tab
+            } else {
+                UiSound::Denied
+            });
         } else if Self::fluids_button(rect).contains(x, y) {
             self.window.open(Target::AllFluids);
+            self.push_sound(UiSound::Click);
+        } else if self.focus && !was_focus {
+            self.push_sound(UiSound::Click);
         }
     }
 }

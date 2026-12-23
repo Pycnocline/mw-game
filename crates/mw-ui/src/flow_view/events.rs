@@ -7,6 +7,7 @@ use super::layout::CARD_W;
 use super::{Camera, FlowView, Scene, COUNTS, HEADER};
 use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
+use crate::ui_audio::UiSound;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Control {
@@ -79,7 +80,10 @@ impl FlowView {
     /// 返回 `true` 表示关掉流程图。
     pub(crate) fn event(&mut self, ev: &UiEvent, inv: &Inventory) -> bool {
         match *ev {
-            UiEvent::Key(Key::Escape | Key::Inventory | Key::Recipes) => return true,
+            UiEvent::Key(Key::Escape | Key::Inventory | Key::Recipes) => {
+                self.sounds.push(UiSound::Back);
+                return true;
+            }
             UiEvent::Key(Key::Backspace) => self.go_back(),
             UiEvent::Move { x, y } => {
                 if let (Some(from), Some(c)) = (self.drag, self.camera.as_mut()) {
@@ -111,6 +115,7 @@ impl FlowView {
     fn go_back(&mut self) {
         if let Some(res) = self.back.pop() {
             self.retarget(res);
+            self.sounds.push(UiSound::Back);
         }
     }
 
@@ -137,6 +142,7 @@ impl FlowView {
                 if node.res != self.target {
                     self.back.push(self.target);
                     self.retarget(node.res);
+                    self.sounds.push(UiSound::Click);
                 }
                 return false;
             }
@@ -144,6 +150,7 @@ impl FlowView {
                 let next = self.book.next_way(node.res, node.way);
                 self.choices.insert(node.res, next);
                 self.keep(&s, at, r);
+                self.sounds.push(UiSound::Tab);
                 return false;
             }
         }
@@ -166,9 +173,11 @@ impl FlowView {
                 }
             }
         }
-        if !self.toggled.remove(&res) {
+        let added = !self.toggled.remove(&res);
+        if added {
             self.toggled.insert(res);
         }
+        self.sounds.push(UiSound::Toggle(added));
         self.keep(s, at, r);
     }
 
@@ -190,16 +199,39 @@ impl FlowView {
     fn control(&mut self, control: Control, inv: &Inventory) -> bool {
         let now = COUNTS.iter().position(|&n| n == self.count).unwrap_or(0);
         match control {
-            Control::Close => return true,
+            Control::Close => {
+                self.sounds.push(UiSound::Back);
+                return true;
+            }
             Control::Back => self.go_back(),
-            Control::Fewer => self.count = COUNTS[now.saturating_sub(1)],
-            Control::More => self.count = COUNTS[(now + 1).min(COUNTS.len() - 1)],
+            Control::Fewer => {
+                let next = COUNTS[now.saturating_sub(1)];
+                self.sounds.push(if next != self.count {
+                    UiSound::Click
+                } else {
+                    UiSound::Denied
+                });
+                self.count = next;
+            }
+            Control::More => {
+                let next = COUNTS[(now + 1).min(COUNTS.len() - 1)];
+                self.sounds.push(if next != self.count {
+                    UiSound::Click
+                } else {
+                    UiSound::Denied
+                });
+                self.count = next;
+            }
             Control::All => {
                 self.all = !self.all;
                 self.toggled.clear();
                 self.camera = None;
+                self.sounds.push(UiSound::Toggle(self.all));
             }
-            Control::Fit => self.camera = Some(self.fit(&self.scene(inv).layout, 0.2)),
+            Control::Fit => {
+                self.camera = Some(self.fit(&self.scene(inv).layout, 0.2));
+                self.sounds.push(UiSound::Click);
+            }
         }
         false
     }

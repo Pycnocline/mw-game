@@ -8,6 +8,7 @@ mod events;
 
 use crate::keybinds::{key_label, Action};
 use crate::settings::Settings;
+use crate::ui_audio::UiSound;
 
 /// 一圈的格数。
 pub const WHEEL_SLOTS: usize = 8;
@@ -51,6 +52,7 @@ pub struct QuickScreen {
     slots: Vec<String>,
     /// 轮盘上按下鼠标时的格子，松开在另一格就对调。
     drag: Option<usize>,
+    sounds: Vec<UiSound>,
 }
 
 /// 能从弹出页执行的自带动作：按一下就完成的那些。
@@ -108,7 +110,13 @@ impl QuickScreen {
             page: 0,
             slots: Vec::new(),
             drag: None,
+            sounds: Vec::new(),
         }
+    }
+
+    /// 取出并清空弹出页产生的界面音效事件。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     /// 轮盘。

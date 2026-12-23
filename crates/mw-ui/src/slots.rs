@@ -11,6 +11,7 @@ use crate::slot_ops::{
     record, record_n, KIND_CLICK, KIND_CRAFT, KIND_LOCK, KIND_QUICK, KIND_SORT, KIND_SWAP,
     KIND_THROW,
 };
+use crate::ui_audio::UiSound;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Region {
@@ -83,6 +84,7 @@ pub struct SlotPanel {
     drag: Option<Drag>,
     /// 自上次取走以来对主背包做过的操作，按发生顺序。
     pub ops: Vec<SlotOp>,
+    sounds: Vec<UiSound>,
 }
 
 impl SlotPanel {
@@ -91,6 +93,11 @@ impl SlotPanel {
             slots,
             ..Self::default()
         }
+    }
+
+    /// 取出并清空待播放的格子交互音效事件。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     pub fn hit(&self) -> Option<Target> {
@@ -133,6 +140,7 @@ impl SlotPanel {
                 self.drag = None;
                 if let Some(t) = self.hit().filter(|t| t.region != Region::Result) {
                     Self::move_all_same(&self.slots, reg, ctx, t, &mut self.ops);
+                    self.sounds.push(UiSound::Click);
                     out.push(SlotEvent::Changed);
                 }
             }
@@ -145,6 +153,7 @@ impl SlotPanel {
                         collect_to_cursor(reg, inv, cur);
                         record(&mut self.ops, t, KIND_CLICK, 0, 2);
                         ctx.changed();
+                        self.sounds.push(UiSound::Click);
                         out.push(SlotEvent::Changed);
                     }
                 }
@@ -169,6 +178,7 @@ impl SlotPanel {
                             n as u16 - 1,
                             0,
                         );
+                        self.sounds.push(UiSound::Click);
                         out.push(SlotEvent::Changed);
                     }
                 }
@@ -229,6 +239,7 @@ impl SlotPanel {
                         0,
                         0,
                     );
+                    self.sounds.push(UiSound::Click);
                     out.push(SlotEvent::Sort)
                 }
                 (b, Some(c)) if c.data.is_none() => {
@@ -239,6 +250,7 @@ impl SlotPanel {
                         index: 0,
                     };
                     record_n(&mut self.ops, at, KIND_THROW, 0, 0, n);
+                    self.sounds.push(UiSound::Click);
                     out.push(SlotEvent::Dropped(c.with_count(n)));
                 }
                 _ => {}
@@ -270,6 +282,7 @@ impl SlotPanel {
             click(reg, ctx, t, button, &mut self.ops);
         }
         ctx.changed();
+        self.sounds.push(UiSound::Click);
         out.push(SlotEvent::Changed);
     }
 }

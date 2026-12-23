@@ -4,16 +4,25 @@ use mw_items::expand::STRAP_SLOTS;
 use mw_items::ItemStack;
 
 use crate::draw::{Color, DrawList, Rect};
+use crate::pixel::{sunken, SUNKEN};
+use crate::skin::Look;
 use crate::slots::{Region, SlotPanel, Target};
+use crate::theme::{PANEL_EDGE, SLOT};
 use crate::widgets;
 
-const GHOST: Color = Color(0, 0, 0, 70);
-/// 深色格子上用浅色剪影。
-const GHOST_DARK: Color = Color(255, 255, 255, 50);
+/// 浅灰/亮色槽位上使用深色半透明剪影。
+const GHOST_LIGHT: Color = Color(0, 0, 0, 70);
+/// 深色槽位（原生深青灰与现代暗）上使用浅色半透明剪影。
+const GHOST_DARK: Color = Color(255, 255, 255, 64);
 
-/// 黑底框里一个戴安全帽的工人。按 38×72 的小格画，每格两个界面单位。
+/// 凹槽底框里一个戴安全帽的工人。按 38×72 的小格画，每格两个界面单位。
 pub(super) fn draw(out: &mut DrawList, frame: Rect) {
-    out.fill(frame, Color::rgb(0x000000));
+    if out.look.palette().is_some() {
+        sunken(out, frame, SUNKEN);
+    } else {
+        out.fill(frame, SLOT);
+        out.frame(frame, PANEL_EDGE, 1.0);
+    }
     // 列、行、宽、高、颜色。
     const PARTS: [(u8, u8, u8, u8, u32); 15] = [
         (12, 7, 14, 6, 0xe0a63a),
@@ -80,16 +89,15 @@ pub(super) fn draw_marks(
     panel: &SlotPanel,
     stack_at: &dyn Fn(Target) -> Option<ItemStack>,
 ) {
+    let ghost = match out.look {
+        Look::Raw | Look::Dark => GHOST_DARK,
+        Look::Classic | Look::Light => GHOST_LIGHT,
+    };
     for &(r, t) in &panel.slots {
         if equipment(t).is_none() || stack_at(t).is_some() {
             continue;
         }
         let mut mark = |x: f32, y: f32, w: f32, h: f32| {
-            let ghost = if out.look == crate::skin::Look::Dark {
-                GHOST_DARK
-            } else {
-                GHOST
-            };
             out.fill(Rect::new(r.x + x, r.y + y, w, h), ghost);
         };
         match t.region {

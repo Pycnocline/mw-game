@@ -13,7 +13,8 @@ use crate::input::{Button, Key, UiEvent};
 use crate::inventory_screen::InventoryScreen;
 use crate::pack_ui::UiScope;
 use crate::theme::*;
-use crate::widgets::{button, grid_rects, grid_width};
+use crate::ui_audio::UiSound;
+use crate::widgets::{grid_rects, grid_width, tab};
 use crate::Data;
 
 const COLS: usize = 9;
@@ -36,6 +37,7 @@ pub struct CreativeScreen {
     pub(crate) pointer: (f32, f32),
     /// 自上次取走以来的物品栏操作，见 `crate::slot_ops`。
     pub ops: Vec<crate::slot_ops::SlotOp>,
+    sounds: Vec<UiSound>,
 }
 
 impl CreativeScreen {
@@ -71,9 +73,15 @@ impl CreativeScreen {
             size,
             pointer: (0.0, 0.0),
             ops: Vec::new(),
+            sounds: Vec::new(),
         };
         s.requery(reg);
         s
+    }
+
+    /// 取出并清空创造界面产生的界面音效事件。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     /// 当前可见标签名称，末项为“背包”。
@@ -146,12 +154,19 @@ impl CreativeScreen {
         Rect::new(r.right() - PAD - SLOT_SIZE, y, SLOT_SIZE, SLOT_SIZE)
     }
 
+    fn set_scroll(&mut self, next: usize) {
+        if next != self.scroll {
+            self.scroll = next;
+            self.sounds.push(UiSound::Tick);
+        }
+    }
+
     pub fn event(&mut self, ev: &UiEvent, data: &Data, player: &mut PlayerInv) -> Vec<UiAction> {
         let reg = data.items;
         if let UiEvent::Move { x, y } = *ev {
             self.pointer = (x, y);
             if self.dragging {
-                self.scroll = self.scroll_at(self.rect(), y);
+                self.set_scroll(self.scroll_at(self.rect(), y));
             }
         }
         if let UiEvent::Release { .. } = ev {
@@ -169,7 +184,9 @@ impl CreativeScreen {
             }
         }
         if self.tab == self.bag() {
-            return self.inner.event(ev, data, player);
+            let actions = self.inner.event(ev, data, player);
+            self.sounds.extend(self.inner.take_sounds());
+            return actions;
         }
         let panel = self.rect();
         let rows = self.results.len().div_ceil(COLS).saturating_sub(ROWS);
@@ -178,10 +195,15 @@ impl CreativeScreen {
             UiEvent::Key(Key::Escape) if self.focused && !self.query.is_empty() => {
                 self.query.clear();
                 self.requery(reg);
+                self.sounds.push(UiSound::Click);
             }
-            UiEvent::Key(Key::Escape) if self.focused => self.focused = false,
+            UiEvent::Key(Key::Escape) if self.focused => {
+                self.focused = false;
+                self.sounds.push(UiSound::Back);
+            }
             UiEvent::Key(Key::Escape | Key::Inventory) => {
                 player.cursor.0 = None;
+                self.sounds.push(UiSound::Back);
                 return vec![UiAction::Closed];
             }
             UiEvent::Key(Key::PrevPage) if !self.focused => {
@@ -202,16 +224,22 @@ impl CreativeScreen {
                 self.requery(reg);
             }
             UiEvent::Scroll(d) => {
-                self.scroll = (self.scroll as i32 + d).clamp(0, rows as i32) as usize
+                self.set_scroll((self.scroll as i32 + d).clamp(0, rows as i32) as usize);
             }
             UiEvent::Press {
                 button: Button::Left,
                 ..
             } if self.bar(panel).contains(self.pointer.0, self.pointer.1) => {
                 self.dragging = true;
-                self.scroll = self.scroll_at(panel, self.pointer.1);
+                self.set_scroll(self.scroll_at(panel, self.pointer.1));
             }
-            UiEvent::Press { button, shift } => self.press(button, shift, panel, reg, player),
+            UiEvent::Press { button, shift } => {
+                let (was_focus, ops_before) = (self.focused, self.ops.len());
+                self.press(button, shift, panel, reg, player);
+                if self.ops.len() > ops_before || (self.focused && !was_focus) {
+                    self.sounds.push(UiSound::Click);
+                }
+            }
             _ => {}
         }
         vec![]
@@ -239,6 +267,7 @@ impl CreativeScreen {
         if self.tab != tab {
             self.tab = tab;
             self.requery(data.items);
+            self.sounds.push(UiSound::Tab);
         }
         actions
     }
@@ -252,8 +281,9 @@ impl CreativeScreen {
             self.draw_creative(reg, player, r, out);
         }
         for (i, t) in self.tab_rects(r).into_iter().enumerate() {
-            let on = i == self.tab || t.contains(self.pointer.0, self.pointer.1);
-            button(out, t, &crate::i18n::tr(&self.tabs[i].0), on, true);
+            let active = i == self.tab;
+            let hover = t.contains(self.pointer.0, self.pointer.1);
+            tab(out, t, &crate::i18n::tr(&self.tabs[i].0), active, hover);
         }
     }
 
