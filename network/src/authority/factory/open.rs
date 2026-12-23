@@ -12,24 +12,37 @@ use std::collections::{BTreeMap, VecDeque};
 use std::sync::Arc;
 
 impl FactoryHost {
-    /// 按装配计划开服：计划里没有机器包时为 `None`。物品与配方表按计划另建一份，编号与玩家背包用的一致。
+    /// 不带存档物品顺序的 [`Self::for_plan_ordered`]。
+    #[cfg(test)]
     pub(in crate::authority) fn for_plan(
         plan: &mw_runtime::PackPlan,
         registry: &Registry,
+        time: (i64, u64),
+        store: &mut DirStore,
+    ) -> Result<Option<Self>> {
+        Self::for_plan_ordered(plan, registry, time, &[], store)
+    }
+
+    /// 按装配计划开服：计划里没有机器包时为 `None`。物品与配方表按计划另建一份，
+    /// `order` 是存档的物品键表，编号与玩家背包用的一致。
+    pub(in crate::authority) fn for_plan_ordered(
+        plan: &mw_runtime::PackPlan,
+        registry: &Registry,
         (seed, now_ms): (i64, u64),
+        order: &[String],
         store: &mut DirStore,
     ) -> Result<Option<Self>> {
         if !plan.contains("machine") {
             return Ok(None);
         }
-        let (items, recipes) = crate::authority::pack_wire::build(plan)?;
+        let (items, recipes) = crate::authority::pack_wire::build_ordered(plan, order)?;
         let rev = domain::load_rev(store)?;
         let saved_chunks = chunks::load(store)?;
         let clock = clock::load(store)?.unwrap_or(now_ms);
         let mut host = Self::open_checked(registry, items, &recipes, seed, Some(store), clock)?;
         if let Some(h) = host.as_mut() {
             h.origin.plan = plan.clone();
-            h.open_vault(plan, registry, store);
+            h.open_vault(plan, registry, order, store);
             h.rev = rev;
             h.resume = match saved_chunks {
                 Some(list) => list,

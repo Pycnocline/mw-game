@@ -14,11 +14,12 @@ use std::sync::Arc;
 pub(super) fn catalog(
     plan: &PackPlan,
     given: Option<Arc<ItemRegistry>>,
+    order: &[String],
 ) -> Result<(Arc<ItemRegistry>, Arc<RecipeRegistry>)> {
     if let Some(items) = given {
         return Ok((items, Arc::default()));
     }
-    let (items, recipes) = build(plan)?;
+    let (items, recipes) = build_ordered(plan, order)?;
     Ok((Arc::new(items), Arc::new(recipes)))
 }
 
@@ -30,9 +31,19 @@ fn fill(plan: &PackPlan, catalog: &mut Catalog) -> Result<()> {
     Ok(())
 }
 
+/// 不带存档顺序的 [`build_ordered`]。
+#[cfg(test)]
+pub(super) fn build(plan: &PackPlan) -> Result<(ItemRegistry, RecipeRegistry)> {
+    build_ordered(plan, &[])
+}
+
 /// 按计划建一份物品与配方表：基础沙盒、各包物品，再接各包的后置物品（工业分片），旧编号不变。
 /// 单机同样的追加顺序（见 `mw-play` 的 `registry_setup`），所以两边物品编号一致。
-pub(super) fn build(plan: &PackPlan) -> Result<(ItemRegistry, RecipeRegistry)> {
+/// `order` 是存档记下的物品键表（见 [`Catalog::build_ordered`]），没有时给空。
+pub(super) fn build_ordered(
+    plan: &PackPlan,
+    order: &[String],
+) -> Result<(ItemRegistry, RecipeRegistry)> {
     let mut catalog = Catalog::default();
     fill(plan, &mut catalog)?;
     let mut probe = Catalog::default();
@@ -50,7 +61,7 @@ pub(super) fn build(plan: &PackPlan) -> Result<(ItemRegistry, RecipeRegistry)> {
             .map_err(|e| anyhow::anyhow!("voyage items {e:?}"))?;
     }
     catalog
-        .build()
+        .build_ordered(order)
         .map_err(|e| anyhow::anyhow!("pack catalog {e:?}"))
 }
 

@@ -36,6 +36,11 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
             diet_saved = st.diets.stage_save(&mut store)?;
             Ok(())
         })
+        .and_then(|()| {
+            // 按编号记物品的域靠这张表换版不错位。
+            let order = mw_items::encode_order(st.players.registry());
+            Ok(store.write_state(mw_items::ORDER_DOMAIN, &order)?)
+        })
         .and_then(|()| super::packs::save(&mut store, &st.world, &st.pack_history))
         .and_then(|()| st.wildlife.save(&mut store))
         .and_then(|()| st.circuit.save(&mut store))

@@ -1,33 +1,27 @@
 //! 随档保存的物品键表。读档时按它分配编号，见 [`mw_items::Catalog::build_ordered`]。
 
 use super::Saving;
-use mw_items::ItemRegistry;
+use mw_items::{ItemRegistry, ORDER_DOMAIN};
 use mw_save::StateStore;
-
-/// 记录所在的状态域，只写在主维度：各维度共用一张物品表。
-const DOMAIN: &str = "host-item-order";
 
 impl Saving {
     /// 存档里记的物品顺序；没记过时为空。读不出时报错，不拿默认顺序顶上。
     pub(crate) fn item_order(&self) -> Result<Vec<String>, String> {
         let bytes = self
             .source
-            .with_store(|s| s.read_state(DOMAIN))
+            .with_store(|s| s.read_state(ORDER_DOMAIN))
             .map_err(|e| format!("物品顺序：{e}"))?;
-        let Some(bytes) = bytes else {
-            return Ok(Vec::new());
-        };
-        let text = String::from_utf8(bytes).map_err(|_| "物品顺序不是文本")?;
-        Ok(text.lines().map(str::to_owned).collect())
+        bytes.map_or(Ok(Vec::new()), |b| {
+            mw_items::decode_order(&b).map_err(|e| format!("物品顺序：{e:?}"))
+        })
     }
 }
 
 /// 写下 `items` 当前的顺序。`store` 须是主维度的。
 pub(crate) fn write(store: &mut dyn StateStore, items: &ItemRegistry) -> Result<(), String> {
-    let keys: Vec<&str> = items.ids().map(|id| items.get(id).key.as_str()).collect();
     store
-        .write_state(DOMAIN, keys.join("\n").as_bytes())
-        .map_err(|e| format!("{DOMAIN}：{e}"))
+        .write_state(ORDER_DOMAIN, &mw_items::encode_order(items))
+        .map_err(|e| format!("{ORDER_DOMAIN}：{e}"))
 }
 
 #[cfg(test)]
@@ -65,7 +59,7 @@ mod tests {
         drop(g);
         let mut store = DirStore::open(&dir, registry.as_ref()).unwrap();
         store
-            .write_state(DOMAIN, older.join("\n").as_bytes())
+            .write_state(ORDER_DOMAIN, older.join("\n").as_bytes())
             .unwrap();
         ChunkStore::flush(&mut store).unwrap();
         drop(store);

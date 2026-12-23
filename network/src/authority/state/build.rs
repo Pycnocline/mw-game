@@ -102,7 +102,11 @@ pub(in crate::authority) fn build_state(
                 .map_err(|e| anyhow!("authority server command restore {e:?}"))?;
         }
     }
-    let (item_reg, recipes) = crate::authority::pack_wire::catalog(&packs.plan, cfg.items.clone())?;
+    let order = store.read_state(mw_items::ORDER_DOMAIN)?;
+    let order = order.map_or(Ok(Vec::new()), |b| mw_items::decode_order(&b));
+    let order = order.map_err(|e| anyhow!("item order {e:?}"))?;
+    let (item_reg, recipes) =
+        crate::authority::pack_wire::catalog(&packs.plan, cfg.items.clone(), &order)?;
     // 容器域损坏则拒绝开服；旧存档没有该域则为空。
     let chests =
         crate::authority::chests::ChestHost::load(&mut store, item_reg.clone(), &save.meta)?
@@ -137,10 +141,11 @@ pub(in crate::authority) fn build_state(
         &wildlife,
         (&item_reg, &block_names),
     )?;
-    let factory = crate::authority::factory::FactoryHost::for_plan(
+    let factory = crate::authority::factory::FactoryHost::for_plan_ordered(
         &packs.plan,
         &save.blocks,
         (save.meta.seed, world.now_ms()),
+        &order,
         &mut store,
     )?;
     let explicit_items = !save.item_names.is_empty();

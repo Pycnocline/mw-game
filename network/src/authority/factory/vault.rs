@@ -42,13 +42,14 @@ impl FactoryHost {
         &mut self,
         plan: &PackPlan,
         registry: &Registry,
+        order: &[String],
         store: &mut DirStore,
     ) {
         if !plan.contains("vault") {
             return;
         }
         // 与工厂同一张装配表另建一份，编号一致。
-        let (items, recipes) = match crate::authority::pack_wire::build(plan) {
+        let (items, recipes) = match crate::authority::pack_wire::build_ordered(plan, order) {
             Ok(built) => built,
             Err(e) => {
                 eprintln!("mw-network: 库网未装配：{e}");

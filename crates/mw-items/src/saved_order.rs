@@ -8,6 +8,22 @@ use std::collections::{HashMap, HashSet};
 
 use crate::{Catalog, Category, DataError, ItemDef, ItemRegistry, RecipeRegistry};
 
+/// 物品键表的状态域。单机和服务端共用，只写在主维度：各维度共用一张物品表。
+pub const ORDER_DOMAIN: &str = "host-item-order";
+
+/// 把当前编号顺序编成 [`ORDER_DOMAIN`] 的内容。
+pub fn encode_order(items: &ItemRegistry) -> Vec<u8> {
+    let keys: Vec<&str> = items.ids().map(|id| items.get(id).key.as_str()).collect();
+    keys.join("\n").into_bytes()
+}
+
+/// 读回 [`encode_order`] 的内容。
+pub fn decode_order(bytes: &[u8]) -> Result<Vec<String>, DataError> {
+    let text =
+        std::str::from_utf8(bytes).map_err(|_| DataError("存档的物品顺序不是文本".into()))?;
+    Ok(text.lines().map(str::to_owned).collect())
+}
+
 impl Catalog {
     /// 同 [`Catalog::build`]，但 `saved[i]` 这个键固定得到编号 `i`。
     /// `saved` 为空时与 `build` 相同；键重复说明记录损坏，报错。
