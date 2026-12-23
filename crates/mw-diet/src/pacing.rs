@@ -1,15 +1,23 @@
+use crate::{
+    Activity, ExhaustionRates, RegenMode, EXHAUSTION_STEP, FAST_REGEN_FOOD, INITIAL_SATURATION,
+    MAX_FOOD, MILLI, NORMAL_REGEN_FOOD, SPRINT_MIN_FOOD,
+};
+
+/// 历史饮食强度枚举（为存档与配置兼容保留；运行规则已统一为双层活动消耗）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Intensity {
     Relaxed,
     Standard,
     Strict,
 }
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ZeroEffect {
     None,
     NoRegen,
     NoRegenNoSprint,
 }
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Preset {
     pub bar_max: Option<u8>,
@@ -19,24 +27,23 @@ pub struct Preset {
     pub crop_stage_percent: u32,
     pub pen_cycle_percent: u32,
 }
+
 impl Intensity {
+    /// 全部强度统一返回生存双层预设：上限 20，不按时间被动衰减。
     pub fn preset(self) -> Preset {
-        let (bar_max, decay_ms, zero, satiety_percent, pace) = match self {
-            Self::Relaxed => (None, None, ZeroEffect::None, 100, 100),
-            Self::Standard => (Some(20), Some(240000), ZeroEffect::NoRegen, 100, 100),
-            Self::Strict => (Some(20), Some(120000), ZeroEffect::NoRegenNoSprint, 75, 150),
-        };
         Preset {
-            bar_max,
-            decay_ms,
-            zero,
-            satiety_percent,
-            crop_stage_percent: pace,
-            pen_cycle_percent: pace,
+            bar_max: Some(MAX_FOOD),
+            decay_ms: None,
+            zero: ZeroEffect::NoRegenNoSprint,
+            satiety_percent: 100,
+            crop_stage_percent: 100,
+            pen_cycle_percent: 100,
         }
     }
-    pub fn can_change_to(self, to: Intensity) -> bool {
-        to <= self
+
+    /// 饮食强度已统一，不再支持切换。
+    pub fn can_change_to(self, _to: Intensity) -> bool {
+        false
     }
 }
 
@@ -60,38 +67,131 @@ pub enum HungerStatus {
     VeryHungry,
     Empty,
 }
+
+/// 双层饱食状态：可见饱食度 `bar`、隐藏饱和度 `saturation`（毫点）、隐藏消耗 `exhaustion`（微点）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Hunger {
     pub bar: u8,
-    pub(crate) acc_ms: u32,
+    pub saturation: u32,
+    pub(crate) exhaustion: u32,
 }
+
 impl Hunger {
-    pub fn new(p: &Preset) -> Self {
+    /// 满饱食、初始饱和度（5.0 点）、零消耗。
+    pub fn full() -> Self {
         Self {
-            bar: p.bar_max.unwrap_or(0),
-            acc_ms: 0,
+            bar: MAX_FOOD,
+            saturation: INITIAL_SATURATION,
+            exhaustion: 0,
         }
     }
-    pub fn tick(&mut self, p: &Preset, dt_ms: u64) {
-        if let Some(period) = p.decay_ms.filter(|&n| n != 0) {
-            self.bar = self
-                .bar
-                .saturating_sub(decay(&mut self.acc_ms, dt_ms, period));
+
+    /// 按预设新建满饱食状态。
+    pub fn new(_p: &Preset) -> Self {
+        Self::full()
+    }
+
+    /// 按指定饱食度构造迁移状态：饱和度不超过 `min(bar * 1000, INITIAL_SATURATION)`，消耗归零。
+    pub fn with_bar(bar: u8) -> Self {
+        let bar = bar.min(MAX_FOOD);
+        Self {
+            bar,
+            saturation: (u32::from(bar) * MILLI).min(INITIAL_SATURATION),
+            exhaustion: 0,
         }
     }
-    /// Pass the value already adjusted by effective_satiety.
-    pub fn eat(&mut self, p: &Preset, satiety: u32) {
-        if let Some(max) = p.bar_max {
-            self.bar = (u64::from(self.bar) + u64::from(satiety)).min(u64::from(max)) as u8;
+
+    /// 当前隐藏消耗累计值（微点，`0..EXHAUSTION_STEP`）。
+    pub fn exhaustion(&self) -> u32 {
+        self.exhaustion
+    }
+
+    /// 不再按游戏时间被动衰减；消耗一律经 [`Self::exert`] / [`Self::apply_activity`] 结算。
+    pub fn tick(&mut self, _p: &Preset, _dt_ms: u64) {}
+
+    /// 进食结算：饱食封顶 20，饱和度封顶 `bar * 1000`。
+    pub fn eat_food(&mut self, satiety: u32, saturation_milli: u32) {
+        self.bar = u64::from(self.bar)
+            .saturating_add(u64::from(satiety))
+            .min(u64::from(MAX_FOOD)) as u8;
+        let cap = u32::from(self.bar) * MILLI;
+        self.saturation = self.saturation.saturating_add(saturation_milli).min(cap);
+    }
+
+    /// 以默认系数进食（饱和度 = `satiety * 0.8` 点）。
+    pub fn eat(&mut self, _p: &Preset, satiety: u32) {
+        self.eat_food(satiety, satiety.saturating_mul(800));
+    }
+
+    /// 累计微点消耗；每满 [`EXHAUSTION_STEP`] 扣减 1 点饱和度，饱和度耗尽后再扣 1 点饱食度。
+    pub fn exert(&mut self, micro: u64) {
+        if micro == 0 || (self.bar == 0 && self.saturation == 0) {
+            return;
+        }
+        let step = u64::from(EXHAUSTION_STEP);
+        let mut total = u64::from(self.exhaustion).saturating_add(micro);
+        let mut iters = 0u32;
+        while total >= step && iters < 40 {
+            total -= step;
+            iters += 1;
+            if self.saturation > 0 {
+                self.saturation = self.saturation.saturating_sub(MILLI);
+            } else if self.bar > 0 {
+                self.bar -= 1;
+            } else {
+                total = 0;
+                break;
+            }
+        }
+        if self.bar == 0 && self.saturation == 0 {
+            self.exhaustion = 0;
+        } else {
+            self.exhaustion = (total % step) as u32;
         }
     }
-    pub fn zero_effect(&self, p: &Preset) -> ZeroEffect {
-        if self.bar == 0 && p.bar_max.is_some() {
-            p.zero
+
+    /// 结算一段活动量。
+    pub fn apply_activity(&mut self, act: &Activity, rates: &ExhaustionRates) {
+        self.exert(act.cost_micro(rates));
+    }
+
+    /// 当前允许的自然回血模式。
+    pub fn regen_mode(&self) -> RegenMode {
+        if self.bar >= FAST_REGEN_FOOD && self.saturation > 0 {
+            RegenMode::Fast
+        } else if self.bar >= NORMAL_REGEN_FOOD {
+            RegenMode::Normal
+        } else {
+            RegenMode::None
+        }
+    }
+
+    /// 是否因低饱食度禁止疾跑（`bar <= 6`）。
+    pub fn sprint_blocked(&self) -> bool {
+        self.bar < SPRINT_MIN_FOOD
+    }
+
+    /// 是否处于空腹饥饿状态（`bar == 0`）。
+    pub fn starving(&self) -> bool {
+        self.bar == 0
+    }
+
+    /// HUD 饱食图标是否需要抖动警示（饱和度耗尽且正在消耗或饱食度偏低）。
+    pub fn shaking(&self) -> bool {
+        self.saturation == 0 && (self.bar <= 6 || self.exhaustion > 0)
+    }
+
+    /// 饱食限制状态：兼容既有 [`ZeroEffect`] 语义。
+    pub fn zero_effect(&self, _p: &Preset) -> ZeroEffect {
+        if self.sprint_blocked() {
+            ZeroEffect::NoRegenNoSprint
+        } else if self.regen_mode() == RegenMode::None {
+            ZeroEffect::NoRegen
         } else {
             ZeroEffect::None
         }
     }
+
     pub fn status(&self, p: &Preset) -> Option<HungerStatus> {
         let max = u32::from(p.bar_max?);
         let q = u32::from(self.bar) * 4;

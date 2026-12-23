@@ -3,7 +3,7 @@
 
 use super::tests::{rig, say};
 use crate::survival::Mode;
-use mw_play::{DamageSource, FurnaceStack, Intensity, FURNACE_FUEL_SLOT};
+use mw_play::{DamageSource, FurnaceStack, FURNACE_FUEL_SLOT};
 use mw_player::FrameInput;
 use mw_world::{BlockPos, BlockRegistry};
 
@@ -78,7 +78,6 @@ fn gamemode_separates_inventories_and_protects_creative_mode() {
     say(&mut o, &mut g, &mut u, "/give stone 7");
     let stone_id = g.items().id("stone").unwrap();
     assert_eq!(u.player().inv.count(stone_id), 7);
-    assert!(g.set_diet(Intensity::Standard, true));
     g.restore_hunger("standard 3");
 
     say(&mut o, &mut g, &mut u, "/gamemode creative");

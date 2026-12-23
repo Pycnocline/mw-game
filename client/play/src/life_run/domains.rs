@@ -35,7 +35,7 @@ impl LifeDomains {
         let mut vitals = VitalsState::new(cfg.clone());
         vitals.insert(LOCAL_PLAYER, VitalsRec::fresh(&cfg), 0);
         let mut diet = Diets::new();
-        diet.insert(LOCAL_PLAYER, PlayerDiet::new(Intensity::Relaxed));
+        diet.insert(LOCAL_PLAYER, PlayerDiet::fresh());
         let day = Environment::new(DEFAULT_DAY_MS).expect("默认昼夜长度有效");
         Self {
             vitals,
@@ -63,6 +63,9 @@ impl LifeDomains {
             if let Some(food) = &def.food {
                 let info = FoodInfo {
                     satiety: food.satiety,
+                    saturation: food.saturation,
+                    eat_ms: food.eat_ms,
+                    always_edible: food.always_edible,
                     groups: food.groups.clone(),
                 };
                 self.diet.set_food(def.key.clone(), info);

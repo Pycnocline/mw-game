@@ -1,22 +1,45 @@
-use crate::{codec::*, Cabinet, DietRules, Hunger, Intensity, Kitchen, Nutrients, Pos, Variety};
+use crate::{
+    codec::*, Cabinet, DietRules, Hunger, Intensity, Kitchen, Nutrients, Pos, Variety,
+    EXHAUSTION_STEP, MAX_FOOD, MILLI,
+};
 use std::collections::BTreeSet;
 
 impl Hunger {
     pub fn encode(&self) -> Vec<u8> {
-        let mut b = vec![1, self.bar];
-        put(&mut b, self.acc_ms);
+        let mut b = vec![2, self.bar];
+        put(&mut b, self.saturation);
+        put(&mut b, self.exhaustion);
         b
     }
     pub fn decode(b: &[u8]) -> Result<Self, String> {
-        let mut d = Reader::new(b)?;
-        let v = Self {
-            bar: d.byte()?,
-            acc_ms: d.num()?,
-        };
-        if v.bar > 20 || v.acc_ms >= 240000 {
-            return Err("invalid hunger".into());
+        let (ver, mut d) = Reader::versioned(b)?;
+        match ver {
+            1 => {
+                let bar = d.byte()?;
+                let acc_ms = d.num()?;
+                if bar > MAX_FOOD || acc_ms >= 240_000 {
+                    return Err("invalid hunger".into());
+                }
+                d.finish(Self::with_bar(bar))
+            }
+            2 => {
+                let bar = d.byte()?;
+                let saturation = d.num()?;
+                let exhaustion = d.num()?;
+                if bar > MAX_FOOD
+                    || saturation > u32::from(bar) * MILLI
+                    || exhaustion >= EXHAUSTION_STEP
+                {
+                    return Err("invalid hunger".into());
+                }
+                d.finish(Self {
+                    bar,
+                    saturation,
+                    exhaustion,
+                })
+            }
+            _ => Err("unknown diet version".into()),
         }
-        d.finish(v)
     }
 }
 impl Nutrients {

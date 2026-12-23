@@ -56,21 +56,12 @@ fn menu_kitchen_and_segmented_decay() {
             }
         }
         let s = w.snapshot::<DietSnapshot>().unwrap().1;
-        assert_eq!(s.players[0].hunger_bar, 18);
+        assert_eq!(s.players[0].hunger_bar, 20, "饱食不再按时间被动衰减");
         assert!(s.players[0].bag.len() == 1);
-        let eat = cmd(&w, 8, "consume 1 base:dish_drink_berry");
-        let r = w.submit(eat.clone()).unwrap();
-        assert_eq!(r, w.submit(eat).unwrap());
-        let s = w.snapshot::<DietSnapshot>().unwrap().1;
-        assert_eq!(
-            (
-                s.players[0].hunger_bar,
-                s.players[0].nutrients,
-                s.players[0].variety_distinct
-            ),
-            (20, [0, 20, 0, 0], 1)
-        );
-        assert!(s.players[0].bag.is_empty());
+        assert!(w
+            .submit(cmd(&w, 8, "consume 1 base:dish_drink_berry"))
+            .is_err());
+        w.submit(cmd(&w, 9, "kitchen_water 10")).unwrap();
         assert_eq!(*baseline.get_or_insert(w.digest()), w.digest());
     }
 }
@@ -81,7 +72,9 @@ fn save_keeps_served_food_and_phase() {
     w.submit(cmd(&w, 2, "kitchen_process 煎")).unwrap();
     w.submit(cmd(&w, 3, "bag_put 1 base:egg 3")).unwrap();
     w.submit(cmd(&w, 4, "prepare 1 base:dish_fry_egg")).unwrap();
-    w.advance(239999).unwrap();
+    w.submit(cmd(&w, 5, "eat 1 base:dish_fry_egg 4 meat_egg"))
+        .unwrap();
+    w.advance(119999).unwrap();
     let mut store = MemoryStore::default();
     w.save(&mut store).unwrap();
     let mut off = ModuleSet::new()
@@ -98,11 +91,9 @@ fn save_keeps_served_food_and_phase() {
     assert_eq!(w.digest(), b.digest());
     for x in [&mut w, &mut b] {
         x.advance(1).unwrap();
-        x.submit(cmd(x, 5, "consume 1 base:dish_fry_egg")).unwrap();
-        x.advance(120000).unwrap();
         assert_eq!(
             x.snapshot::<DietSnapshot>().unwrap().1.players[0].nutrients,
-            [0, 0, 19, 0]
+            [0, 0, 39, 0]
         );
     }
     assert_eq!(w.digest(), b.digest());
@@ -113,10 +104,9 @@ fn save_keeps_served_food_and_phase() {
 #[test]
 fn desktop_bar_replay_and_extended_text() {
     let mut p = PlayerDiet::from_text("strict 7").unwrap();
-    assert_eq!(p.text(), "strict 7");
-    let preset = Intensity::Strict.preset();
-    let mut old = Hunger::new(&preset);
-    old.bar = 7;
+    assert_eq!(p.text(), "standard 7");
+    let preset = Intensity::Standard.preset();
+    let mut old = Hunger::with_bar(7);
     for dt in [255, 120000, 10607, 20000] {
         old.tick(&preset, dt);
         p.advance(dt);
@@ -124,7 +114,7 @@ fn desktop_bar_replay_and_extended_text() {
     }
     for key in ["berry", "apple", "carrot", "pear"] {
         assert!(p.eat(key, 3, &[Category::Produce]));
-        old.eat(&preset, 2);
+        old.eat(&preset, 3);
         assert_eq!(old.bar, p.bar());
     }
     assert_eq!(

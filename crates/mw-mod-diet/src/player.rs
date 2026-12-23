@@ -1,7 +1,7 @@
-//! 同一份进食与饱腹状态供本地玩家和底座使用。单机文本前两列兼容旧存档。
+//! 同一份进食与饱腹状态供本地玩家和底座使用。兼容旧存档的强度键与两列文本格式。
 use mw_diet::{
-    combine, effective_satiety, Buffs, Category, DietRules, Hunger, Intensity, Nutrients, Variety,
-    ZeroEffect,
+    combine, default_saturation_milli, effective_satiety, Activity, Buffs, Category, DietRules,
+    ExhaustionRates, Hunger, Intensity, Nutrients, RegenMode, Variety, ZeroEffect, MAX_FOOD,
 };
 use mw_runtime::{Reader, Writer};
 
@@ -53,58 +53,97 @@ pub struct PlayerDiet {
     pub(super) variety: Variety,
 }
 impl PlayerDiet {
-    /// 按强度装满饱腹条，营养与历史为空。
-    pub fn new(level: Intensity) -> Self {
+    /// 新建统一的满饱食状态（含初始饱和度 5.0 点）。
+    pub fn fresh() -> Self {
+        Self::new(Intensity::Standard)
+    }
+    /// 按统一生存规则装满饱腹条并赋初始饱和度，忽略历史强度差异。
+    pub fn new(_level: Intensity) -> Self {
+        let level = Intensity::Standard;
         Self {
             level,
-            hunger: Hunger::new(&level.preset()),
+            hunger: Hunger::full(),
             nutrients: Nutrients::new(),
             variety: Variety::default(),
         }
     }
-    /// 当前强度。
+    /// 当前归一化强度（统一为 `Standard`）。
     pub fn level(&self) -> Intensity {
         self.level
     }
-    /// 当下饱腹值。
+    /// 当下饱腹值（`0..=20`）。
     pub fn bar(&self) -> u8 {
         self.hunger.bar
     }
-    /// 饱腹耗尽时的效果。
+    /// 当下隐藏饱和度（毫点，`0..=20_000`）。
+    pub fn saturation(&self) -> u32 {
+        self.hunger.saturation
+    }
+    /// 当下隐藏消耗累计值（微点，`0..EXHAUSTION_STEP`）。
+    pub fn exhaustion(&self) -> u32 {
+        self.hunger.exhaustion()
+    }
+    /// 当前允许的自然回血模式。
+    pub fn regen_mode(&self) -> RegenMode {
+        self.hunger.regen_mode()
+    }
+    /// HUD 饱食图标是否需要抖动警示。
+    pub fn shaking(&self) -> bool {
+        self.hunger.shaking()
+    }
+    /// 饱食限制状态。
     pub fn effect(&self) -> ZeroEffect {
         self.hunger.zero_effect(&self.level.preset())
     }
-    /// 按当前强度装满饱腹条，保留用餐记录。
+    /// 补满饱腹条并重置初始饱和度，保留用餐记录。
     pub fn refill(&mut self) {
-        self.hunger = Hunger::new(&self.level.preset());
+        self.hunger = Hunger::full();
     }
-    /// 未授权只能调低强度。
-    pub fn change_level(&mut self, to: Intensity, force: bool) -> bool {
-        if self.level == to || (!force && !self.level.can_change_to(to)) {
-            return false;
-        }
-        self.level = to;
-        self.refill();
-        true
+    /// 饮食强度已统一，不支持运行期调整。
+    pub fn change_level(&mut self, _to: Intensity, _force: bool) -> bool {
+        false
     }
-    /// 推进游戏毫秒，规则库保留不足一次衰减的余量。
+    /// 推进游戏毫秒：营养按游戏时间衰减，饱食不再被动按时间衰减。
     pub fn advance(&mut self, ms: u64) {
-        self.hunger.tick(&self.level.preset(), ms);
         self.nutrients.tick(ms);
     }
-    /// 饱腹未满且实际吃掉一份时记录营养和多样性。
-    pub fn eat(&mut self, key: &str, satiety: u32, groups: &[Category]) -> bool {
-        let p = self.level.preset();
-        if p.bar_max.is_none_or(|m| self.bar() >= m) {
+    /// 结算一段玩家活动量（优先扣饱和度，再扣饱食度）。
+    pub fn exert(&mut self, act: &Activity) {
+        self.hunger.apply_activity(act, &ExhaustionRates::default());
+    }
+    /// 直接结算微点消耗（例如自然回血或外部状态效果附加消耗）。
+    pub fn exert_micro(&mut self, micro: u64) {
+        self.hunger.exert(micro);
+    }
+    /// 按显式饱足、饱和度与满饱食可食标记进食。
+    pub fn eat_food(
+        &mut self,
+        key: &str,
+        satiety: u32,
+        saturation_milli: u32,
+        always_edible: bool,
+        groups: &[Category],
+    ) -> bool {
+        if !always_edible && self.bar() >= MAX_FOOD {
             return false;
         }
-        self.record(key, satiety, groups);
+        let p = self.level.preset();
+        let value = effective_satiety(satiety, &p);
+        self.hunger.eat_food(value, saturation_milli);
+        self.nutrients.eat(value, groups);
+        self.variety.eat(key);
         true
+    }
+    /// 饱腹未满且实际吃掉一份时记录营养和多样性（饱和度按类别默认系数推导）。
+    pub fn eat(&mut self, key: &str, satiety: u32, groups: &[Category]) -> bool {
+        let sat = default_saturation_milli(satiety, groups);
+        self.eat_food(key, satiety, sat, false, groups)
     }
     pub(super) fn record(&mut self, key: &str, satiety: u32, groups: &[Category]) -> u32 {
         let p = self.level.preset();
         let value = effective_satiety(satiety, &p);
-        self.hunger.eat(&p, value);
+        let sat = default_saturation_milli(value, groups);
+        self.hunger.eat_food(value, sat);
         self.nutrients.eat(value, groups);
         self.variety.eat(key);
         value
@@ -118,20 +157,13 @@ impl PlayerDiet {
             buffs: combine(rules, &self.nutrients, &self.variety),
         }
     }
-    // 规则库 v1 饱腹与营养记录的最后四字节都是衰减余量。
+    // 营养记录的最后四字节是衰减余量；饱食已不再按时间衰减。
     pub(super) fn next_decay(&self) -> Option<u64> {
         let remain = |bytes: Vec<u8>, period: u32| {
             let ms = u32::from_le_bytes(bytes[bytes.len() - 4..].try_into().unwrap());
             u64::from(period - ms % period)
         };
-        let hunger = self
-            .level
-            .preset()
-            .decay_ms
-            .filter(|_| self.bar() > 0)
-            .map(|n| remain(self.hunger.encode(), n));
-        let food = (self.nutrients.vals != [0; 4]).then(|| remain(self.nutrients.encode(), 120000));
-        [hunger, food].into_iter().flatten().min()
+        (self.nutrients.vals != [0; 4]).then(|| remain(self.nutrients.encode(), 120_000))
     }
     pub(super) fn save(&self) -> Vec<u8> {
         Writer::new()
@@ -143,26 +175,34 @@ impl PlayerDiet {
     }
     pub(super) fn load(bytes: &[u8]) -> Result<Self, String> {
         let mut r = Reader::new(bytes);
-        let level = Intensity::decode(r.bytes()?)?;
-        let hunger = Hunger::decode(r.bytes()?)?;
+        let raw_level = Intensity::decode(r.bytes()?)?;
+        let mut hunger = Hunger::decode(r.bytes()?)?;
         let nutrients = Nutrients::decode(r.bytes()?)?;
         let variety = Variety::decode(r.bytes()?)?;
-        if !r.is_empty() || hunger.bar > level.preset().bar_max.unwrap_or(0) {
+        if !r.is_empty() || hunger.bar > MAX_FOOD {
             return Err("玩家饮食状态非法".into());
         }
+        // 旧档“宽松”档位没有饱腹条（bar == 0），迁移为满饱食生存状态。
+        if raw_level == Intensity::Relaxed
+            && hunger.bar == 0
+            && hunger.saturation == 0
+            && hunger.exhaustion() == 0
+        {
+            hunger = Hunger::full();
+        }
         Ok(Self {
-            level,
+            level: Intensity::Standard,
             hunger,
             nutrients,
             variety,
         })
     }
-    /// 以“强度 饱腹值”开头。只有出现额外历史或余量时追加带版本的数据。
+    /// 以“standard 饱腹值”开头。出现非默认饱和度、消耗余量或用餐历史时追加带版本的数据。
     pub fn text(&self) -> String {
         use std::fmt::Write;
         let mut s = format!("{} {}", level_key(self.level), self.bar());
-        let mut simple = Self::new(self.level);
-        simple.hunger.bar = self.bar();
+        let mut simple = Self::fresh();
+        simple.hunger = Hunger::with_bar(self.bar());
         if *self != simple {
             s.push_str(" v1:");
             for b in self.save() {
@@ -171,20 +211,28 @@ impl PlayerDiet {
         }
         s
     }
-    /// 接受原两列格式或带用餐历史的扩展格式。拒绝损坏或不一致的扩展。
+    /// 接受原两列格式（含旧 `relaxed`/`strict`）或带用餐历史的扩展格式。拒绝损坏或不一致的扩展。
     pub fn from_text(text: &str) -> Option<Self> {
         let mut it = text.split_whitespace();
-        let level = level_of(it.next()?)?;
-        let mut state = Self::new(level);
-        if let Some(bar) = it.next() {
-            state.hunger.bar = bar
-                .parse::<u8>()
-                .ok()?
-                .min(level.preset().bar_max.unwrap_or(0));
+        let raw_level = level_of(it.next()?)?;
+        let bar_tok = it.next();
+        let extra = it.next();
+        if it.next().is_some() {
+            return None;
         }
-        if let Some(extra) = it.next() {
+        let parsed_bar = match bar_tok {
+            Some(tok) => Some(tok.parse::<u8>().ok()?),
+            None => None,
+        };
+        let mut state = Self::fresh();
+        if let Some(bar) = parsed_bar {
+            if !(raw_level == Intensity::Relaxed && bar == 0) {
+                state.hunger = Hunger::with_bar(bar);
+            }
+        }
+        if let Some(extra) = extra {
             let data = extra.strip_prefix("v1:")?;
-            if !data.is_ascii() || data.len() % 2 != 0 || it.next().is_some() {
+            if !data.is_ascii() || data.len() % 2 != 0 {
                 return None;
             }
             let bytes = (0..data.len())
@@ -192,7 +240,12 @@ impl PlayerDiet {
                 .map(|i| u8::from_str_radix(&data[i..i + 2], 16).ok())
                 .collect::<Option<Vec<_>>>()?;
             let full = Self::load(&bytes).ok()?;
-            if state.bar() != full.bar() || level != full.level {
+            let expected_bar = if raw_level == Intensity::Relaxed && parsed_bar == Some(0) {
+                MAX_FOOD
+            } else {
+                state.bar()
+            };
+            if full.bar() != expected_bar {
                 return None;
             }
             return Some(full);

@@ -1,7 +1,7 @@
 //! 饮食与厨房系统运行时命令解析与执行。
 
 use crate::system::{DietSystem, DishCooked, MealEaten, Member};
-use mw_diet::{plan, try_apply, Cabinet, Category, DietRules, Intensity, Need, Pos};
+use mw_diet::{plan, try_apply, Cabinet, Category, DietRules, Need, Pos};
 use std::collections::BTreeMap;
 
 fn next_num<T: std::str::FromStr>(
@@ -173,22 +173,9 @@ pub(crate) fn exec_cmd(
     }
     match op {
         "intensity_set" => {
-            let next = match parts.next().ok_or("缺少难度档位")? {
-                "relaxed" => Intensity::Relaxed,
-                "standard" => Intensity::Standard,
-                "strict" => Intensity::Strict,
-                other => return Err(format!("未知饥饿难度：{other}")),
-            };
+            let _ = parts.next().ok_or("缺少难度档位")?;
             ensure_end(&mut parts)?;
-            if !sys.intensity.can_change_to(next) {
-                return Err("只能下调饥饿难度，不能反向调高".into());
-            }
-            sys.intensity = next;
-            for m in sys.players.values_mut() {
-                m.diet.change_level(next, false);
-            }
-            sys.dirty = true;
-            Ok(Vec::new())
+            Err("饮食强度已统一，不再支持调整".into())
         }
         "rules_set" => {
             let nut: u8 = next_num(&mut parts, "nutrients")?;

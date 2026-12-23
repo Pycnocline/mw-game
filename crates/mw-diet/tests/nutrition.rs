@@ -98,35 +98,23 @@ fn variety_and_merged_caps_include_eviction_in_previews() {
 fn presets_and_hunger_boundaries() {
     use HungerStatus::*;
     use Intensity::*;
-    assert!(Strict.can_change_to(Standard));
+    assert!(!Strict.can_change_to(Standard));
     assert!(!Standard.can_change_to(Strict));
     assert!(!Relaxed.can_change_to(Standard));
-    for (intensity, pace) in [(Relaxed, 100), (Standard, 100), (Strict, 150)] {
+    for intensity in [Relaxed, Standard, Strict] {
         let p = intensity.preset();
-        assert_eq!((p.crop_stage_percent, p.pen_cycle_percent), (pace, pace));
+        assert_eq!((p.crop_stage_percent, p.pen_cycle_percent), (100, 100));
         let mut h = Hunger::new(&p);
-        if intensity == Relaxed {
-            assert_eq!(h.status(&p), None);
-            assert_eq!(h.zero_effect(&p), ZeroEffect::None);
-            continue;
-        }
         assert_eq!(h.bar, 20);
-        let duration = if intensity == Standard {
-            4800000
-        } else {
-            2400000
-        };
-        h.tick(&p, duration);
-        assert_eq!(
-            h.zero_effect(&p),
-            if intensity == Standard {
-                ZeroEffect::NoRegen
-            } else {
-                ZeroEffect::NoRegenNoSprint
-            }
-        );
-        h.eat(&p, 6);
-        assert_eq!(h.bar, 6);
+        // 不再按时间被动衰减。
+        h.tick(&p, 4_800_000);
+        assert_eq!(h.bar, 20);
+        // 活动消耗耗尽饱和度与饱食度后进入禁回血与禁疾跑。
+        h.exert(25 * u64::from(EXHAUSTION_STEP));
+        assert_eq!(h.bar, 0);
+        assert_eq!(h.zero_effect(&p), ZeroEffect::NoRegenNoSprint);
+        h.eat(&p, 18);
+        assert_eq!(h.bar, 18);
         assert_eq!(h.zero_effect(&p), ZeroEffect::None);
         for (bar, expected) in [
             (15, Full),
@@ -145,7 +133,7 @@ fn presets_and_hunger_boundaries() {
 
 #[test]
 fn randomized_meals_and_sliced_time_round_trip() {
-    let p = Intensity::Strict.preset();
+    let p = Intensity::Standard.preset();
     let mut h = Hunger::new(&p);
     let mut n = Nutrients::new();
     let mut v = Variety::default();
@@ -159,10 +147,10 @@ fn randomized_meals_and_sliced_time_round_trip() {
         v.eat(&format!("dish-{}", seed % 16));
         let mut x = h;
         let mut y = n.clone();
-        h.tick(&p, dt);
+        h.exert(dt * 10);
         n.tick(dt);
         for part in [dt / 3, dt - dt / 3] {
-            x.tick(&p, part);
+            x.exert(part * 10);
             y.tick(part);
         }
         assert_eq!((h, &n), (x, &y));

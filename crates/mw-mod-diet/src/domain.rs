@@ -18,14 +18,17 @@ fn run(diet: &mut PlayerDiet, act: &Act) -> Result<(), Reject> {
     match act {
         Act::Noop => {}
         Act::Elapse(ms) => diet.advance(*ms),
+        Act::Exert(activity) => diet.exert(activity),
         Act::Refill => diet.refill(),
         Act::Eat {
             key,
             satiety,
+            saturation,
+            always_edible,
             groups,
         } => {
-            if !diet.eat(key, *satiety, groups) {
-                return Err(Reject::Invalid("饱腹已满或当前强度无饱腹条"));
+            if !diet.eat_food(key, *satiety, *saturation, *always_edible, groups) {
+                return Err(Reject::Invalid("饱腹已满"));
             }
         }
     }
@@ -37,13 +40,18 @@ fn act_of(view: &dyn DietRead, intent: &Intent) -> Result<Act, Reject> {
     Ok(match &intent.op {
         Op::Elapse { dt_ms, .. } if creative || *dt_ms == 0 => Act::Noop,
         Op::Elapse { dt_ms, .. } => Act::Elapse(*dt_ms),
+        Op::Exert(act) if creative || act.is_empty() => Act::Noop,
+        Op::Exert(act) => Act::Exert(*act),
         Op::Refill => Act::Refill,
         Op::Eat { .. } if creative => return Err(Reject::Invalid("创造模式不进食")),
         Op::Eat { food } => {
             let info = view.food(&food.item).ok_or(Reject::Invalid("不是食物"))?;
+            let saturation = info.resolved_saturation();
             Act::Eat {
                 key: food.item.clone(),
                 satiety: info.satiety,
+                saturation,
+                always_edible: info.always_edible,
                 groups: info.categories(),
             }
         }

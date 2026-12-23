@@ -52,7 +52,8 @@ pub(crate) fn restore_state(
     }
     let mut r = Reader::new(bytes);
     let now_ms = r.u64()?;
-    let intensity = Intensity::decode(r.bytes()?)?;
+    let raw_intensity = Intensity::decode(r.bytes()?)?;
+    let intensity = Intensity::Standard;
     let rules = DietRules::decode(r.bytes()?)?;
     let kitchen = Kitchen::decode(r.bytes()?)?;
     let total_meals_eaten = r.u64()?;
@@ -66,7 +67,14 @@ pub(crate) fn restore_state(
     let mut players = BTreeMap::new();
     for _ in 0..p_len {
         let player = r.u32()?;
-        let hunger = Hunger::decode(r.bytes()?)?;
+        let mut hunger = Hunger::decode(r.bytes()?)?;
+        if raw_intensity == Intensity::Relaxed
+            && hunger.bar == 0
+            && hunger.saturation == 0
+            && hunger.exhaustion() == 0
+        {
+            hunger = Hunger::full();
+        }
         let nutrients = Nutrients::decode(r.bytes()?)?;
         let variety = Variety::decode(r.bytes()?)?;
         let bag_len = r.u32()? as usize;

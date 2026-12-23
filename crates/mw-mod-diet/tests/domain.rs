@@ -1,8 +1,8 @@
 //! 饮食域契约：拆分确定性、进食与既有 API 一致、创造豁免、过期修订、差量编码。
 
 use mw_mod_diet::{
-    commit, import_legacy, DietDomain, DietRead, DietStage, Diets, FoodInfo, Intensity, Intent, Op,
-    PlayerDiet,
+    commit, import_legacy, Activity, DietDomain, DietRead, DietStage, Diets, FoodInfo, Intensity,
+    Intent, Op, PlayerDiet, EXHAUSTION_STEP, MILLI,
 };
 use mw_runtime::action::{Domain, Reject, ResKey, Stage};
 
@@ -11,10 +11,7 @@ fn world(level: Intensity) -> Diets {
     d.insert(1, PlayerDiet::new(level));
     d.set_food(
         "apple",
-        FoodInfo {
-            satiety: 4,
-            groups: vec!["produce".into(), "bogus".into()],
-        },
+        FoodInfo::new(4, vec!["produce".into(), "bogus".into()]),
     );
     d
 }
@@ -46,28 +43,53 @@ fn elapse(ms: u64) -> Op {
 }
 
 #[test]
-fn elapse_is_split_invariant() {
-    let mut whole = world(Intensity::Strict);
+fn elapse_and_exert_are_split_invariant() {
+    let mut whole = world(Intensity::Standard);
     run(&mut whole, elapse(900_000)).unwrap();
+    run(
+        &mut whole,
+        Op::Exert(Activity {
+            sprint_mm: 240_000,
+            ..Activity::default()
+        }),
+    )
+    .unwrap();
     for parts in [vec![1, 899_999], vec![300_000; 3], vec![7; 1]] {
-        let mut split = world(Intensity::Strict);
+        let mut split = world(Intensity::Standard);
         let mut sum = 0;
         for p in &parts {
             run(&mut split, elapse(*p)).unwrap();
             sum += p;
         }
         run(&mut split, elapse(900_000 - sum)).unwrap();
+        for _ in 0..4 {
+            run(
+                &mut split,
+                Op::Exert(Activity {
+                    sprint_mm: 60_000,
+                    ..Activity::default()
+                }),
+            )
+            .unwrap();
+        }
         assert_eq!(split.get(1), whole.get(1), "拆分 {parts:?}");
     }
-    assert!(whole.get(1).unwrap().bar() < PlayerDiet::new(Intensity::Strict).bar());
+    assert!(whole.get(1).unwrap().bar() < PlayerDiet::fresh().bar());
 }
 
 #[test]
 fn eat_matches_player_diet_api() {
     let mut d = world(Intensity::Standard);
-    run(&mut d, elapse(2_000_000)).unwrap();
+    run(
+        &mut d,
+        Op::Exert(Activity {
+            extra_micro: 10 * EXHAUSTION_STEP,
+            ..Activity::default()
+        }),
+    )
+    .unwrap();
     let mut direct = d.get(1).unwrap().clone();
-    assert!(direct.bar() < PlayerDiet::new(Intensity::Standard).bar());
+    assert!(direct.bar() < PlayerDiet::fresh().bar());
     let groups = [mw_mod_diet::Category::Produce];
     assert!(direct.eat("apple", 4, &groups));
     run(
@@ -97,21 +119,22 @@ fn eat_matches_player_diet_api() {
     )
     .is_err());
     assert_ne!(d.get(1), before.as_ref());
-    assert_eq!(
-        d.get(1).unwrap().bar(),
-        PlayerDiet::new(Intensity::Standard).bar()
-    );
+    assert_eq!(d.get(1).unwrap().bar(), PlayerDiet::fresh().bar());
 }
 
 #[test]
 fn creative_is_exempt_and_limits_only() {
-    let mut d = world(Intensity::Strict);
+    let mut d = world(Intensity::Standard);
     d.set_creative(1, true);
-    let c = DietDomain::check(&d as &dyn DietRead, &intent(elapse(5_000_000))).unwrap();
+    let exert = Op::Exert(Activity {
+        extra_micro: 25 * EXHAUSTION_STEP,
+        ..Activity::default()
+    });
+    let c = DietDomain::check(&d as &dyn DietRead, &intent(exert.clone())).unwrap();
     assert!(c.writes.is_empty());
-    run(&mut d, elapse(5_000_000)).unwrap();
+    run(&mut d, exert.clone()).unwrap();
     assert_eq!(d.rev(1), 0);
-    assert_eq!(d.get(1), Some(&PlayerDiet::new(Intensity::Strict)));
+    assert_eq!(d.get(1), Some(&PlayerDiet::fresh()));
     assert!(run(
         &mut d,
         Op::Eat {
@@ -119,14 +142,14 @@ fn creative_is_exempt_and_limits_only() {
         }
     )
     .is_err());
-    // 生存下耗尽后限制疾跑，创造下无限制。
+    // 生存下耗尽后限制疾跑且停回血，创造下无限制。
     d.set_creative(1, false);
-    run(&mut d, elapse(50_000_000)).unwrap();
+    run(&mut d, exert).unwrap();
     let l = d.limits(1).unwrap();
-    assert!(l.sprint_blocked && !l.regen_allowed);
+    assert!(l.sprint_blocked && !l.regen_allowed && l.starving);
     d.set_creative(1, true);
     let l = d.limits(1).unwrap();
-    assert!(!l.sprint_blocked && l.regen_allowed);
+    assert!(!l.sprint_blocked && l.regen_allowed && !l.starving);
 }
 
 #[test]
@@ -187,8 +210,12 @@ fn stage_codec_roundtrip_and_errors() {
 #[test]
 fn legacy_import_parses_and_rejects() {
     let two = import_legacy("standard 7\n").unwrap();
-    assert_eq!(two.bar(), 7.min(two.level().preset().bar_max.unwrap()));
-    let full = PlayerDiet::new(Intensity::Strict);
+    assert_eq!(two.bar(), 7);
+    assert_eq!(two.saturation(), 5 * MILLI);
+    let migrated = import_legacy("relaxed 0\n").unwrap();
+    assert_eq!(migrated, PlayerDiet::fresh());
+    assert_eq!(migrated.text(), "standard 20");
+    let full = PlayerDiet::fresh();
     assert_eq!(import_legacy(&full.text()).unwrap(), full);
     assert!(import_legacy("nonsense 3").is_err());
     assert!(import_legacy("").is_err());

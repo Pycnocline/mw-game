@@ -70,7 +70,7 @@ fn cooking_processes_and_meal_class_precede_diet_adjustment() {
     let strict = Intensity::Strict.preset();
     assert_eq!(
         [6, 4, 1, 0].map(|n| effective_satiety(n, &strict)),
-        [4, 3, 1, 0]
+        [6, 4, 1, 0]
     );
     assert_eq!(
         [2, 3, 6, 10].map(meal_class),

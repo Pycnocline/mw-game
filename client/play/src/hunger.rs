@@ -16,11 +16,15 @@ use mw_player::FrameInput;
 /// 吃一件食物要按住右键的毫秒数。
 pub const EAT_MS: u32 = 1600;
 
-/// 给界面画饱腹条用的快照。轻松强度没有饱腹条，`max` 为 0。
+/// 给界面画饱腹条用的快照。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct HungerView {
     pub bar: u8,
     pub max: u8,
+    /// 隐藏饱和度（毫点，`0..=20_000`）。
+    pub saturation: u32,
+    /// 饱和度耗尽且正在消耗或饱食偏低时，界面图标轻微抖动提示。
+    pub shaking: bool,
     /// 正在吃时的进度，0..=1。
     pub eating: f32,
     pub intensity: Intensity,
@@ -158,6 +162,8 @@ impl VoxelGame {
         HungerView {
             bar: self.life.dom.player_diet().bar(),
             max: self.preset().bar_max.unwrap_or(0),
+            saturation: self.life.dom.player_diet().saturation(),
+            shaking: self.life.dom.player_diet().shaking(),
             eating: (h.eating_ms as f32 / EAT_MS as f32).min(1.0),
             intensity: self.life.dom.player_diet().level(),
         }

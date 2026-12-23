@@ -25,7 +25,11 @@ mod view;
 use mw_runtime::{BuildError, Builder, Module};
 
 pub use model::{DietSnapshot, DishCooked, MealEaten, PlayerDietView};
-pub use mw_diet::{Buffs, Category, DietRules, HungerStatus, Intensity, ZeroEffect};
+pub use mw_diet::{
+    default_saturation_milli, Activity, Buffs, Category, DietRules, ExhaustionRates, HungerStatus,
+    Intensity, RegenMode, ZeroEffect, EXHAUSTION_STEP, INITIAL_SATURATION, MAX_FOOD,
+    MAX_SATURATION, MILLI,
+};
 pub use system::DietSystem;
 
 pub use domain::{scope, DietDomain};

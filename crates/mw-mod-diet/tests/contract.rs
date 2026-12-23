@@ -107,7 +107,7 @@ fn hunger_nutrients_variety_kitchen_and_idle() {
 
     let _ = w.submit(cmd(1, 0, "player_join 1")).unwrap();
     w.advance(240_000).unwrap();
-    assert_eq!(snap(&w).players[0].hunger_bar, 19);
+    assert_eq!(snap(&w).players[0].hunger_bar, 20, "饱食不再按时间被动衰减");
 
     let mut rev = w.snapshot::<DietSnapshot>().unwrap().0;
     let meals = [
@@ -145,10 +145,10 @@ fn hunger_nutrients_variety_kitchen_and_idle() {
     let cooked = w.submit(cmd(21, rev, "cook 1 200 boil rice=3")).unwrap();
     assert_eq!(u32::from_le_bytes(cooked.output.try_into().unwrap()), 3);
     let rev = cooked.revision;
-    let _ = w.submit(cmd(22, rev, "intensity_set relaxed")).unwrap();
-    assert!(w.submit(cmd(23, rev + 1, "intensity_set strict")).is_err());
+    assert!(w.submit(cmd(22, rev, "intensity_set relaxed")).is_err());
+    assert!(w.submit(cmd(23, rev, "intensity_set strict")).is_err());
     w.step().unwrap();
-    assert_eq!(snap(&w).intensity, Intensity::Relaxed);
+    assert_eq!(snap(&w).intensity, Intensity::Standard);
     assert_eq!(snap(&w).kitchen_water_micro, 300);
     assert_eq!(obs.cooked.lock().unwrap().len(), 1);
 }

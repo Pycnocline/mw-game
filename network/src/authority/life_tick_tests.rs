@@ -80,8 +80,8 @@ fn the_same_game_time_gives_the_same_state_at_any_step_size() {
         assert_eq!(health(&st), 14, "{step}");
         assert_eq!(st.diets.get(P.0).unwrap().bar(), 20);
         run(&mut st, step, 234_000);
-        // 满 240000 ms 掉一格；生命早已封顶 20。
-        assert_eq!((health(&st), st.diets.get(P.0).unwrap().bar()), (20, 19));
+        // 饱食不再按时间被动衰减，仍保持 20；生命早已封顶 20。
+        assert_eq!((health(&st), st.diets.get(P.0).unwrap().bar()), (20, 20));
         seen.push((st.diets.get(P.0).unwrap().clone(), st.diets.stable_rev(P.0)));
     }
     assert!(

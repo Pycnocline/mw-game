@@ -28,7 +28,6 @@ pub(super) struct DietHost {
     pub(super) state: Diets,
     /// 已入场的玩家（`Diets` 不给遍历）。
     pub(super) present: BTreeSet<u64>,
-    level: Intensity,
     /// 每名在线玩家体征与饮食已推进到的游戏时间格（见 `life_tick`），只在内存里。
     pub(super) clock: BTreeMap<u64, u64>,
     /// 读入分片的修订；新玩家为 0。
@@ -44,7 +43,7 @@ impl DietHost {
     /// 以启动时读到的分片构造，并登记物品表里所有食物。
     pub(super) fn new(
         items: &ItemRegistry,
-        level: Intensity,
+        _level: Intensity,
         stored: BTreeMap<u64, Shard>,
     ) -> Self {
         let mut state = Diets::new();
@@ -53,6 +52,9 @@ impl DietHost {
             if let Some(food) = &def.food {
                 let info = FoodInfo {
                     satiety: food.satiety,
+                    saturation: food.saturation,
+                    eat_ms: food.eat_ms,
+                    always_edible: food.always_edible,
                     groups: food.groups.clone(),
                 };
                 state.set_food(def.key.clone(), info);
@@ -62,7 +64,6 @@ impl DietHost {
             state,
             present: BTreeSet::new(),
             clock: BTreeMap::new(),
-            level,
             base: BTreeMap::new(),
             saved: BTreeMap::new(),
             indexed: stored.keys().copied().collect(),
@@ -77,7 +78,7 @@ impl DietHost {
         }
         let (diet, base) = match self.stored.remove(&player) {
             Some(s) => (s.diet, s.rev),
-            None => (PlayerDiet::new(self.level), 0),
+            None => (PlayerDiet::fresh(), 0),
         };
         self.state.insert(player, diet);
         self.present.insert(player);

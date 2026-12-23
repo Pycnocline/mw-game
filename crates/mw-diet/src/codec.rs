@@ -15,6 +15,11 @@ impl<'a> Reader<'a> {
         }
         Ok(d)
     }
+    pub fn versioned(data: &'a [u8]) -> Result<(u8, Self), String> {
+        let mut d = Self(data);
+        let ver = d.byte()?;
+        Ok((ver, d))
+    }
     pub fn take(&mut self, n: usize) -> Result<&'a [u8], String> {
         let (bytes, rest) = self.0.split_at_checked(n).ok_or("truncated record")?;
         self.0 = rest;

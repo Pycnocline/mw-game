@@ -58,15 +58,18 @@ fn hearts_bubbles_and_death_screen_draw() {
 }
 
 #[test]
-fn diet_command_lowers_freely_but_raising_needs_cheats() {
+fn diet_command_shows_unified_standard_and_refuses_changes() {
+    use mw_play::Intensity;
     let (mut o, mut g, mut u) = rig();
-    assert!(say(&mut o, &mut g, &mut u, "/diet").contains("轻松"));
-    assert!(say(&mut o, &mut g, &mut u, "/diet strict").contains("只能调低"));
-    say(&mut o, &mut g, &mut u, "/cheats on");
-    assert!(say(&mut o, &mut g, &mut u, "/diet strict").contains("严格"));
-    say(&mut o, &mut g, &mut u, "/cheats off");
+    assert!(say(&mut o, &mut g, &mut u, "/diet").contains("标准"));
     assert!(say(&mut o, &mut g, &mut u, "/diet standard").contains("标准"));
-    assert!(say(&mut o, &mut g, &mut u, "/diet strict").contains("只能调低"));
+    say(&mut o, &mut g, &mut u, "/cheats on");
+    let strict_reply = say(&mut o, &mut g, &mut u, "/diet strict");
+    assert_eq!(g.diet(), Intensity::Standard);
+    assert!(strict_reply.contains("只能调低"));
+    let relaxed_reply = say(&mut o, &mut g, &mut u, "/diet relaxed");
+    assert_eq!(g.diet(), Intensity::Standard);
+    assert!(relaxed_reply.contains("只能调低"));
 }
 
 #[test]
@@ -85,6 +88,8 @@ fn hunger_bar_draws_more_than_none() {
     let h = HungerView {
         bar: 12,
         max: 20,
+        saturation: 5_000,
+        shaking: false,
         eating: 0.0,
         intensity: Intensity::Standard,
     };

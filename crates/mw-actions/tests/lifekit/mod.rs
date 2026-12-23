@@ -49,13 +49,7 @@ impl World {
         let mut env = Environment::new(DAY_MS).unwrap();
         env.set_time_of_day(TimeOfDay::Day.phase_ms(DAY_MS));
         let mut diet = Diets::new();
-        diet.set_food(
-            "bread",
-            FoodInfo {
-                satiety: 4,
-                groups: Vec::new(),
-            },
-        );
+        diet.set_food("bread", FoodInfo::new(4, Vec::new()));
         let mut w = Self {
             players: PlayersState::new(reg.clone()),
             terrain: Terrain::default(),
@@ -89,7 +83,7 @@ impl World {
         self.vitals
             .insert(id, VitalsRec::fresh(&Default::default()), 0);
         let mut diet = PlayerDiet::new(Intensity::Standard);
-        diet.advance(10 * 60_000);
+        diet.exert_micro(8 * u64::from(mw_mod_diet::EXHAUSTION_STEP));
         self.diet.insert(id, diet);
     }
 

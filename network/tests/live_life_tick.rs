@@ -59,10 +59,10 @@ async fn regen_and_hunger_follow_game_time_whatever_the_step() -> Result<()> {
         run(&u, step, 234_000).await?;
         u.auth.save_at_boundary(&dir)?;
         let (rev, diet) = diet_on_disk(&dir, &blocks)?;
-        // 满 240 秒：饱腹 19、余量归零，生命封顶 20。
+        // 满 240 秒：饱食不再按时间被动衰减，仍保持 20，生命封顶 20。
         assert_eq!(
             (health_on_disk(&dir, &blocks)?, rev, diet.as_str()),
-            (20, 240, "standard 19")
+            (20, 240, "standard 20")
         );
         seen.push((diet6, diet));
         u.handle.abort();

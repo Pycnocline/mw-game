@@ -212,6 +212,8 @@ mod tests {
         HungerView {
             bar: 20,
             max: 20,
+            saturation: 5_000,
+            shaking: false,
             eating: 0.,
             intensity: Intensity::Standard,
         }

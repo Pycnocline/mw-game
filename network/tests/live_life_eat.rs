@@ -104,28 +104,31 @@ async fn refused_meals_change_nothing_and_stay_refused_under_the_same_operation(
 }
 
 #[tokio::test]
-async fn the_default_intensity_is_relaxed_which_has_no_bar_and_cannot_eat() -> Result<()> {
+async fn new_players_start_with_full_unified_hunger_and_legacy_relaxed_migrates() -> Result<()> {
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");
-    make_save(&dir)?;
+    let blocks = make_save(&dir)?;
     let id = Identity::load_or_create(&home.path().join("id"))?;
     let u = up(&dir, &id).await?;
     give(&u.client, 1, "berry", 1).await?;
+    // 统一生存规则下新玩家饱腹 20（满），满饱腹不能吃。
     assert!(eat(&u, 2, "berry", Mode::Tcp).await.is_err());
     assert_eq!(find(&u.client, "berry").await?.1, 1);
     u.handle.abort();
     drop(u);
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;
 
-    // 配置成标准强度的新服：新玩家饱腹条是满的，满了不能吃。
+    // 旧版宽松档分片读取时自动迁移为满饱食生存状态。
     let dir2 = home.path().join("save2");
     make_save(&dir2)?;
+    seed_diet(&dir2, &blocks, 0, "relaxed 0")?;
     let (u, _) = start_with(&dir2, &id, grants(false)?, |c| {
-        c.diet_level = mw_mod_diet::Intensity::Standard
+        c.diet_level = mw_mod_diet::Intensity::Relaxed
     })
     .await?;
     give(&u.client, 1, "berry", 1).await?;
     assert!(eat(&u, 2, "berry", Mode::Tcp).await.is_err());
+    u.auth.save_at_boundary(&dir2)?;
     u.handle.abort();
     Ok(())
 }

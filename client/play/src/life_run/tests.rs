@@ -32,10 +32,12 @@ fn restoring_vitals_clears_a_stale_dead_flag() {
 #[test]
 fn diet_text_round_trips_and_corrupt_text_changes_nothing() {
     let mut dom = LifeDomains::new();
-    assert!(dom.change_level(Intensity::Standard, true));
+    assert_eq!(dom.player_diet().text(), "standard 20");
+    assert!(!dom.change_level(Intensity::Strict, false), "强度已统一");
     assert!(dom.restore_diet("standard 7"));
     assert_eq!(dom.player_diet().text(), "standard 7");
     assert!(!dom.restore_diet("nonsense"));
     assert_eq!(dom.player_diet().text(), "standard 7");
-    assert!(!dom.change_level(Intensity::Strict, false), "调高要 force");
+    assert!(dom.restore_diet("relaxed 0"));
+    assert_eq!(dom.player_diet().text(), "standard 20");
 }

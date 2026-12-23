@@ -46,7 +46,7 @@ fn legacy_files_import_once_and_stay_untouched() {
         ));
         Overlay::new(Some(dir.clone())).load_vitals(&mut game);
         assert_eq!(game.vitals_text(), "11 1234");
-        assert_eq!(game.hunger_text(), DIET);
+        assert_eq!(game.hunger_text(), "standard 5");
     }
     save_now(&dir, |vui| {
         let stone = vui.ui.items().id("stone").unwrap();
@@ -60,7 +60,7 @@ fn legacy_files_import_once_and_stay_untouched() {
     assert_eq!(game.player_record().source, mw_play::RecordSource::Domain);
     Overlay::new(Some(dir.clone())).load_vitals(&mut game);
     assert_eq!(game.vitals_text(), "11 1234");
-    assert_eq!(game.hunger_text(), DIET);
+    assert_eq!(game.hunger_text(), "standard 5");
     let vui = VoxelUi::in_world(&game).unwrap();
     let stone = vui.ui.items().id("stone").unwrap();
     assert_eq!(vui.ui.player().inv.count(stone), 4);

@@ -36,11 +36,11 @@ fn run(g: &mut VoxelGame, s: &mut Survival, input: FrameInput, seconds: f32) {
 }
 
 #[test]
-fn bar_falls_with_time_and_berries_refill_it() {
+fn bar_stays_full_when_idle_and_berries_refill_when_hungry() {
     let mut g = VoxelGame::new(7, cfg()).unwrap();
     settle(&mut g);
-    assert!(!g.set_diet(Intensity::Standard, false), "调高要 force");
-    assert!(g.set_diet(Intensity::Standard, true));
+    assert!(!g.set_diet(Intensity::Strict, false), "饮食强度已统一");
+    assert!(!g.set_diet(Intensity::Relaxed, true), "饮食强度已统一");
     let (items, _) = default_items().unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
@@ -53,8 +53,9 @@ fn bar_falls_with_time_and_berries_refill_it() {
     };
     assert_eq!(g.hunger_view().bar, 20);
     run(&mut g, &mut s, FrameInput::default(), 245.0);
-    assert_eq!(g.hunger_view().bar, 19, "标准强度 4 分钟掉 1 点");
+    assert_eq!(g.hunger_view().bar, 20, "静止不动不再被动掉饱食");
 
+    g.restore_hunger("standard 19");
     let hold = FrameInput {
         use_held: true,
         ..FrameInput::default()
@@ -70,14 +71,13 @@ fn bar_falls_with_time_and_berries_refill_it() {
 }
 
 #[test]
-fn empty_bar_stops_regen_and_creative_never_hungers() {
+fn low_bar_stops_regen_and_creative_never_hungers() {
     let mut g = VoxelGame::new(7, cfg()).unwrap();
     settle(&mut g);
     let (items, _) = default_items().unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
-    g.restore_hunger("strict 0");
-    assert_eq!(g.diet(), Intensity::Strict);
+    g.restore_hunger("standard 17");
     let mut s = Survival {
         inv: &mut inv,
         items: &items,
@@ -86,11 +86,11 @@ fn empty_bar_stops_regen_and_creative_never_hungers() {
     g.apply_damage(DamageSource::Turret, 6);
     let hurt = g.vitals_view().health;
     run(&mut g, &mut s, FrameInput::default(), 20.0);
-    assert_eq!(g.vitals_view().health, hurt, "饱腹为 0 不回复，也不会饿死");
+    assert_eq!(g.vitals_view().health, hurt, "饱腹低于 18 不回复");
 
-    g.restore_hunger("strict 5");
+    g.restore_hunger("standard 18");
     run(&mut g, &mut s, FrameInput::default(), 20.0);
-    assert!(g.vitals_view().health > hurt, "有饱腹时慢慢回复");
+    assert!(g.vitals_view().health > hurt, "饱腹 >= 18 时回复");
 
     s.mode = Mode::Creative;
     g.restore_hunger("standard 3");
@@ -102,7 +102,9 @@ fn empty_bar_stops_regen_and_creative_never_hungers() {
 fn state_round_trips_through_text() {
     let mut g = VoxelGame::new(7, cfg()).unwrap();
     g.restore_hunger("strict 7");
-    assert_eq!(g.hunger_text(), "strict 7");
+    assert_eq!(g.hunger_text(), "standard 7");
     g.restore_hunger("nonsense");
-    assert_eq!(g.hunger_text(), "strict 7");
+    assert_eq!(g.hunger_text(), "standard 7");
+    g.restore_hunger("relaxed 0");
+    assert_eq!(g.hunger_text(), "standard 20");
 }
