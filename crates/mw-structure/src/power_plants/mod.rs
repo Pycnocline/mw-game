@@ -22,7 +22,6 @@ mod grand_turbine;
 mod hall;
 mod incinerator;
 mod parts;
-mod piston;
 mod plan;
 mod pool;
 mod turbine;
@@ -46,7 +45,6 @@ pub use grand_turbine::{grand_turbine_blueprint_json, FLUID_OUT_PREFIX, GRAND_TU
 pub use hall::{hall_cells, HallCell};
 pub use incinerator::{incinerator_blueprint_json, INCINERATOR_ID};
 pub use parts::{PlantPart, PLANT_PARTS};
-pub use piston::{piston_blueprint_json, PISTON_CONTROLLERS, PISTON_ID};
 pub use plan::{tiers, WINDOW};
 pub use pool::{pool_blueprint_json, FLUID_IN_PREFIX, POOL_GRID_BLOCK, POOL_ID};
 pub use turbine::{turbine_blueprint_json, INLET_BLOCK, OUTLET_BLOCK, TURBINE_ID, VALVE_BLOCK};
@@ -129,11 +127,6 @@ pub fn power_plant_blueprints() -> Vec<PlantBlueprint> {
             id: BRICK_BOILER_ID,
             json: brick_boiler_blueprint_json(),
             blocks: brick_boiler::block_names(),
-        },
-        PlantBlueprint {
-            id: PISTON_ID,
-            json: piston_blueprint_json(),
-            blocks: piston::block_names(),
         },
     ]
 }

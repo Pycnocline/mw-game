@@ -719,8 +719,7 @@
     ]
    ],
    "time_ms": 2000,
-   "energy": 0,
-   "source": true
+   "energy": 0
   },
   {
    "key": "still_water",

@@ -20,6 +20,8 @@ pub fn reg() -> Registry {
     mw_content::shard_blocks::register_shell_blocks(&mut r).unwrap();
     mw_content::shard_blocks::register_glow_twins(&mut r).unwrap();
     mw_content::logistics_blocks::register_logistics_blocks(&mut r).unwrap();
+    r.register(mw_world::BlockDef::solid("base:water", 0))
+        .unwrap();
     for name in mw_mod_structure::KILN_BLOCKS {
         r.register(mw_world::BlockDef::solid(name, 0)).unwrap();
     }
