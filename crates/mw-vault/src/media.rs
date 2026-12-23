@@ -167,6 +167,14 @@ impl Store {
         out
     }
 
+    /// 读档时把存下的内容原样装回，不查容量、名单和只读：这些东西本来就在里面。
+    pub fn restore(&mut self, key: Key, n: u64) {
+        if n > 0 {
+            *self.contents.entry(key).or_insert(0) += n;
+            self.used = self.used.saturating_add(n);
+        }
+    }
+
     /// 取出至多 `n`。只读来源取不出。
     pub fn extract(&mut self, key: Key, n: u64) -> u64 {
         if self.read_only {

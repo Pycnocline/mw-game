@@ -122,14 +122,11 @@ fn read_disk(
     for _ in 0..i.u32()? {
         let (name, n) = (i.str()?, i.u64()?);
         match key_of(&name) {
-            Some(k) => {
-                disk.insert(k, n);
-            }
+            Some(k) => disk.restore(k, n),
             None => *dropped += 1,
         }
     }
-    // 内容读完才打开，否则超过容量的旧内容会在读档时被销毁。
-    // 指定的物品查不到时也保持关闭。
+    // 指定的物品查不到时保持关闭。
     disk.void_overflow = void && disk.whitelist.as_ref().is_none_or(|w| !w.is_empty());
     Ok(disk)
 }

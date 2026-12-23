@@ -55,3 +55,18 @@ fn destroy_overflow_survives_a_reload_and_is_off_when_the_item_is_gone() {
     let (gone, _) = decode_disk(&bytes, &|_| None).unwrap();
     assert!(!gone.void_overflow);
 }
+
+#[test]
+fn saved_contents_survive_reload_even_when_they_would_not_be_accepted_now() {
+    let mut full = Store::disk(Medium::Item, 1).unwrap();
+    full.insert(5, 100);
+    let mut shrunk = full.clone();
+    shrunk.limits.total = 40;
+    let mut read_only = full.clone();
+    read_only.read_only = true;
+    let relisted = full.clone().with_whitelist([9]);
+    for disk in [shrunk, read_only, relisted] {
+        let (back, _) = decode_disk(&encode_disk(&disk, &name), &key).unwrap();
+        assert_eq!((back.count(5), back.used()), (100, 100), "{disk:?}");
+    }
+}
