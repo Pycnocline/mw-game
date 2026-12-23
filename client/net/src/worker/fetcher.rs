@@ -2,6 +2,7 @@
 //!
 //! 主线程每帧把视距内还缺的区块全要一遍。这里去重后只取服务端开放范围内的，每次挑离玩家
 //! 最近的一批。高延迟下一问一答太慢，所以一个请求带一批，同时在途几批。
+use super::chunks::CooldownKind;
 use mw_network::authority::LiveClient;
 use mw_network::snapshot::Transfer;
 use mw_network::sync::View;
@@ -27,6 +28,8 @@ pub(super) enum Ask {
         view: [u8; 2],
         serial: u64,
     },
+    /// 服务端确认的新视距中心：解除拒绝冷却并解锁已保留的前缘区块。
+    ServerCenter(ChunkPos),
     /// 复查一个已装好的区块。
     Refresh(ChunkPos, Box<View>),
     /// 刚改过的区块，插到所有下载前面取整块。
@@ -76,13 +79,19 @@ impl Fetcher {
     }
 }
 
-/// 失败后多久才再要。申请被拒多半是服务端还没收到新位置，很快再试。
-fn backoff(error: &anyhow::Error) -> Duration {
+/// 失败后多久才再要及分类。申请被拒多半是服务端还没收到新位置，很快再试。
+fn backoff(error: &anyhow::Error) -> (Duration, CooldownKind) {
     match RequestError::of(error) {
-        Some(RequestError::Busy | RequestError::Timeout) => Duration::from_millis(250),
-        Some(RequestError::Rejected | RequestError::StaleDimension) => Duration::from_secs(1),
-        Some(RequestError::TerrainUnreadable) => Duration::from_secs(30),
-        _ => Duration::from_secs(5),
+        Some(RequestError::Busy | RequestError::Timeout) => {
+            (Duration::from_millis(250), CooldownKind::Busy)
+        }
+        Some(RequestError::Rejected | RequestError::StaleDimension) => {
+            (Duration::from_secs(1), CooldownKind::Rejected)
+        }
+        Some(RequestError::TerrainUnreadable) => {
+            (Duration::from_secs(30), CooldownKind::Unreadable)
+        }
+        _ => (Duration::from_secs(5), CooldownKind::Other),
     }
 }
 
@@ -156,6 +165,17 @@ async fn run(
     let mut urgent = JoinSet::new();
     let mut spawn_serial = 0;
     loop {
+        // 主线程换了落点后第一次上报位姿起，范围中心跟着玩家走。
+        let (serial, pose) = *inputs.pose.borrow();
+        if let Some(pose) = pose.filter(|_| serial == spawn_serial) {
+            let [x, y, z] = pose.feet.map(|v| v.floor() as i32);
+            queue.center = Some(BlockPos::new(x, y, z).chunk());
+        }
+        let now = Instant::now();
+        while let Ok(pos) = inputs.wanted.try_recv() {
+            queue.want(pos, now);
+        }
+        queue.expire(now);
         let job = |wanted| Job {
             client: inputs.client.clone(),
             mode: inputs.mode,
@@ -209,20 +229,11 @@ async fn run(
                     return;
                 }
             }
+            Some(pos) = inputs.wanted.recv(), if jobs.len() < BATCHES => {
+                queue.want(pos, Instant::now());
+            }
             _ = tokio::time::sleep(LOOP_TICK) => {}
         }
-        // 主线程换了落点后第一次上报位姿起，范围中心跟着玩家走。
-        let (serial, pose) = *inputs.pose.borrow();
-        if let Some(pose) = pose.filter(|_| serial == spawn_serial) {
-            let [x, y, z] = pose.feet.map(|v| v.floor() as i32);
-            queue.center = Some(BlockPos::new(x, y, z).chunk());
-        }
-        let now = Instant::now();
-        while let Ok(pos) = inputs.wanted.try_recv() {
-            queue.want(pos, now);
-        }
-        queue.cooling.retain(|_, t| *t > now);
-        queue.recent.retain(|_, t| *t > now);
     }
 }
 

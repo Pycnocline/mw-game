@@ -83,7 +83,7 @@ fn forgotten_and_failed_chunks_are_dropped_or_cooled() {
     assert_eq!(q.next_new().len(), 2);
     q.handle(Ask::Forget(a));
     assert!(!q.finish(a, None, now), "卸载掉的区块结果不要");
-    assert!(q.finish(b, Some(Duration::from_secs(1)), now));
+    assert!(q.finish(b, Some((Duration::from_secs(1), CooldownKind::Busy)), now));
     q.want(b, now);
     assert!(q.wanted.is_empty());
     q.want(b, now + Duration::from_secs(1));
@@ -91,6 +91,103 @@ fn forgotten_and_failed_chunks_are_dropped_or_cooled() {
     q.handle(Ask::Clear);
     q.want(b, now);
     assert!(q.next_new().is_empty(), "断线时不发请求");
+}
+
+#[test]
+fn failed_new_and_urgent_chunks_requeue_after_cooldown_but_refresh_does_not() {
+    let mut q = online(ChunkPos::new(0, 0, 0), [12, 6]);
+    let now = Instant::now();
+    let new_p = ChunkPos::new(1, 0, 0);
+    let urgent_p = ChunkPos::new(2, 0, 0);
+    let refresh_p = ChunkPos::new(3, 0, 0);
+    q.want(new_p, now);
+    assert_eq!(q.next_new(), [new_p]);
+    assert!(q.finish(
+        new_p,
+        Some((Duration::from_millis(250), CooldownKind::Busy)),
+        now
+    ));
+    q.expire(now + Duration::from_millis(100));
+    assert!(!q.wanted.contains(&new_p));
+    q.expire(now + Duration::from_millis(250));
+    assert!(q.wanted.contains(&new_p), "新区块冷却到期应自动回流 wanted");
+    assert_eq!(q.next_new(), [new_p]);
+
+    q.handle(Ask::Urgent(urgent_p));
+    assert_eq!(q.next_urgent(), [urgent_p]);
+    assert!(q.finish(
+        urgent_p,
+        Some((Duration::from_millis(250), CooldownKind::Busy)),
+        now
+    ));
+    q.expire(now + Duration::from_millis(250));
+    assert_eq!(
+        q.next_urgent(),
+        [urgent_p],
+        "紧急区块冷却到期应自动回流 urgent"
+    );
+
+    q.mark_refresh_flying(refresh_p);
+    assert!(q.finish(
+        refresh_p,
+        Some((Duration::from_millis(250), CooldownKind::Busy)),
+        now
+    ));
+    q.expire(now + Duration::from_millis(250));
+    assert!(!q.wanted.contains(&refresh_p), "复查失败不得回流 wanted");
+}
+
+#[test]
+fn forget_cancels_cooling_retry() {
+    let mut q = online(ChunkPos::new(0, 0, 0), [12, 6]);
+    let now = Instant::now();
+    let p = ChunkPos::new(1, 0, 0);
+    q.want(p, now);
+    assert_eq!(q.next_new(), [p]);
+    assert!(q.finish(
+        p,
+        Some((Duration::from_millis(250), CooldownKind::Busy)),
+        now
+    ));
+    q.handle(Ask::Forget(p));
+    q.expire(now + Duration::from_secs(1));
+    assert!(!q.wanted.contains(&p));
+    assert!(!q.urgent.contains(&p));
+}
+
+#[test]
+fn server_center_clears_rejected_cooldowns_and_unlocks_leading_edge() {
+    let mut q = online(ChunkPos::new(0, 0, 0), [8, 4]);
+    let now = Instant::now();
+    // 客户端本地已走到 x=2，服务端尚未确认仍在 x=0。
+    q.center = Some(ChunkPos::new(2, 0, 0));
+    let lead = ChunkPos::new(9, 0, 0);
+    q.want(lead, now);
+    assert!(q.next_new().is_empty(), "超出服务端窗口的前缘区块暂不派发");
+    assert!(q.wanted.contains(&lead), "前缘区块应保留在 wanted 中");
+
+    // 边界块因服务端滞后被拒。
+    let edge = ChunkPos::new(8, 0, 0);
+    q.want(edge, now);
+    assert_eq!(q.next_new(), [edge]);
+    assert!(q.finish(
+        edge,
+        Some((Duration::from_secs(1), CooldownKind::Rejected)),
+        now
+    ));
+    assert!(q.cooling.contains_key(&edge));
+
+    q.handle(Ask::ServerCenter(ChunkPos::new(2, 0, 0)));
+    assert!(!q.cooling.contains_key(&edge));
+    let sent = q.next_new();
+    assert!(
+        sent.contains(&edge),
+        "被拒冷却应在服务端确认新中心后立即回流"
+    );
+    assert!(
+        sent.contains(&lead),
+        "前缘区块应在服务端确认新中心后解锁派发"
+    );
 }
 
 #[test]

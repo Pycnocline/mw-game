@@ -14,6 +14,7 @@ pub(super) enum CooldownKind {
     Busy,
     Rejected,
     Unreadable,
+    Other,
 }
 
 pub(super) fn feet_chunk(feet: [f32; 3]) -> ChunkPos {
@@ -30,6 +31,9 @@ impl Worker {
         if self.server_chunk_center != Some(next) {
             self.server_chunk_center = Some(next);
             self.clear_rejected_cooldowns();
+            if let Some(fetcher) = &self.fetcher {
+                let _ = fetcher.ask.send(super::fetcher::Ask::ServerCenter(next));
+            }
         }
     }
 
