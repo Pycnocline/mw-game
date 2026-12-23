@@ -58,10 +58,14 @@ impl crate::spaces::SpaceHost {
                 } else {
                     rider.constraint()
                 };
+                let shape = self
+                    .spaces
+                    .get(key)
+                    .map_or_else(mw_ring::RingShape::standard, mw_space_walk::ring_shape_of);
                 let sample = self
                     .rings
                     .get(&key)
-                    .and_then(|ring| ring.frame_sample(now, ext_g))
+                    .and_then(|ring| ring.frame_sample_for(shape, now, ext_g))
                     .map_or_else(|| near.frame_sample(now_ms, ext_g, [0.0; 3]), |(_, s)| s);
                 rider.step_ring_physics_with(
                     player, near, &sample, movement, constraint, registry, dt,

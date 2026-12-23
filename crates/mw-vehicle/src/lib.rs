@@ -21,6 +21,8 @@ mod body;
 mod cell;
 mod craft;
 mod damage;
+mod deck;
+mod deck_solve;
 mod drive;
 mod grid;
 mod roster;
@@ -34,6 +36,7 @@ mod world;
 
 pub use cell::{Cell, Cell3, Part, DIRS};
 pub use craft::{CraftId, Memory, Status};
+pub use deck::{DeckContactReport, RingDeck};
 pub use drive::Controls;
 pub use grid::{Grid, Mass};
 pub use roster::{Refuse, FARTHEST, LONGEST, ROOMIEST};

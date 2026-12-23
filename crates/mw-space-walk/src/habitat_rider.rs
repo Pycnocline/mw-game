@@ -98,12 +98,15 @@ impl Rider {
     ) -> HabitatContact {
         let view = near.view(registry);
         let mut ctx = RingWalkContext {
+            prev_placed: &self.here,
             placed: &near.placed,
             sample,
             constraint,
+            external_gravity: self.external_gravity,
             accum: &mut self.substep_accum,
         };
         self.contact = step_ring_player(player, &view, &mut ctx, input, dt);
+        self.here = near.placed;
         self.contact
     }
 }

@@ -73,8 +73,25 @@ impl VoxelGame {
     }
 
     /// 把一堆物品从玩家眼前丢出去，例如背包界面里拖到窗口外。
+    /// 在附着空间内时保留玩家相对速度并按实际出手点位置生成在该空间内。
     /// 掉落物模块停用时为空操作。
     pub fn throw_stack(&mut self, stack: ItemStack) {
+        if let Some((key, inner)) = self.on_space_motion() {
+            let loc = DropLocation::in_space(DEFAULT_DIM, key.0);
+            let eye = inner.pos + Vec3::Y * self.player().body.eye_height;
+            let forward = inner.look.direction();
+            let mut start = eye + forward * 0.4;
+            start.y -= 0.2;
+            let mut vel = inner.vel + forward * 5.0;
+            vel.y += 1.5;
+            if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
+                state
+                    .base
+                    .loose
+                    .throw_in_with_vel(loc, start.to_array(), vel.to_array(), stack);
+            }
+            return;
+        }
         let (eye, forward) = self.throw_origin();
         if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
             state.base.loose.throw(eye, forward, stack);

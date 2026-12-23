@@ -104,9 +104,10 @@ fn full_inventory_dig_on_ring_keeps_drop_in_cabin_until_space_freed() {
     let (items, _) = default_items().unwrap();
     let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();
     let stone = game.registry().lookup("base:stone").unwrap();
+    // 标准大环内半径约 645.9 格，环心须抬高至高空避免内甲板穿进主世界岩层。
     let key = game
         .spawn_ring(&RingPlan {
-            center: [0.5, 400.0, 0.5],
+            center: [0.5, 1000.0, 0.5],
             heading: 0.0,
             lap_seconds: 10.0,
             skin: [stone; 3],

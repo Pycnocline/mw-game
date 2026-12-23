@@ -7,7 +7,8 @@ use mw_physics::{
 };
 use mw_space_store::SpaceKey;
 use mw_vehicle::{
-    Cell3, Controls, CraftId, Memory, OriginAndCenter, Status, Tune, World as Physics,
+    Cell3, Controls, CraftId, DeckContactReport, Memory, OriginAndCenter, RingDeck, Status, Tune,
+    World as Physics,
 };
 use mw_world::{BlockId, BlockPos};
 use std::collections::BTreeMap;
@@ -220,6 +221,22 @@ impl Fleet {
             State::Frozen(_, memory) => Some(memory.controls),
             State::Mirrored(_, spin) => Some(spin.controls),
         }
+    }
+
+    /// 设置本物理步参与内甲板接触与摩擦求解的旋转大环列表。
+    pub fn set_ring_decks(&mut self, decks: Vec<RingDeck>) {
+        self.physics.set_ring_decks(decks);
+    }
+
+    /// 清空当前注册的旋转大环列表。
+    pub fn clear_ring_decks(&mut self) {
+        self.physics.clear_ring_decks();
+    }
+
+    /// 最近一次物理步产生的全部内甲板接触求解快照。
+    #[must_use]
+    pub fn last_deck_contacts(&self) -> &[DeckContactReport] {
+        self.physics.last_deck_contacts()
     }
 
     /// 世界的一格变了。

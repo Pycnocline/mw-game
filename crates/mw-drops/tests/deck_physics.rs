@@ -1,8 +1,8 @@
 //! #2485 掉落物统一物理验收测试（上）：平台落地、水流、匀速甲板滑行与旋转内壁脱离速度。
 
 use mw_drops::{
-    corotating_tangent_vel, enter_from_outer_vel, release_to_outer_vel, DropEnv, Drops, Field,
-    FrameSample, MaterialDef, MaterialId, MaterialPairOverride, RADIUS,
+    corotating_tangent_vel, enter_from_outer_vel, release_throw_vel_outer, release_to_outer_vel,
+    DropEnv, Drops, Field, FrameSample, MaterialDef, MaterialId, MaterialPairOverride, RADIUS,
 };
 use mw_physics::FIXED_DT;
 
@@ -247,4 +247,45 @@ fn rotating_inner_wall_release_keeps_exact_tangential_speed() {
         "脱离后 0.5 s 切向位移应为 5 ± 0.05，实际={}",
         after.pos[1]
     );
+}
+
+#[test]
+fn hand_release_radius_throw_and_midair_ring_stop_reverse() {
+    let omega = 0.2f64;
+    let hand_r = 48.0f64; // 实际出手点半径为 48 格，不能误套脚下甲板半径 50 格。
+    let spin = [0.0, 0.0, omega];
+    let hand_offset = [hand_r, 0.0, 0.0];
+
+    // 静止站立抛掷：相对切向分量 0 / +5 / -5 -> 外层切向初速 9.6 / 14.6 / 4.6。
+    for (dv_t, want_t) in [(0.0, 9.6), (5.0, 14.6), (-5.0, 4.6)] {
+        let v0 = release_throw_vel_outer([0.0; 3], spin, hand_offset, [0.0; 3], [0.0, dv_t, 0.0]);
+        assert!((v0[1] - want_t).abs() < 1e-9, "dv_t={dv_t}: got {}", v0[1]);
+    }
+    // 顺逆向跑动时抛掷，计入玩家相对速度 v_rel。
+    for (v_rel_t, want_t) in [(3.0, 17.6), (-3.0, 11.6)] {
+        let v0 = release_throw_vel_outer(
+            [0.0; 3],
+            spin,
+            hand_offset,
+            [0.0, v_rel_t, 0.0],
+            [0.0, 5.0, 0.0],
+        );
+        assert!((v0[1] - want_t).abs() < 1e-9);
+    }
+    // 脱手后在空中按惯性系直线飞行，即使环中途停转或反转也不受拖曳。
+    let v0 = release_throw_vel_outer([0.0; 3], spin, hand_offset, [0.0; 3], [-2.0, 5.0, 0.0]);
+    let outer_env = DropEnv::vacuum(FrameSample::stationary(0, [0.0; 3]));
+    let empty = Platform::flat(-100, mat(0.9, 0.75));
+    let mut drops = Drops::new();
+    let v0_f = [v0[0] as f32, v0[1] as f32, v0[2] as f32];
+    let id = drops
+        .spawn([hand_r as f32, 0.0, 0.0], v0_f, 1, 1, 0.0)
+        .unwrap();
+    for _ in 0..120 {
+        drops.tick_with_env(FIXED_DT as f32, &outer_env, &empty, &stack_64);
+    }
+    let after = drops.get(id).unwrap();
+    assert!((after.pos[0] - (hand_r as f32 - 2.0)).abs() < 1e-3);
+    assert!((after.pos[1] - 14.6).abs() < 1e-2);
+    assert!((after.vel[1] - 14.6).abs() < 1e-5);
 }

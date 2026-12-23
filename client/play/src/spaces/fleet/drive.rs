@@ -22,12 +22,14 @@ impl VoxelGame {
         self.check_driver(&mut input);
         self.click_core(&mut input, notices);
         self.use_kit(&mut input, survival.as_deref_mut(), notices);
+        let decks = self.dim.spaces.ring_decks(now_ms);
         let Some(yard) = self.dim.spaces.yard.as_mut() else {
             return input;
         };
         if let (Some(key), Some(levers)) = (yard.driving, yard.take_levers(&mut input)) {
             yard.fleet.control(key, levers);
         }
+        yard.fleet.set_ring_decks(decks);
         let world = self.dim.streamer.world();
         let spaces = &mut self.dim.spaces.spaces;
         let out = yard.fleet.step(world, spaces, &yard.catalog, now_ms);

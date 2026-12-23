@@ -21,6 +21,7 @@ mod footing;
 mod ground;
 mod habitat;
 mod habitat_constraint;
+mod habitat_pose;
 mod habitat_rider;
 mod habitat_walk;
 mod push;

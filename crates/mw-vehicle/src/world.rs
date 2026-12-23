@@ -2,6 +2,7 @@
 use crate::cell::{Cell, Cell3};
 use crate::craft::{Craft, CraftId, Memory, Status};
 use crate::damage::Strain;
+use crate::deck::{DeckContactReport, RingDeck};
 use crate::drive::Controls;
 use crate::grid::Grid;
 use crate::sampling::CraftMotion;
@@ -57,6 +58,10 @@ pub struct World {
     pub(crate) time_ms: u64,
     /// 各载具由实际物理步得到的运动采样（不含渲染插值）。
     pub(crate) motion: BTreeMap<CraftId, CraftMotion>,
+    /// 本步参与内壁接触求解的旋转大环列表。
+    pub(crate) ring_decks: Vec<RingDeck>,
+    /// 最近一步的旋转内壁接触快照。
+    pub(crate) deck_contacts: Vec<DeckContactReport>,
     pub(crate) terrain: Terrain,
     pub(crate) strain: Strain,
     pub(crate) pipeline: rp::PhysicsPipeline,
@@ -85,6 +90,8 @@ impl World {
             gravity_field: None,
             time_ms: 0,
             motion: BTreeMap::new(),
+            ring_decks: Vec::new(),
+            deck_contacts: Vec::new(),
             terrain: Terrain::default(),
             strain: Strain::new(),
             pipeline: rp::PhysicsPipeline::new(),

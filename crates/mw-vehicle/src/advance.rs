@@ -72,6 +72,7 @@ impl World {
             &(),
         );
         let mut events = self.crash(ground);
+        self.solve_ring_decks(&ids);
         for &id in &ids {
             self.limit(id, &mut events);
         }

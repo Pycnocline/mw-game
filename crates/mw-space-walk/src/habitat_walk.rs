@@ -5,6 +5,7 @@
 use crate::convert::{d3, f3};
 use crate::habitat::{resolve_player_surface, step_ring_point, zone_at, SurfaceContactInput};
 use crate::habitat_constraint::{HabitatContact, SurfaceConstraint};
+use crate::habitat_pose::{floor_gap, lerp_placed, probe_contact};
 use glam::{Vec2, Vec3};
 use mw_physics::{FrameSample, MaterialId, FIXED_DT};
 use mw_player::collide::{any_solid, supported, sweep, Aabb};
@@ -16,9 +17,11 @@ const MAX_SUBSTEPS: u32 = 12;
 
 /// 环上玩家一步的综合输入与选项。
 pub(crate) struct RingWalkContext<'a> {
+    pub prev_placed: &'a Placed,
     pub placed: &'a Placed,
     pub sample: &'a FrameSample,
     pub constraint: Option<SurfaceConstraint>,
+    pub external_gravity: [f64; 3],
     pub accum: &'a mut f32,
 }
 
@@ -34,7 +37,9 @@ pub(crate) fn step_ring_player(
 ) -> HabitatContact {
     let dt_sub = FIXED_DT as f32;
     *ctx.accum += dt.max(0.0);
+    let planned = (((*ctx.accum + 1e-6) / dt_sub).floor() as u32).min(MAX_SUBSTEPS);
     let mut steps = 0;
+    let mut prev_placed = *ctx.prev_placed;
     let mut last_contact = HabitatContact {
         in_volume: true,
         ..HabitatContact::default()
@@ -42,17 +47,26 @@ pub(crate) fn step_ring_player(
     while *ctx.accum + 1e-6 >= dt_sub && steps < MAX_SUBSTEPS {
         *ctx.accum = (*ctx.accum - dt_sub).max(0.0);
         steps += 1;
+        let frac = if planned > 0 {
+            f64::from(steps) / f64::from(planned)
+        } else {
+            1.0
+        };
+        let cur_placed = lerp_placed(ctx.prev_placed, ctx.placed, frac);
         let prev = player.body.pos;
         last_contact = substep(
             player,
             view,
-            ctx.placed,
+            &prev_placed,
+            &cur_placed,
             ctx.sample,
             ctx.constraint,
+            ctx.external_gravity,
             input,
             dt_sub,
         );
-        let prev_wrapped = f3(ctx.placed.grid.near(d3(prev), d3(player.body.pos)));
+        prev_placed = cur_placed;
+        let prev_wrapped = f3(cur_placed.grid.near(d3(prev), d3(player.body.pos)));
         player.carry(Carried {
             pos: player.body.pos,
             previous: prev_wrapped,
@@ -66,12 +80,15 @@ pub(crate) fn step_ring_player(
     last_contact
 }
 
+#[allow(clippy::too_many_arguments)]
 fn substep(
     player: &mut Player,
     view: &dyn VoxelView,
+    prev_placed: &Placed,
     placed: &Placed,
     sample: &FrameSample,
     constraint: Option<SurfaceConstraint>,
+    external_gravity: [f64; 3],
     input: &MoveInput,
     dt: f32,
 ) -> HabitatContact {
@@ -144,16 +161,35 @@ fn substep(
         at: before,
         velocity: d3(player.body.vel),
     };
-    let (mut contact, result) =
-        step_ring_point(placed, sample, &mut mover, &c_input, f64::from(dt));
-    if jumping {
-        // 先完成本步地面蹬地摩擦，再施加起跳速度（与 mw-player::Body::step 次序一致）。
-        mover.velocity[1] = f64::from(cfg.jump_speed);
-        mover.at[1] = before[1] + mover.velocity[1] * f64::from(dt);
-        contact.feet_touching = false;
-        contact.normal_load_per_mass = 0.0;
-    }
-    let delta = d3_sub(mover.at, before);
+    let active_pull = constraint.map_or(0.0, |c| c.effective_pull(gap));
+    let mut contact = if !touching && active_pull <= 0.0 && !jumping {
+        // 空中/失重无约束态直接在外层惯性系推进：大环中途加速、急停或反转绝不隔空拖曳。
+        let mut outer = prev_placed.leave(mover);
+        for (axis, g) in external_gravity.iter().enumerate() {
+            outer.velocity[axis] += g * f64::from(dt);
+            outer.at[axis] += outer.velocity[axis] * f64::from(dt);
+        }
+        mover = placed.enter(outer);
+        player.body.contact = None;
+        HabitatContact {
+            in_volume: true,
+            force_source: Some(crate::habitat_constraint::ForceSource::Unsupported),
+            ..HabitatContact::default()
+        }
+    } else {
+        let (mut contact, result) =
+            step_ring_point(placed, sample, &mut mover, &c_input, f64::from(dt));
+        if jumping {
+            // 先完成本步地面蹬地摩擦，再施加起跳速度（与 mw-player::Body::step 次序一致）。
+            mover.velocity[1] = f64::from(cfg.jump_speed);
+            mover.at[1] = before[1] + mover.velocity[1] * f64::from(dt);
+            contact.feet_touching = false;
+            contact.normal_load_per_mass = 0.0;
+        }
+        player.body.contact = contact.is_supported().then_some(result);
+        contact
+    };
+    let delta = d3_sub(placed.grid.near(mover.at, before), before);
     let mut next_pos = player.body.pos;
     let mut next_vel = f3(mover.velocity);
     let mut blocked = [false; 3];
@@ -177,7 +213,9 @@ fn substep(
     let now_touching = supported(view, &player.body.aabb(cfg), 0.005);
     contact.feet_touching = now_touching;
     player.body.on_ground = contact.is_supported();
-    player.body.contact = contact.is_supported().then_some(result);
+    if !player.body.on_ground {
+        player.body.contact = None;
+    }
     let eye = if player.body.crouching {
         cfg.crouch_eye_height
     } else {
@@ -197,57 +235,6 @@ fn substep(
         player.body.pos = f3(wrapped);
     }
     contact
-}
-
-fn probe_contact(
-    player: &Player,
-    view: &dyn VoxelView,
-    placed: &Placed,
-    sample: &FrameSample,
-    constraint: Option<SurfaceConstraint>,
-) -> HabitatContact {
-    let touching = supported(view, &player.body.aabb(&player.cfg), 0.005);
-    let under = (player.body.pos - Vec3::Y * 0.05).floor().as_ivec3();
-    let mat_b = view.material(under);
-    let effective = resolve_player_surface(&player.cfg, &mat_b);
-    let zone = zone_at(&placed.grid, d3(player.body.pos));
-    let mut mover = Mover {
-        at: d3(player.body.pos),
-        velocity: d3(player.body.vel),
-    };
-    let input = SurfaceContactInput {
-        mass: 1.0,
-        feet_touching: touching,
-        gap: if touching {
-            0.0
-        } else {
-            floor_gap(
-                view,
-                player.body.pos,
-                constraint.map_or(1.0, |c| c.reach.max(1.0)),
-            )
-        },
-        zone,
-        material_a: MaterialId("base:player".to_owned()),
-        material_b: mat_b,
-        effective,
-        constraint,
-        wish_vel_local: None,
-    };
-    step_ring_point(placed, sample, &mut mover, &input, FIXED_DT).0
-}
-
-fn floor_gap(view: &dyn VoxelView, feet: Vec3, max_probe: f64) -> f64 {
-    let cell = feet.floor().as_ivec3();
-    let max_d = max_probe.ceil() as i32;
-    for d in 0..=max_d {
-        let c = cell - glam::IVec3::Y * d;
-        if view.medium(c) == mw_player::Medium::Solid {
-            let top = c.y as f32 + view.solid_height(c);
-            return f64::from((feet.y - top).max(0.0));
-        }
-    }
-    f64::INFINITY
 }
 
 fn toward_2d(cur: Vec2, target: Vec2, max: f32) -> Vec2 {

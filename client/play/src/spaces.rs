@@ -140,8 +140,9 @@ impl SpaceHost {
                     grid: Grid::Ring(shape),
                     pose: self.rig.pose(id, now)?,
                 },
-                hold: if self.flying || !self.owners.contains_key(&key) {
-                    Ring::hold_for(shape)
+                // 大环不得隔空吸引飞行或未接触实体：飞行时绝不吸附，步行仅在真实接触后留住。
+                hold: if self.flying {
+                    Hold::Never
                 } else {
                     Hold::Touch {
                         leave: shape.field_leave(),

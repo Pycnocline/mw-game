@@ -179,6 +179,18 @@ impl Loose {
         );
     }
 
+    /// 玩家在指定空间/参考系内从出手点以含相对速度的初速丢出一堆物品。
+    pub(crate) fn throw_in_with_vel(
+        &mut self,
+        loc: DropLocation,
+        start: [f32; 3],
+        vel: [f32; 3],
+        stack: ItemStack,
+    ) {
+        self.drops
+            .spawn_in(loc, start, vel, stack.item.0, stack.count, 1.6);
+    }
+
     /// 玩家在指定空间/参考系内从眼睛位置朝视线方向丢出一堆物品。
     pub(crate) fn throw_in(
         &mut self,
@@ -191,8 +203,7 @@ impl Loose {
         start[1] -= 0.2;
         let mut vel = (forward * 5.0).to_array();
         vel[1] += 1.5;
-        self.drops
-            .spawn_in(loc, start, vel, stack.item.0, stack.count, 1.6);
+        self.throw_in_with_vel(loc, start, vel, stack);
     }
 
     /// 每帧：推进普通世界掉落物理，近处的普通世界掉落被吸向玩家。

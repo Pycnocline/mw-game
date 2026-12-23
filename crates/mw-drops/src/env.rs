@@ -123,6 +123,24 @@ pub fn enter_from_outer_vel(vel_outer: [f64; 3], surface_vel_outer: [f64; 3]) ->
     ]
 }
 
+/// 按实际出手点位置（而非脚底甲板半径）计算脱离运动参考系时的外层初速度：
+/// `v₀ = V + ω × r_hand + v_rel + Δv`。
+#[must_use]
+pub fn release_throw_vel_outer(
+    frame_vel_outer: [f64; 3],
+    frame_spin_outer: [f64; 3],
+    hand_offset_from_origin_outer: [f64; 3],
+    player_rel_vel_outer: [f64; 3],
+    throw_dv_outer: [f64; 3],
+) -> [f64; 3] {
+    let tangent = corotating_tangent_vel(frame_spin_outer, hand_offset_from_origin_outer);
+    [
+        frame_vel_outer[0] + tangent[0] + player_rel_vel_outer[0] + throw_dv_outer[0],
+        frame_vel_outer[1] + tangent[1] + player_rel_vel_outer[1] + throw_dv_outer[1],
+        frame_vel_outer[2] + tangent[2] + player_rel_vel_outer[2] + throw_dv_outer[2],
+    ]
+}
+
 /// 计算随体系角速度 `spin_local`（rad/s）下，距转轴矢径 `r_local` 处的共转切向速度 `ω × r`。
 #[must_use]
 pub fn corotating_tangent_vel(spin_local: [f64; 3], r_local: [f64; 3]) -> [f64; 3] {

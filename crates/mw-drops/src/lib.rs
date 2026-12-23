@@ -17,8 +17,8 @@ mod physics;
 pub use bytes::DecodeError;
 pub use drops::{Drops, ItemDrop, Params};
 pub use env::{
-    corotating_tangent_vel, enter_from_outer_vel, release_to_outer_vel, DropEnv,
-    DEFAULT_DROP_MATERIAL, DEFAULT_DROP_MATERIAL_ID, DEFAULT_SURFACE_MATERIAL,
+    corotating_tangent_vel, enter_from_outer_vel, release_throw_vel_outer, release_to_outer_vel,
+    DropEnv, DEFAULT_DROP_MATERIAL, DEFAULT_DROP_MATERIAL_ID, DEFAULT_SURFACE_MATERIAL,
     DEFAULT_SURFACE_MATERIAL_ID,
 };
 pub use loc::{space_frame_id, DropLocation, DEFAULT_DIM, DEFAULT_FRAME};
