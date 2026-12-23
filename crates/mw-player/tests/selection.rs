@@ -1,6 +1,7 @@
 //! 准星按方块实际形状点选：空隙处穿过去点到后面。
 
-use glam::{IVec3, Vec3};
+use glam::Vec3;
+use mw_player::CellVec;
 use mw_player::{raycast, WorldView};
 use mw_world::state::Aabb;
 use mw_world::{BlockDef, BlockPos, Chunk, ChunkPos, Registry, World};
@@ -24,7 +25,7 @@ fn ray_passes_beside_a_thin_block_and_hits_the_one_behind() {
     let (world, reg) = setup();
     let view = WorldView::new(&world, &reg);
     let hit = raycast(&view, Vec3::new(0.5, 0.5, 0.1), Vec3::X, 8.0).unwrap();
-    assert_eq!(hit.cell, IVec3::new(4, 0, 0));
+    assert_eq!(hit.cell, CellVec::new(4, 0, 0));
 }
 
 #[test]
@@ -32,8 +33,8 @@ fn ray_hits_the_thin_block_on_its_own_face() {
     let (world, reg) = setup();
     let view = WorldView::new(&world, &reg);
     let hit = raycast(&view, Vec3::new(0.5, 0.5, 0.5), Vec3::X, 8.0).unwrap();
-    assert_eq!(hit.cell, IVec3::new(2, 0, 0));
-    assert_eq!(hit.normal, IVec3::NEG_X);
+    assert_eq!(hit.cell, CellVec::new(2, 0, 0));
+    assert_eq!(hit.normal, CellVec::NEG_X);
     assert!((hit.distance - (2.375 - 0.5)).abs() < 1e-4);
     // 触达距离按实际表面算。
     assert!(raycast(&view, Vec3::new(0.5, 0.5, 0.5), Vec3::X, 1.7).is_none());

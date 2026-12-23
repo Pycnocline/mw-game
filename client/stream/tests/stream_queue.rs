@@ -30,7 +30,7 @@ fn sorted_offsets_matches_loader_plan_order() {
     let from_plan = loader.plan(&world, center).load;
     let from_offsets: Vec<_> = ChunkLoader::sorted_offsets(5, 3)
         .into_iter()
-        .map(|[dx, dy, dz]| mw_world::ChunkPos::new(cc.x + dx, cc.y + dy, cc.z + dz))
+        .map(|d| cc.offset(d))
         .collect();
     assert_eq!(from_plan, from_offsets);
 }

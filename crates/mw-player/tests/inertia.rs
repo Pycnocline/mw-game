@@ -1,4 +1,5 @@
-use glam::{IVec3, Vec2, Vec3};
+use glam::{Vec2, Vec3};
+use mw_player::CellVec;
 use mw_player::{Body, Medium, MoveInput, PlayerConfig, Surface, VoxelView};
 
 const DT: f32 = 1.0 / 120.0;
@@ -10,7 +11,7 @@ struct Field {
 }
 
 impl VoxelView for Field {
-    fn medium(&self, c: IVec3) -> Medium {
+    fn medium(&self, c: CellVec) -> Medium {
         match c.y {
             y if y < 0 => Medium::Solid,
             _ if self.water => Medium::Liquid,
@@ -18,11 +19,11 @@ impl VoxelView for Field {
         }
     }
 
-    fn surface(&self, _: IVec3) -> Surface {
+    fn surface(&self, _: CellVec) -> Surface {
         self.ground
     }
 
-    fn current(&self, _: IVec3) -> Vec2 {
+    fn current(&self, _: CellVec) -> Vec2 {
         Vec2::new(1.2, 0.0)
     }
 }
@@ -156,7 +157,7 @@ struct TiltedField {
 }
 
 impl VoxelView for TiltedField {
-    fn medium(&self, c: IVec3) -> Medium {
+    fn medium(&self, c: CellVec) -> Medium {
         if c.y < 0 {
             Medium::Solid
         } else {
@@ -164,7 +165,7 @@ impl VoxelView for TiltedField {
         }
     }
 
-    fn surface(&self, _: IVec3) -> Surface {
+    fn surface(&self, _: CellVec) -> Surface {
         self.ground
     }
 

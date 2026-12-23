@@ -1,7 +1,9 @@
 //! 自适应飞行与冲刺的规则。
 
-use glam::{IVec3, Vec3};
+use glam::Vec3;
+use mw_coord::coord;
 use mw_player::cruise::{Intent, Shape};
+use mw_player::CellVec;
 use mw_player::{
     Cruise, CruiseConfig, CruiseLimit, Drive, FrameInput, Medium, Player, PlayerConfig, VoxelView,
 };
@@ -9,8 +11,8 @@ use mw_player::{
 /// 只有 x = `wall` 处一面墙（`i32::MAX` 表示全空）。
 struct Wall(i32);
 impl VoxelView for Wall {
-    fn medium(&self, c: IVec3) -> Medium {
-        if c.x >= self.0 {
+    fn medium(&self, c: CellVec) -> Medium {
+        if c.x >= coord(self.0) {
             Medium::Solid
         } else {
             Medium::Air

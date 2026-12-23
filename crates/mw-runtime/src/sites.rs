@@ -276,7 +276,7 @@ impl<S: Site> System for Sites<S> {
             resumed: true,
         };
         for _ in 0..r.u32()? {
-            let p = BlockPos::new(r.i32()?, r.i32()?, r.i32()?);
+            let p = BlockPos::from_array(r.coords()?);
             if out.storage.contains_key(&p) {
                 return Err("存档重复占用同一位置".into());
             }

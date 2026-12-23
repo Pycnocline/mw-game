@@ -48,7 +48,11 @@ impl Writer {
     }
     /// 追加方块坐标，依次为 x、y、z，格式见 [`mw_coord::put`]。
     pub fn pos(&mut self, p: BlockPos) -> &mut Self {
-        mw_coord::put3(&mut self.buf, [p.x, p.y, p.z]);
+        self.coords([p.x, p.y, p.z])
+    }
+    /// 追加三根轴的世界坐标，格式同 [`Writer::pos`]；给不用 `BlockPos` 的包。
+    pub fn coords(&mut self, p: [mw_coord::Coord; 3]) -> &mut Self {
+        mw_coord::put3(&mut self.buf, p);
         self
     }
     /// 取走已写的字节。
@@ -104,8 +108,12 @@ impl<'a> Reader<'a> {
     }
     /// 读 [`Writer::pos`] 写的方块坐标；数据不足返回 `Err`。
     pub fn pos(&mut self) -> Result<BlockPos, String> {
-        let [x, y, z] = mw_coord::take3(&mut self.rest).map_err(|e| e.to_string())?;
+        let [x, y, z] = self.coords()?;
         Ok(BlockPos::new(x, y, z))
+    }
+    /// 读 [`Writer::coords`] 写的三根轴坐标；数据不足返回 `Err`。
+    pub fn coords(&mut self) -> Result<[mw_coord::Coord; 3], String> {
+        mw_coord::take3(&mut self.rest).map_err(|e| e.to_string())
     }
     /// 读完了没有。
     pub fn is_empty(&self) -> bool {

@@ -3,13 +3,14 @@
 use super::blocks::ChunkPos;
 use crate::registry::Handle;
 use crate::remap::NameRemap;
+use mw_coord::Coord;
 use mw_save::{Reader, Writer};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 生物在分类注册表中的种类名称。
 pub const ACTOR_KIND: &str = "actor";
 
-const CHUNK_MM: i32 = 16_000;
+const CHUNK_MM: Coord = 16_000;
 
 /// 实体在区块卸载时的留存策略。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -36,8 +37,8 @@ pub struct ActorSpec {
 /// 实体的整数位姿与速度，便于确定性模拟与联机增量传输。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActorPose {
-    /// 世界坐标（毫米，依次为 x、y、z）。
-    pub pos_mm: [i32; 3],
+    /// 世界坐标（毫米，依次为 x、y、z）。与格子坐标同宽：32 位时只到约 ±215 万格。
+    pub pos_mm: [Coord; 3],
     /// 线速度（毫米/秒，依次为 x、y、z）。
     pub vel_mm_s: [i32; 3],
     /// 朝向角（毫度，0..360_000）。

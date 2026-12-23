@@ -1,6 +1,7 @@
 //! 远处区块用粗网格：按水平区块距离分环，每环一个合并步长。
 //! 已经用粗网格的区块要走近一圈才换回，避免玩家在环边界来回走时反复重建。
 
+use mw_coord::gap_sq;
 use mw_world::ChunkPos;
 
 /// 水平距离达到 `from` 个区块时，用 `step`（2、4、8）合并方块。
@@ -35,8 +36,7 @@ pub fn rings_for(radius_h: i32, detail: i32) -> Vec<LodRing> {
 pub const HYSTERESIS: i32 = 1;
 
 fn flat_dist_sq(center: ChunkPos, p: ChunkPos) -> i64 {
-    let (dx, dz) = (i64::from(p.x - center.x), i64::from(p.z - center.z));
-    dx * dx + dz * dz
+    gap_sq(p.x, center.x) + gap_sq(p.z, center.z)
 }
 
 /// `p` 该用的合并步长，1 表示细网格。`current` 是它现有网格的步长。
@@ -102,12 +102,13 @@ pub fn cover_at(rings: &CoverRings, center: ChunkPos, p: ChunkPos, current: u8) 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mw_coord::coord;
 
     const RINGS: [LodRing; 2] = [LodRing { from: 6, step: 2 }, LodRing { from: 10, step: 4 }];
     const C: ChunkPos = ChunkPos::new(0, 0, 0);
 
     fn at(x: i32) -> ChunkPos {
-        ChunkPos::new(x, 0, 0)
+        ChunkPos::new(coord(x), 0, 0)
     }
 
     #[test]

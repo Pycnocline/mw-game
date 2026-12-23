@@ -10,6 +10,7 @@ default = ["telemetry"]
 telemetry = ["dep:mw-telemetry"]
 
 [dependencies]
+mw-coord.workspace = true
 mw-save.workspace = true
 mw-migrate.workspace = true
 mw-telemetry = { path = "../mw-telemetry", optional = true }

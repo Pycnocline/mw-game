@@ -1,6 +1,7 @@
 use super::*;
+use mw_coord::{coord, Coord};
 
-fn region(x: i32, z: i32) -> RegionKey {
+fn region(x: Coord, z: Coord) -> RegionKey {
     RegionKey { x, z, shift: 2 }
 }
 
@@ -50,7 +51,7 @@ fn site_table_is_bounded_and_reset_clears() {
     h.set_enabled(true);
     let mut b = Batch::default();
     for i in 0..(SITE_CAP as i32 * 2 + 10) {
-        b.site("a", region(0, 0), (i, 0, 0), 1 + i as u64);
+        b.site("a", region(0, 0), (coord(i), 0, 0), 1 + i as u64);
     }
     h.flush(b);
     assert!(h.report(usize::MAX)["sites"].as_array().unwrap().len() <= SITE_CAP);

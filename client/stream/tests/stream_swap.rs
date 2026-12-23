@@ -1,6 +1,7 @@
 //! 爆炸这类跨区块的成批改动：画面整批换上，换上之前保留旧画面，不露缺网格的区块。
 mod common;
 use common::{settle, streamer, Shown};
+use mw_coord::Coord;
 use mw_world::{BlockPos, ChunkPos, LocalPos, Registry, AIR};
 use mw_worldgen::Palette;
 use std::collections::{BTreeMap, HashSet};
@@ -29,15 +30,18 @@ fn a_crater_across_chunks_appears_in_one_frame() {
         // 原本就全是空气的区块没有改动，不算在内。
         edits.retain(|&chunk, cells| s.world_mut().edit_chunk(chunk, cells, &reg) > 0);
         s.swap_together();
-        let touched: HashSet<[i32; 3]> = edits.keys().map(|c| [c.x, c.y, c.z]).collect();
-        let before: HashSet<[i32; 3]> = shown.meshes.keys().copied().collect();
+        let touched: HashSet<[Coord; 3]> = edits.keys().map(|c| [c.x, c.y, c.z]).collect();
+        let before: HashSet<[Coord; 3]> = shown.meshes.keys().copied().collect();
         let start = Instant::now();
         let first = loop {
             let u = s.update(START);
-            let changed: HashSet<[i32; 3]> = u
+            let changed: HashSet<[Coord; 3]> = u
                 .meshes
                 .iter()
-                .map(|m| m.key.map(|v| i32::try_from(v).expect("chunk key fits i32")))
+                .map(|m| {
+                    m.key
+                        .map(|v| Coord::try_from(v).expect("区块键超出坐标范围"))
+                })
                 .chain(u.removed.iter().copied())
                 .filter(|k| touched.contains(k))
                 .collect();

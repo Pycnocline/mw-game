@@ -1,5 +1,7 @@
 //! 作用域修订：域名加域内键，以及读到的预期修订。
 
+use mw_coord::Coord;
+
 /// 域内的修订粒度。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[non_exhaustive]
@@ -7,9 +9,9 @@ pub enum ScopeKey {
     /// 整个域，对应 `World::revision(系统名)`。
     Whole,
     /// 区块坐标。
-    Chunk([i32; 3]),
+    Chunk([Coord; 3]),
     /// 方块坐标。
-    Block([i32; 3]),
+    Block([Coord; 3]),
     /// 玩家编号。
     Player(u64),
     /// 实体或掉落编号。

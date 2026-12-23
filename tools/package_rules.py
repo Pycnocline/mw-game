@@ -140,7 +140,7 @@ APPS = {
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
     "mw-landmark": ("client/landmark", {"glam", "mw-scene", "mw-stream", "mw-world"}),
     "mw-space-mesh": ("client/space-mesh", {"glam", "mw-ring", "mw-scene", "mw-space-store", "mw-world"}),
-    "mw-stream": ("client/stream", {"mw-scene", "mw-trace", "mw-world"}),
+    "mw-stream": ("client/stream", {"mw-coord", "mw-scene", "mw-trace", "mw-world"}),
     "mw-trials": ("client/trials", {
         "glam",
         "mw-items",

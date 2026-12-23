@@ -5,6 +5,7 @@
 mod overlap;
 mod pages;
 use crate::{BlockPos, ChunkPos};
+use mw_coord::Coord;
 use rayon::prelude::*;
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -13,9 +14,9 @@ use std::sync::Arc;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct RegionId {
     /// 水平坐标，单位为区域。
-    pub x: i32,
+    pub x: Coord,
     /// 纵深坐标，单位为区域。
-    pub z: i32,
+    pub z: Coord,
 }
 
 /// 区域划分：每个区域边长为 `1 << shift` 个区块。划分只取决于坐标，与线程数无关，

@@ -33,7 +33,8 @@ class BasicCheckTest(unittest.TestCase):
 
     def test_wide_coordinates_are_checked_only_for_converted_packages(self):
         known = basic.packages()
-        self.assertTrue(set(basic.WIDE) <= set(known))
+        for workspace, ready in basic.WIDE.items():
+            self.assertEqual({basic.workspace_of(known[name][0]) for name in ready}, {workspace})
         wide = [c for c in basic.commands("lint", ["mw-world"], known) if "mw-coord/wide" in c]
         self.assertEqual(len(wide), 1)
         self.assertEqual([c for c in basic.commands("lint", ["mw-play"], known) if "mw-coord/wide" in c], [])

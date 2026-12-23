@@ -5,8 +5,16 @@
 //! 已网格化区块也会记入待重建集合，回到视野后重新生成网格）。
 
 use super::ChunkStreamer;
+use mw_coord::{delta, gap_sq, Coord};
 use mw_world::ChunkPos;
 use std::collections::BTreeSet;
+
+/// `p` 是否在以 `center` 为中心的水平圆和上下层内，半径单位为区块。
+pub(super) fn inside(p: ChunkPos, center: ChunkPos, radius_h: i32, radius_v: i32) -> bool {
+    let rh = i64::from(radius_h);
+    gap_sq(p.x, center.x) + gap_sq(p.z, center.z) <= rh * rh
+        && delta(p.y, center.y).abs() <= radius_v
+}
 
 #[derive(Default)]
 pub(super) struct Tickets {
@@ -21,7 +29,7 @@ impl ChunkStreamer {
         if next != self.tickets.forced {
             self.tickets.stale_mesh.retain(|p| next.contains(p));
             self.tickets.forced = next;
-            self.planned_at = ChunkPos::new(i32::MIN, 0, 0);
+            self.planned_at = ChunkPos::new(Coord::MIN, 0, 0);
         }
     }
 
@@ -39,12 +47,12 @@ impl ChunkStreamer {
 
     /// `p` 是否在玩家自身加载视野圆与垂直层内（不含观察点、工地 `set_hold` 或加载票）。
     pub(super) fn within_view(&self, p: ChunkPos, slack: i32) -> bool {
-        let (dx, dz) = (
-            i64::from(p.x - self.center.x),
-            i64::from(p.z - self.center.z),
-        );
-        let rh = i64::from(self.cfg.radius_h + slack);
-        dx * dx + dz * dz <= rh * rh && (p.y - self.center.y).abs() <= self.cfg.radius_v + slack
+        inside(
+            p,
+            self.center,
+            self.cfg.radius_h + slack,
+            self.cfg.radius_v + slack,
+        )
     }
 
     /// `p` 是否处于需要渲染网格的范围（玩家视野、观察点或 `set_hold` 留住区）。

@@ -129,7 +129,7 @@ python3 -B -m unittest discover -s tools
 | `mw-claims` | `mw-world` |
 | `mw-machine-ui` | `mw-machine`、`mw-logistics`、`mw-items`、`mw-ui`，仅测试可引用 `mw-power` 和 `mw-sandbox` |
 | `mw-combat` | 无 |
-| `mw-telemetry` | `mw-trace` |
+| `mw-telemetry` | `mw-coord`、`mw-trace` |
 | `mw-trace` | 无 |
 | `mw-trace-model` | `mw-trace` |
 | `mw-crashdump` | 无（外部库 `minidump-writer`，Linux 另用 `libc`） |
@@ -146,7 +146,7 @@ python3 -B -m unittest discover -s tools
 | `mw-coord` | 无 |
 | `mw-world` | `mw-coord` |
 | `mw-save` | `mw-coord`、`mw-world` |
-| `mw-runtime` | `mw-save`、`mw-migrate`、可选 `mw-telemetry` |
+| `mw-runtime` | `mw-coord`、`mw-save`、`mw-migrate`、可选 `mw-telemetry` |
 | `mw-actions` | `mw-player`、`mw-runtime`、`glam`、`mw-enchant`、`mw-items`、`mw-world`、`mw-sandbox`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-containers`、`mw-mod-drops`、`mw-mod-vitals`、`mw-mod-diet`、`mw-mod-environment`；其余域包随后续波次加入 |
 | `mw-mod-blocks` | `mw-items`、`mw-runtime`、`mw-world` |
 | `mw-mod-waypoints` | `mw-items`、`mw-runtime` |

@@ -1,4 +1,5 @@
-use glam::{IVec3, Vec3};
+use glam::Vec3;
+use mw_player::CellVec;
 use mw_player::{
     raycast, right_click, Aabb, Medium, PlayerConfig, UseAction, VoxelView, WorldView,
 };
@@ -40,7 +41,7 @@ fn setup() -> (World, Registry) {
 fn maps_registry_properties() {
     let (w, reg) = setup();
     let v = WorldView::new(&w, &reg);
-    let c = |x| IVec3::new(x, 1, 1);
+    let c = |x| CellVec::new(x, 1, 1);
     assert_eq!(v.medium(c(0)), Medium::Air);
     assert_eq!(v.medium(c(1)), Medium::Solid);
     assert_eq!(v.medium(c(3)), Medium::Liquid);
@@ -53,7 +54,7 @@ fn maps_registry_properties() {
 fn unloaded_chunks_are_solid_and_not_placeable() {
     let (w, reg) = setup();
     let v = WorldView::new(&w, &reg);
-    let far = IVec3::new(100, 1, 1);
+    let far = CellVec::new(100, 1, 1);
     assert_eq!(v.medium(far), Medium::Solid);
     assert!(!v.replaceable(far));
 }
@@ -63,7 +64,10 @@ fn ray_and_placement_through_real_world() {
     let (w, reg) = setup();
     let v = WorldView::new(&w, &reg);
     let hit = raycast(&v, Vec3::new(0.5, 1.5, 1.5), Vec3::X, 5.0).unwrap();
-    assert_eq!((hit.cell, hit.normal), (IVec3::new(1, 1, 1), IVec3::NEG_X));
+    assert_eq!(
+        (hit.cell, hit.normal),
+        (CellVec::new(1, 1, 1), CellVec::NEG_X)
+    );
     let body = Aabb::from_feet(
         Vec3::new(8.5, 5.0, 8.5),
         PlayerConfig::default().radius,
@@ -71,7 +75,7 @@ fn ray_and_placement_through_real_world() {
     );
     assert_eq!(
         right_click(&v, &hit, true, true, Some(&body)),
-        Some(UseAction::Place(IVec3::new(0, 1, 1)))
+        Some(UseAction::Place(CellVec::new(0, 1, 1)))
     );
 }
 
@@ -115,7 +119,7 @@ fn maps_fluid_class_and_flowing_height() {
     w.set_block(BlockPos::new(2, 1, 1), water_low);
     w.set_block(BlockPos::new(3, 1, 1), lava_src);
     let v = WorldView::new(&w, &reg);
-    assert_eq!(v.medium(IVec3::new(1, 1, 1)), Medium::Liquid);
-    assert_eq!(v.medium(IVec3::new(3, 1, 1)), Medium::Lava);
-    assert!((v.fluid_height(IVec3::new(2, 1, 1)) - mw_world::level_height(2)).abs() < 1e-4);
+    assert_eq!(v.medium(CellVec::new(1, 1, 1)), Medium::Liquid);
+    assert_eq!(v.medium(CellVec::new(3, 1, 1)), Medium::Lava);
+    assert!((v.fluid_height(CellVec::new(2, 1, 1)) - mw_world::level_height(2)).abs() < 1e-4);
 }

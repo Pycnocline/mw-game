@@ -99,9 +99,7 @@ impl<S: Site> Bucketed<S> {
         }
         while let Some(Reverse((_, idx))) = heap.pop() {
             if let Some((&p, row)) = iters[idx].next() {
-                w.i32(p.x)
-                    .i32(p.y)
-                    .i32(p.z)
+                w.coords(p.to_array())
                     .u64(row.at)
                     .bytes(&row.state.encode());
                 if let Some(&(&next, _)) = iters[idx].peek() {
@@ -221,9 +219,7 @@ impl<S: Site> Storage<S> {
                 let mut w = Writer::new();
                 w.u32(cells.len() as u32);
                 for (&p, row) in cells {
-                    w.i32(p.x)
-                        .i32(p.y)
-                        .i32(p.z)
+                    w.coords(p.to_array())
                         .u64(row.at)
                         .bytes(&row.state.encode());
                 }

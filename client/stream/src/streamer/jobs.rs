@@ -3,6 +3,7 @@
 use super::budget::Budget;
 use super::depth::Kind;
 use super::*;
+use mw_coord::coord;
 use std::sync::atomic::Ordering;
 
 /// 一帧里把新区块放入世界的时间预算。
@@ -33,7 +34,7 @@ impl ChunkStreamer {
 
     /// 这个流要被换走（例如玩家换了维度）时调用：取走渲染器上现有的全部网格键，由调用方交给
     /// 渲染器移除。区块与在途结果保留，换回后用 [`Self::remesh_all`] 重新出网格。
-    pub fn withdraw_meshes(&mut self) -> Vec<[i32; 3]> {
+    pub fn withdraw_meshes(&mut self) -> Vec<[Coord; 3]> {
         self.live.drain().map(|p| [p.x, p.y, p.z]).collect()
     }
 
@@ -52,7 +53,7 @@ impl ChunkStreamer {
         let hit: Vec<ChunkPos> = self
             .world
             .loaded()
-            .filter(|c| (c.y + 2) * size > y)
+            .filter(|c| (c.y + 2) * coord(size) > coord(y))
             .collect();
         self.interactive_dirty.extend(hit.iter().copied());
         self.wanting_mesh.extend(hit);
@@ -121,7 +122,7 @@ impl ChunkStreamer {
         while self.generating.len() < limit && self.load_cursor < self.load_offsets.len() {
             let [dx, dy, dz] = self.load_offsets[self.load_cursor];
             self.load_cursor += 1;
-            let pos = ChunkPos::new(center.x + dx, center.y + dy, center.z + dz);
+            let pos = center.offset([dx, dy, dz]);
             self.request_chunk(pos);
         }
         self.request_ticketed();

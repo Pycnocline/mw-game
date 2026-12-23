@@ -2,6 +2,7 @@
 //!
 //! 按世界坐标取模存放，相机移动时没变的列不用重算；每帧只刷新几行。
 
+use mw_world::Coord;
 pub use mw_world::Precipitation;
 
 /// 一边的列数，2 的幂。
@@ -71,7 +72,7 @@ impl RainCover {
                 self.heights[slot(x, z)] = low - below;
                 let bit = 1 << x.rem_euclid(SIDE);
                 let row = &mut self.snow[z.rem_euclid(SIDE) as usize];
-                if low != SHELTERED && here.at_height(low as i32) == Precipitation::Snow {
+                if low != SHELTERED && here.at_height(low as Coord) == Precipitation::Snow {
                     *row |= bit;
                 } else {
                     *row &= !bit;

@@ -1,27 +1,29 @@
 //! 飞行前的探测：沿一个方向能走多远，四周最近的方块有多远。
 
 use super::Shape;
+use crate::cell::{cell_at, CellVec};
 use crate::voxel::{Medium, VoxelView};
-use glam::{DVec3, IVec3, Vec3};
+use glam::{DVec3, Vec3};
+use mw_coord::Coord;
 
-fn solid<V: VoxelView + ?Sized>(v: &V, c: IVec3) -> bool {
+fn solid<V: VoxelView + ?Sized>(v: &V, c: CellVec) -> bool {
     v.medium(c) == Medium::Solid
 }
 
 /// 从 `origin` 沿单位向量 `dir` 到第一个实心格的距离，最多 `max`。
 fn ray<V: VoxelView + ?Sized>(v: &V, origin: DVec3, dir: Vec3, max: f32) -> f32 {
-    let mut cell = origin.floor().as_ivec3();
+    let mut cell = cell_at(origin);
     if solid(v, cell) {
         return 0.0;
     }
     let mut next = Vec3::splat(f32::INFINITY);
     let mut delta = Vec3::splat(f32::INFINITY);
-    let mut step = IVec3::ZERO;
+    let mut step = CellVec::ZERO;
     for a in 0..3 {
         if dir[a] != 0.0 {
-            step[a] = dir[a].signum() as i32;
-            let face = cell[a] + i32::from(step[a] > 0);
-            next[a] = (f64::from(face) - origin[a]) as f32 / dir[a];
+            step[a] = dir[a].signum() as Coord;
+            let face = cell[a] + Coord::from(step[a] > 0);
+            next[a] = (face as f64 - origin[a]) as f32 / dir[a];
             delta[a] = 1.0 / dir[a].abs();
         }
     }

@@ -1,5 +1,7 @@
 //! 守恒账的数据类型：物品键、位置、非守恒来源与账本行。
 
+use mw_coord::Coord;
+
 /// 物品键：稳定名称加完整附加数据，不使用数值编号。
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ResKey {
@@ -48,9 +50,9 @@ pub enum Place {
     /// 玩家背包，参数为玩家编号。
     Inventory(u64),
     /// 方块容器，参数为方块坐标。
-    Container([i32; 3]),
+    Container([Coord; 3]),
     /// 工厂机器内部（输入、输出与油箱合并成一处），参数为机器方块坐标。
-    Machine([i32; 3]),
+    Machine([Coord; 3]),
     /// 地面掉落，参数为掉落编号，新建用 0。
     Ground(u64),
     /// 铸造来源。行的增减必须不大于 0，记为凭空来源。

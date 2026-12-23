@@ -1,18 +1,20 @@
+use crate::cell::{cell_at, CellVec};
 use crate::collide::Aabb;
 use crate::voxel::{Bend, Medium, VoxelView};
-use glam::{DVec3, IVec3, Vec3};
+use glam::{DVec3, Vec3};
+use mw_coord::Coord;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Hit {
-    pub cell: IVec3,
+    pub cell: CellVec,
     /// 射线进入的面的外法线。起点在方块内时为零向量。
-    pub normal: IVec3,
+    pub normal: CellVec,
     pub distance: f32,
 }
 
 impl Hit {
     /// 贴面放置时的目标格。
-    pub fn adjacent(&self) -> IVec3 {
+    pub fn adjacent(&self) -> CellVec {
         self.cell + self.normal
     }
 }
@@ -49,10 +51,10 @@ fn raycast_bent<V: VoxelView + ?Sized>(
         let (step, len) = ((to - from).as_vec3(), (to - from).length() as f32);
         if let Some(mut hit) = raycast_straight(v, from, step, len) {
             // 分段点恰好压在方块面上时会算成“起点在方块里”，退回一点再找，取得朝外的面。
-            if hit.normal == IVec3::ZERO && done > 0.0 {
+            if hit.normal == CellVec::ZERO && done > 0.0 {
                 let back = from - step.as_dvec3() * 0.01;
                 let again = raycast_straight(v, back, step, len);
-                hit.normal = again.map_or(IVec3::ZERO, |h| h.normal);
+                hit.normal = again.map_or(CellVec::ZERO, |h| h.normal);
             }
             hit.distance = done + piece * (hit.distance / len).min(1.0);
             return Some(hit);
@@ -72,11 +74,11 @@ pub fn raycast_straight<V: VoxelView + ?Sized>(
     reach: f32,
 ) -> Option<Hit> {
     let dir = dir.try_normalize()?;
-    let mut cell = origin.floor().as_ivec3();
+    let mut cell = cell_at(origin);
     if v.medium(cell) == Medium::Solid {
         let inside = Hit {
             cell,
-            normal: IVec3::ZERO,
+            normal: CellVec::ZERO,
             distance: 0.0,
         };
         match v.selection_boxes(cell) {
@@ -90,17 +92,17 @@ pub fn raycast_straight<V: VoxelView + ?Sized>(
             }
         }
     }
-    let step = IVec3::new(
-        dir.x.signum() as i32,
-        dir.y.signum() as i32,
-        dir.z.signum() as i32,
+    let step = CellVec::new(
+        dir.x.signum() as Coord,
+        dir.y.signum() as Coord,
+        dir.z.signum() as Coord,
     );
     let mut next = Vec3::splat(f32::INFINITY);
     let mut delta = Vec3::splat(f32::INFINITY);
     for a in 0..3 {
         if dir[a] != 0.0 {
-            let face = cell[a] + i32::from(step[a] > 0);
-            next[a] = (f64::from(face) - origin[a]) as f32 / dir[a];
+            let face = cell[a] + Coord::from(step[a] > 0);
+            next[a] = (face as f64 - origin[a]) as f32 / dir[a];
             delta[a] = 1.0 / dir[a].abs();
         }
     }
@@ -120,7 +122,7 @@ pub fn raycast_straight<V: VoxelView + ?Sized>(
         next[a] += delta[a];
         if v.medium(cell) == Medium::Solid || v.selectable(cell) {
             let Some(boxes) = v.selection_boxes(cell) else {
-                let mut normal = IVec3::ZERO;
+                let mut normal = CellVec::ZERO;
                 normal[a] = -step[a];
                 return Some(Hit {
                     cell,
@@ -137,7 +139,7 @@ pub fn raycast_straight<V: VoxelView + ?Sized>(
 }
 
 /// 射线最先碰到的盒子面。起点在盒内时法线为零。`dir` 须为单位向量。
-fn hit_boxes(boxes: &[Aabb], cell: IVec3, origin: DVec3, dir: Vec3) -> Option<Hit> {
+fn hit_boxes(boxes: &[Aabb], cell: CellVec, origin: DVec3, dir: Vec3) -> Option<Hit> {
     let local = (origin - cell.as_dvec3()).as_vec3();
 
     boxes
@@ -164,9 +166,9 @@ fn hit_boxes(boxes: &[Aabb], cell: IVec3, origin: DVec3, dir: Vec3) -> Option<Hi
             if enter > exit || exit < 0.0 {
                 return None;
             }
-            let mut normal = IVec3::ZERO;
+            let mut normal = CellVec::ZERO;
             if enter > 0.0 {
-                normal[axis] = -(dir[axis].signum() as i32);
+                normal[axis] = -(dir[axis].signum() as Coord);
             }
             Some(Hit {
                 cell,

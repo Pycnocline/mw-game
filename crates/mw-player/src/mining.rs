@@ -1,7 +1,7 @@
+use crate::cell::CellVec;
 use crate::config::PlayerConfig;
 use crate::ray::Hit;
 use crate::voxel::VoxelView;
-use glam::IVec3;
 use mw_world::MiningTool;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -9,17 +9,17 @@ pub enum MiningEvent {
     Idle,
     /// 正在挖，`fraction` 为 0..1。
     Progress {
-        cell: IVec3,
+        cell: CellVec,
         fraction: f32,
     },
     /// 挖开，由世界写入者确认并移除。
-    Break(IVec3),
+    Break(CellVec),
 }
 
 /// 按住攻击键的挖掘进度。换目标、换工具或松手即清零，挖开后有重复间隔。
 #[derive(Clone, Debug, Default)]
 pub struct Mining {
-    cell: Option<IVec3>,
+    cell: Option<CellVec>,
     tool: Option<MiningTool>,
     progress: f32,
     cooldown: f32,
@@ -28,7 +28,7 @@ pub struct Mining {
 
 impl Mining {
     /// 正在挖的格与进度 0..1。没有进度时为 `None`。
-    pub fn current(&self) -> Option<(IVec3, f32)> {
+    pub fn current(&self) -> Option<(CellVec, f32)> {
         let cell = self.cell?;
         (self.progress > 0.0 && self.total > 0.0)
             .then(|| (cell, (self.progress / self.total).min(1.0)))
@@ -104,13 +104,13 @@ mod tests {
     struct RockView;
 
     impl VoxelView for RockView {
-        fn medium(&self, _c: IVec3) -> crate::voxel::Medium {
+        fn medium(&self, _c: CellVec) -> crate::voxel::Medium {
             crate::voxel::Medium::Solid
         }
-        fn break_seconds(&self, _c: IVec3) -> Option<f32> {
+        fn break_seconds(&self, _c: CellVec) -> Option<f32> {
             Some(1.0)
         }
-        fn harvest_req(&self, _c: IVec3) -> Option<HarvestReq> {
+        fn harvest_req(&self, _c: CellVec) -> Option<HarvestReq> {
             Some(HarvestReq {
                 kind: ToolKind::Pickaxe,
                 min_tier: 2,
@@ -122,8 +122,8 @@ mod tests {
     fn swapping_tool_mid_mine_resets_progress() {
         let cfg = PlayerConfig::default();
         let hit = Hit {
-            cell: IVec3::new(0, 1, 2),
-            normal: IVec3::NEG_Z,
+            cell: CellVec::new(0, 1, 2),
+            normal: CellVec::NEG_Z,
             distance: 1.5,
         };
         let fast = Some(MiningTool {

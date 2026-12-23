@@ -1,8 +1,9 @@
 //! 玩家看到的世界。适配器把真实世界接到这里，未加载区块应报告 `Solid`，
 //! 避免玩家掉出尚未加载的地面。
 
+use crate::cell::CellVec;
 use crate::collide::Aabb;
-use glam::{DVec3, IVec3, Vec2, Vec3};
+use glam::{DVec3, Vec2, Vec3};
 use mw_physics::MaterialId;
 use mw_world::HarvestReq;
 
@@ -62,25 +63,25 @@ pub trait Bend {
 }
 
 pub trait VoxelView {
-    fn medium(&self, cell: IVec3) -> Medium;
+    fn medium(&self, cell: CellVec) -> Medium;
 
     /// 踩在这一格上的手感。
-    fn surface(&self, _cell: IVec3) -> Surface {
+    fn surface(&self, _cell: CellVec) -> Surface {
         Surface::Plain
     }
 
     /// 踩在这一格上的物理材质标识，默认由 [`Self::surface`] 映射。
-    fn material(&self, cell: IVec3) -> MaterialId {
+    fn material(&self, cell: CellVec) -> MaterialId {
         self.surface(cell).material_id()
     }
 
     /// 这一格流水推人的速度（x、z 方向，格每秒）。静水为零。
-    fn current(&self, _cell: IVec3) -> Vec2 {
+    fn current(&self, _cell: CellVec) -> Vec2 {
         Vec2::ZERO
     }
 
     /// 液体格内的液面高度（0..=1），非液体或整格液体返回 `1.0`。
-    fn fluid_height(&self, _cell: IVec3) -> f32 {
+    fn fluid_height(&self, _cell: CellVec) -> f32 {
         1.0
     }
 
@@ -95,51 +96,51 @@ pub trait VoxelView {
     }
 
     /// 不是实心、却能被准星选中和徒手挖掉的格子（花草、灌木、火把）。射线穿不过它们。
-    fn selectable(&self, _cell: IVec3) -> bool {
+    fn selectable(&self, _cell: CellVec) -> bool {
         false
     }
 
     /// 点选用的盒子，格内坐标 0..=1。`None` 表示整格。只影响准星射线，不影响移动碰撞。
-    fn selection_boxes(&self, _cell: IVec3) -> Option<Vec<Aabb>> {
+    fn selection_boxes(&self, _cell: CellVec) -> Option<Vec<Aabb>> {
         None
     }
 
     /// 实心格的碰撞高度，范围 (0, 1]。半砖等低矮方块返回小于 1 的值。
-    fn solid_height(&self, _cell: IVec3) -> f32 {
+    fn solid_height(&self, _cell: CellVec) -> f32 {
         1.0
     }
 
     /// 实心格的实际碰撞盒，格内坐标（高度可超过 1）。`None` 按 [`Self::solid_height`] 的整格处理。
-    fn collision_boxes(&self, _cell: IVec3) -> Option<Vec<Aabb>> {
+    fn collision_boxes(&self, _cell: CellVec) -> Option<Vec<Aabb>> {
         None
     }
 
     /// 身体在这一格里能否攀爬（梯子）。
-    fn climbable(&self, _cell: IVec3) -> bool {
+    fn climbable(&self, _cell: CellVec) -> bool {
         false
     }
 
     /// 用当前工具挖开所需秒数。`None` 表示不可破坏，`Some(0.0)` 为瞬间破坏。
-    fn break_seconds(&self, _cell: IVec3) -> Option<f32> {
+    fn break_seconds(&self, _cell: CellVec) -> Option<f32> {
         Some(1.0)
     }
 
     /// 采集该格所需的工具类别与最低等级，默认无需工具。
-    fn harvest_req(&self, _cell: IVec3) -> Option<HarvestReq> {
+    fn harvest_req(&self, _cell: CellVec) -> Option<HarvestReq> {
         None
     }
 
     /// 非潜行右键是否会使用该方块（开面板、转动等）而不是贴面放置。
-    fn usable(&self, _cell: IVec3) -> bool {
+    fn usable(&self, _cell: CellVec) -> bool {
         false
     }
 
     /// 能否在此格放置方块。
-    fn replaceable(&self, cell: IVec3) -> bool {
+    fn replaceable(&self, cell: CellVec) -> bool {
         self.in_bounds(cell) && self.medium(cell) != Medium::Solid
     }
 
-    fn in_bounds(&self, _cell: IVec3) -> bool {
+    fn in_bounds(&self, _cell: CellVec) -> bool {
         true
     }
 }

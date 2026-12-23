@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::{ChunkStreamer, StreamConfig};
+use mw_coord::Coord;
 use mw_world::{
     BlockDef, BlockId, BlockPos, ChunkSource, FaceCullMesher, LocalPos, Registry, CHUNK_VOLUME,
 };
@@ -121,7 +122,8 @@ fn cached_generated_chunks_match_byte_for_byte() {
     .expect("spawn");
     let dim: Arc<str> = Arc::from("base:main");
     let mut cache = CleanChunkCache::new(DEFAULT_CLEAN_CACHE_BYTES);
-    let spawn_chunk = BlockPos::new(w.spawn.x as i32, w.spawn.y as i32, w.spawn.z as i32).chunk();
+    let spawn_chunk =
+        BlockPos::new(w.spawn.x as Coord, w.spawn.y as Coord, w.spawn.z as Coord).chunk();
 
     for dx in -1..=1 {
         let pos = ChunkPos::new(spawn_chunk.x + dx, spawn_chunk.y, spawn_chunk.z);
@@ -146,7 +148,7 @@ struct CountingSrc {
 impl ChunkSource for CountingSrc {
     fn generate(&self, pos: ChunkPos) -> Chunk {
         self.calls.fetch_add(1, Ordering::SeqCst);
-        striped_chunk((pos.x.unsigned_abs() + 1) % 7)
+        striped_chunk((mw_coord::delta(pos.x, 0).unsigned_abs() + 1) % 7)
     }
 
     fn deferred(&self) -> bool {

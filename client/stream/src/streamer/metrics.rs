@@ -145,7 +145,7 @@ impl ChunkStreamer {
                     let dx = i64::from(x);
                     let dz = i64::from(z);
                     if dx * dx + dz * dz <= rh_sq {
-                        out.push(ChunkPos::new(cc.x + x, cc.y + y, cc.z + z));
+                        out.push(cc.offset([x, y, z]));
                     }
                 }
             }

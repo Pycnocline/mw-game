@@ -1,5 +1,6 @@
 //! 流式加载对外交出的结果与统计。
 
+use mw_coord::Coord;
 use mw_scene::voxel::ChunkMesh;
 use mw_world::{Chunk, ChunkPos};
 use std::time::Duration;
@@ -10,7 +11,7 @@ pub struct StreamUpdate {
     /// 新建或重建的区块网格，修订号比之前交出的更高。
     pub meshes: Vec<ChunkMesh>,
     /// 不再有网格的区块（已卸载或变为全空）。
-    pub removed: Vec<[i32; 3]>,
+    pub removed: Vec<[Coord; 3]>,
     /// 被卸载且改过的区块，调用方必须保存，否则改动会丢。区块内容是卸载时的最终状态。
     pub evicted: Vec<(ChunkPos, Chunk)>,
 }

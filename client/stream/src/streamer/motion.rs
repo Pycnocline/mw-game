@@ -19,8 +19,7 @@ impl ChunkStreamer {
 
     /// 排队时当作中心的区块。
     pub(super) fn focus(&self) -> ChunkPos {
-        let [x, y, z] = self.lead;
-        ChunkPos::new(self.center.x + x, self.center.y + y, self.center.z + z)
+        self.center.offset(self.lead)
     }
 }
 

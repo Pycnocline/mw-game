@@ -1,7 +1,8 @@
 //! 分介质游泳、俯仰三维下潜、潜行加速下沉、入水缓冲与浅水行走测试。
 
-use glam::{IVec3, Vec2, Vec3};
+use glam::{Vec2, Vec3};
 use mw_player::testing::GridView;
+use mw_player::CellVec;
 use mw_player::{FrameInput, MoveInput, Player, PlayerConfig};
 
 const DT: f32 = 1.0 / 120.0;
@@ -11,7 +12,7 @@ fn deep_water() -> GridView {
         floor_y: -30,
         ..GridView::flat()
     };
-    w.water_box(IVec3::new(-12, -30, -20), IVec3::new(12, 0, 12));
+    w.water_box(CellVec::new(-12, -30, -20), CellVec::new(12, 0, 12));
     w
 }
 
@@ -20,7 +21,7 @@ fn deep_lava() -> GridView {
         floor_y: -30,
         ..GridView::flat()
     };
-    w.lava_box(IVec3::new(-12, -30, -20), IVec3::new(12, 0, 12));
+    w.lava_box(CellVec::new(-12, -30, -20), CellVec::new(12, 0, 12));
     w
 }
 
@@ -153,7 +154,7 @@ fn shallow_flowing_water_slows_walking_without_entering_swim() {
     let mut w = GridView::flat();
     for x in -2..=2 {
         for z in -10..=2 {
-            w.shallow_water(IVec3::new(x, 0, z), 0.35);
+            w.shallow_water(CellVec::new(x, 0, z), 0.35);
         }
     }
     let cfg = PlayerConfig::default();

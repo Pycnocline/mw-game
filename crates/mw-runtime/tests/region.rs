@@ -1,5 +1,6 @@
 //! 区域分片：线程数无关、与串行站点逐字节一致，以及两阶段边界交换的确定性。
 
+use mw_coord::Coord;
 use mw_runtime::sites::{Site, Sites};
 use mw_runtime::{
     step_shards, BuildError, Builder, Module, ModuleSet, Par, RawCmd, RegionGrid, RegionId, Shard,
@@ -118,11 +119,11 @@ fn region_of_block_floors_negative_coordinates() {
 
 /// 一维热扩散：每区存一段单元格，边缘单元向邻区送出一半差值。
 struct Strip {
-    id: i32,
+    id: Coord,
     cells: Vec<i64>,
 }
 impl Shard for Strip {
-    type Msg = (i32, i64);
+    type Msg = (Coord, i64);
     fn compute(&mut self, _: u64, out: &mut Vec<(RegionId, Self::Msg)>) {
         let n = self.cells.len();
         let flow: Vec<i64> = (0..n - 1)

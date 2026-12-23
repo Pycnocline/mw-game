@@ -7,6 +7,7 @@ use super::jobs::{track, SNAPSHOT_BUDGET};
 use super::*;
 use std::cmp::Reverse;
 
+use mw_coord::{delta, Coord};
 use mw_world::{apply_region, compute_region, PlainLight};
 
 /// 一帧里至少看多少个暂时还不能算的区块。加载时等邻居的可能有几千个，逐个检查比算还贵。
@@ -73,13 +74,13 @@ impl ChunkStreamer {
 
     /// 光照先后：编辑过的先算；其余水平距离近的先算，身后的按两倍距离排；
     /// 同一列自上而下，天光一次传到底。
-    fn light_order(&self, p: ChunkPos) -> (bool, i64, Reverse<i32>, ChunkPos) {
-        let (dx, dz) = (p.x - self.center.x, p.z - self.center.z);
+    fn light_order(&self, p: ChunkPos) -> (bool, i64, Reverse<Coord>, ChunkPos) {
+        let (dx, dz) = (delta(p.x, self.center.x), delta(p.z, self.center.z));
         let dist = i64::from(dx).pow(2) + i64::from(dz).pow(2);
         let ahead = dx as f32 * self.facing[0] + dz as f32 * self.facing[1];
         let weight = if ahead < 0. { 4 } else { 1 };
         let loading = !self.world.light_settled(p);
-        (loading, dist * weight, Reverse(p.y), p)
+        (loading, dist.saturating_mul(weight), Reverse(p.y), p)
     }
 
     /// 新放入的区块要等上方两层先算好：计算范围的顶面从那里取天光，提前算只会得到一片黑，

@@ -1,14 +1,15 @@
 //! 验证右键按住锁存（Use 与 Place 互不切换）及 `Player::reset_input_state` 复位行为。
 
-use glam::{IVec3, Vec3};
+use glam::Vec3;
 use mw_player::testing::GridView;
+use mw_player::CellVec;
 use mw_player::{FrameInput, MoveInput, Player, PlayerConfig, UseAction};
 
 fn setup_world() -> GridView {
     let mut w = GridView::flat();
     // 正前方可交互方块
     w.block(0, 1, -2);
-    w.usable.insert(IVec3::new(0, 1, -2));
+    w.usable.insert(CellVec::new(0, 1, -2));
     // 右侧普通方块（转头后可放置）
     w.block(2, 1, 0);
     w
@@ -30,7 +31,7 @@ fn holding_use_fires_once_and_never_switches_to_place() {
         ..Default::default()
     };
     let first = p.update(&w, &press, 0.016);
-    assert_eq!(first.action, Some(UseAction::Use(IVec3::new(0, 1, -2))));
+    assert_eq!(first.action, Some(UseAction::Use(CellVec::new(0, 1, -2))));
 
     let hold = FrameInput {
         use_pressed: false,
@@ -57,7 +58,7 @@ fn holding_use_fires_once_and_never_switches_to_place() {
     // 松开后再次点击，重新评估为 Place
     p.update(&w, &FrameInput::default(), 0.016);
     let again = p.update(&w, &press, 0.016);
-    assert_eq!(again.action, Some(UseAction::Place(IVec3::new(1, 1, 0))));
+    assert_eq!(again.action, Some(UseAction::Place(CellVec::new(1, 1, 0))));
 }
 
 #[test]
@@ -78,7 +79,7 @@ fn holding_place_repeats_and_never_switches_to_use() {
     };
     assert_eq!(
         p.update(&w, &press, 0.016).action,
-        Some(UseAction::Place(IVec3::new(1, 1, 0)))
+        Some(UseAction::Place(CellVec::new(1, 1, 0)))
     );
 
     let hold = FrameInput {
@@ -90,7 +91,7 @@ fn holding_place_repeats_and_never_switches_to_use() {
     // 超过重复间隔后允许继续放置
     assert_eq!(
         p.update(&w, &hold, dt).action,
-        Some(UseAction::Place(IVec3::new(1, 1, 0)))
+        Some(UseAction::Place(CellVec::new(1, 1, 0)))
     );
 
     // 准星扫过可交互方块时不触发 Use
@@ -105,7 +106,7 @@ fn holding_place_repeats_and_never_switches_to_use() {
     p.update(&w, &FrameInput::default(), 0.016);
     assert_eq!(
         p.update(&w, &press, 0.016).action,
-        Some(UseAction::Use(IVec3::new(0, 1, -2)))
+        Some(UseAction::Use(CellVec::new(0, 1, -2)))
     );
 }
 
@@ -169,7 +170,7 @@ fn reset_input_state_clears_sprint_double_tap_and_use_latch() {
         ..Default::default()
     };
     let out = p.update(&w, &start, 0.016);
-    assert_eq!(out.action, Some(UseAction::Place(IVec3::new(1, 1, 0))));
+    assert_eq!(out.action, Some(UseAction::Place(CellVec::new(1, 1, 0))));
     assert!(p.body.fov_boost > 0.0 || p.camera().fov_scale >= 1.0);
 
     // 复位所有输入状态

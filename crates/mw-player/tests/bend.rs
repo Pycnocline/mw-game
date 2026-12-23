@@ -1,5 +1,6 @@
 //! 在弯成大环的格子里走路、飞行和瞄准。
-use glam::{DVec3, IVec3, Vec3};
+use glam::{DVec3, Vec3};
+use mw_player::{cell_at, CellVec};
 use mw_player::{raycast, Bend, Body, Medium, MoveInput, PlayerConfig, VoxelView};
 use mw_ring::RingShape;
 use mw_space::Grid;
@@ -10,7 +11,7 @@ const DT: f32 = 1.0 / 120.0;
 /// 地面以下全实心的大环，另可加方块。
 struct Ring {
     grid: Grid,
-    blocks: HashSet<IVec3>,
+    blocks: HashSet<CellVec>,
 }
 
 impl Ring {
@@ -38,8 +39,8 @@ impl Bend for Ring {
 }
 
 impl VoxelView for Ring {
-    fn medium(&self, c: IVec3) -> Medium {
-        let home = IVec3::new(c.x.rem_euclid(480), c.y, c.z.rem_euclid(80));
+    fn medium(&self, c: CellVec) -> Medium {
+        let home = CellVec::new(c.x.rem_euclid(480), c.y, c.z.rem_euclid(80));
         if c.y < 0 || self.blocks.contains(&home) {
             Medium::Solid
         } else {
@@ -120,7 +121,7 @@ fn a_full_lap_comes_back_to_the_same_spot() {
 fn the_crosshair_follows_a_real_straight_line() {
     let mut ring = Ring::new();
     for i in 0..480 {
-        ring.blocks.insert(IVec3::new(i, i % 3, (i * 7) % 80));
+        ring.blocks.insert(CellVec::new(i, i % 3, (i * 7) % 80));
     }
     let mut hits = 0;
     for i in 0..600 {
@@ -133,7 +134,7 @@ fn the_crosshair_follows_a_real_straight_line() {
             -yaw.cos() * pitch.cos(),
         );
         let found = (0..24_000).map(|n| n as f32 * 0.0005).find_map(|t| {
-            let cell = ring.sight(from.as_dvec3(), dir, t).floor().as_ivec3();
+            let cell = cell_at(ring.sight(from.as_dvec3(), dir, t));
             (ring.medium(cell) == Medium::Solid).then_some((cell, t))
         });
         match (raycast(&ring, from, dir, 12.0), found) {
@@ -171,6 +172,6 @@ fn level_sight_meets_the_rising_ground() {
     let floor = 480.0 / std::f32::consts::TAU - 6.0;
     let expected = (floor * floor - (floor - 1.62) * (floor - 1.62)).sqrt();
     assert!((hit.distance - expected).abs() < 0.05, "{}", hit.distance);
-    assert_eq!(hit.normal, IVec3::Y);
+    assert_eq!(hit.normal, CellVec::Y);
     assert!(hit.cell.x > 480, "跨过接缝后坐标接着数");
 }

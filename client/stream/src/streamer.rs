@@ -3,6 +3,7 @@
 
 pub use crate::config::StreamConfig;
 use crate::pool::Pool;
+use mw_coord::Coord;
 use mw_scene::voxel::{lamps::Lamp, ChunkMesh, MeshPart};
 use mw_world::{
     BlockPos, BlockRegistry, Chunk, ChunkLoader, ChunkMesher, ChunkPos, ChunkSource, RegionLight,
@@ -60,7 +61,7 @@ pub struct ChunkStreamer {
     lighting: HashMap<ChunkPos, u64>,
     light_busy: HashMap<ChunkPos, u32>,
     live: HashSet<ChunkPos>,
-    revoked: Vec<[i32; 3]>,
+    revoked: Vec<[Coord; 3]>,
     serial: u64,
     center: ChunkPos,
     facing: [f32; 2],
@@ -130,8 +131,8 @@ impl ChunkStreamer {
             center: ChunkPos::new(0, 0, 0),
             facing: [0.; 2],
             lead: [0; 3],
-            tiered_at: ChunkPos::new(i32::MIN, 0, 0),
-            planned_at: ChunkPos::new(i32::MIN, 0, 0),
+            tiered_at: ChunkPos::new(Coord::MIN, 0, 0),
+            planned_at: ChunkPos::new(Coord::MIN, 0, 0),
             lod_enabled,
             load_offsets,
             offsets_radii,

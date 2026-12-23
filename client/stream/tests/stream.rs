@@ -1,5 +1,6 @@
 mod common;
 use common::{registry, settle, streamer, Shown};
+use mw_coord::Coord;
 use mw_world::{BlockAccess, BlockId};
 use mw_world::{BlockPos, ChunkMesher, FaceCullMesher, LightEngine, AIR};
 use std::time::{Duration, Instant};
@@ -229,7 +230,9 @@ fn a_mesh_finished_in_the_frame_its_chunk_unloads_is_not_shown() {
         at = BlockPos::new(at.x + 16 * 20, at.y, at.z);
         let out = s.update(at);
         for m in &out.meshes {
-            let key = m.key.map(|v| i32::try_from(v).expect("chunk key fits i32"));
+            let key = m
+                .key
+                .map(|v| Coord::try_from(v).expect("区块键超出坐标范围"));
             assert!(!out.removed.contains(&key), "{:?} 又撤又上屏", m.key);
         }
     }

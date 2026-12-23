@@ -25,7 +25,11 @@ HOT = [arg for name in ("mw-world", "mw-worldgen")
        for arg in ("--config", f"profile.dev.package.{name}.opt-level=2")]
 
 # 坐标已能换成 64 位的包（#2473 起逐步加）：改到时另查一遍 64 位编译，免得又写回 32 位。
-WIDE = ("mw-coord", "mw-save", "mw-world", "mw-worldgen")
+WIDE = {
+    "root": ("mw-coord", "mw-fluidfield", "mw-player", "mw-runtime", "mw-save", "mw-telemetry", "mw-world",
+             "mw-worldgen"),
+    "client": ("mw-stream",),
+}
 
 
 def workspace_of(folder):
@@ -72,8 +76,9 @@ def commands(step, names, known, root=ROOT):
     if step == "lint":
         todo = [["cargo", "fmt", "--all", "--", "--check"],
                 ["cargo", "clippy", "--locked", *select, "--all-targets", "--", "-D", "warnings"]]
-        if set(names) & set(WIDE):
-            wide = [arg for name in WIDE for arg in ("-p", name)]
+        ready = next((group for group in WIDE.values() if set(names) & set(group)), ())
+        if ready:
+            wide = [arg for name in ready for arg in ("-p", name)]
             todo.append(["cargo", "check", "--locked", *wide, "--features", "mw-coord/wide", "--all-targets"])
         return todo
     sources = [root / known[name][0] / "src" for name in names]

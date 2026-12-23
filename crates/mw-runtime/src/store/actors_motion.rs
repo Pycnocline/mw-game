@@ -4,6 +4,7 @@
 //! 这里保留竖直速度，不清零也不积分。
 
 use super::actors::ActorRecord;
+use mw_coord::Coord;
 
 const TURN_MIN_MS: u64 = 1_000;
 const TURN_SPAN_MS: u64 = 2_000;
@@ -47,7 +48,7 @@ pub(super) fn advance_actor(
             let total = i128::from(vel) * seg_ms + i128::from(*carry);
             *carry = total.rem_euclid(1_000) as i32;
             *pos = (i128::from(*pos) + total.div_euclid(1_000))
-                .clamp(i128::from(i32::MIN), i128::from(i32::MAX)) as i32;
+                .clamp(i128::from(Coord::MIN), i128::from(Coord::MAX)) as Coord;
         }
         cursor = seg_end;
     }

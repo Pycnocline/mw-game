@@ -2,6 +2,7 @@
 //! 记录主线程每帧 `update` 耗时和缺块情况。
 //! 运行：`cargo run --release -p mw-stream --example walk -- [半径] [线程数] [速度格每秒] [加载时的帧率，0 为不限] [路线: straight|roundtrip] [缓存MiB，0 为关闭]`
 
+use mw_coord::Coord;
 use mw_stream::{ChunkStreamer, StreamConfig};
 use mw_world::{BlockPos, FaceCullMesher, Registry};
 use mw_worldgen::guarantee::GuaranteePreset;
@@ -58,7 +59,7 @@ fn main() {
         Arc::new(FaceCullMesher),
         cfg.clone(),
     );
-    let start = BlockPos::new(w.spawn.x as i32, w.spawn.y as i32, w.spawn.z as i32);
+    let start = BlockPos::new(w.spawn.x as Coord, w.spawn.y as Coord, w.spawn.z as Coord);
 
     // 可操作：玩家脚下 3 × 3 列都已有地面网格；视距就绪：流水线空闲。
     let pace = arg(4, 0.);
@@ -158,7 +159,7 @@ fn main() {
             speed * (frames_per_leg - back) as f64 / 60.0
         };
         let x = start.x as f64 + dist;
-        let eye = BlockPos::new(x as i32, start.y, start.z);
+        let eye = BlockPos::new(x as Coord, start.y, start.z);
         let t = Instant::now();
         let u = s.update(eye);
         costs.push(ms(t.elapsed()));

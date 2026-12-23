@@ -1843,6 +1843,7 @@ name = "mw-player"
 version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
+ "mw-coord",
  "mw-physics",
  "mw-world",
 ]
@@ -1947,6 +1948,7 @@ dependencies = [
 name = "mw-runtime"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-migrate",
  "mw-save",
  "mw-telemetry",
@@ -2047,6 +2049,7 @@ dependencies = [
 name = "mw-telemetry"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-trace",
  "serde_json",
 ]

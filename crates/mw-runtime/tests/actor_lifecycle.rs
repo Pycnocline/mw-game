@@ -1,5 +1,6 @@
 //! 被动生物底座台账测试：增删、确定性游走、区块停放/唤醒、名称重映射存读档与增量序列。
 
+use mw_coord::coord;
 use mw_runtime::{
     ActorBook, ActorDelta, ActorPose, ActorSpec, ChunkPos, Handle, NameRemap, NameTable, Reader,
     RegistryBuilder, Residency, Writer, ACTOR_KIND,
@@ -17,7 +18,7 @@ fn spec(residency: Residency, speed_mm_s: i32) -> ActorSpec {
 
 fn pose(x: i32, y: i32, z: i32) -> ActorPose {
     ActorPose {
-        pos_mm: [x, y, z],
+        pos_mm: [coord(x), coord(y), coord(z)],
         vel_mm_s: [0, 0, 0],
         yaw_mdeg: 0,
     }

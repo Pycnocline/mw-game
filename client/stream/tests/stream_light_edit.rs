@@ -1,6 +1,7 @@
 //! 编辑后的光照：1/2/4 个工作线程下，稳定后的光照都与整区洪泛从头算出的结果逐格一致。
 mod common;
 use common::{settle, streamer, Shown};
+use mw_coord::Coord;
 use mw_world::{BlockPos, FloodLight, LightEngine, Registry, World, AIR};
 use mw_worldgen::Palette;
 
@@ -27,9 +28,9 @@ fn edited_light_equals_full_flood_for_every_thread_count() {
             for _ in 0..16 {
                 let r = next(&mut rng);
                 let p = BlockPos::new(
-                    START.x + (r % 40) as i32 - 20,
-                    START.y + ((r >> 8) % 20) as i32 - 14,
-                    START.z + ((r >> 16) % 40) as i32 - 20,
+                    START.x + (r % 40) as Coord - 20,
+                    START.y + ((r >> 8) % 20) as Coord - 14,
+                    START.z + ((r >> 16) % 40) as Coord - 20,
                 );
                 let id = blocks[(r >> 24) as usize % blocks.len()];
                 s.world_mut().set_block_with(p, id, &reg);

@@ -1,5 +1,6 @@
-use glam::{IVec3, Vec2, Vec3};
+use glam::{Vec2, Vec3};
 use mw_player::testing::GridView;
+use mw_player::CellVec;
 use mw_player::{
     crack_stage, raycast, right_click, Aabb, FrameInput, Hotbar, Look, Mining, MiningEvent, Player,
     PlayerConfig, RepeatTimer, UseAction,
@@ -9,15 +10,15 @@ use mw_player::{
 fn raycast_reports_face_and_ignores_liquid() {
     let mut w = GridView::flat();
     w.block(0, 1, -3);
-    w.liquids.insert(IVec3::new(0, 1, -2));
+    w.liquids.insert(CellVec::new(0, 1, -2));
     let hit = raycast(&w, Vec3::new(0.5, 1.5, 0.5), Vec3::NEG_Z, 5.0).unwrap();
-    assert_eq!(hit.cell, IVec3::new(0, 1, -3));
-    assert_eq!(hit.normal, IVec3::Z);
-    assert_eq!(hit.adjacent(), IVec3::new(0, 1, -2));
+    assert_eq!(hit.cell, CellVec::new(0, 1, -3));
+    assert_eq!(hit.normal, CellVec::Z);
+    assert_eq!(hit.adjacent(), CellVec::new(0, 1, -2));
     assert!((hit.distance - 2.5).abs() < 1e-4);
     assert!(raycast(&w, Vec3::new(0.5, 1.5, 0.5), Vec3::NEG_Z, 2.0).is_none());
     let down = raycast(&w, Vec3::new(5.5, 3.5, 5.5), Vec3::NEG_Y, 10.0).unwrap();
-    assert_eq!((down.cell.y, down.normal), (-1, IVec3::Y));
+    assert_eq!((down.cell.y, down.normal), (-1, CellVec::Y));
 }
 
 #[test]
@@ -25,7 +26,7 @@ fn raycast_diagonal_visits_every_cell() {
     let mut w = GridView::flat();
     w.block(2, 1, -2);
     let hit = raycast(&w, Vec3::new(0.5, 1.5, 0.5), Vec3::new(1.0, 0.0, -1.0), 6.0).unwrap();
-    assert_eq!(hit.cell, IVec3::new(2, 1, -2));
+    assert_eq!(hit.cell, CellVec::new(2, 1, -2));
 }
 
 #[test]
@@ -44,7 +45,7 @@ fn mining_needs_hold_and_resets_on_new_target() {
     let mut w = GridView::flat();
     w.block(0, 1, -2);
     w.block(1, 1, -2);
-    w.hard.insert(IVec3::new(1, 1, -2));
+    w.hard.insert(CellVec::new(1, 1, -2));
     let cfg = PlayerConfig::default();
     let o = Vec3::new(0.5, 1.5, 0.5);
     let a = raycast(&w, o, Vec3::NEG_Z, 5.0).unwrap();
@@ -67,12 +68,12 @@ fn mining_needs_hold_and_resets_on_new_target() {
     }
     assert_eq!(
         broke,
-        Some(IVec3::new(0, 1, -2)),
+        Some(CellVec::new(0, 1, -2)),
         "progress restarted after release"
     );
     // 不可破坏的方块永远 Idle
     let b = raycast(&w, o, Vec3::new(1.0, 0.0, -2.0), 5.0).unwrap();
-    assert_eq!(b.cell, IVec3::new(1, 1, -2));
+    assert_eq!(b.cell, CellVec::new(1, 1, -2));
     for _ in 0..200 {
         assert_eq!(
             m.update(&w, &cfg, Some(&b), true, false, None, 0.02),
@@ -95,7 +96,7 @@ fn instant_blocks_break_with_repeat_delay() {
     let mut m = Mining::default();
     assert_eq!(
         m.update(&w, &cfg, Some(&hit), true, false, None, 0.01),
-        MiningEvent::Break(IVec3::new(0, 1, -2))
+        MiningEvent::Break(CellVec::new(0, 1, -2))
     );
     assert_eq!(
         m.update(&w, &cfg, Some(&hit), true, false, None, 0.1),
@@ -111,7 +112,7 @@ fn instant_blocks_break_with_repeat_delay() {
 fn right_click_rules() {
     let mut w = GridView::flat();
     w.block(0, 1, -2);
-    w.usable.insert(IVec3::new(0, 1, -2));
+    w.usable.insert(CellVec::new(0, 1, -2));
     let cfg = PlayerConfig::default();
     let body = Aabb::from_feet(Vec3::new(0.5, 0.0, 0.5), cfg.radius, cfg.height);
     let hit = raycast(&w, Vec3::new(0.5, 1.5, 0.5), Vec3::NEG_Z, 5.0).unwrap();
@@ -121,7 +122,7 @@ fn right_click_rules() {
     );
     assert_eq!(
         right_click(&w, &hit, true, true, Some(&body)),
-        Some(UseAction::Place(IVec3::new(0, 1, -1)))
+        Some(UseAction::Place(CellVec::new(0, 1, -1)))
     );
     assert_eq!(
         right_click(&w, &hit, true, false, Some(&body)),
@@ -177,8 +178,8 @@ fn player_frame_produces_targets_and_commands() {
         }
     }
     assert_eq!(p.hotbar.selected(), 2);
-    assert_eq!(out.target.map(|h| h.cell), Some(IVec3::new(0, 1, -3)));
-    assert!(matches!(out.mining, MiningEvent::Break(c) if c == IVec3::new(0, 1, -3)));
+    assert_eq!(out.target.map(|h| h.cell), Some(CellVec::new(0, 1, -3)));
+    assert!(matches!(out.mining, MiningEvent::Break(c) if c == CellVec::new(0, 1, -3)));
 }
 
 #[test]
@@ -273,7 +274,7 @@ fn holding_a_weapon_never_mines() {
 fn flying_with_shift_held_still_uses_the_block_in_front() {
     let mut w = GridView::flat();
     w.block(0, 6, -3);
-    w.usable.insert(IVec3::new(0, 6, -3));
+    w.usable.insert(CellVec::new(0, 6, -3));
     for (flying, sneak, expect_use) in [(true, true, true), (false, true, false)] {
         let mut p = Player::new(Vec3::new(0.5, 5.0, 0.5), PlayerConfig::default());
         p.look.pitch = 0.0;

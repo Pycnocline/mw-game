@@ -1,5 +1,6 @@
 //! 热点聚合表：系统、区域、站点三级累计，以及线程本地的批量缓冲。
 
+use mw_coord::Coord;
 use std::collections::{BTreeMap, HashMap};
 
 /// 一个统计项的累计值。
@@ -28,15 +29,15 @@ impl Stat {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct RegionKey {
     /// 区域横坐标。
-    pub x: i32,
+    pub x: Coord,
     /// 区域纵深坐标。
-    pub z: i32,
+    pub z: Coord,
     /// 区域边长以区块计的 2 的幂次。
     pub shift: u8,
 }
 
 /// 单个站点（机器）的位置。
-pub type SitePos = (i32, i32, i32);
+pub type SitePos = (Coord, Coord, Coord);
 
 /// 一条站点计时记录，由宿主在线程内先攒起来再一次性提交。
 struct Rec {

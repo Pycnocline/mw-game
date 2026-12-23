@@ -1,11 +1,12 @@
 //! 第一人称玩家手感：固定步长移动、体素碰撞、射线、挖掘、放置和快捷栏。
 //!
-//! 本包依赖 `glam` 和 `mw-world`（仅用于 [`WorldView`] 适配器）。世界通过 [`VoxelView`] 只读访问，玩家不直接写世界，
+//! 本包依赖 `glam`、`mw-coord` 和 `mw-world`（仅用于 [`WorldView`] 适配器）。世界通过 [`VoxelView`] 只读访问，玩家不直接写世界，
 //! 挖掘和放置以命令形式在 [`FrameOutput`] 中交给唯一写入者。所有手感参数
 //! 都在 [`PlayerConfig`] 里。
 
 pub mod body;
 mod body_report;
+pub mod cell;
 mod climb;
 pub mod clock;
 pub mod collide;
@@ -30,6 +31,7 @@ pub mod voxel;
 pub mod world_view;
 
 pub use body::{Body, Landing, StepReport};
+pub use cell::{cell_at, CellVec};
 pub use clock::FixedClock;
 pub use collide::Aabb;
 pub use config::{LiquidFeel, PlayerConfig, SurfaceFeel};

@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::lod::{bushy_at, cover_at, CoverRings};
+use mw_coord::Coord;
 use mw_world::{BlockDef, MeshDetail};
 
 /// 两种附加画法的范围，以及各区块现有（或在途）网格的画法。没有记录的区块都没画。
@@ -86,7 +87,7 @@ impl ChunkStreamer {
     pub fn set_bushy(&mut self, radius: i32) {
         if self.finishes.bushy_radius != radius {
             self.finishes.bushy_radius = radius;
-            self.tiered_at = ChunkPos::new(i32::MIN, 0, 0);
+            self.tiered_at = ChunkPos::new(Coord::MIN, 0, 0);
         }
     }
 
@@ -99,7 +100,7 @@ impl ChunkStreamer {
     pub fn set_cover(&mut self, rings: CoverRings) {
         if self.finishes.cover_rings != rings {
             self.finishes.cover_rings = rings;
-            self.tiered_at = ChunkPos::new(i32::MIN, 0, 0);
+            self.tiered_at = ChunkPos::new(Coord::MIN, 0, 0);
         }
     }
 }

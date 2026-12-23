@@ -10,5 +10,6 @@ publish.workspace = true
 trace = ["mw-trace/record"]
 
 [dependencies]
+mw-coord.workspace = true
 mw-trace = { path = "../mw-trace" }
 serde_json.workspace = true

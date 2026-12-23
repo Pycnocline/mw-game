@@ -76,9 +76,7 @@ fn encode_record(w: &mut Writer, rec: &ActorRecord, rem: [i32; 3]) {
         Residency::Ephemeral => 1u8,
     };
     w.u64(rec.id).u32(rec.kind.0);
-    for v in rec.pose.pos_mm {
-        w.i32(v);
-    }
+    w.coords(rec.pose.pos_mm);
     for v in rec.pose.vel_mm_s {
         w.i32(v);
     }
@@ -106,7 +104,7 @@ fn decode_record(
         None => Handle(slot),
     };
     let pose = ActorPose {
-        pos_mm: [r.i32()?, r.i32()?, r.i32()?],
+        pos_mm: r.coords()?,
         vel_mm_s: [r.i32()?, r.i32()?, r.i32()?],
         yaw_mdeg: r.i32()?,
     };

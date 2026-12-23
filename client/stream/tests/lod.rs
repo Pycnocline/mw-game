@@ -1,5 +1,7 @@
 mod common;
 use common::{settle, streamer_lod, Shown};
+use mw_coord::coord;
+use mw_coord::Coord;
 use mw_scene::voxel::ChunkMesh;
 use mw_stream::LodRing;
 use mw_world::{BlockPos, ChunkPos};
@@ -9,7 +11,7 @@ const RINGS: [LodRing; 1] = [LodRing { from: 3, step: 4 }];
 
 /// Vertices in chunks whose horizontal distance from the centre is below
 /// (`near`) or at least (`!near`) `radius` chunks.
-fn count_within(shown: &Shown, near: bool, centre: i32, radius: i32) -> usize {
+fn count_within(shown: &Shown, near: bool, centre: Coord, radius: Coord) -> usize {
     shown
         .meshes
         .iter()
@@ -18,7 +20,7 @@ fn count_within(shown: &Shown, near: bool, centre: i32, radius: i32) -> usize {
         .sum()
 }
 
-fn count(shown: &Shown, near: bool, centre: i32) -> usize {
+fn count(shown: &Shown, near: bool, centre: Coord) -> usize {
     count_within(shown, near, centre, 3)
 }
 
@@ -60,7 +62,7 @@ fn walking_toward_far_ground_swaps_it_for_fine_meshes_and_back() {
 /// 走过去和直接在那里加载，画出来的必须一样：粗细交界处不能留下按旧邻居画的侧面。
 #[test]
 fn seams_after_walking_match_a_fresh_load() {
-    let at = |chunk: i32| BlockPos::new(8 + 16 * chunk, 70, 8);
+    let at = |chunk: i32| BlockPos::new(coord(8 + 16 * chunk), 70, 8);
     let (mut walked, mut fresh) = (Shown::default(), Shown::default());
     let rings = vec![LodRing { from: 4, step: 4 }];
     let mut a = streamer_lod(7, 3, 7, 2, rings.clone());
@@ -70,7 +72,7 @@ fn seams_after_walking_match_a_fresh_load() {
     let mut b = streamer_lod(7, 3, 7, 2, rings.clone());
     settle(&mut b, at(4), &mut fresh);
     // 靠近环的区块有一圈滞后，只比连邻居都在滞后之外的。
-    let inner = |k: &&[i32; 3]| (k[0] - 4).pow(2) + k[2].pow(2) <= 1;
+    let inner = |k: &&[Coord; 3]| (k[0] - 4).pow(2) + k[2].pow(2) <= 1;
     let mut seen = 0;
     for key in fresh.meshes.keys().filter(inner) {
         let sizes = |s: &Shown| {
@@ -97,12 +99,12 @@ fn walking_off_while_still_loading_leaves_no_stale_seams() {
         let there = BlockPos::new(24, 70, 8);
         settle(&mut s, there, &mut shown);
         // 加载范围最外缘的区块缺邻居，不比。
-        let whole = |k: &[i32; 3]| {
+        let whole = |k: &[Coord; 3]| {
             let at = ChunkPos::new(k[0], k[1], k[2]);
             let mut around = at.neighbors26().into_iter();
             around.all(|n| s.world().is_loaded(n))
         };
-        let size = |(k, m): (&[i32; 3], &ChunkMesh)| (*k, m.opaque.vertices.len());
+        let size = |(k, m): (&[Coord; 3], &ChunkMesh)| (*k, m.opaque.vertices.len());
         let kept = shown.meshes.iter().filter(|(k, _)| whole(k));
         let before: BTreeMap<_, _> = kept.map(size).collect();
         s.remesh_all();

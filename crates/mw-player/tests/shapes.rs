@@ -1,7 +1,8 @@
 //! 低矮方块、高栅栏与梯子对玩家移动的影响。
 
-use glam::{IVec3, Vec3};
+use glam::Vec3;
 use mw_player::body::Body;
+use mw_player::CellVec;
 use mw_player::{Aabb, Medium, MoveInput, PlayerConfig, VoxelView};
 
 /// 地面在 y<0；`x == 2` 处竖着一排给定高度的薄墙或台阶，`ladder` 为 `x == -1` 的梯子。
@@ -11,7 +12,7 @@ struct Room {
 }
 
 impl VoxelView for Room {
-    fn medium(&self, c: IVec3) -> Medium {
+    fn medium(&self, c: CellVec) -> Medium {
         if c.y < 0 || (c.y == 0 && c.x == 2) || (self.ladder && c.x == -2) {
             Medium::Solid
         } else {
@@ -19,7 +20,7 @@ impl VoxelView for Room {
         }
     }
 
-    fn collision_boxes(&self, c: IVec3) -> Option<Vec<Aabb>> {
+    fn collision_boxes(&self, c: CellVec) -> Option<Vec<Aabb>> {
         (c.y == 0 && c.x == 2).then(|| {
             vec![Aabb {
                 min: Vec3::ZERO.as_dvec3(),
@@ -28,7 +29,7 @@ impl VoxelView for Room {
         })
     }
 
-    fn climbable(&self, c: IVec3) -> bool {
+    fn climbable(&self, c: CellVec) -> bool {
         self.ladder && c.x == -1 && c.y >= 0
     }
 }

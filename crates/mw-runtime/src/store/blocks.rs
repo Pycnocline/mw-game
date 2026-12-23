@@ -1,32 +1,43 @@
 //! 按 16×16×16 区块分桶。停放只影响热区遍历，远处生产仍可读写和结算整份账目。
 
+use mw_coord::Coord;
 use std::collections::BTreeMap;
 
 /// 方块的世界坐标，按 x、y、z 排序。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct BlockPos {
     /// 水平坐标。
-    pub x: i32,
+    pub x: Coord,
     /// 高度。
-    pub y: i32,
+    pub y: Coord,
     /// 纵深。
-    pub z: i32,
+    pub z: Coord,
 }
 
 /// 区块坐标，每一轴以区块为单位。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ChunkPos {
     /// 水平坐标。
-    pub x: i32,
+    pub x: Coord,
     /// 高度。
-    pub y: i32,
+    pub y: Coord,
     /// 纵深。
-    pub z: i32,
+    pub z: Coord,
 }
 
 impl BlockPos {
     /// 用世界方块坐标构造位置。
-    pub const fn new(x: i32, y: i32, z: i32) -> Self {
+    pub const fn new(x: Coord, y: Coord, z: Coord) -> Self {
+        Self { x, y, z }
+    }
+
+    /// 依次为 x、y、z 的数组，供存档读写。
+    pub const fn to_array(self) -> [Coord; 3] {
+        [self.x, self.y, self.z]
+    }
+
+    /// 由 [`BlockPos::to_array`] 的数组还原。
+    pub const fn from_array([x, y, z]: [Coord; 3]) -> Self {
         Self { x, y, z }
     }
 

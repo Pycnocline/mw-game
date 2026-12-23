@@ -1,4 +1,5 @@
 #![allow(dead_code)]
+use mw_coord::Coord;
 use mw_scene::voxel::{ChunkMesh, MeshPart};
 use mw_stream::{ChunkStreamer, StreamConfig};
 use mw_world::{
@@ -51,8 +52,8 @@ pub fn streamer_lod(
 /// 渲染器一侧保存的网格：按键保存最新一份。
 #[derive(Default)]
 pub struct Shown {
-    pub meshes: HashMap<[i32; 3], ChunkMesh>,
-    pub builds: HashMap<[i32; 3], u32>,
+    pub meshes: HashMap<[Coord; 3], ChunkMesh>,
+    pub builds: HashMap<[Coord; 3], u32>,
     pub evicted: Vec<(mw_world::ChunkPos, mw_world::Chunk)>,
 }
 
@@ -60,7 +61,9 @@ impl Shown {
     pub fn apply(&mut self, u: mw_stream::StreamUpdate) {
         self.evicted.extend(u.evicted);
         for m in u.meshes {
-            let key = m.key.map(|v| i32::try_from(v).expect("chunk key fits i32"));
+            let key = m
+                .key
+                .map(|v| Coord::try_from(v).expect("区块键超出坐标范围"));
             if let Some(old) = self.meshes.get(&key) {
                 assert!(m.revision > old.revision, "revision must grow");
             }

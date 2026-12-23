@@ -4,7 +4,9 @@
 //!
 //! 另有一组“留住”的区块（如施工中的工地）：指名哪些就加载哪些，数量由调用方限制。
 
+use super::tickets::inside;
 use super::{ChunkStreamer, StreamUpdate};
+use mw_coord::Coord;
 use mw_world::{BlockPos, ChunkLoader, ChunkPos};
 use std::collections::HashSet;
 
@@ -33,8 +35,8 @@ impl ChunkStreamer {
             None => Vec::new(),
         };
         // 下一次 update 立刻重新规划加载、卸载和网格粗细。
-        self.planned_at = ChunkPos::new(i32::MIN, 0, 0);
-        self.tiered_at = ChunkPos::new(i32::MIN, 0, 0);
+        self.planned_at = ChunkPos::new(Coord::MIN, 0, 0);
+        self.tiered_at = ChunkPos::new(Coord::MIN, 0, 0);
     }
 
     /// 让这些区块不论离玩家多远都保持加载；每次给出完整的一组，空组即撤销。
@@ -42,8 +44,8 @@ impl ChunkStreamer {
         let held: HashSet<ChunkPos> = chunks.into_iter().collect();
         if held != self.watch.held {
             self.watch.held = held;
-            self.planned_at = ChunkPos::new(i32::MIN, 0, 0);
-            self.tiered_at = ChunkPos::new(i32::MIN, 0, 0);
+            self.planned_at = ChunkPos::new(Coord::MIN, 0, 0);
+            self.tiered_at = ChunkPos::new(Coord::MIN, 0, 0);
         }
     }
 
@@ -59,9 +61,12 @@ impl ChunkStreamer {
         let Some(at) = self.watch.at else {
             return false;
         };
-        let (dx, dz) = (i64::from(p.x - at.x), i64::from(p.z - at.z));
-        let rh = i64::from(self.watch_radius() + slack);
-        dx * dx + dz * dz <= rh * rh && (p.y - at.y).abs() <= self.cfg.radius_v + slack
+        inside(
+            p,
+            at,
+            self.watch_radius() + slack,
+            self.cfg.radius_v + slack,
+        )
     }
 
     /// 给 `p` 选网格粗细时以哪里为中心：观察点附近按观察点算，保持细网格。
@@ -94,7 +99,7 @@ impl ChunkStreamer {
                 break;
             };
             self.watch.cursor += 1;
-            self.request_chunk(ChunkPos::new(at.x + dx, at.y + dy, at.z + dz));
+            self.request_chunk(at.offset([dx, dy, dz]));
         }
     }
 

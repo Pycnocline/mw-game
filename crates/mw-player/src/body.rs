@@ -2,6 +2,7 @@
 
 pub(crate) use crate::body_report::{toward, toward_f};
 pub use crate::body_report::{Landing, StepReport};
+use crate::cell::cell_at;
 use crate::climb;
 use crate::collide::{any_solid, body_liquid, liquid_at_medium, supported, sweep, Aabb};
 use crate::config::PlayerConfig;
@@ -154,14 +155,14 @@ impl Body {
         };
         let ladder = climb::on_ladder(v, self.pos);
         let footing = if let Some(f) = feel {
-            let at = (self.pos + DVec3::Y * 0.4).floor().as_ivec3();
+            let at = cell_at(self.pos + DVec3::Y * 0.4);
             Footing::Liquid {
                 current: v.current(at) * c.current_push,
                 accel: f.accel,
                 friction: f.friction,
             }
         } else if self.on_ground {
-            let under = (self.pos - DVec3::Y * 0.05).floor().as_ivec3();
+            let under = cell_at(self.pos - DVec3::Y * 0.05);
             Footing::Ground {
                 material: v.material(under),
                 speed_scale: c.surface(v.surface(under)).speed,

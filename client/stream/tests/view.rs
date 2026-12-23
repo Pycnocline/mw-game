@@ -1,5 +1,6 @@
 mod common;
 use common::{settle, streamer_lod, Shown};
+use mw_coord::Coord;
 use mw_stream::{rings_for, ChunkStreamer, LodRing};
 use mw_world::BlockPos;
 
@@ -53,7 +54,7 @@ fn changing_the_view_radius_at_run_time_loads_and_unloads_chunks() {
 }
 
 /// 画着叶簇的区块。
-fn bushy_chunks(shown: &Shown) -> Vec<[i32; 3]> {
+fn bushy_chunks(shown: &Shown) -> Vec<[Coord; 3]> {
     let card = |v: &mw_scene::voxel::ChunkVertex| mw_scene::voxel::vertex::flags::is_card(v.flags);
     let mut keys: Vec<_> = shown
         .meshes

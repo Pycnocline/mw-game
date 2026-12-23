@@ -7,6 +7,7 @@ publish.workspace = true
 
 [dependencies]
 glam.workspace = true
+mw-coord.workspace = true
 mw-physics.workspace = true
 mw-world.workspace = true
 

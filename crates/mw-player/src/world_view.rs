@@ -1,8 +1,9 @@
 //! 把 `mw-world` 的世界和注册表接成玩家看到的 [`VoxelView`]。
 
+use crate::cell::CellVec;
 use crate::collide::Aabb;
 use crate::voxel::{Medium, Surface, VoxelView};
-use glam::{DVec3, IVec3, Vec2};
+use glam::{DVec3, Vec2};
 use mw_physics::{MaterialId, PhysicsRegistry};
 use mw_world::block::UNBREAKABLE;
 use mw_world::{drift, BlockAccess, BlockPos, BlockRegistry, HarvestReq};
@@ -29,7 +30,7 @@ impl<'a, W: BlockAccess, R: BlockRegistry> WorldView<'a, W, R> {
     }
 }
 
-fn pos(c: IVec3) -> BlockPos {
+fn pos(c: CellVec) -> BlockPos {
     BlockPos::new(c.x, c.y, c.z)
 }
 
@@ -44,7 +45,7 @@ fn local(b: mw_world::state::Aabb) -> Aabb {
 
 impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
     /// 未加载的区块按实心处理，玩家不会掉进尚未生成的地面。
-    fn medium(&self, c: IVec3) -> Medium {
+    fn medium(&self, c: CellVec) -> Medium {
         match self.world.block(pos(c)) {
             None => Medium::Solid,
             Some(id) if self.registry.is_solid(id) => Medium::Solid,
@@ -56,7 +57,7 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
         }
     }
 
-    fn surface(&self, c: IVec3) -> Surface {
+    fn surface(&self, c: CellVec) -> Surface {
         let def = self
             .world
             .block(pos(c))
@@ -71,7 +72,7 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
         }
     }
 
-    fn material(&self, c: IVec3) -> MaterialId {
+    fn material(&self, c: CellVec) -> MaterialId {
         if let Some(physics) = self.physics {
             if let Some(def) = self
                 .world
@@ -86,11 +87,11 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
         self.surface(c).material_id()
     }
 
-    fn current(&self, c: IVec3) -> Vec2 {
+    fn current(&self, c: CellVec) -> Vec2 {
         drift(self.world, self.registry, pos(c)).into()
     }
 
-    fn fluid_height(&self, c: IVec3) -> f32 {
+    fn fluid_height(&self, c: CellVec) -> f32 {
         let p = pos(c);
         let Some(info) = mw_world::fluid_at(self.world, self.registry, p) else {
             return 1.0;
@@ -103,7 +104,7 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
     }
 
     /// 看得见、不实心、不是液体本身的方块（植物、火把、水草）：准星能选中，也能挖。
-    fn selectable(&self, c: IVec3) -> bool {
+    fn selectable(&self, c: CellVec) -> bool {
         self.world.block(pos(c)).is_some_and(|id| {
             self.registry.def(id).is_some_and(|d| {
                 d.visible && !d.solid && (!d.liquid || self.registry.submerged_in(id).is_some())
@@ -111,17 +112,17 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
         })
     }
 
-    fn selection_boxes(&self, c: IVec3) -> Option<Vec<Aabb>> {
+    fn selection_boxes(&self, c: CellVec) -> Option<Vec<Aabb>> {
         let boxes = mw_world::selection_boxes(self.world, self.registry, pos(c))?;
         Some(boxes.into_iter().map(local).collect())
     }
 
-    fn collision_boxes(&self, c: IVec3) -> Option<Vec<Aabb>> {
+    fn collision_boxes(&self, c: CellVec) -> Option<Vec<Aabb>> {
         let boxes = mw_world::walk::walk_boxes(self.world, self.registry, pos(c))?;
         Some(boxes.into_iter().map(local).collect())
     }
 
-    fn climbable(&self, c: IVec3) -> bool {
+    fn climbable(&self, c: CellVec) -> bool {
         self.world.block(pos(c)).is_some_and(|id| {
             self.registry
                 .def(id)
@@ -129,25 +130,25 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
         })
     }
 
-    fn break_seconds(&self, c: IVec3) -> Option<f32> {
+    fn break_seconds(&self, c: CellVec) -> Option<f32> {
         let id = self.world.block(pos(c))?;
         let ms = self.registry.def(id)?.break_ms;
         (ms != UNBREAKABLE).then(|| ms as f32 / 1000.0)
     }
 
-    fn harvest_req(&self, c: IVec3) -> Option<HarvestReq> {
+    fn harvest_req(&self, c: CellVec) -> Option<HarvestReq> {
         let id = self.world.block(pos(c))?;
         self.registry.harvest(id)
     }
 
-    fn usable(&self, c: IVec3) -> bool {
+    fn usable(&self, c: CellVec) -> bool {
         self.world
             .block(pos(c))
             .is_some_and(|id| self.registry.is_usable(id))
     }
 
     /// 空气、液体和一碰就碎的花草能被新方块顶掉；要花时间挖的小件（信号线、火把）不能。
-    fn replaceable(&self, c: IVec3) -> bool {
+    fn replaceable(&self, c: CellVec) -> bool {
         self.world.block(pos(c)).is_some_and(|id| {
             let def = self.registry.def(id);
             id == mw_world::AIR || def.is_none_or(|d| !d.solid && (d.liquid || d.break_ms == 0))
@@ -155,7 +156,7 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
     }
 
     /// 未加载区块不可放置。
-    fn in_bounds(&self, c: IVec3) -> bool {
+    fn in_bounds(&self, c: CellVec) -> bool {
         self.world.block(pos(c)).is_some()
     }
 }

@@ -1,6 +1,7 @@
 //! 重力对比开关：旧手感的数值和跳跃轨迹与改统一重力之前一致，换回来就是现行默认。
 
-use glam::{IVec3, Vec3};
+use glam::Vec3;
+use mw_player::CellVec;
 use mw_player::{Body, Medium, MoveInput, PlayerConfig, VoxelView};
 
 const DT: f32 = 1.0 / 120.0;
@@ -8,7 +9,7 @@ const DT: f32 = 1.0 / 120.0;
 struct Floor;
 
 impl VoxelView for Floor {
-    fn medium(&self, p: IVec3) -> Medium {
+    fn medium(&self, p: CellVec) -> Medium {
         if p.y < 0 {
             Medium::Solid
         } else {

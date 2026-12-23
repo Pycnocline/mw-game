@@ -1,5 +1,6 @@
-use glam::{IVec3, Vec3};
+use glam::Vec3;
 use mw_player::testing::GridView;
+use mw_player::CellVec;
 use mw_player::{Body, FrameInput, MoveInput, Player, PlayerConfig};
 
 const DT: f32 = 1.0 / 120.0;
@@ -190,7 +191,7 @@ fn sneak_stops_at_edge() {
 #[test]
 fn swim_up_and_climb_out() {
     let (mut w, c) = (GridView::flat(), PlayerConfig::default());
-    w.water_box(IVec3::new(-3, 0, -3), IVec3::new(3, 2, 3));
+    w.water_box(CellVec::new(-3, 0, -3), CellVec::new(3, 2, 3));
     for y in 0..4 {
         w.block(0, y, -5);
         w.block(-1, y, -5);

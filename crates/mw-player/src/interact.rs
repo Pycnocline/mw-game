@@ -1,14 +1,14 @@
+use crate::cell::CellVec;
 use crate::collide::Aabb;
 use crate::ray::Hit;
 use crate::voxel::VoxelView;
-use glam::IVec3;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UseAction {
     /// 使用目标方块（面板、旋转等）。
-    Use(IVec3),
+    Use(CellVec),
     /// 在该格放置手持方块。
-    Place(IVec3),
+    Place(CellVec),
 }
 
 /// 右键决策。可使用的方块默认被使用，潜行加右键改为贴面放置。
@@ -24,7 +24,7 @@ pub fn right_click<V: VoxelView + ?Sized>(
     if v.usable(hit.cell) && !sneak {
         return Some(UseAction::Use(hit.cell));
     }
-    if !holds_block || hit.normal == IVec3::ZERO {
+    if !holds_block || hit.normal == CellVec::ZERO {
         return None;
     }
     // 对着花草放方块：直接替换它，不是放在它旁边。信号线、火把这类不能顶掉的，照样贴着放。

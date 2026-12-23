@@ -7,6 +7,7 @@ use super::*;
 use crate::convert::part;
 use crate::lod::step_for;
 use crate::snapshot::Snapshot;
+use mw_coord::coord;
 use mw_scene::voxel::lamps::lamps_in;
 use mw_world::{estimate_open, estimate_sky, CoarseView, LodMesher, SharedChunk};
 
@@ -25,9 +26,9 @@ impl ChunkStreamer {
         self.loader.radius_h = radius_h;
         self.refresh_load_offsets();
         self.load_cursor = 0;
-        self.tiered_at = ChunkPos::new(i32::MIN, 0, 0);
+        self.tiered_at = ChunkPos::new(Coord::MIN, 0, 0);
         // 视距变了要马上重新规划，不等节流的间隔。
-        self.planned_at = ChunkPos::new(i32::MIN, 0, 0);
+        self.planned_at = ChunkPos::new(Coord::MIN, 0, 0);
     }
 
     /// 运行中改竖直半径，下一次 `update` 起生效。
@@ -37,7 +38,7 @@ impl ChunkStreamer {
         self.loader.radius_v = radius_v;
         self.refresh_load_offsets();
         self.load_cursor = 0;
-        self.planned_at = ChunkPos::new(i32::MIN, 0, 0);
+        self.planned_at = ChunkPos::new(Coord::MIN, 0, 0);
     }
 
     /// 玩家换了区块后，步长变了的区块重新网格化。
@@ -153,7 +154,7 @@ impl ChunkStreamer {
         if around.iter().all(|p| p.lit.is_some()) {
             return Vec::new();
         }
-        let top = self.center.y + self.cfg.radius_v + self.loader.hysteresis;
+        let top = self.center.y + coord(self.cfg.radius_v) + coord(self.loader.hysteresis);
         (pos.y + 3..=top + 1)
             .step_by(3)
             .flat_map(|y| self.world.share_around(ChunkPos::new(pos.x, y, pos.z), 1))
