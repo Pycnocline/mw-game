@@ -191,6 +191,9 @@ impl VoxelRenderer {
         for (i, group) in self.groups.iter().enumerate() {
             pass.set_bind_group(i as u32, group, &[]);
         }
+        if let Some(group) = self.surfaces.group().filter(|_| self.caps().deferred) {
+            pass.set_bind_group(1, group, &[]);
+        }
         if let Some(t) = timer {
             t.open(&mut pass);
         }

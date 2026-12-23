@@ -195,6 +195,9 @@ impl VoxelRenderer {
         });
         pass.set_bind_group(0, &self.groups[0], &[]);
         pass.set_bind_group(1, &self.groups[1], &[]);
+        if let Some(group) = self.surfaces.group().filter(|_| self.caps().deferred) {
+            pass.set_bind_group(1, group, &[]);
+        }
         for pipeline in pipelines.iter().copied().flatten() {
             pass.set_pipeline(pipeline);
             for space in drawn.iter().filter_map(|d| self.spaces.all.get(&d.0)) {

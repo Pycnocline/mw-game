@@ -8,7 +8,7 @@ const CANOPY_DEEP = vec3(3.6, 3.1, 1.4);
 // 团块最暗处还剩几成光。
 const CLUMP_DARK = 0.3;
 // 远处的树冠挖掉几成。
-const FAR_GAPS = 0.16;
+const FAR_GAPS = 0.36;
 // 枝叶挡着枝叶，光还能从缝里绕进来，遮蔽最多压到几成。
 const CANOPY_LEAST = 0.55;
 

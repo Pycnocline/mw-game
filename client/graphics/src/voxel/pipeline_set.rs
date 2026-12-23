@@ -70,6 +70,8 @@ pub(crate) struct Layouts {
     pub(super) globals: BindGroupLayout,
     sky: PipelineLayout,
     pub(super) base: PipelineLayout,
+    /// 最高档画影子的，第 1 组多两张材质数组：要认出树叶。
+    cast: PipelineLayout,
     shadowed: PipelineLayout,
     pub(super) shadow: BindGroupLayout,
     lighting: PipelineLayout,
@@ -122,6 +124,7 @@ impl Layouts {
             air: super::air::Layout::new(device, globals, &geometry, &shadow),
             globals: globals.clone(),
             geometry,
+            cast: layout(&[Some(globals), Some(&surfaced), Some(origins)]),
             solid: layout(&[Some(globals), Some(&surfaced), Some(origins), Some(&shadow)]),
             wet: layout(&[Some(globals), Some(tiles), Some(&water), Some(&shadow)]),
             water,
@@ -166,7 +169,12 @@ impl Layouts {
             };
             let sheets = &[SHEET, PACE][..1 + usize::from(caps.deferred)];
             let depth_only = |entry, cut, buffers: &[VertexBufferLayout]| {
-                super::shadow::pipeline(device, &module, &self.base, (entry, cut), buffers)
+                let layout = if caps.deferred {
+                    &self.cast
+                } else {
+                    &self.base
+                };
+                super::shadow::pipeline(device, &module, layout, (entry, cut), buffers)
             };
             let has = |entry: &str| pack.source.contains(&format!("fn {entry}("));
             let mesh: &[_] = &[VERTICES];
@@ -252,14 +260,9 @@ impl Layouts {
                 air: caps
                     .deferred
                     .then(|| self.air.pipelines(device, &module, &self.lighting, output)),
-                shadow: shadowed.then(|| {
-                    // 最高档的草木另画一遍，见 `plant_shadow`。
-                    let entry = if caps.deferred {
-                        "firm_shadow_vs"
-                    } else {
-                        "shadow_vs"
-                    };
-                    depth_only(entry, None, mesh)
+                shadow: shadowed.then(|| match caps.deferred {
+                    true => depth_only("block_shadow_vs", Some("leafy_shadow_fs"), mesh),
+                    false => depth_only("shadow_vs", None, mesh),
                 }),
                 part_shadow: (shadowed && has("part_shadow_vs"))
                     .then(|| depth_only("part_shadow_vs", None, posed)),
@@ -284,7 +287,7 @@ impl Layouts {
                 }),
                 plant_shadow: caps
                     .deferred
-                    .then(|| depth_only("plant_shadow_vs", Some("plant_shadow_fs"), mesh)),
+                    .then(|| depth_only("plant_shadow_vs", Some("leafy_shadow_fs"), mesh)),
             }
         })
     }
