@@ -4,6 +4,7 @@ use mw_mod_camera::{
     encode_spec, parse_spec, Camera, CameraModule, CameraSnapshot, Lost, Spec, CAMERA_BLOCK,
     CAMERA_ID, NAME_MAX,
 };
+use mw_runtime::coord;
 use mw_runtime::sites::Site;
 use mw_runtime::{MemoryStore, ModuleSet, RawCmd, WorldConfig};
 
@@ -28,7 +29,7 @@ fn send(w: &mut mw_runtime::World, op: u64, text: &str) -> Result<Vec<u8>, Strin
 
 fn view(w: &mw_runtime::World, x: i32) -> Option<mw_mod_camera::CameraView> {
     let (_, s) = w.snapshot::<CameraSnapshot>()?;
-    s.get(&mw_runtime::BlockPos::new(x, 0, 0))
+    s.get(&mw_runtime::BlockPos::new(coord(x), 0, 0))
         .map(|v| (**v).clone())
 }
 

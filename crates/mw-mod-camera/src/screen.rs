@@ -4,6 +4,7 @@
 //! 见 [`crate::wall`]。
 
 use mw_runtime::sites::{parse, Site};
+use mw_runtime::{put3, take3, Coord};
 use std::num::NonZeroU64;
 
 /// 监控屏站点系统与存档域标识。
@@ -20,7 +21,7 @@ pub enum Binding {
     /// 关掉。
     Off,
     /// 放这个位置的探头；探头没了也记着，屏上显示没有信号。
-    Camera([i32; 3]),
+    Camera([Coord; 3]),
 }
 
 /// 一块屏。
@@ -87,10 +88,11 @@ impl Site for Screen {
         match self.binding {
             Binding::Follow => vec![self.face, 0],
             Binding::Off => vec![self.face, 1],
-            Binding::Camera(p) => [self.face, 2]
-                .into_iter()
-                .chain(p.iter().flat_map(|v| v.to_le_bytes()))
-                .collect(),
+            Binding::Camera(p) => {
+                let mut out = vec![self.face, 2];
+                put3(&mut out, p);
+                out
+            }
         }
     }
 
@@ -99,10 +101,10 @@ impl Site for Screen {
         let binding = match rest {
             [0] => Binding::Follow,
             [1] => Binding::Off,
-            [2, rest @ ..] if rest.len() == 12 => {
-                let at =
-                    |i: usize| i32::from_le_bytes([rest[i], rest[i + 1], rest[i + 2], rest[i + 3]]);
-                Binding::Camera([at(0), at(4), at(8)])
+            [2, rest @ ..] => {
+                let mut left = rest;
+                let at = take3(&mut left).ok().filter(|_| left.is_empty());
+                Binding::Camera(at.ok_or("监控屏存档内容非法")?)
             }
             _ => return Err("监控屏存档内容非法".into()),
         };

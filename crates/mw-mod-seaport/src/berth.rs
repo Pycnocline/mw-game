@@ -1,5 +1,6 @@
 //! 泊位：船靠在岸桥伸出去的大梁下面，船身顺着岸。
 
+use mw_runtime::Coord;
 use mw_world::{body::turned, BlockPos};
 
 use crate::site::{key, SeaportSite};
@@ -13,14 +14,14 @@ pub(crate) struct Crane {
     /// 正面的朝向，0 北、1 东、2 南、3 西。
     pub turn: u8,
     /// 船位那里的水面在哪一层；没有水为 `None`。
-    pub water: Option<i32>,
+    pub water: Option<Coord>,
 }
 
 /// 船靠岸时在哪。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Berth {
     /// 船身中心那一格，高度是水面那一层。
-    pub at: [i32; 3],
+    pub at: [Coord; 3],
     /// 岸桥的朝向，0 北、1 东、2 南、3 西。
     pub turn: u8,
 }
@@ -61,7 +62,7 @@ impl SeaportSite {
             sum[2] += i64::from(at[2]);
             n += 1;
         }
-        let mid = |i: usize| (sum[i].div_euclid(n)) as i32;
+        let mid = |i: usize| (sum[i].div_euclid(n)) as Coord;
         Some(Berth {
             at: [mid(0), first[1], mid(2)],
             turn,

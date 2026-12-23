@@ -2,6 +2,7 @@
 
 use std::collections::btree_map::Entry;
 
+use mw_runtime::{coord, Coord};
 use mw_sea_lane::Stock;
 use mw_world::{BlockAccess, BlockId, BlockPos, World, WorldEvent, CHUNK_SIZE};
 
@@ -38,7 +39,7 @@ impl SeaportSite {
                     if !chunk.present().any(|id| self.knows(id)) {
                         continue;
                     }
-                    let cell = |c: i32, l: u8| c * CHUNK_SIZE + i32::from(l);
+                    let cell = |c: Coord, l: u8| c * coord(CHUNK_SIZE) + Coord::from(l);
                     let found: Vec<(BlockPos, BlockId)> = chunk
                         .iter()
                         .filter(|(_, id)| self.knows(*id))
@@ -101,14 +102,14 @@ impl SeaportSite {
     }
 
     /// 船位那里最高的一层水；没找到又有区块没载入时为 `None`。
-    fn water_below(&self, world: &World, crane: BlockPos, turn: u8) -> Option<Option<i32>> {
+    fn water_below(&self, world: &World, crane: BlockPos, turn: u8) -> Option<Option<Coord>> {
         let water = self.water?;
         let mid = below(crane, turn);
         let mut whole = true;
         for y in (-WATER_DEPTH..=0).rev() {
             for (x, z) in (-NEAR..=NEAR).flat_map(|x| (-NEAR..=NEAR).map(move |z| (x, z))) {
                 match world.block(mid.offset([x, y, z])) {
-                    Some(id) if id == water => return Some(Some(mid.y + y)),
+                    Some(id) if id == water => return Some(Some(mid.y + coord(y))),
                     Some(_) => {}
                     None => whole = false,
                 }

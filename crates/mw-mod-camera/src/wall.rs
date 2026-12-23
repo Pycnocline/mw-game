@@ -4,6 +4,7 @@
 //! 站在屏前的人的右手边。
 
 use crate::Binding;
+use mw_runtime::{coord, delta, Coord};
 use std::collections::{BTreeMap, VecDeque};
 
 /// 一面墙横竖最多按这么多格摊画面。
@@ -13,7 +14,7 @@ const SPAN: i32 = 32;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Placed {
     /// 位置。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// 前面朝向 0..=3。
     pub face: u8,
     /// 这块屏自己记的。
@@ -24,11 +25,11 @@ pub struct Placed {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Panel {
     /// 位置。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// 前面朝向 0..=3。
     pub face: u8,
     /// 放哪个位置的探头；没有画面为 `None`。
-    pub camera: Option<[i32; 3]>,
+    pub camera: Option<[Coord; 3]>,
     /// 从左数第几列。
     pub col: u8,
     /// 从上数第几行。
@@ -44,12 +45,13 @@ pub fn right_of(face: u8) -> [i32; 3] {
     [[-1, 0, 0], [0, 0, -1], [1, 0, 0], [0, 0, 1]][usize::from(face % 4)]
 }
 
-fn neighbours(p: &Placed) -> [[i32; 3]; 4] {
+fn neighbours(p: &Placed) -> [[Coord; 3]; 4] {
     let r = right_of(p.face);
+    let (dx, dz) = (coord(r[0]), coord(r[2]));
     let [x, y, z] = p.pos;
     [
-        [x + r[0], y, z + r[2]],
-        [x - r[0], y, z - r[2]],
+        [x + dx, y, z + dz],
+        [x - dx, y, z - dz],
         [x, y + 1, z],
         [x, y - 1, z],
     ]
@@ -57,10 +59,10 @@ fn neighbours(p: &Placed) -> [[i32; 3]; 4] {
 
 /// 算出每块屏放什么。结果按位置排序，与输入顺序无关。
 pub fn layout(screens: &[Placed]) -> Vec<Panel> {
-    let at: BTreeMap<[i32; 3], Placed> = screens.iter().map(|s| (s.pos, *s)).collect();
-    let joined = |a: &Placed, pos: [i32; 3]| at.get(&pos).filter(|b| b.face == a.face).copied();
+    let at: BTreeMap<[Coord; 3], Placed> = screens.iter().map(|s| (s.pos, *s)).collect();
+    let joined = |a: &Placed, pos: [Coord; 3]| at.get(&pos).filter(|b| b.face == a.face).copied();
     // 跟随的屏从最近的点过的屏取画面。
-    let mut shown: BTreeMap<[i32; 3], Binding> = BTreeMap::new();
+    let mut shown: BTreeMap<[Coord; 3], Binding> = BTreeMap::new();
     let mut queue: VecDeque<Placed> = at
         .values()
         .filter(|s| s.binding != Binding::Follow)
@@ -79,11 +81,11 @@ pub fn layout(screens: &[Placed]) -> Vec<Panel> {
             }
         }
     }
-    let camera = |pos: &[i32; 3]| match shown.get(pos) {
+    let camera = |pos: &[Coord; 3]| match shown.get(pos) {
         Some(Binding::Camera(c)) => Some(*c),
         _ => None,
     };
-    let mut done: BTreeMap<[i32; 3], Panel> = BTreeMap::new();
+    let mut done: BTreeMap<[Coord; 3], Panel> = BTreeMap::new();
     for start in at.values() {
         if done.contains_key(&start.pos) {
             continue;
@@ -104,7 +106,8 @@ pub fn layout(screens: &[Placed]) -> Vec<Panel> {
             }
         }
         let r = right_of(start.face);
-        let along = |p: [i32; 3]| (p[0] - start.pos[0]) * r[0] + (p[2] - start.pos[2]) * r[2];
+        let along =
+            |p: [Coord; 3]| delta(p[0], start.pos[0]) * r[0] + delta(p[2], start.pos[2]) * r[2];
         let (mut left, mut right, mut low, mut high) = (0, 0, start.pos[1], start.pos[1]);
         for g in &group {
             left = left.min(along(g.pos));
@@ -121,9 +124,9 @@ pub fn layout(screens: &[Placed]) -> Vec<Panel> {
                     face: g.face,
                     camera: mine,
                     col: span(along(g.pos) - left),
-                    row: span(high - g.pos[1]),
+                    row: span(delta(high, g.pos[1])),
                     cols: span(right - left) + 1,
-                    rows: span(high - low) + 1,
+                    rows: span(delta(high, low)) + 1,
                 },
             );
         }
@@ -132,7 +135,7 @@ pub fn layout(screens: &[Placed]) -> Vec<Panel> {
 }
 
 /// 右键一块正放着 `now` 的屏，换成下一个：按位置顺序轮过每个探头，然后关掉。`cameras` 要已排序。
-pub fn next_binding(now: Option<[i32; 3]>, cameras: &[[i32; 3]]) -> Binding {
+pub fn next_binding(now: Option<[Coord; 3]>, cameras: &[[Coord; 3]]) -> Binding {
     let next = match now {
         Some(c) => cameras.iter().find(|&&p| p > c),
         None => cameras.first(),

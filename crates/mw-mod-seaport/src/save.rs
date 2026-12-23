@@ -1,5 +1,6 @@
 //! 存档：调度台、岸桥和航线。
 
+use mw_runtime::{put, put3, take, take3};
 use mw_sea_lane::{Lanes, Pos};
 
 use crate::berth::Crane;
@@ -13,15 +14,15 @@ impl SeaportSite {
         let mut out = vec![VERSION];
         count(&mut out, self.desks.len());
         for (p, d) in &self.desks {
-            pos(&mut out, *p);
+            put3(&mut out, *p);
             out.extend(d.route.to_le_bytes());
             out.push(u8::from(d.powered));
         }
         count(&mut out, self.cranes.len());
         for (p, c) in &self.cranes {
-            pos(&mut out, *p);
+            put3(&mut out, *p);
             out.extend([c.turn, u8::from(c.water.is_some())]);
-            out.extend(c.water.unwrap_or(0).to_le_bytes());
+            put(&mut out, c.water.unwrap_or(0));
         }
         out.extend(self.lanes.save());
         out
@@ -57,7 +58,7 @@ impl SeaportSite {
             let p = r.pos()?;
             let [turn] = r.take()?;
             let wet = r.flag()?;
-            let water = Some(i32::from_le_bytes(r.take()?)).filter(|_| wet);
+            let water = Some(take(&mut r.0).ok()?).filter(|_| wet);
             if turn > 3 {
                 return None;
             }
@@ -72,10 +73,6 @@ impl SeaportSite {
 
 fn count(out: &mut Vec<u8>, n: usize) {
     out.extend((n as u32).to_le_bytes());
-}
-
-fn pos(out: &mut Vec<u8>, p: Pos) {
-    out.extend(p.iter().flat_map(|c| c.to_le_bytes()));
 }
 
 struct Reader<'a>(&'a [u8]);
@@ -100,10 +97,6 @@ impl Reader<'_> {
     }
 
     fn pos(&mut self) -> Option<Pos> {
-        let mut out = [0; 3];
-        for c in &mut out {
-            *c = i32::from_le_bytes(self.take()?);
-        }
-        Some(out)
+        take3(&mut self.0).ok()
     }
 }

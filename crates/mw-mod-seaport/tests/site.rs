@@ -1,12 +1,13 @@
 //! 港口接线：认出调度台和岸桥、配航线、供电、进出货、拆除与存档。
 
+use mw_runtime::{from_i64, Coord};
+use mw_world::{
+    coord, BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, CHUNK_SIZE,
+};
 use std::collections::BTreeMap;
 
 use mw_mod_seaport::{
     Berth, DockIo, DockStall, SeaportSite, BERTH_OUT, CRANE_POWER, DESK_POWER, MAX_ROUTE,
-};
-use mw_world::{
-    BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, CHUNK_SIZE,
 };
 
 const A: BlockPos = BlockPos::new(4, 8, 4);
@@ -54,12 +55,18 @@ struct Harbour {
 
 impl Harbour {
     fn new() -> Self {
+        Self::new_at(coord(0))
+    }
+
+    /// 只载入东西方向从 `origin` 起的一段区块。
+    fn new_at(origin: Coord) -> Self {
         let mut reg = Registry::new();
         for name in ["base:desk", "base:crane", "base:water", "base:stone"] {
             reg.register(BlockDef::solid(name, 1)).unwrap();
         }
         let mut world = World::new();
-        for x in -1..=(B.x + 16) / CHUNK_SIZE {
+        let west = origin / coord(CHUNK_SIZE);
+        for x in west - 1..=west + (B.x + 16) / coord(CHUNK_SIZE) {
             for z in -1..4 {
                 for y in -1..2 {
                     world.insert_chunk(ChunkPos { x, y, z }, Chunk::default());
@@ -225,7 +232,7 @@ fn saving_midway_changes_nothing_and_unloaded_ports_keep_sailing() {
 fn the_ship_berths_under_the_middle_of_the_cranes() {
     let mut h = Harbour::pair();
     let berth = |x| Berth {
-        at: [x, 5, A.z + BERTH_OUT],
+        at: [x, 5, A.z + coord(BERTH_OUT)],
         turn: 0,
     };
     assert_eq!(h.site.berth(A), Some(berth(A.x + 6)));
@@ -237,4 +244,28 @@ fn the_ship_berths_under_the_middle_of_the_cranes() {
     assert_eq!(h.site.berth(A), Some(berth(A.x + 13)));
     assert_eq!(h.site.berth(A).map(|b| b.seaward()), Some([0, 1]));
     assert_eq!(h.site.berth(A.offset([0, 1, 0])), None);
+}
+
+#[test]
+fn a_far_harbour_keeps_its_exact_cells_through_a_save() {
+    for base in [0, 1 << 30, 99_900_000_000, -99_900_000_000]
+        .into_iter()
+        .filter_map(from_i64)
+    {
+        let mut h = Harbour::new_at(base);
+        let desk = BlockPos::new(base + A.x, A.y, A.z);
+        h.set(desk, "base:desk");
+        h.set(desk.offset([7, 0, 0]), "base:crane");
+        h.set(desk.offset([7, -3, BERTH_OUT]), "base:water");
+        h.sync();
+        let want = Some(Berth {
+            at: [desk.x + coord(7), 5, desk.z + coord(BERTH_OUT)],
+            turn: 0,
+        });
+        assert_eq!(h.site.berth(desk), want);
+        let bytes = h.site.save();
+        let mut back = SeaportSite::new(&h.reg, "desk", "crane");
+        back.load(&bytes).unwrap();
+        assert_eq!(back.berth(desk), want);
+    }
 }

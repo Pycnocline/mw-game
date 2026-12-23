@@ -2,10 +2,11 @@
 
 use mw_mod_camera::{layout, next_binding, Binding, Placed, Screen};
 use mw_runtime::sites::Site;
+use mw_runtime::{coord, from_i64};
 
 fn at(x: i32, y: i32, face: u8, binding: Binding) -> Placed {
     Placed {
-        pos: [x, y, 0],
+        pos: [coord(x), coord(y), 0],
         face,
         binding,
     }
@@ -85,4 +86,27 @@ fn right_click_walks_the_cameras_then_switches_off() {
         Binding::Camera([5, 0, 0])
     );
     assert_eq!(next_binding(None, &[]), Binding::Off);
+}
+
+#[test]
+fn a_far_wall_joins_and_remembers_its_far_camera() {
+    for base in [1 << 30, 99_900_000_000, -99_900_000_000]
+        .into_iter()
+        .filter_map(from_i64)
+    {
+        let eye = Binding::Camera([base, coord(9), -base]);
+        let put = |dx: i32, binding| Placed {
+            pos: [base + coord(dx), 0, base],
+            face: 2,
+            binding,
+        };
+        let panels = layout(&[put(0, eye), put(1, Binding::Follow)]);
+        assert_eq!((panels[0].cols, panels[1].col), (2, 1));
+        assert_eq!(panels[1].camera, Some([base, coord(9), -base]));
+        let mut s = Screen::place(&[]).unwrap();
+        let at = [base.to_string(), "9".into(), (-base).to_string()];
+        s.edit("bind", &[&at[0], &at[1], &at[2]]).unwrap();
+        assert_eq!(s.view().binding, eye);
+        assert_eq!(Screen::decode(&s.encode()).unwrap(), s);
+    }
 }

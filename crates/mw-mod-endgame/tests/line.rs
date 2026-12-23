@@ -1,5 +1,6 @@
 //! 真实操作、结算边界与跨线程存档继续运行。
 use mw_mod_endgame::{EndgameModule, EndgameSnapshot, ENDGAME_ID};
+use mw_runtime::coord;
 use mw_runtime::{BlockPos, MemoryStore, ModuleSet, RawCmd, World, WorldConfig};
 fn world(threads: usize) -> World {
     ModuleSet::new()
@@ -50,7 +51,7 @@ fn round_trip(w: &mut World) {
 }
 use mw_mod_endgame::Status;
 fn status(w: &World, x: i32) -> Status {
-    view(w)[&BlockPos::new(x, 0, 0)].status.clone()
+    view(w)[&BlockPos::new(coord(x), 0, 0)].status.clone()
 }
 #[test]
 fn full_power_only_and_once_per_pickup() {
