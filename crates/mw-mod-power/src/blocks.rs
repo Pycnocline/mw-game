@@ -75,7 +75,7 @@ fn check(pos: BlockPos) -> Result<(), String> {
 }
 
 impl Blocks {
-    fn new() -> Result<Self, String> {
+    pub(crate) fn new() -> Result<Self, String> {
         let mut reg = Registry::new();
         register_machine_blocks(&mut reg)?;
         let (items, recipes) = default_items().map_err(|e| format!("{e:?}"))?;

@@ -6,8 +6,14 @@
 #![forbid(unsafe_code)]
 
 mod blocks;
+pub mod chunk_anchor;
 mod grid;
 pub use blocks::{BlockPowerModule, Blocks, PowerChanged, PowerReading, BLOCK_POWER_ID};
+pub use chunk_anchor::{
+    AnchorChange, AnchorError, AnchorKey, AnchorState, ChunkAnchor, ChunkAnchorView, ChunkAnchors,
+    CHUNK_ANCHOR_DOMAIN, CHUNK_ANCHOR_GRACE_MS, CHUNK_ANCHOR_RADIUS_H, CHUNK_ANCHOR_RADIUS_V,
+    CHUNK_ANCHOR_VERSION, LOCAL_OWNER_ID,
+};
 pub mod site;
 
 use grid::{grid, Consumers, LOADS, RATING, SOURCES};
