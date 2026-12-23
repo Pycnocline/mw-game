@@ -62,6 +62,7 @@ pub struct Ui {
     pub(crate) look: Option<crate::look_card::LookCard>,
     pub(crate) audio_devices: Vec<String>,
     pub(crate) audio_notice: Option<String>,
+    pub(crate) sounds: Vec<crate::ui_audio::UiSound>,
     pub(crate) scope: UiScope,
     /// 刚离开的界面还没被取走的格子操作（关窗时的退回记录）。
     pub(crate) left_ops: Vec<crate::slot_ops::SlotOp>,
@@ -95,6 +96,7 @@ impl Ui {
             look: None,
             audio_devices: Vec::new(),
             audio_notice: None,
+            sounds: Vec::new(),
             scope: UiScope::default(),
             left_ops: Vec::new(),
             dock: Default::default(),
@@ -219,6 +221,7 @@ impl Ui {
             Screen::Quick(s) => s.event(ev),
         };
         self.keep_wheel(&actions);
+        self.record_action_sounds(&actions);
         if let Screen::Menu(m) = &self.screen {
             self.settings = m.settings.clone();
         }
@@ -255,6 +258,9 @@ impl Ui {
             _ => return vec![],
         }
         let opened = self.wants_pointer().then_some(UiAction::Opened);
+        if opened.is_some() {
+            self.push_sound(crate::ui_audio::UiSound::Click);
+        }
         opened.into_iter().collect()
     }
 

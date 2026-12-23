@@ -209,7 +209,7 @@ impl Mixer {
     ) -> Option<Play> {
         let def = self.registry.get(&id);
         let channel = def.map_or(fallback_channel, |d| d.channel);
-        let cooldown_ms = def.map_or_else(|| cooldown_ms(family(&key)), |d| d.cooldown_ms);
+        let cooldown_ms = def.map_or_else(|| cooldown_ms(&key), |d| d.cooldown_ms);
         let distance = def
             .and_then(|d| d.max_distance)
             .or_else(|| sound.and_then(default_distance));

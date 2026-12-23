@@ -113,6 +113,7 @@ pub use title::{
     WorldHealthBadge, WorldProfileKind,
 };
 pub use ui::{Data, Screen, Ui};
+pub use ui_audio::UiSound;
 pub use ui_quick::interact_entry;
 pub use vault_screen::{
     VaultDisks, VaultPreview, VaultQuery, VaultRow, VaultScreen, VaultSort, VaultTab,

@@ -8,6 +8,7 @@ use crate::synth_dsp::{add_bubble, add_grains, add_modal, add_tone, finish, len_
 use crate::synth_surface::surface_sound;
 use crate::synth_turbine::turbine;
 pub use crate::synth_turbine::TURBINE_STEP_S;
+use crate::synth_ui::ui_click;
 use std::f32::consts::TAU;
 
 /// 一段单声道音频，浮点采样，-1..=1。
@@ -46,9 +47,9 @@ pub fn placeholder_variant(key: &str, variant: u32) -> Clip {
         "drown" => drown(&mut rng),
         "death" => death(),
         "eat" => eat(&mut rng),
-        "click" => click(),
+        "click" => ui_click(tail),
         "step" | "dig" | "break" | "place" => surface_sound(head, tail, &mut rng),
-        _ => click(),
+        _ => ui_click(""),
     };
     Clip {
         rate: RATE,
@@ -159,13 +160,6 @@ fn eat(rng: &mut Rng) -> Vec<f32> {
         );
     }
     finish(&mut out, 0.003, 0.04, 0.45);
-    out
-}
-
-fn click() -> Vec<f32> {
-    let mut out = vec![0.0f32; len_of(0.056)];
-    add_tone(&mut out, 0, 0.7, 580.0, 930.0, 0.022, 0.14);
-    finish(&mut out, 0.001, 0.018, 0.38);
     out
 }
 

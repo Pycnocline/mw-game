@@ -28,16 +28,21 @@ pub(crate) fn voice_ms(family: &str) -> u64 {
         "bell" => 4_000,
         "blast" => 1_500,
         "death" | "break" => 600,
+        "click" => 120,
         _ => 300,
     }
 }
 
-/// 同名声音的最短间隔（毫秒）：连炸时隔得开一些，听成几声闷雷而不是一串机枪。
-pub(crate) fn cooldown_ms(family: &str) -> u32 {
-    if family == "blast" {
-        180
-    } else {
-        crate::mixer::DEFAULT_COOLDOWN_MS
+/// 同名声音的最短间隔（毫秒）：连炸间隔开一些，界面音按语义缩短避免阻塞交互。
+pub(crate) fn cooldown_ms(key: &str) -> u32 {
+    match key {
+        "click.tick" => 45,
+        "click.denied" => 120,
+        _ => match family(key) {
+            "blast" => 180,
+            "click" => 50,
+            _ => crate::mixer::DEFAULT_COOLDOWN_MS,
+        },
     }
 }
 

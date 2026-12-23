@@ -19,6 +19,7 @@ pub mod synth;
 mod synth_dsp;
 mod synth_surface;
 mod synth_turbine;
+mod synth_ui;
 mod table;
 mod vary;
 mod wav;

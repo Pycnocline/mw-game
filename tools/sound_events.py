@@ -91,6 +91,41 @@ def _click(rng):
     return fade(warm_shape(mix_norm((pop, 0.92, 0.0), (tick, 0.32, 0.0)), 1.12), 0.001, 0.018)
 
 
+def _click_back(rng):
+    n = samples_of(0.048)
+    tap = pitch_tone(n, 640.0, 420.0, 0.020, harm2=0.12, attack_ms=1.6)
+    wood = mallet_click(n, 900, 1750, 2.8, rng)
+    return fade(warm_shape(mix_norm((tap, 0.92, 0.0), (wood, 0.28, 0.0)), 1.10), 0.001, 0.016)
+
+
+def _click_tab(rng):
+    n = samples_of(0.032)
+    snip = pitch_tone(n, 820.0, 1080.0, 0.014, harm2=0.10, attack_ms=1.4)
+    tick = mallet_click(n, 1500, 2600, 2.4, rng)
+    return fade(warm_shape(mix_norm((snip, 0.90, 0.0), (tick, 0.26, 0.0)), 1.08), 0.001, 0.012)
+
+
+def _click_toggle(rng):
+    n = samples_of(0.038)
+    pop = pitch_tone(n, 520.0, 780.0, 0.016, harm2=0.15, attack_ms=1.5)
+    tick = mallet_click(n, 1100, 2100, 2.6, rng)
+    return fade(warm_shape(mix_norm((pop, 0.90, 0.0), (tick, 0.28, 0.0)), 1.10), 0.001, 0.014)
+
+
+def _click_denied():
+    n = samples_of(0.090)
+    t1 = pitch_tone(samples_of(0.046), 230.0, 175.0, 0.022, harm2=0.18, attack_ms=2.2)
+    t2 = pitch_tone(samples_of(0.052), 210.0, 155.0, 0.022, harm2=0.18, attack_ms=2.2)
+    return fade(warm_shape(mix_raw((t1, 0.72, 0.0), (t2, 0.56, 0.038))[:n], 1.10), 0.002, 0.022)
+
+
+def _click_tick(rng):
+    n = samples_of(0.022)
+    detent = pitch_tone(n, 980.0, 760.0, 0.008, harm2=0.06, attack_ms=1.2)
+    tick = mallet_click(n, 1600, 2800, 2.0, rng)
+    return fade(warm_shape(mix_norm((detent, 0.92, 0.0), (tick, 0.20, 0.0)), 1.05), 0.001, 0.009)
+
+
 def _rain(rng):
     # 与 weather.rs 的 RAIN_CLIP_MS = 3000ms 对齐：精确 3.50s，首尾各淡 0.50s 无缝衔接。
     n = samples_of(3.50)
@@ -227,6 +262,11 @@ def build_event_sounds():
         "death": ([_death(rng_for("death:0"))], -18),
         "eat": ([_eat(rng_for(f"eat:{i}")) for i in range(3)], -22),
         "click": ([_click(rng_for("click:0"))], -23),
+        "click.back": ([_click_back(rng_for("click.back:0"))], -23),
+        "click.tab": ([_click_tab(rng_for("click.tab:0"))], -24),
+        "click.toggle": ([_click_toggle(rng_for("click.toggle:0"))], -24),
+        "click.denied": ([_click_denied()], -22),
+        "click.tick": ([_click_tick(rng_for("click.tick:0"))], -28),
         "rain": ([_rain(rng_for(f"rain:{i}")) for i in range(2)], -28),
         "thunder": ([_thunder(rng_for(f"thunder:{i}")) for i in range(3)], -17),
         "horn": ([_horn()], -20),

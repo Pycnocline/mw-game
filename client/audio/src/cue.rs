@@ -165,7 +165,18 @@ pub enum Sound {
     Drown,
     Death,
     Eat,
+    /// 主确认界面点击音。
     Click,
+    /// 返回、取消或关闭界面的下行轻敲。
+    ClickBack,
+    /// 切换页签的轻脆点击音。
+    ClickTab,
+    /// 开关切换的弹性点击音（可通过音高区分开/关）。
+    ClickToggle,
+    /// 禁用或锁定操作的低沉双敲提示音。
+    ClickDenied,
+    /// 滑条刻度的轻量微响。
+    ClickTick,
     /// 雨点：一小段噪声，下雨时持续补播。
     Rain,
     /// 雷声：远处的低频轰鸣。
@@ -199,6 +210,11 @@ impl Sound {
             Self::Death => "death".into(),
             Self::Eat => "eat".into(),
             Self::Click => "click".into(),
+            Self::ClickBack => "click.back".into(),
+            Self::ClickTab => "click.tab".into(),
+            Self::ClickToggle => "click.toggle".into(),
+            Self::ClickDenied => "click.denied".into(),
+            Self::ClickTick => "click.tick".into(),
             Self::Rain => "rain".into(),
             Self::Thunder => "thunder".into(),
             Self::Horn => "horn".into(),
@@ -229,7 +245,12 @@ impl Sound {
             | Self::Blast
             | Self::BlastFar => crate::Category::Blocks,
             Self::Hurt | Self::Drown | Self::Death | Self::Eat => crate::Category::Player,
-            Self::Click => crate::Category::Ui,
+            Self::Click
+            | Self::ClickBack
+            | Self::ClickTab
+            | Self::ClickToggle
+            | Self::ClickDenied
+            | Self::ClickTick => crate::Category::Ui,
             Self::Rain | Self::Thunder => crate::Category::Ambient,
         }
     }
