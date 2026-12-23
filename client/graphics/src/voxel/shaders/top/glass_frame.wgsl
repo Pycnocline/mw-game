@@ -29,7 +29,7 @@ fn frame_layers(i: Solid) -> Layers {
 @fragment fn frame_fs(i: Solid) -> Layers { return frame_layers(i); }
 
 // 边框的影子，透亮的部分不挡太阳。这里读不到细节图，只看贴图：冰的贴图没有不透明的边，不会投影。
-@vertex fn frame_shadow_vs(i: In, @builtin(instance_index) inst: u32) -> Plant {
+fn sheet_from_sun(i: In, inst: u32) -> Plant {
     let flags = i.a.w >> 2u;
     var o: Plant;
     o.clip = select(g.light_vp * vec4(settled(i.pos + origins[inst].xyz), 1.), vec4(2., 2., 2., 1.), (flags & LIQUID) != 0u);
@@ -38,6 +38,7 @@ fn frame_layers(i: Solid) -> Layers {
     o.tile = i.l.x | (i.l.y << 8u);
     return o;
 }
+@vertex fn frame_shadow_vs(i: In, @builtin(instance_index) inst: u32) -> Plant { return sheet_from_sun(i, inst); }
 
 @fragment fn frame_shadow_fs(i: Plant) {
     if !is_frame(i.uv, i.tile) { discard; }

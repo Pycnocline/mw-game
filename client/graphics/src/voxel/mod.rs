@@ -1,5 +1,4 @@
-//! Chunk-mesh drawing: upload by revision, frustum culling, sky and fog.
-//! The caller owns the render pass; this type only records draws into it.
+//! Chunk-mesh drawing: upload, culling, sky and fog. Only records draws; the caller owns the render pass.
 mod air;
 mod arena;
 pub mod batch;
@@ -60,6 +59,7 @@ mod shadow_cache_tests;
 mod shadow_layer;
 mod sky_probe;
 mod spaces;
+mod stained;
 mod stats;
 pub mod surface;
 pub(crate) mod surface_array;

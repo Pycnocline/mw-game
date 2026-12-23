@@ -1,12 +1,11 @@
 //! 随着色器包、颜色格式和采样数变化的一组管线。整组新建、整组替换，不碰区块网格和贴图，
 //! 所以换着色器包或画面设置都不必重传世界。[`Layouts`] 可以复制到工作线程，在后台编译。
 use super::clear::pipelines::{self as clear_pipelines, ClearPipelines};
-use super::clouds::{cloud_pipeline, Clouds, PACE, SHADE, SHEET};
+use super::clouds::{cloud_pipeline, PACE, SHADE, SHEET};
 use super::deferred;
 use super::mirror::FORMAT as MIRROR;
 use super::pack::ShaderPack;
 use super::parts::INSTANCES;
-use super::shadow::Shadow;
 use super::surface_array;
 use super::water::pipelines::{self as water_pipelines, WaterPipelines};
 use crate::pipeline::{Output, DEPTH};
@@ -50,6 +49,8 @@ pub(crate) struct PipelineSet {
     pub frames: Option<RenderPipeline>,
     /// 边框在近处阴影图里的影子，最高档才有。
     pub frame_shadow: Option<RenderPipeline>,
+    /// 阳光穿过玻璃后的颜色。
+    pub stained: Option<RenderPipeline>,
     /// 画灯影，最高档才有。
     pub lamp_shadow: Option<RenderPipeline>,
     /// 画云图，内置高档才有。
@@ -70,11 +71,12 @@ pub(crate) struct Layouts {
     sky: PipelineLayout,
     pub(super) base: PipelineLayout,
     shadowed: PipelineLayout,
-    shadow: BindGroupLayout,
+    pub(super) shadow: BindGroupLayout,
     lighting: PipelineLayout,
     /// 打光通道的，比 `lighting` 多一组灯影。
     lit: PipelineLayout,
-    lamps: super::lamp_maps::Layout,
+    pub(super) lamps: super::lamp_maps::Layout,
+    pub(super) stained: super::stained::Layout,
     pub(super) geometry: BindGroupLayout,
     /// 写几何贴图的管线，第 1 组多两张材质数组。
     solid: PipelineLayout,
@@ -115,6 +117,7 @@ impl Layouts {
                 Some(&shadow),
             ]),
             lamps,
+            stained: super::stained::Layout::new(device, globals, &surfaced),
             lighting: layout(&[Some(globals), Some(&geometry), None, Some(&shadow)]),
             air: super::air::Layout::new(device, globals, &geometry, &shadow),
             globals: globals.clone(),
@@ -130,22 +133,6 @@ impl Layouts {
             shadowed: layout(&all),
             shadow,
         }
-    }
-
-    /// 低档和高档要用的阴影图，基础档没有。
-    pub fn shadow_map(&self, device: &Device, queue: &Queue, pack: &ShaderPack) -> Option<Shadow> {
-        let area = pack.tier.shadow_map()?;
-        let caps = pack.caps();
-        let clouds = Clouds::new(device, queue, caps.cloud_sheet, caps.deferred);
-        let mut shadow = super::shadow::create(device, &self.shadow, area, caps.far_shadow, clouds);
-        let lamps = || super::lamp_maps::LampMaps::new(device, &self.lamps);
-        shadow.lamps = caps.deferred.then(lamps);
-        Some(shadow)
-    }
-
-    /// 云图换了尺寸后重建第 3 组。
-    pub fn bind_shadow(&self, device: &Device, shadow: &mut Shadow) {
-        shadow.rebind(device, &self.shadow);
     }
 
     /// 编译整组管线。着色器有错时返回原因，不影响正在用的那组。
@@ -278,6 +265,9 @@ impl Layouts {
             frame_shadow: caps
                 .deferred
                 .then(|| depth_only("frame_shadow_vs", Some("frame_shadow_fs"), mesh)),
+            stained: caps
+                .deferred
+                .then(|| super::stained::pipeline(device, &module, &self.stained.pipeline)),
             lamp_shadow: caps.deferred.then(|| {
                 let layout = &self.lamps.cast;
                 let entry = ("lamp_shadow_vs", Some("lamp_shadow_fs"));

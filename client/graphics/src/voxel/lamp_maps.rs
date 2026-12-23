@@ -4,6 +4,7 @@ use super::batch::{record_plan, BatchPlan};
 use super::effects::Effects;
 use super::facing::Facing;
 use super::select::{self, NearFar};
+use super::stained::Stained;
 use super::VoxelRenderer;
 use crate::gpu_timer::GpuTimer;
 use crate::pipeline::DEPTH;
@@ -13,6 +14,10 @@ use mw_scene::voxel::Frustum;
 use pick::{Entry, Roster};
 use wgpu::*;
 
+use bindings::bind;
+pub(super) use bindings::Layout;
+
+mod bindings;
 mod cube;
 mod pick;
 
@@ -40,75 +45,31 @@ struct Face {
     pad: [f32; 44],
 }
 
-#[derive(Clone)]
-pub(super) struct Layout {
-    face: BindGroupLayout,
-    pub maps: BindGroupLayout,
-    pub cast: PipelineLayout,
-}
-
 pub(super) struct LampMaps {
     layers: Vec<TextureView>,
     faces: Buffer,
     face_group: BindGroup,
     lamps: Buffer,
+    whole: TextureView,
     pub group: BindGroup,
+    /// 和灯影绑在同一组。
+    pub stained: Stained,
     roster: Roster,
     order: NearFar,
     plan: BatchPlan,
     scratch: select::Scratch,
 }
 
-impl Layout {
-    pub fn new(
-        device: &Device,
-        globals: &BindGroupLayout,
-        tiles: &BindGroupLayout,
-        origins: &BindGroupLayout,
-    ) -> Self {
-        let uniform = |dynamic, visibility| BindGroupLayoutEntry {
-            binding: 0,
-            visibility,
-            ty: BindingType::Buffer {
-                ty: BufferBindingType::Uniform,
-                has_dynamic_offset: dynamic,
-                min_binding_size: None,
-            },
-            count: None,
-        };
-        let group = |label, entries: &[_]| {
-            device.create_bind_group_layout(&BindGroupLayoutDescriptor {
-                label: Some(label),
-                entries,
-            })
-        };
-        let face = group("lamp face", &[uniform(true, ShaderStages::VERTEX)]);
-        let maps = group(
-            "lamp maps",
-            &[
-                uniform(false, ShaderStages::FRAGMENT),
-                BindGroupLayoutEntry {
-                    binding: 1,
-                    visibility: ShaderStages::FRAGMENT,
-                    ty: BindingType::Texture {
-                        sample_type: TextureSampleType::Depth,
-                        view_dimension: TextureViewDimension::D2Array,
-                        multisampled: false,
-                    },
-                    count: None,
-                },
-            ],
-        );
-        let cast = device.create_pipeline_layout(&PipelineLayoutDescriptor {
-            label: Some("lamp shadow"),
-            bind_group_layouts: &[Some(globals), Some(tiles), Some(origins), Some(&face)],
-            immediate_size: 0,
-        });
-        Self { face, maps, cast }
-    }
-}
-
 impl LampMaps {
+    /// 染色图换新后重建绑定。
+    pub fn rebind(&mut self, device: &Device, layout: &BindGroupLayout) {
+        self.group = bind(
+            device,
+            layout,
+            (&self.lamps, &self.whole, &self.stained.shown),
+        );
+    }
+
     /// 灯的位置换了记法（渲染原点挪了），图全部重画。
     pub fn forget(&mut self) {
         self.roster = Roster::default();
@@ -161,20 +122,8 @@ impl LampMaps {
             }],
         });
         let whole = view(0, layers, TextureViewDimension::D2Array);
-        let group = device.create_bind_group(&BindGroupDescriptor {
-            label: Some("lamp maps"),
-            layout: &layout.maps,
-            entries: &[
-                BindGroupEntry {
-                    binding: 0,
-                    resource: lamps.as_entire_binding(),
-                },
-                BindGroupEntry {
-                    binding: 1,
-                    resource: BindingResource::TextureView(&whole),
-                },
-            ],
-        });
+        let stained = Stained::new(device);
+        let group = bind(device, &layout.maps, (&lamps, &whole, &stained.shown));
         Self {
             layers: (0..layers)
                 .map(|k| view(k, 1, TextureViewDimension::D2))
@@ -182,7 +131,9 @@ impl LampMaps {
             faces,
             face_group,
             lamps,
+            whole,
             group,
+            stained,
             roster: Roster::default(),
             order: NearFar::default(),
             plan: BatchPlan::default(),

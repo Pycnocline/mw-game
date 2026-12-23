@@ -76,6 +76,11 @@ impl Casters {
         super::batch::record_plan(pass, arena, &self.plan, args);
     }
 
+    /// 范围里有没有玻璃或冰。
+    pub fn has_frames(&self) -> bool {
+        !self.frames.cmds.is_empty()
+    }
+
     /// 同上，画半透明方块里实心的部分。
     pub fn record_frames(&self, pass: &mut RenderPass<'_>, arena: &super::Arena) {
         super::batch::record_plan(pass, arena, &self.frames, None);
@@ -86,7 +91,7 @@ pub(super) struct ShadowLayer {
     pub cache: ShadowCache,
     /// 这一帧要不要重画。
     pub dirty: bool,
-    casters: Casters,
+    pub casters: Casters,
     limit: usize,
 }
 
@@ -205,6 +210,7 @@ impl VoxelRenderer {
                     .select(&self.chunks, gpu, (eye, radius), sun, limit);
             }
         }
+        self.ready_stained(device);
         if self.shadow_on {
             // 会动的影子画在近处那张上，变了就要重新复制。
             let parts = self.casting_movers() || self.parts.cast_before;
@@ -245,6 +251,7 @@ impl VoxelRenderer {
                 self.draw_layer(encoder, layer, view, [Some(pipeline), plants], timer);
             }
             if i == 0 {
+                self.draw_stained(encoder, shadow);
                 self.overlay_parts(encoder, timer);
             }
             if let Some(pipeline) = pipeline {

@@ -118,7 +118,7 @@ fn gleaming(v: vec3<f32>) -> f32 {
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
     let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, select(0.25, 0.5, lit.w > 0.)) * shape.a;
     if sun.r + sun.b > 1e-5 && (dot(face, g.sun.xyz) > 0. || lit.w > 0.) {
-        let beam = sun * sunlit(shadow_place(world, face), world) * ground_shade(world) * mix(vec3(1.), DAWN_GOLD, dawn);
+        let beam = sun * sunlit(shadow_place(world, face), world) * ground_shade(world) * sun_tint(world) * mix(vec3(1.), DAWN_GOLD, dawn);
         c += material_direct(skin, v, g.sun.xyz, beam);
         // 贴图上深一点的格子是叶子之间的缝，水珠少。
         let tips = 0.35 + 0.65 * smoothstep(0.02, 0.16, bright_of(skin.albedo));

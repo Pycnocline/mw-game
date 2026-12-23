@@ -234,6 +234,29 @@ pub(super) fn pipeline(
     })
 }
 
+impl super::pipeline_set::Layouts {
+    /// 低档和高档要用的阴影图，基础档没有。
+    pub fn shadow_map(
+        &self,
+        device: &Device,
+        queue: &Queue,
+        pack: &super::pack::ShaderPack,
+    ) -> Option<Shadow> {
+        let area = pack.tier.shadow_map()?;
+        let caps = pack.caps();
+        let clouds = Clouds::new(device, queue, caps.cloud_sheet, caps.deferred);
+        let mut shadow = create(device, &self.shadow, area, caps.far_shadow, clouds);
+        let lamps = || super::lamp_maps::LampMaps::new(device, &self.lamps);
+        shadow.lamps = caps.deferred.then(lamps);
+        Some(shadow)
+    }
+
+    /// 云图换了尺寸后重建第 3 组。
+    pub fn bind_shadow(&self, device: &Device, shadow: &mut Shadow) {
+        shadow.rebind(device, &self.shadow);
+    }
+}
+
 impl super::VoxelRenderer {
     /// 高档光柱通道要的资源。能走这条通道的包见 [`Caps`](super::pack::Caps)，自带包照旧在自己的着色器里做。
     pub(crate) fn shaft_source(&self) -> Option<crate::shafts::Source<'_>> {
