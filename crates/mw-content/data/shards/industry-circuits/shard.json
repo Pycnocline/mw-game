@@ -1014,6 +1014,23 @@
   {"id": "base:lye", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:alum_liquor", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:alum_hydroxide", "kind": "item", "fields": {"role": "component"}},
-  {"id": "base:alumina", "kind": "item", "fields": {"role": "component"}}
+  {"id": "base:alumina", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:plant_terminal_glass", "kind": "block", "fields": {"role": "terminal", "hall": "glass"}},
+  {"id": "base:glass_soda_kiln_t3", "kind": "block", "tier": 3, "fields": {"role": "hall_device", "makes": "base:soda_ash"}},
+  {"id": "base:glass_pot_kiln_t3", "kind": "block", "tier": 3, "fields": {"role": "hall_device", "makes": "base:glass"}},
+  {"id": "base:glass_batcher_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:glass_batch"}},
+  {"id": "base:glass_melter_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:glass_gob"}},
+  {"id": "base:glass_float_bath_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:glass_ribbon"}},
+  {"id": "base:glass_lehr_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:glass_sheet"}},
+  {"id": "base:glass_cutter_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:glass_blank"}},
+  {"id": "base:glass_temperer_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:glass"}},
+  {"id": "base:glass_polisher_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:substrate_glass"}},
+  {"id": "base:soda_ash", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:glass_batch", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:glass_gob", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:glass_ribbon", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:glass_sheet", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:glass_blank", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:substrate_glass", "kind": "item", "fields": {"role": "component"}}
  ]
 }

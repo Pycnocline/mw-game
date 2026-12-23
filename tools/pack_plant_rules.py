@@ -21,6 +21,16 @@ battery_filler | hull port drop amber
 battery_formation | hull control chip amber
 battery_packer | hull control crane amber
 plant_terminal_car | hull machine chip amber
+plant_terminal_glass | hull machine chip teal
+glass_soda_kiln | hull control ore copper
+glass_pot_kiln | hull control flame amber
+glass_batcher | hull port drop teal
+glass_melter | hull control flame copper
+glass_float_bath | hull control caster steel
+glass_lehr | hull control orbit amber
+glass_cutter | hull machine saw amber
+glass_temperer | hull control flame glow
+glass_polisher | hull control press teal
 car_press | hull control press teal
 car_welder | hull control crane violet
 car_sprayer | hull port drop teal

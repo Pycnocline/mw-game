@@ -230,7 +230,7 @@ pub(crate) fn car_campus(game: &mut VoxelGame) -> Result<(), String> {
 }
 
 /// 搭好一座会运转的样板厂房，让玩家站到 `spot`（相对厂房西北下角）。
-fn running_hall(game: &mut VoxelGame, id: &str, spot: [i32; 3]) -> Result<(), String> {
+pub(crate) fn running_hall(game: &mut VoxelGame, id: &str, spot: [i32; 3]) -> Result<(), String> {
     let hall = mw_showcase::running_hall::ALL
         .into_iter()
         .find(|s| s.id == id)

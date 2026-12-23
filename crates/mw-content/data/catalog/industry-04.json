@@ -922,6 +922,312 @@
    "existing": [
     "base:alumina"
    ]
+  },
+  {
+   "file": "content-plants",
+   "section": "22",
+   "listed_as": "base:plant_terminal_glass",
+   "ids": [
+    "base:plant_terminal_glass"
+   ],
+   "name": "玻璃厂房终端",
+   "kind": "block",
+   "class": "structure",
+   "tier": null,
+   "role": "围合厂房的终端，排风达标就开工",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:plant_terminal_glass"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "22",
+   "listed_as": "base:glass_soda_kiln_t3",
+   "ids": [
+    "base:glass_soda_kiln_t3"
+   ],
+   "name": "纯碱窑",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t3",
+   "role": "厂房内设备，石灰岩和煤慢慢烧成纯碱",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:glass_soda_kiln_t3"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "22",
+   "listed_as": "base:glass_pot_kiln_t3",
+   "ids": [
+    "base:glass_pot_kiln_t3"
+   ],
+   "name": "小熔窑",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t3",
+   "role": "厂房内设备，车间级熔窑，细沙加纯碱直接出玻璃块",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:glass_pot_kiln_t3"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "22",
+   "listed_as": "base:glass_batcher_t4",
+   "ids": [
+    "base:glass_batcher_t4"
+   ],
+   "name": "配料塔",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，细沙、纯碱和石灰岩配成料",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:glass_batcher_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "22",
+   "listed_as": "base:glass_melter_t4",
+   "ids": [
+    "base:glass_melter_t4"
+   ],
+   "name": "熔窑熔化段",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，配合料烧成玻璃液料团",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:glass_melter_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "22",
+   "listed_as": "base:glass_float_bath_t4",
+   "ids": [
+    "base:glass_float_bath_t4"
+   ],
+   "name": "锡槽段",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，料团在锡面上摊平成玻璃带",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:glass_float_bath_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "22",
+   "listed_as": "base:glass_lehr_t4",
+   "ids": [
+    "base:glass_lehr_t4"
+   ],
+   "name": "退火窑段",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，玻璃带缓慢降温成原片",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:glass_lehr_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "22",
+   "listed_as": "base:glass_cutter_t4",
+   "ids": [
+    "base:glass_cutter_t4"
+   ],
+   "name": "切割机",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，原片裁成料片",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:glass_cutter_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "22",
+   "listed_as": "base:glass_temperer_t4",
+   "ids": [
+    "base:glass_temperer_t4"
+   ],
+   "name": "钢化炉",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，料片加热急冷成能用的玻璃",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:glass_temperer_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "22",
+   "listed_as": "base:glass_polisher_t4",
+   "ids": [
+    "base:glass_polisher_t4"
+   ],
+   "name": "研磨机",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "厂房内设备，原片研磨成基板玻璃",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:glass_polisher_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "22",
+   "listed_as": "base:soda_ash",
+   "ids": [
+    "base:soda_ash"
+   ],
+   "name": "纯碱",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "石灰岩烧出的助熔料",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:soda_ash"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "22",
+   "listed_as": "base:glass_batch",
+   "ids": [
+    "base:glass_batch"
+   ],
+   "name": "玻璃配合料",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "配好、等着进熔窑的料",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:glass_batch"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "22",
+   "listed_as": "base:glass_gob",
+   "ids": [
+    "base:glass_gob"
+   ],
+   "name": "玻璃料团",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "熔好的玻璃料",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:glass_gob"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "22",
+   "listed_as": "base:glass_ribbon",
+   "ids": [
+    "base:glass_ribbon"
+   ],
+   "name": "浮法玻璃带",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "锡槽里摊平的玻璃",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:glass_ribbon"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "22",
+   "listed_as": "base:glass_sheet",
+   "ids": [
+    "base:glass_sheet"
+   ],
+   "name": "玻璃原片",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "退火好的大片玻璃",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:glass_sheet"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "22",
+   "listed_as": "base:glass_blank",
+   "ids": [
+    "base:glass_blank"
+   ],
+   "name": "玻璃料片",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "裁好、还没钢化的玻璃",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:glass_blank"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "22",
+   "listed_as": "base:substrate_glass",
+   "ids": [
+    "base:substrate_glass"
+   ],
+   "name": "基板玻璃",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "磨得极平的薄玻璃",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:substrate_glass"
+   ]
   }
  ]
 }
