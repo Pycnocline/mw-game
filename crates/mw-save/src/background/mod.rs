@@ -12,6 +12,7 @@
 
 mod batch;
 mod dims;
+mod limits;
 mod pending;
 mod reader;
 mod saver;
@@ -19,7 +20,8 @@ mod writer;
 
 pub use batch::{Committed, Receipt, SaveBatch};
 pub use dims::{DimAck, DimBatch};
+pub use limits::SaveLimits;
 pub use pending::Pending;
 pub use reader::{BackgroundSource, RegionReader};
-pub use saver::{Kick, SaveLimits, Saver};
+pub use saver::{Kick, Saver};
 pub use writer::SaveWriter;

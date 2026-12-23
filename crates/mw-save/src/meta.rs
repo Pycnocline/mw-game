@@ -8,8 +8,10 @@ use std::collections::BTreeMap;
 pub const FORMAT_VERSION: u32 = 1;
 const MAGIC: &str = "mw-world-save";
 
+/// 世界元数据：种子、方块名称表、出生点和调用方记录。`to_text` / `from_text` 读写纯文本格式。
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct WorldMeta {
+    /// 世界种子。
     pub seed: i64,
     /// 存档时的方块编号到名称的表。
     pub names: NameTable,
@@ -44,6 +46,7 @@ fn unescape(s: &str) -> String {
 }
 
 impl WorldMeta {
+    /// 写成纯文本，首行为文件头（含 [`FORMAT_VERSION`]）。
     pub fn to_text(&self) -> String {
         let mut s = format!("{MAGIC} {FORMAT_VERSION}\nseed {}\n", self.seed);
         if let Some([x, y, z]) = self.spawn {
@@ -59,6 +62,8 @@ impl WorldMeta {
         s
     }
 
+    /// 解析纯文本。文件头版本高于 [`FORMAT_VERSION`] 返回 `SaveError::Version`；
+    /// 版本为 0、文件头错误或缺少种子等格式问题返回 `SaveError::Corrupt`。
     pub fn from_text(text: &str) -> Result<Self, SaveError> {
         let bad = |what: &str| SaveError::Corrupt(format!("元数据：{what}"));
         let mut lines = text.lines();

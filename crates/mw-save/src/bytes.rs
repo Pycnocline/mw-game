@@ -12,33 +12,41 @@ pub struct Writer {
 }
 
 impl Writer {
+    /// 空的写入器。
     pub fn new() -> Self {
         Self::default()
     }
+    /// 追加一个字节。
     pub fn u8(&mut self, v: u8) -> &mut Self {
         self.buf.push(v);
         self
     }
+    /// 追加 4 字节小端无符号整数。
     pub fn u32(&mut self, v: u32) -> &mut Self {
         self.buf.extend_from_slice(&v.to_le_bytes());
         self
     }
+    /// 追加 8 字节小端无符号整数。
     pub fn u64(&mut self, v: u64) -> &mut Self {
         self.buf.extend_from_slice(&v.to_le_bytes());
         self
     }
+    /// 追加 4 字节小端有符号整数。
     pub fn i32(&mut self, v: i32) -> &mut Self {
         self.buf.extend_from_slice(&v.to_le_bytes());
         self
     }
+    /// 追加 `u32` 长度前缀和字节串本身。
     pub fn bytes(&mut self, v: &[u8]) -> &mut Self {
         self.u32(v.len() as u32);
         self.buf.extend_from_slice(v);
         self
     }
+    /// 追加 UTF-8 字符串，格式与 [`Writer::bytes`] 相同。
     pub fn str(&mut self, v: &str) -> &mut Self {
         self.bytes(v.as_bytes())
     }
+    /// 追加方块坐标，依次为 x、y、z，各 4 字节小端有符号整数。
     pub fn pos(&mut self, p: BlockPos) -> &mut Self {
         self.i32(p.x).i32(p.y).i32(p.z)
     }
@@ -54,6 +62,7 @@ pub struct Reader<'a> {
 }
 
 impl<'a> Reader<'a> {
+    /// 从字节串开头开始读。
     pub fn new(bytes: &'a [u8]) -> Self {
         Self { rest: bytes }
     }
@@ -65,27 +74,34 @@ impl<'a> Reader<'a> {
         self.rest = tail;
         Ok(head)
     }
+    /// 读一个字节；数据不足返回 `Err`。
     pub fn u8(&mut self) -> Result<u8, String> {
         Ok(self.take(1)?[0])
     }
+    /// 读 4 字节小端无符号整数；数据不足返回 `Err`。
     pub fn u32(&mut self) -> Result<u32, String> {
         let b = self.take(4)?;
         Ok(u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
     }
+    /// 读 8 字节小端无符号整数；数据不足返回 `Err`。
     pub fn u64(&mut self) -> Result<u64, String> {
         let b = self.take(8)?;
         Ok(u64::from_le_bytes(b.try_into().map_err(|_| "长度不符")?))
     }
+    /// 读 4 字节小端有符号整数；数据不足返回 `Err`。
     pub fn i32(&mut self) -> Result<i32, String> {
         Ok(self.u32()? as i32)
     }
+    /// 读长度前缀的字节串，返回借用的切片；长度超出剩余数据返回 `Err`。
     pub fn bytes(&mut self) -> Result<&'a [u8], String> {
         let n = self.u32()? as usize;
         self.take(n)
     }
+    /// 读长度前缀的字符串；不是合法 UTF-8 返回 `Err`。
     pub fn str(&mut self) -> Result<&'a str, String> {
         std::str::from_utf8(self.bytes()?).map_err(|_| "字符串不是 UTF-8".to_string())
     }
+    /// 读三个依次排列的 `i32`，组成方块坐标；数据不足返回 `Err`。
     pub fn pos(&mut self) -> Result<BlockPos, String> {
         Ok(BlockPos::new(self.i32()?, self.i32()?, self.i32()?))
     }

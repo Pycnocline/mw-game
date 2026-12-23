@@ -8,7 +8,7 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
-/// 存放在 [`WorldMeta::records`] 中的世界显示名键。
+/// 存放在 [`crate::WorldMeta::records`] 中的世界显示名键。
 pub const RECORD_DISPLAY_NAME: &str = "world.name";
 
 /// 单个世界存档的健康状态。

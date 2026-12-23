@@ -241,7 +241,6 @@ DOC_DEBT = {
     "mw-reactor",
     "mw-rites",
     "mw-ruins",
-    "mw-save",
     "mw-session",
     "mw-steward",
     "mw-structure",

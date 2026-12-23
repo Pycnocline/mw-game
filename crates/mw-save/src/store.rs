@@ -148,6 +148,7 @@ impl DirStore {
         self.problems.push(text);
     }
 
+    /// 当前内存中的世界元数据（打开时读入，[`Self::update_meta`] 会改写）。
     pub fn meta(&self) -> &WorldMeta {
         &self.meta
     }
@@ -157,6 +158,7 @@ impl DirStore {
         self.remap.missing()
     }
 
+    /// 内存中已解码的区域数，不是磁盘上的文件数。
     pub fn cached_regions(&self) -> usize {
         self.regions.len()
     }

@@ -28,18 +28,27 @@ pub struct SaveBatch {
 /// 提交成功的回执：列出已落盘的序号，调用方只清序号相符的待提交项。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Committed {
+    /// 批次号，与 [`SaveBatch::id`] 相同。
     pub batch: u64,
+    /// 本次提交落成的一代编号。
     pub generation: u64,
+    /// 本批次带了元数据时为其序号（即 [`SaveBatch::meta`] 的序号），否则 `None`。
     pub meta: Option<u64>,
+    /// 已落盘区块的 `(坐标, 序号)`。
     pub chunks: Vec<(ChunkPos, u64)>,
+    /// 已落盘状态域的 `(域名, 序号)`。
     pub domains: Vec<(String, u64)>,
+    /// 已落盘删除的 `(域名, 序号)`。
     pub removed: Vec<(String, u64)>,
+    /// 非主维度内容的落盘回执。
     pub dims: DimAck,
 }
 
 /// 写盘线程对一个批次的答复。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Receipt {
+    /// 对应的批次号。
     pub batch: u64,
+    /// `Ok` 为落盘回执；`Err` 为写盘失败的错误文字（错误的显示文本）。
     pub result: Result<Committed, String>,
 }

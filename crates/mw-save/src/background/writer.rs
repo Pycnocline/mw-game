@@ -24,6 +24,7 @@ pub struct SaveWriter<Io: SaveIo + Send + 'static> {
 }
 
 impl<Io: SaveIo + Send + 'static> SaveWriter<Io> {
+    /// 启动写盘线程，不设解除钉住标志；等价于 [`SaveWriter::spawn_with_unpin`] 传入未置位的标志。
     pub fn spawn(store: GenStore<Io>) -> Self {
         Self::spawn_with_unpin(store, Arc::new(AtomicBool::new(false)))
     }

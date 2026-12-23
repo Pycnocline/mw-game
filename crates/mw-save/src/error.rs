@@ -1,7 +1,9 @@
 use std::fmt;
 
+/// 存档层的错误。
 #[derive(Debug)]
 pub enum SaveError {
+    /// 底层文件读写失败，原样保留 `std::io::Error`。
     Io(std::io::Error),
     /// 文件内容损坏或不完整。
     Corrupt(String),

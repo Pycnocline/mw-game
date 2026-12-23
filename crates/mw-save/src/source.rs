@@ -12,6 +12,7 @@ pub struct SavedSource<S: ChunkSource, T: ChunkStore> {
 }
 
 impl<S: ChunkSource, T: ChunkStore> SavedSource<S, T> {
+    /// `generator` 为回退的生成器，`store` 为存档存储。
     pub fn new(generator: S, store: T) -> Self {
         Self {
             generator,

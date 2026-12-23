@@ -25,6 +25,7 @@ struct Inner {
 pub struct Pending(Arc<RwLock<Inner>>);
 
 impl Pending {
+    /// 空的待提交表。
     pub fn new() -> Self {
         Self::default()
     }
@@ -79,10 +80,12 @@ impl Pending {
         n
     }
 
+    /// 未提交的区块条数。
     pub fn len(&self) -> usize {
         self.read().map.len()
     }
 
+    /// 没有未提交的区块时为真。
     pub fn is_empty(&self) -> bool {
         self.read().map.is_empty()
     }

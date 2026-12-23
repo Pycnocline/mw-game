@@ -2,6 +2,7 @@
 
 use super::batch::{Committed, Receipt, SaveBatch};
 use super::dims::DimStage;
+use super::limits::SaveLimits;
 use super::pending::Pending;
 use super::reader::RegionReader;
 use super::writer::SaveWriter;
@@ -12,26 +13,6 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
-
-/// 背压阈值，先到为准。
-#[derive(Clone, Copy, Debug)]
-pub struct SaveLimits {
-    pub soft_chunks: usize,
-    pub soft_bytes: usize,
-    pub hard_chunks: usize,
-    pub hard_bytes: usize,
-}
-
-impl Default for SaveLimits {
-    fn default() -> Self {
-        Self {
-            soft_chunks: 8192,
-            soft_bytes: 64 << 20,
-            hard_chunks: 16384,
-            hard_bytes: 128 << 20,
-        }
-    }
-}
 
 /// [`Saver::kick`] 的结果。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -47,6 +28,7 @@ pub enum Kick {
 /// 连续失败达到这个次数时 [`Saver::failing`] 为真，界面应明确提示。
 pub const FAIL_WARN: u32 = 3;
 
+/// 主线程侧的存档协调者：暂存改动并交给写盘线程。
 pub struct Saver<Io: SaveIo + Send + 'static> {
     writer: SaveWriter<Io>,
     pending: Pending,
@@ -72,6 +54,7 @@ impl Saver<DirIo> {
 }
 
 impl<Io: SaveIo + Send + 'static> Saver<Io> {
+    /// 接管已打开的代文件存储并起写盘线程。
     pub fn new(store: GenStore<Io>) -> Self {
         Self::with_unpin(store, Arc::new(AtomicBool::new(false)))
     }
@@ -95,6 +78,7 @@ impl<Io: SaveIo + Send + 'static> Saver<Io> {
         }
     }
 
+    /// 替换背压阈值。
     pub fn set_limits(&mut self, l: SaveLimits) {
         self.limits = l;
     }
@@ -104,6 +88,7 @@ impl<Io: SaveIo + Send + 'static> Saver<Io> {
         RegionReader::new(self.pending.clone(), self.writer.snapshot(), io)
     }
 
+    /// 尚未提交成功的脏区块表。
     pub fn pending(&self) -> &Pending {
         &self.pending
     }
@@ -120,12 +105,14 @@ impl<Io: SaveIo + Send + 'static> Saver<Io> {
         self.domains.insert(name.to_string(), (self.seq, bytes));
     }
 
+    /// 暂存删除一个域，下次交接时一并提交。
     pub fn stage_remove_domain(&mut self, name: &str) {
         self.seq += 1;
         self.domains.remove(name);
         self.removed.insert(name.to_string(), self.seq);
     }
 
+    /// 暂存世界元数据字节。
     pub fn stage_meta(&mut self, bytes: Arc<[u8]>) {
         self.seq += 1;
         self.meta = Some((self.seq, bytes));
@@ -279,11 +266,12 @@ impl<Io: SaveIo + Send + 'static> Saver<Io> {
         self.failures
     }
 
-    /// 连续失败达到 [`FAIL_WARN`]，界面应提示“磁盘写入失败”。
+    /// 连续失败达到 `FAIL_WARN`，界面应提示“磁盘写入失败”。
     pub fn failing(&self) -> bool {
         self.failures >= FAIL_WARN
     }
 
+    /// 最近一次写盘失败的原因。
     pub fn last_error(&self) -> Option<&str> {
         self.last_error.as_deref()
     }

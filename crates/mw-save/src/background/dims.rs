@@ -22,9 +22,13 @@ pub struct DimBatch {
 /// 提交回执里的对应项，调用方只清序号相符的暂存。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DimAck {
+    /// 已落盘的区域文件 `(维度, 区域坐标, 序号)`。
     pub regions: Vec<(String, Pos3, u64)>,
+    /// 已落盘的状态域 `(维度, 域名, 序号)`。
     pub domains: Vec<(String, String, u64)>,
+    /// 已落盘的删除 `(维度, 域名, 序号)`。
     pub removed: Vec<(String, String, u64)>,
+    /// 已声明的维度名。
     pub declared: Vec<String>,
 }
 

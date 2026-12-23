@@ -128,6 +128,7 @@ pub struct BackgroundSource<S: ChunkSource> {
 }
 
 impl<S: ChunkSource> BackgroundSource<S> {
+    /// `generator` 为回退的生成器，`reader` 读存档，`remap` 把存档方块编号换成当前编号。
     pub fn new(generator: S, reader: RegionReader, remap: IdRemap) -> Self {
         Self {
             generator,
