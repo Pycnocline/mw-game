@@ -31,6 +31,11 @@ impl Budget {
         }
     }
 
+    /// 额度算到了哪一刻。
+    pub(super) fn spent_until(&self) -> u64 {
+        self.ms
+    }
+
     /// 传送以后重新计，保留换空间的时刻。
     pub(super) fn restart(&self, ms: u64) -> Self {
         Self {
@@ -94,9 +99,6 @@ pub(super) fn in_view(a: ChunkPos, b: ChunkPos) -> bool {
     a.x.abs_diff(b.x) <= 8 && a.y.abs_diff(b.y) <= 4 && a.z.abs_diff(b.z) <= 8
 }
 
-/// 上台阶时位置一步里同时抬高和前进，直线会擦过台阶棱；这么高以内改按两段直角路线核对。
-const STEP: f32 = 0.6;
-
 /// 在主世界里移动是否可行，沿途区块须已载入并得到授权。
 pub(in crate::authority) fn clear(
     st: &AuthorityState,
@@ -148,21 +150,37 @@ pub(super) fn path_clear(blocks: &mut Blocks<'_, '_>, from: [f32; 3], to: [f32; 
     (0..parts).all(|k| clear_step(blocks, at(k), at(k + 1)))
 }
 
-/// 一段移动：直线通畅，或高差不超过一步且“先上后走 / 先走后下”通畅。
+/// 一段移动：直线通畅，或照身体的走法先竖直后水平、先水平后竖直通畅。直线会擦过台阶棱和墙角，
+/// 直角路线的每一段都查过碰撞，放行它们不会让人穿墙。
 fn clear_step(blocks: &mut Blocks<'_, '_>, from: [f32; 3], to: [f32; 3]) -> bool {
     if straight(blocks, from, to) {
         return true;
     }
-    let dy = to[1] - from[1];
-    if dy == 0.0 || dy.abs() > STEP {
-        return false;
-    }
-    let corner = if dy > 0.0 {
-        [from[0], to[1], from[2]]
-    } else {
-        [to[0], from[1], to[2]]
+    let level = |y: f32| {
+        [
+            [from[0], y, from[2]],
+            [to[0], y, from[2]],
+            [from[0], y, to[2]],
+            [to[0], y, to[2]],
+        ]
     };
-    straight(blocks, from, corner) && straight(blocks, corner, to)
+    let (low, high) = (level(from[1]), level(to[1]));
+    let routes: [Vec<[f32; 3]>; 6] = [
+        vec![high[0]],
+        vec![low[3]],
+        vec![high[0], high[1]],
+        vec![high[0], high[2]],
+        vec![low[1], low[3]],
+        vec![low[2], low[3]],
+    ];
+    routes.into_iter().any(|corners| {
+        let mut at = from;
+        corners.iter().chain([&to]).all(|&next| {
+            let open = straight(blocks, at, next);
+            at = next;
+            open
+        })
+    })
 }
 
 /// 沿移动线段做连续碰撞检查，防止低频上报时穿墙或跨越未授权区块。

@@ -112,6 +112,14 @@ impl Player {
         self.body.drive = Drive::default();
     }
 
+    /// 把玩家挪到 `feet`，速度、下落起点和画面插值都跟着平移。用于纠正位置而不打断正在走的动作。
+    pub fn shift(&mut self, feet: Vec3) {
+        let by = feet - self.body.pos;
+        self.body.pos = feet;
+        self.body.apex_y += by.y;
+        self.prev_pos += by;
+    }
+
     /// 上一个物理步的脚底位置。画面在它和当前位置之间插值。
     pub fn previous(&self) -> Vec3 {
         self.prev_pos

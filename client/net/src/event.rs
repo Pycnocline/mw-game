@@ -111,8 +111,12 @@ pub enum SessionEvent {
     },
     /// 本轮的完整可见集合和必要时的本地位置纠正。
     Presence {
-        /// 服务端接受的位姿，未发生纠正时为空。
-        correction: Option<PlayerPose>,
+        /// 本机的路确认到第几步、第几次校正。会话内部用它得出 `correction`。
+        settled: (u64, u32),
+        /// 服务端承认的本机位姿，落后本机约一个往返。
+        own: PlayerPose,
+        /// 服务端改了本机位置时该怎么走，未发生纠正时为空。
+        correction: Option<crate::Correction>,
         /// 仅含其他玩家，按稳定编号升序排列。
         players: Vec<VisiblePlayer>,
         /// 收包时刻，用于拒绝已过期的队列内容。

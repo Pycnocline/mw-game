@@ -11,6 +11,9 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod correct;
+pub(super) use correct::correct;
+
 const LEASE: Duration = Duration::from_millis(3500);
 
 #[derive(Default)]
@@ -93,18 +96,13 @@ impl Peers {
 
     pub(super) fn apply(
         &mut self,
-        game: &mut VoxelGame,
-        correction: Option<PlayerPose>,
+        game: &VoxelGame,
         players: Vec<VisiblePlayer>,
         received: Instant,
     ) {
-        if !self.connected || received.elapsed() >= LEASE {
-            return;
+        if self.connected && received.elapsed() < LEASE {
+            self.replace(game, players, received);
         }
-        if let Some(pose) = correction {
-            game.correct_position(pose.feet, pose.aboard.map(|a| (a.space, a.feet)));
-        }
-        self.replace(game, players, received);
     }
 
     fn replace(&mut self, game: &VoxelGame, players: Vec<VisiblePlayer>, received: Instant) {

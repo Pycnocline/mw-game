@@ -5,6 +5,7 @@ mod held;
 mod lift;
 mod logout;
 mod motion;
+mod path;
 mod persist;
 mod physics;
 #[cfg(test)]
@@ -17,7 +18,9 @@ pub(in crate::authority) use persist::{
     load_all as load_saved, save_all as save_saved, SavedPresence,
 };
 
-use super::{hash_ticket, state::AuthorityState, PlayerMove, PlayerPose, Presence, VisiblePlayer};
+use super::{
+    hash_ticket, state::AuthorityState, PlayerMove, PlayerPath, PlayerPose, Presence, VisiblePlayer,
+};
 use anyhow::Result;
 pub(in crate::authority) use motion::clear;
 use motion::{chunk, in_view, Budget};
@@ -34,20 +37,31 @@ pub(super) const APPROACH_LEASE_MS: u64 = 15_000;
 pub(super) struct Query {
     ticket: [u8; 32],
     scope: crate::dimension::DimScope,
-    input: PlayerMove,
-    meta: Option<MoveMeta>,
+    input: Report,
     reply: oneshot::Sender<Result<(Presence, Option<MoveMeta>)>>,
 }
 
 impl Query {
     pub(super) fn respond(self, st: &mut AuthorityState) {
         let res = st
-            .in_dim(&self.scope.dim.clone(), |st| {
-                st.update_presence_ext(&self.ticket, &self.scope, self.input, self.meta.as_ref())
+            .in_dim(&self.scope.dim.clone(), |st| match self.input {
+                Report::Point(input, meta) => {
+                    st.update_presence_ext(&self.ticket, &self.scope, input, meta.as_ref())
+                }
+                Report::Path(path) => st
+                    .follow_path(&self.ticket, &self.scope, &path)
+                    .map(|reply| (reply, None)),
             })
             .and_then(|r| r);
         let _ = self.reply.send(res);
     }
+}
+
+/// 客户端报上来的位置：只有一个点，或上次确认以来走过的整段路。
+pub(super) enum Report {
+    /// 入场、离开，或只报此刻在哪，可附运动元数据。
+    Point(PlayerMove, Option<MoveMeta>),
+    Path(PlayerPath),
 }
 
 #[derive(Default)]
@@ -63,6 +77,7 @@ struct Entry {
     published: bool,
     budget: Budget,
     told: held::Told,
+    walk: path::Walk,
     rel_vel: [f32; 3],
     last_time_ms: u64,
     version: u64,
@@ -162,6 +177,8 @@ mod tests_aboard;
 #[cfg(test)]
 mod tests_deck;
 #[cfg(test)]
+mod tests_path;
+#[cfg(test)]
 mod tests_physics;
 #[cfg(test)]
 mod tests_walls;
@@ -183,6 +200,7 @@ impl AuthorityState {
         player.pose.feet = feet;
         player.pose.aboard = None;
         player.budget = player.budget.restart(self.world.now_ms());
+        player.walk.turn_away();
         self.grants.track_position(id, feet);
         true
     }

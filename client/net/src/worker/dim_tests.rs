@@ -152,6 +152,9 @@ async fn stale_pose_and_actor_requests_refetch_the_scope_instead_of_reconnecting
     };
     let (_tx, pose_rx) = tokio::sync::watch::channel((w.presence.spawn_serial, Some(pose)));
     w.presence.pose = Some(pose_rx);
+    let walk = crate::trail::Unconfirmed::standing(w.presence.spawn_serial, pose);
+    let (_walk, trail_rx) = tokio::sync::watch::channel(walk);
+    w.presence.trail = Some(trail_rx);
     w.poll_presence().await;
     assert!(rx
         .try_iter()
@@ -164,7 +167,6 @@ async fn stale_pose_and_actor_requests_refetch_the_scope_instead_of_reconnecting
     auth.dimensions()
         .switch(PlayerId(1), DimensionId::main())
         .unwrap();
-    w.presence.reset_throttle();
     w.poll_presence().await;
     let events: Vec<_> = rx.try_iter().collect();
     assert!(events.iter().any(

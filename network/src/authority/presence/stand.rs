@@ -20,6 +20,7 @@ impl AuthorityState {
             published: true,
             budget: Budget::new(ms),
             told: Default::default(),
+            walk: Default::default(),
             rel_vel: [0.0; 3],
             last_time_ms: self.world.now_ms(),
             version: 0,

@@ -170,8 +170,12 @@ impl VoxelGame {
             .remote_life
             .as_mut()
             .map_or(1.0, |state| state.interpolate(dt));
+        let camera = match &mut self.remote_life {
+            Some(life) => life.slip.follow(out.camera, dt),
+            None => out.camera,
+        };
         let mut shown = FrameOutput {
-            camera: out.camera,
+            camera,
             meshes: update.meshes,
             removed: update.removed,
             target: out.target,

@@ -40,7 +40,7 @@ impl Mount {
 impl AuthorityState {
     /// 区块还没驻留就从该维度的区块来源载入并安装。重放日志时补载未驻留的区块。
     pub(in crate::authority) fn ensure_resident(&mut self, pos: ChunkPos) -> Result<()> {
-        if self.publications.read().unwrap().contains_key(&pos) {
+        if self.is_resident(pos) {
             return Ok(());
         }
         let loader =
@@ -48,6 +48,11 @@ impl AuthorityState {
                 anyhow!("no chunk source for dimension {}", self.cur_dim.as_str())
             })?;
         self.install(pos, loader.load(pos)?)
+    }
+
+    /// 区块此刻是否常驻。
+    pub(in crate::authority) fn is_resident(&self, pos: ChunkPos) -> bool {
+        self.publications.read().unwrap().contains_key(&pos)
     }
 
     /// 同 [`Self::ensure_resident`]，一批区块共用一次存档打开。返回成功登记的个数，

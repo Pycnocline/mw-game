@@ -48,6 +48,8 @@ pub(crate) struct RemoteLife {
     revision: u64,
     serial: u64,
     alpha: f32,
+    /// 位置被服务端改过以后，镜头还差多少没跟上。
+    pub(crate) slip: crate::remote::redo::Slip,
     /// 服务端最近回来的管里在途货、机器进出面和搬运车。
     #[cfg(feature = "factory")]
     pub(crate) marks: mw_factory_host::WorkshopMarks,

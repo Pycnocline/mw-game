@@ -15,6 +15,7 @@ impl Worker {
     pub(super) fn enter_reconnect(&mut self, err: String) {
         self.reset_actors();
         self.connected = false;
+        self.presence.tell_mover(false);
         self.reset_scenes();
         self.outbox.pause();
         self.srv_outbox.pause();
@@ -54,6 +55,7 @@ impl Worker {
             }
         }
         self.presence.spawn_serial = self.presence.spawn_serial.wrapping_add(1);
+        self.presence.tell_mover(self.connected);
         if let Some(fetcher) = &self.fetcher {
             let [x, y, z] = feet.map(|v| v.floor() as i32);
             let _ = fetcher.ask.send(super::fetcher::Ask::Spawn {

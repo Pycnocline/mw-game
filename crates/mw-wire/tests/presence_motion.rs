@@ -44,6 +44,7 @@ fn shared_stamp_and_motion_round_trip() {
     let snap = Presence {
         lease: 9,
         sequence: 3,
+        turn: 0,
         pose: mv.pose.unwrap(),
         players: Vec::new(),
         held: None,

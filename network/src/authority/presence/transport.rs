@@ -1,12 +1,15 @@
 //! 复用已认证的双传输通道。请求和回复各携带一帧，读至结束以拒收尾随字节。
-use super::{Query, PRESENCE_REQUEST};
+use super::{Query, Report, PRESENCE_REQUEST};
 use crate::{
-    authority::{state::SimRequest, AuthorityService, LiveClient, PlayerMove, Presence},
+    authority::{
+        state::SimRequest, AuthorityService, LiveClient, PlayerMove, PlayerPath, Presence,
+    },
     dimension::DimScope,
-    limits::REQUEST_DEADLINE,
+    limits::{MAX_REQUEST, REQUEST_DEADLINE},
     Mode, Transport,
 };
 use anyhow::{anyhow, ensure, Context, Result};
+use mw_wire::{Kind, MoveMeta};
 use tokio::{
     io::{AsyncRead, AsyncReadExt},
     sync::oneshot,
@@ -30,23 +33,31 @@ impl AuthorityService {
             .admit(player, &scope)
             .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
         let mut bytes = Vec::new();
-        reader.take(256).read_to_end(&mut bytes).await?;
-        let (input, meta) = PlayerMove::open_with_meta(&bytes)
-            .map_err(|e| anyhow!("invalid movement frame: {e:?}"))?;
+        reader
+            .take(MAX_REQUEST as u64)
+            .read_to_end(&mut bytes)
+            .await?;
+        let invalid = |e| anyhow!("invalid movement frame: {e:?}");
+        let input = match mw_wire::open(&bytes).map_err(invalid)?.1 {
+            Kind::PlayerPath => Report::Path(PlayerPath::open(&bytes).map_err(invalid)?),
+            _ => {
+                let (input, meta) = PlayerMove::open_with_meta(&bytes).map_err(invalid)?;
+                Report::Point(input, meta)
+            }
+        };
         let (reply, rx) = oneshot::channel();
         self.queue.request(SimRequest::Presence(Query {
             ticket,
             scope,
             input,
-            meta,
             reply,
         }))?;
-        let (presence, out_meta) = rx.await.context("authority stopped")??;
-        let encoded = match out_meta {
-            Some(m) => presence.seal_with_meta(&m),
+        let (presence, meta) = rx.await.context("authority stopped")??;
+        match meta {
+            Some(meta) => presence.seal_with_meta(&meta),
             None => presence.seal(),
-        };
-        encoded.map_err(|e| anyhow!("invalid presence frame: {e:?}"))
+        }
+        .map_err(|e| anyhow!("invalid presence frame: {e:?}"))
     }
 }
 
@@ -57,15 +68,65 @@ impl LiveClient {
         mode: Mode,
         input: PlayerMove,
     ) -> Result<(Transport, Presence)> {
+        let frame = input
+            .seal()
+            .map_err(|e| anyhow!("invalid movement frame: {e:?}"))?;
+        let (transport, snapshot, _) = self.exchange_point(mode, input, &frame).await?;
+        Ok((transport, snapshot))
+    }
+
+    /// 携带版本化 `(dim, space, time_ms, version)` 运动元数据的位姿上报。
+    pub async fn update_presence_ext(
+        &self,
+        mode: Mode,
+        input: PlayerMove,
+        meta: &MoveMeta,
+    ) -> Result<(Transport, Presence, Option<MoveMeta>)> {
+        let frame = input
+            .seal_with_meta(meta)
+            .map_err(|e| anyhow!("invalid movement frame: {e:?}"))?;
+        self.exchange_point(mode, input, &frame).await
+    }
+
+    async fn exchange_point(
+        &self,
+        mode: Mode,
+        input: PlayerMove,
+        frame: &[u8],
+    ) -> Result<(Transport, Presence, Option<MoveMeta>)> {
+        let reply = self.exchange_presence(mode, frame).await?;
+        ensure!(
+            reply.1.sequence == input.sequence
+                && (input.lease == 0 || reply.1.lease == input.lease),
+            "stale presence"
+        );
+        Ok(reply)
+    }
+
+    /// 报上走过的一段路。回复里的 `sequence` 是最后采纳的那一步，可能早于这段路的末尾。
+    pub async fn report_path(
+        &self,
+        mode: Mode,
+        path: &PlayerPath,
+    ) -> Result<(Transport, Presence)> {
+        let frame = path
+            .seal()
+            .map_err(|e| anyhow!("invalid path frame: {e:?}"))?;
+        let (transport, snapshot, _) = self.exchange_presence(mode, &frame).await?;
+        ensure!(snapshot.lease == path.lease, "stale presence");
+        Ok((transport, snapshot))
+    }
+
+    async fn exchange_presence(
+        &self,
+        mode: Mode,
+        frame: &[u8],
+    ) -> Result<(Transport, Presence, Option<MoveMeta>)> {
         let scope = self.scope();
         let mut req = PRESENCE_REQUEST.to_vec();
         req.extend(self.ticket);
         scope.encode_into(&mut req);
-        req.extend(
-            input
-                .seal()
-                .map_err(|e| anyhow!("invalid movement frame: {e:?}"))?,
-        );
+        req.extend(frame);
         let (transport, reply) = self.session.request(mode, &req).await?;
         let mut bytes = Vec::new();
         timeout(
@@ -77,50 +138,8 @@ impl LiveClient {
         ensure!(bytes.len() <= 32 * 1024, "presence frame too large");
         // 回复属于发出时的维度；玩家已切走时丢弃，不让旧维度的可见集合进入新维度。
         self.ensure_current(&scope)?;
-        let snapshot = Presence::open_with_meta(&bytes)
-            .map_err(|e| anyhow!("invalid presence frame: {e:?}"))?
-            .0;
-        ensure!(
-            snapshot.sequence == input.sequence
-                && (input.lease == 0 || snapshot.lease == input.lease),
-            "stale presence"
-        );
-        Ok((transport, snapshot))
-    }
-
-    /// 携带版本化 `(dim, space, time_ms, version)` 运动元数据的位姿上报。
-    pub async fn update_presence_ext(
-        &self,
-        mode: Mode,
-        input: PlayerMove,
-        meta: &mw_wire::MoveMeta,
-    ) -> Result<(Transport, Presence, Option<mw_wire::MoveMeta>)> {
-        let scope = self.scope();
-        let mut req = PRESENCE_REQUEST.to_vec();
-        req.extend(self.ticket);
-        scope.encode_into(&mut req);
-        req.extend(
-            input
-                .seal_with_meta(meta)
-                .map_err(|e| anyhow!("invalid movement frame: {e:?}"))?,
-        );
-        let (transport, reply) = self.session.request(mode, &req).await?;
-        let mut bytes = Vec::new();
-        timeout(
-            REQUEST_DEADLINE,
-            reply.take(32 * 1024 + 1).read_to_end(&mut bytes),
-        )
-        .await
-        .context("presence timed out")??;
-        ensure!(bytes.len() <= 32 * 1024, "presence frame too large");
-        self.ensure_current(&scope)?;
-        let (snapshot, out_meta) = Presence::open_with_meta(&bytes)
+        let (snapshot, meta) = Presence::open_with_meta(&bytes)
             .map_err(|e| anyhow!("invalid presence frame: {e:?}"))?;
-        ensure!(
-            snapshot.sequence == input.sequence
-                && (input.lease == 0 || snapshot.lease == input.lease),
-            "stale presence"
-        );
-        Ok((transport, snapshot, out_meta))
+        Ok((transport, snapshot, meta))
     }
 }

@@ -18,6 +18,7 @@ pub(crate) use open::WindowAsk;
 mod place;
 #[cfg(feature = "factory")]
 mod quick;
+pub(crate) mod redo;
 mod respawn;
 mod spawn;
 mod uses;

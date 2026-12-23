@@ -4,6 +4,7 @@ mod actors;
 mod config;
 mod signin;
 mod source;
+mod trail;
 mod worker;
 
 pub use config::{negotiate_server_packs, RemoteConfig};
@@ -26,6 +27,7 @@ pub use signin::{
     check_build, check_token, server_fingerprint, sign_in, AuthError, Kind, Request, SignInError,
 };
 pub use source::RemoteChunkSource;
+pub use trail::Correction;
 
 pub use actors::{ActorNameTable, ActorSnapshot, ActorStatus, TrackedActor, MAX_ACTOR_CHUNKS};
 
@@ -92,6 +94,7 @@ pub const MAX_MOVE_QTY: u32 = mw_network::authority::MAX_MOVE_QTY;
 mod event;
 mod session_craft;
 mod session_life;
+mod session_move;
 mod session_vehicle;
 pub use event::{CommandFailure, PredictionId, SessionEvent};
 
@@ -101,6 +104,7 @@ pub(crate) use worker::WorkerMsg;
 pub struct NetSession {
     source: Arc<RemoteChunkSource>,
     pose: tokio::sync::watch::Sender<(u64, Option<PlayerPose>)>,
+    walk: session_move::Walk,
     vehicles: tokio::sync::watch::Sender<Option<VehicleAsk>>,
     motions: tokio::sync::watch::Sender<Vec<[i32; 3]>>,
     spawn_serial: AtomicU64,
@@ -131,6 +135,7 @@ impl NetSession {
         let (event_tx, event_rx) = mpsc::channel();
         let src = Arc::clone(&source);
         let (pose, pose_rx) = tokio::sync::watch::channel((0, None));
+        let (walk, trail_rx) = session_move::Walk::new();
         let (vehicles, vehicle_rx) = tokio::sync::watch::channel(None);
         let (motions, motion_rx) = tokio::sync::watch::channel(Vec::new());
         let traffic = Arc::<OnceLock<_>>::default();
@@ -147,6 +152,7 @@ impl NetSession {
                         cmd_rx,
                         event_tx,
                         pose_rx,
+                        trail_rx,
                         vehicle_rx,
                         motion_rx,
                         traffic: shared,
@@ -157,6 +163,7 @@ impl NetSession {
         Self {
             source,
             pose,
+            walk,
             vehicles,
             motions,
             spawn_serial: AtomicU64::new(0),
@@ -188,13 +195,8 @@ impl NetSession {
             .ok()?;
         let prediction = PredictionId(NonZeroU64::new(last + 1)?);
         self.cmd_tx.send(WorkerMsg::SendCmd(prediction, cmd)).ok()?;
+        self.walk.asked(prediction);
         Some(prediction)
-    }
-
-    /// 位姿只保留最新一份，不与可靠命令共用排队额度。失去碰撞基线时传空。
-    pub fn set_pose(&self, pose: Option<PlayerPose>) {
-        self.pose
-            .send_replace((self.spawn_serial.load(Ordering::Relaxed), pose));
     }
 
     /// 异步发送一条普通聊天消息至服务端广播通道。
@@ -252,7 +254,8 @@ impl NetSession {
             return Vec::new();
         };
         let mut out = Vec::new();
-        while let Ok(ev) = rx.try_recv() {
+        while let Ok(mut ev) = rx.try_recv() {
+            self.track_walk(&mut ev);
             match &ev {
                 SessionEvent::Spawn { .. } => {
                     self.spawn_serial.fetch_add(1, Ordering::Relaxed);

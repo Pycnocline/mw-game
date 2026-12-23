@@ -169,10 +169,13 @@ impl Client {
                     correction,
                     players,
                     received,
+                    ..
                 } => {
-                    self.corrections += usize::from(correction.is_some());
-                    self.peers
-                        .apply(&mut self.game, correction, players, received)
+                    if let Some(c) = &correction {
+                        self.corrections += 1;
+                        correct(&mut self.game, &self.session, c);
+                    }
+                    self.peers.apply(&self.game, players, received)
                 }
                 SessionEvent::Vehicles(frame) => {
                     self.game.apply_remote_vehicles(&frame);

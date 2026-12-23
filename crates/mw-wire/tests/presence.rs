@@ -29,10 +29,11 @@ fn fixed_frames_and_invalid_moves() {
         body[3..7].copy_from_slice(&bad.to_le_bytes());
         assert!(PlayerMove::open(&seal(WIRE_VERSION, Kind::PlayerMove, &body)).is_err());
     }
-    let snapshot = bytes("4d5701000c31020100000000000000000000000000000000000000000001070141000000000000000000000000000000000000000000007c26a5d5");
+    let snapshot = bytes("4d5701000c3202010000000000000000000000000000000000000000000001070141000000000000000000000000000000000000000000004fc6ba8c");
     let expected = Presence {
         lease: 2,
         sequence: 1,
+        turn: 0,
         pose: PlayerPose::default(),
         players: vec![VisiblePlayer {
             id: 7,
@@ -46,11 +47,11 @@ fn fixed_frames_and_invalid_moves() {
     assert!(Presence::open(&frame).is_err());
     let body = open(&snapshot).unwrap().2;
     let mut duplicate = body.to_vec();
-    duplicate[23] = 2;
+    duplicate[24] = 2;
     duplicate.pop();
-    duplicate.extend(&body[24..]);
+    duplicate.extend(&body[25..]);
     let mut control = body.to_vec();
-    control[26] = b'\n';
+    control[27] = b'\n';
     let mut trailing = body.to_vec();
     trailing.push(0);
     for bad in [duplicate, control, trailing] {
@@ -122,6 +123,7 @@ fn a_full_view_of_riders_fits_one_reply() {
     let full = Presence {
         lease: u64::MAX,
         sequence: u64::MAX,
+        turn: 0,
         pose,
         players,
         held: None,
@@ -142,6 +144,7 @@ fn held_items_ride_along_only_when_told() {
     let mut reply = Presence {
         lease: 2,
         sequence: 1,
+        turn: 0,
         pose: PlayerPose::default(),
         players: Vec::new(),
         held: None,

@@ -61,6 +61,23 @@ pub fn join_with(
     reg: Arc<Registry>,
     mode: Mode,
 ) -> Player {
+    join_on(addr, pin, name, reg, mode, RemoteChunkSource::pair())
+}
+
+type Pair = (
+    Arc<RemoteChunkSource>,
+    tokio::sync::mpsc::UnboundedReceiver<ChunkPos>,
+);
+
+/// 用已经接到客户端世界上的区块来源进服。
+pub fn join_on(
+    addr: std::net::SocketAddr,
+    pin: &str,
+    name: &str,
+    reg: Arc<Registry>,
+    mode: Mode,
+    (source, requests): Pair,
+) -> Player {
     let request = Request {
         kind: Kind::Register,
         name,
@@ -68,7 +85,6 @@ pub fn join_with(
         invite: "",
     };
     let ticket = mw_net::sign_in(addr, mode, pin, &request).expect("register");
-    let (source, requests) = RemoteChunkSource::pair();
     let cfg = RemoteConfig {
         addr,
         trust: Trust::Pinned(pin.to_owned()),

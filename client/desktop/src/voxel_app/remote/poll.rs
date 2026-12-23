@@ -1,6 +1,7 @@
 //! 逐帧收取联机事件，分派给场景、背包、窗口和提示。
 
 use super::{Play, LOADED_SYNC_INTERVAL};
+use crate::voxel_app::players::correct;
 use mw_net::{CommandFailure, SessionEvent, SessionState};
 use mw_play::Tell;
 use mw_ui::i18n::{tr, tr_args};
@@ -47,9 +48,12 @@ impl Play {
                     correction,
                     players,
                     received,
+                    ..
                 } => {
-                    self.peers
-                        .apply(&mut self.game, correction, players, received);
+                    if let (Some(c), Some(session)) = (&correction, &self.net) {
+                        correct(&mut self.game, session, c);
+                    }
+                    self.peers.apply(&self.game, players, received);
                 }
                 SessionEvent::Held(list) => self.peers.hold(list),
                 SessionEvent::Vehicles(frame) => self.install_vehicles(&frame),

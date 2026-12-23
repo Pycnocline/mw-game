@@ -121,9 +121,17 @@ impl Client {
                     ..
                 } => {
                     self.others = players;
-                    if let Some(p) = correction {
+                    if let Some(c) = correction {
                         self.corrected += 1;
-                        game.correct_position(p.feet, p.aboard.map(|a| (a.space, a.feet)));
+                        match c.pose.aboard {
+                            Some(a) => {
+                                game.correct_position(c.pose.feet, Some((a.space, a.feet)));
+                            }
+                            None => {
+                                let feet = game.replay_walk(c.pose.feet, &c.after);
+                                self.session.retrace(&feet);
+                            }
+                        }
                     }
                 }
                 SessionEvent::ChestContents { pos, data, .. } => {

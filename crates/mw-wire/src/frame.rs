@@ -42,6 +42,8 @@ pub enum Kind {
     Presence = 12,
     /// 随整帧区块发送的按列水色。
     WaterTones = 13,
+    /// 还没确认的一段移动路径。
+    PlayerPath = 14,
 }
 impl Kind {
     pub(crate) fn tag(self) -> u8 {
@@ -58,6 +60,7 @@ impl Kind {
             Self::PlayerMove => 11,
             Self::Presence => 12,
             Self::WaterTones => 13,
+            Self::PlayerPath => 14,
         }
     }
     fn read(n: u8) -> Result<Self, WireError> {
@@ -74,6 +77,7 @@ impl Kind {
             11 => Self::PlayerMove,
             12 => Self::Presence,
             13 => Self::WaterTones,
+            14 => Self::PlayerPath,
             _ => return Err(BadKind(n)),
         })
     }

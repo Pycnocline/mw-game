@@ -1,6 +1,6 @@
 //! 位姿更新主流程：入场恢复（复用持久化记录）、元数据核验、统一物理核对与回执构造。
 use super::motion::{clear, Budget};
-use super::{aboard, hash_ticket, lift, persist, physics, Entry};
+use super::{hash_ticket, persist, physics, Entry};
 use super::{AuthorityState, PlayerMove, PlayerPose, Presence};
 use anyhow::{anyhow, ensure, Context, Result};
 use mw_wire::{MotionMode, MoveMeta};
@@ -47,9 +47,10 @@ impl AuthorityState {
             "stale lease"
         );
         ensure!(
-            sequence > p.last_input.sequence || input == p.last_input,
+            input.pose.is_none() || sequence > p.last_input.sequence || input == p.last_input,
             "stale movement"
         );
+        let turn = p.walk.turn();
         let Some(proposed) = input.pose else {
             let pose = self.pose_now(id, p);
             let out_meta = meta.map(|_| {
@@ -62,6 +63,7 @@ impl AuthorityState {
                 Presence {
                     lease,
                     sequence,
+                    turn,
                     pose,
                     players: Vec::new(),
                     held: None,
@@ -90,6 +92,7 @@ impl AuthorityState {
             Presence {
                 lease,
                 sequence,
+                turn,
                 pose,
                 held: self.held_news(id, &players),
                 players,
@@ -140,6 +143,7 @@ impl AuthorityState {
                 published: false,
                 budget: Budget::new(ms),
                 told: Default::default(),
+                walk: Default::default(),
                 rel_vel,
                 last_time_ms: ms,
                 version,
@@ -156,6 +160,7 @@ impl AuthorityState {
             Presence {
                 lease,
                 sequence: 0,
+                turn: 0,
                 pose,
                 players: Vec::new(),
                 held: None,
@@ -179,59 +184,15 @@ impl AuthorityState {
             physics::verify_meta(self.cur_dim.as_str(), sp, ms, p.last_time_ms, p.version, m)
                 .map_err(|e| anyhow!("{e}"))?;
         }
-        let creative = self
-            .players
-            .state
-            .core(id.0)
-            .is_some_and(|c| c.mode == mw_mod_player::Mode::Creative);
+        let creative = self.creative(id);
         let claimed = meta.map(|m| &m.motion);
-        let accepted = if p.pose.aboard.is_none() && proposed.aboard.is_none() {
-            let (from, to) = (p.pose.feet, proposed.feet);
-            let dt = ms.saturating_sub(p.last_time_ms) as f32 * 0.001;
-            let way = std::array::from_fn(|i| to[i] - from[i]);
-            let sample = physics::sample_frame(self, None, ms);
-            let passive = physics::passive_drift(&sample, from, p.rel_vel, p.mode, dt);
-            physics::verify_declared_motion(claimed, false, false, creative)
-                .ok()
-                .and_then(|_| physics::consume_with_passive(&p.budget, ms, way, passive, creative))
-                .filter(|_| clear(self, ticket, from, to))
-                .filter(|_| aboard::beside(self, ticket, from, to, ms))
-                .map(|budget| {
-                    let (mode, vel) = physics::infer_motion(false, false, way, passive, dt);
-                    (proposed, budget, vel, mode)
-                })
-                .or_else(|| {
-                    // 升降台穿层：不沿途查碰撞，只核对两端与落点。
-                    let hop = lift::lift_hop(self, from, to, proposed.lift)
-                        && clear(self, ticket, to, to);
-                    hop.then(|| (proposed, p.budget.restart(ms), [0.0; 3], MotionMode::Active))
-                })
-        } else {
-            aboard::step(
-                self,
-                ticket,
-                (&p.pose, &p.budget, p.rel_vel, p.mode, p.last_time_ms),
-                proposed,
-                (ms, creative),
-                claimed,
-            )
-        };
+        let accepted = self.judge(ticket, (p, p.mode), proposed, (ms, creative), claimed);
         let p = self.presence.0.get_mut(&id).unwrap();
         p.last_input = input;
         p.last_ms = now;
-        if let Some((mut pose, budget, rel_vel, mode)) = accepted {
-            // 方向只用于核对本次移动，不留在位姿里转发给别人。
-            pose.lift = None;
-            p.budget = budget;
-            p.pose = pose;
-            p.published = true;
-            p.rel_vel = rel_vel;
-            p.last_time_ms = ms;
-            p.version = p.version.saturating_add(1);
-            p.mode = mode;
-            self.active_players.insert(id, now);
-            self.grants.track_position(id, pose.feet);
-            self.drag_vehicle(id, pose.feet);
+        if let Some(step) = accepted {
+            self.adopt(id, step, ms);
+            self.settle_in(id, now);
         }
         Ok(())
     }
