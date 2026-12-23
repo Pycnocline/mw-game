@@ -1,5 +1,7 @@
 //! 意图：一次窗口操作要对哪台机器、哪种物品、多少件做什么。
 
+use mw_runtime::Coord;
+
 /// 操作种类。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -58,7 +60,7 @@ pub struct FactoryOp {
     /// 种类。
     pub kind: Kind,
     /// 机器（或发电机）的方块坐标。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// 稳定物品名，不带命名空间前缀的差异由宿主处理。
     pub item: String,
     /// 请求件数，实际件数按空位或库存截断。

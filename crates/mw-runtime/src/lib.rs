@@ -34,6 +34,8 @@ pub use mw_save::{
     load_all, save_all, Persist, Reader, SaveError as StoreError, StateStore, Writer,
 };
 // 按页读写记录域，供不直接依赖存档层的玩法模块使用。
+/// 世界坐标类型与取用它的读写函数，给不直接依赖 `mw-coord` 的玩法包用。
+pub use mw_coord::{coord, coord3, delta, delta3, hash_bits, put, put3, shift, take, take3, Coord};
 pub use mw_save::paged::PageLedger;
 pub use mw_save::paged_entries::{read_records, write_records};
 pub use paged::{PagedState, SavedPage};

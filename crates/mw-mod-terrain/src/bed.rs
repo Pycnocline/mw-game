@@ -4,7 +4,7 @@ use crate::domain::loaded;
 use crate::{BlockPos, TerrainRead};
 use mw_runtime::Reject;
 use mw_sandbox::bed::{half, names};
-use mw_world::{BlockId, AIR};
+use mw_world::{coord, BlockId, AIR};
 
 /// 床头那一格被占着或悬空时的拒绝原因。
 pub const NO_ROOM: &str = "床头那一格放不下";
@@ -23,7 +23,7 @@ fn partner(
     };
     let mut at = pos;
     for (v, d) in at.iter_mut().zip(found.offset) {
-        *v = v.checked_add(d).ok_or(Reject::Invalid("坐标越界"))?;
+        *v = v.checked_add(coord(d)).ok_or(Reject::Invalid("坐标越界"))?;
     }
     let other = view
         .block_id(&found.other)

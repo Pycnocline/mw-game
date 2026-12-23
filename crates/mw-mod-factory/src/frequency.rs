@@ -1,8 +1,9 @@
 //! 同频箱与随身袋。线上设置行只含动作、频码和货物；日志另存权威玩家与游戏时间。
 use crate::{Applied, FactoryOp, FactoryStage, Kind};
+use mw_runtime::Coord;
 
 /// 窗口查询和设置命令保留的手持目标，不对应地形格。
-pub const HAND: [i32; 3] = [0, -1_000_000_000, 0];
+pub const HAND: [Coord; 3] = [0, -1_000_000_000, 0];
 /// 物品附加数据的键，值是版本、频码小端 u16、剩余电荷。
 pub const DATA_KEY: &str = "freq.pouch";
 /// 初始电荷暂定为 16；改频不回充。
@@ -110,7 +111,7 @@ pub struct Visit<'a> {
     /// 发令时的游戏毫秒。
     pub now: u64,
     /// 工厂命令里的位置或手持目标。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// 扣电前的电荷；实体箱为 0。
     pub charge: u8,
     /// 窗口设置行。

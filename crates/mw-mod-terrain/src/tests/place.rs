@@ -3,6 +3,7 @@
 use super::{place, Host};
 use crate::*;
 use mw_runtime::{Domain, Reject};
+use mw_world::Coord;
 use mw_world::{BlockDef, BlockId, BlockRegistry, StateInfo, StateKind, AIR};
 
 /// 模拟单机/服务端两种视图的最小只读地形。
@@ -51,7 +52,7 @@ impl TerrainRead for ModeHost {
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
         self.inner.block(pos)
     }
-    fn chunk_rev(&self, chunk: [i32; 3]) -> Option<u64> {
+    fn chunk_rev(&self, chunk: [Coord; 3]) -> Option<u64> {
         self.inner.chunk_rev(chunk)
     }
     fn break_spec(&self, block: BlockId) -> Option<BreakSpec> {

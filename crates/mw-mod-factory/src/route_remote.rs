@@ -1,11 +1,12 @@
 //! 手持请求器：绑定在物品附加数据里的请求台位置，以及同区内下单的判定。
 //!
 //! 绑定存在这件物品自己的附加数据里，键 [`BIND_KEY`]，值是请求台方块坐标的
-//! 三个小端 `i32`（共 12 字节），所以换存档位置、被别人捡走都不会串到别的台。
+//! 三个坐标（见 [`mw_runtime::Writer::coords`]，32 位下是三个小端 `i32`，共 12 字节），所以换存档位置、被别人捡走都不会串到别的台。
 //! 下单本身不另走一套：判定通过后，发给请求台所在节点的仍是 `route:order:` 设置行
 //! （见 [`crate::route_op`]），预留量和在途量都由正常的调度规划去守。
 
 use crate::route_op::ROUTE_PREFIX;
+use mw_runtime::{Coord, Reader, Writer};
 
 /// 附加数据里绑定的键名。
 pub const BIND_KEY: &str = "route.desk";
@@ -13,15 +14,15 @@ pub const BIND_KEY: &str = "route.desk";
 pub const ZONE_RADIUS: f64 = 64.0;
 
 /// 编码绑定：请求台方块坐标。
-pub fn encode_bind(pos: [i32; 3]) -> Vec<u8> {
-    pos.iter().flat_map(|v| v.to_le_bytes()).collect()
+pub fn encode_bind(pos: [Coord; 3]) -> Vec<u8> {
+    Writer::new().coords(pos).finish()
 }
 
-/// 读出绑定，长度不是 12 字节为 `None`。
-pub fn decode_bind(bytes: &[u8]) -> Option<[i32; 3]> {
-    let b: [u8; 12] = bytes.try_into().ok()?;
-    let at = |i: usize| i32::from_le_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]]);
-    Some([at(0), at(4), at(8)])
+/// 读出绑定，读不出三个坐标或后面还有字节为 `None`。
+pub fn decode_bind(bytes: &[u8]) -> Option<[Coord; 3]> {
+    let mut r = Reader::new(bytes);
+    let pos = r.coords().ok()?;
+    r.is_empty().then_some(pos)
 }
 
 /// 为什么不能下单。
@@ -42,8 +43,8 @@ pub enum RemoteError {
 /// `bound` 是请求器里读出的绑定，`desk` 是这次要下单的台，`player` 是玩家脚底位置，
 /// `item` 是物品登记键（不含 `:`）。水平距离按圆算，高度不限。
 pub fn remote_order(
-    bound: Option<[i32; 3]>,
-    desk: [i32; 3],
+    bound: Option<[Coord; 3]>,
+    desk: [Coord; 3],
     player: [f64; 3],
     item: &str,
     count: u32,
@@ -52,8 +53,8 @@ pub fn remote_order(
     if bound != desk {
         return Err(RemoteError::OtherDesk);
     }
-    let dx = player[0] - f64::from(desk[0]) - 0.5;
-    let dz = player[2] - f64::from(desk[2]) - 0.5;
+    let dx = player[0] - desk[0] as f64 - 0.5;
+    let dz = player[2] - desk[2] as f64 - 0.5;
     if dx * dx + dz * dz > ZONE_RADIUS * ZONE_RADIUS {
         return Err(RemoteError::OutOfZone);
     }
@@ -71,9 +72,15 @@ mod tests {
     fn bind_round_trips_and_has_fixed_bytes() {
         // 手算：1 → 01 00 00 00，-2 → fe ff ff ff，256 → 00 01 00 00。
         let bytes = encode_bind([1, -2, 256]);
-        assert_eq!(bytes, [1, 0, 0, 0, 0xfe, 0xff, 0xff, 0xff, 0, 1, 0, 0]);
+        // 上面是 32 位的固定字节；64 位下是变长写法，只核对读回。
+        if std::mem::size_of::<Coord>() == 4 {
+            assert_eq!(bytes, [1, 0, 0, 0, 0xfe, 0xff, 0xff, 0xff, 0, 1, 0, 0]);
+        }
         assert_eq!(decode_bind(&bytes), Some([1, -2, 256]));
-        assert_eq!(decode_bind(&bytes[..11]), None);
+        assert_eq!(decode_bind(&bytes[..bytes.len() - 1]), None);
+        assert_eq!(decode_bind(&[bytes.as_slice(), &[0]].concat()), None);
+        let far = [Coord::MAX, -3, Coord::MIN];
+        assert_eq!(decode_bind(&encode_bind(far)), Some(far));
         assert_eq!(decode_bind(&[]), None);
     }
 

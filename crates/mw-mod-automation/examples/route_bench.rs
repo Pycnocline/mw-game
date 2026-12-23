@@ -2,6 +2,7 @@
 //!
 //! `cargo run --release --locked -p mw-mod-automation --example route_bench`
 use mw_pathfind::{route, route_astar, search, Cell, Graph, RouteCache, TunnelGraph};
+use mw_runtime::Coord;
 use std::cell::Cell as Count;
 use std::collections::HashMap;
 use std::time::Instant;
@@ -21,7 +22,7 @@ fn mix(v: u64) -> u64 {
 }
 
 impl Grid {
-    fn new(side: i32) -> Self {
+    fn new(side: Coord) -> Self {
         let mut cells = HashMap::new();
         for x in 0..side {
             for y in 0..side {
@@ -69,7 +70,7 @@ fn median(rounds: usize, mut run: impl FnMut()) -> f64 {
     times[rounds / 2]
 }
 
-fn routes(side: i32) {
+fn routes(side: Coord) {
     let mut g = Grid::new(side);
     let far = side - 2;
     for (name, from, to) in [
@@ -99,11 +100,11 @@ fn routes(side: i32) {
 }
 
 /// 64 条各在一角的路线，每次改一格后全部再问一遍。
-fn cache(side: i32) {
+fn cache(side: Coord) {
     let mut g = Grid::new(side);
     let ask: Vec<(Cell, Cell)> = (0..64)
         .map(|k| {
-            let at = |v: u64| 40 * ((mix(v) % (side as u64 / 40)) as i32) + 2;
+            let at = |v: u64| 40 * ((mix(v) % (side as u64 / 40)) as Coord) + 2;
             let from = [at(k), at(k + 100), 0];
             (from, [from[0] + 14, from[1] + 11, 0])
         })
@@ -117,8 +118,8 @@ fn cache(side: i32) {
     let mut edit = |g: &mut Grid| {
         step += 1;
         let at = [
-            (mix(step) % side as u64) as i32,
-            (mix(step + 900) % side as u64) as i32,
+            (mix(step) % side as u64) as Coord,
+            (mix(step + 900) % side as u64) as Coord,
             0,
         ];
         let ms = 400 + 50 * (mix(step + 77) % 5) as u32;

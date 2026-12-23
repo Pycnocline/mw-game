@@ -1,7 +1,7 @@
 //! 状态域 `base:terrain` v1 的编码，与旧服务端 `TerrainSystem` 逐字节一致。
 //!
 //! 布局（小端）：`u64 放置计数`、`u32 名称数`＋各名称、`u32 区块数`，每个区块
-//! `u32 x, u32 y, u32 z, u32 非空气格数`＋各格 `u32 区块内下标, u32 方块编号`。
+//! `坐标 x, y, z（见 [`mw_runtime::Writer::coords`]）, u32 非空气格数`＋各格 `u32 区块内下标, u32 方块编号`。
 //! 区块按坐标升序，格按下标升序。区块修订不入编码，读档后从 0 开始。
 
 use mw_runtime::{Reader, Writer};
@@ -32,7 +32,7 @@ pub fn encode_v1(state: &TerrainV1) -> Vec<u8> {
     }
     w.u32(state.chunks.len() as u32);
     for (pos, chunk) in &state.chunks {
-        w.u32(pos.x as u32).u32(pos.y as u32).u32(pos.z as u32);
+        w.coords([pos.x, pos.y, pos.z]);
         let edits: Vec<(u16, u32)> = chunk
             .iter()
             .filter_map(|(at, id)| (id.0 != 0).then_some((at.index() as u16, id.0)))
@@ -57,7 +57,8 @@ pub fn decode_v1(bytes: &[u8]) -> Result<TerrainV1, String> {
     let chunk_count = r.u32()? as usize;
     let mut chunks = BTreeMap::new();
     for _ in 0..chunk_count {
-        let pos = ChunkPos::new(r.u32()? as i32, r.u32()? as i32, r.u32()? as i32);
+        let [x, y, z] = r.coords()?;
+        let pos = ChunkPos::new(x, y, z);
         let edit_count = r.u32()? as usize;
         let mut chunk = Chunk::default();
         for _ in 0..edit_count {

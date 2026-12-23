@@ -10,7 +10,8 @@ use crate::*;
 use mw_runtime::action::Stage;
 use mw_runtime::{Domain, Reject, Scope, ScopeKey};
 use mw_sandbox::{bed, doors};
-use mw_world::{BlockDef, BlockId, BlockRegistry, Chunk, ChunkPos, LocalPos, Registry, AIR};
+use mw_world::Coord;
+use mw_world::{coord, BlockDef, BlockId, BlockRegistry, Chunk, ChunkPos, LocalPos, Registry, AIR};
 use std::collections::BTreeMap;
 
 pub(super) struct Host {
@@ -20,7 +21,7 @@ pub(super) struct Host {
 }
 
 impl Host {
-    pub(super) fn new(loaded: &[[i32; 3]]) -> Self {
+    pub(super) fn new(loaded: &[[Coord; 3]]) -> Self {
         let mut reg = Registry::new();
         reg.register(BlockDef::solid("base:stone", 0)).unwrap();
         mw_sandbox::blocks::register_basic_blocks(&mut reg).unwrap();
@@ -43,7 +44,7 @@ impl Host {
 
     fn split(pos: BlockPos) -> (ChunkPos, LocalPos) {
         let c = chunk_of(pos);
-        let l = pos.map(|v| v.rem_euclid(mw_world::CHUNK_SIZE) as u8);
+        let l = pos.map(|v| v.rem_euclid(coord(mw_world::CHUNK_SIZE)) as u8);
         (
             ChunkPos::new(c[0], c[1], c[2]),
             LocalPos::new(l[0], l[1], l[2]),
@@ -51,7 +52,7 @@ impl Host {
     }
 
     /// check → apply → commit 的完整一步。
-    pub(super) fn run(&mut self, intent: Intent, now: u64) -> Result<Vec<[i32; 3]>, Reject> {
+    pub(super) fn run(&mut self, intent: Intent, now: u64) -> Result<Vec<[Coord; 3]>, Reject> {
         let checked = TerrainDomain::check(&*self, &intent)?;
         let mut stage = TerrainStage::default();
         TerrainDomain::apply(&*self, &mut stage, &checked.plan)?;
@@ -69,7 +70,7 @@ impl TerrainRead for Host {
         let (c, l) = Self::split(pos);
         self.chunks.get(&c).map(|ch| ch.get(l))
     }
-    fn chunk_rev(&self, c: [i32; 3]) -> Option<u64> {
+    fn chunk_rev(&self, c: [Coord; 3]) -> Option<u64> {
         self.chunks
             .contains_key(&ChunkPos::new(c[0], c[1], c[2]))
             .then(|| self.state.rev(c))

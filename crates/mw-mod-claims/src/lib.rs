@@ -218,16 +218,12 @@ impl System for Claims {
             .bytes(&self.homes.to_bytes())
             .u32(self.index.len() as u32);
         for (&id, (p, due)) in &self.index {
-            w.u64(id).i32(p.x).i32(p.y).i32(p.z).u64(due.unwrap_or(0));
+            w.u64(id).pos(*p).u64(due.unwrap_or(0));
         }
         w.u32(self.arrivals.len() as u32);
         for event in self.arrivals.values() {
             let p = event.destination;
-            w.u64(event.player)
-                .u64(event.at_ms)
-                .i32(p.x)
-                .i32(p.y)
-                .i32(p.z);
+            w.u64(event.player).u64(event.at_ms).pos(p);
         }
         w.finish()
     }
@@ -245,7 +241,7 @@ impl System for Claims {
         let mut probe = Homes::from_bytes(&out.homes.to_bytes())?;
         for _ in 0..r.u32()? {
             let id = r.u64()?;
-            let p = BlockPos::new(r.i32()?, r.i32()?, r.i32()?);
+            let p = r.pos()?;
             let due = r.u64()?;
             if due > 0
                 && (due < HOME_WARMUP_MS
@@ -265,7 +261,7 @@ impl System for Claims {
         for _ in 0..r.u32()? {
             let player = r.u64()?;
             let at_ms = r.u64()?;
-            let destination = BlockPos::new(r.i32()?, r.i32()?, r.i32()?);
+            let destination = r.pos()?;
             if !out.index.contains_key(&player)
                 || out
                     .arrivals

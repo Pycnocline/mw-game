@@ -5,7 +5,7 @@ use crate::*;
 use mw_runtime::action::Stage;
 use mw_runtime::Domain;
 use mw_sandbox::doors;
-use mw_world::{BlockId, Chunk, ChunkPos, LocalPos};
+use mw_world::{BlockId, Chunk, ChunkPos, Coord, LocalPos};
 use std::collections::BTreeMap;
 
 #[test]
@@ -24,13 +24,16 @@ fn stage_codec_roundtrips_and_is_canonical() {
     // 位置须严格升序，同一差量只有一种编码。
     let mut swapped = Vec::new();
     swapped.extend_from_slice(&2u32.to_le_bytes());
-    for (p, b) in [([3i32, 0, -1], 9u32), ([-2i32, 5, 5], 1u32)] {
-        p.iter()
-            .for_each(|c| swapped.extend_from_slice(&c.to_le_bytes()));
+    for (p, b) in [([3, 0, -1], 9u32), ([-2, 5, 5], 1u32)] {
+        mw_runtime::put3(&mut swapped, p);
         swapped.extend_from_slice(&b.to_le_bytes());
     }
     assert!(TerrainStage::decode(&swapped).is_err());
     assert!(TerrainStage::default().is_empty());
+    let mut far = TerrainStage::default();
+    far.set([Coord::MIN, -5, Coord::MAX], BlockId(3));
+    far.set([Coord::MAX, 5, Coord::MIN], BlockId(4));
+    assert_eq!(TerrainStage::decode(&far.encode()).unwrap(), far);
 }
 
 #[test]
@@ -56,21 +59,20 @@ fn v1_encoding_matches_handwritten_original_layout() {
     }
     want.extend_from_slice(&2u32.to_le_bytes());
     // BTreeMap 按 (x, y, z) 升序，x=-1 在前。
-    for c in [-1i32, 0, 2] {
-        want.extend_from_slice(&(c as u32).to_le_bytes());
-    }
+    mw_runtime::put3(&mut want, [-1, 0, 2]); // 32 位下就是三个小端 i32
     for v in [2u32, 5, 1, 4095, 2] {
         want.extend_from_slice(&v.to_le_bytes());
     }
-    for v in [0u32, 0, 0, 0] {
-        want.extend_from_slice(&v.to_le_bytes());
-    }
+    mw_runtime::put3(&mut want, [0, 0, 0]);
+    want.extend_from_slice(&0u32.to_le_bytes());
     assert_eq!(encode_v1(&state), want);
     assert_eq!(decode_v1(&want).unwrap(), state);
     assert_eq!(STATE_VERSION, 1);
     assert!(decode_v1(&[want.clone(), vec![0]].concat()).is_err());
     let mut bad = want.clone();
-    let at = bad.len() - 16 - 4; // 第二个区块之前的最后一条编号越界
+    let mut second = Vec::new();
+    mw_runtime::put3(&mut second, [0, 0, 0]);
+    let at = bad.len() - second.len() - 4 - 4; // 第二个区块之前的最后一条编号越界
     bad[at..at + 4].copy_from_slice(&99u32.to_le_bytes());
     assert!(decode_v1(&bad).is_err());
 }

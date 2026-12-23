@@ -2,14 +2,14 @@
 
 use crate::BreakSpec;
 use mw_world::state::Aabb;
-use mw_world::{BlockId, Body, AIR, CHUNK_SIZE};
+use mw_world::{coord, BlockId, Body, Coord, AIR, CHUNK_SIZE};
 
 /// 方块世界坐标。
-pub type BlockPos = [i32; 3];
+pub type BlockPos = [Coord; 3];
 
 /// 方块所在区块的坐标。
-pub fn chunk_of(pos: BlockPos) -> [i32; 3] {
-    pos.map(|c| c.div_euclid(CHUNK_SIZE))
+pub fn chunk_of(pos: BlockPos) -> [Coord; 3] {
+    pos.map(|c| c.div_euclid(coord(CHUNK_SIZE)))
 }
 
 /// 地形只读视图，服务端取自快照，单机取自借用的世界。
@@ -17,7 +17,7 @@ pub trait TerrainRead {
     /// 方块编号；区块未加载返回 `None`。
     fn block(&self, pos: BlockPos) -> Option<BlockId>;
     /// 区块修订；区块未加载返回 `None`。每次 [`crate::commit`] 触及该区块即加一。
-    fn chunk_rev(&self, chunk: [i32; 3]) -> Option<u64>;
+    fn chunk_rev(&self, chunk: [Coord; 3]) -> Option<u64>;
     /// 方块的破坏规格；未登记的编号返回 `None`。
     fn break_spec(&self, block: BlockId) -> Option<BreakSpec>;
     /// 该格是否实心（参与碰撞与视线）。未加载按非实心处理。
@@ -86,7 +86,7 @@ pub trait TerrainWrite {
 
     /// 改写同一区块里的许多格，结果须与逐格 [`Self::set`] 相同。
     /// 成片改动走这里，宿主可以换成更快的整块写法。
-    fn set_many(&mut self, chunk: [i32; 3], sets: &[(BlockPos, BlockId)]) {
+    fn set_many(&mut self, chunk: [Coord; 3], sets: &[(BlockPos, BlockId)]) {
         let _ = chunk;
         sets.iter().for_each(|&(pos, block)| self.set(pos, block));
     }

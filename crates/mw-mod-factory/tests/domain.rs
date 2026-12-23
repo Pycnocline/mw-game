@@ -2,6 +2,7 @@
 
 use mw_mod_factory::{FactoryDomain, FactoryOp, FactoryRead, FactoryStage, Intent, Kind};
 use mw_runtime::action::{Domain, Place, Reject, Stage};
+use mw_runtime::Coord;
 
 struct Fake {
     rev: u64,
@@ -12,13 +13,13 @@ impl FactoryRead for Fake {
     fn rev(&self) -> u64 {
         self.rev
     }
-    fn room(&self, _: Kind, pos: [i32; 3], item: &str) -> Option<u32> {
+    fn room(&self, _: Kind, pos: [Coord; 3], item: &str) -> Option<u32> {
         (pos == [1, 2, 3] && item == "copper_ore").then_some(self.room)
     }
-    fn offers(&self, pos: [i32; 3], recipe: Option<u32>) -> bool {
+    fn offers(&self, pos: [Coord; 3], recipe: Option<u32>) -> bool {
         pos == [1, 2, 3] && recipe.is_none_or(|id| id == 5)
     }
-    fn usable(&self, pos: [i32; 3]) -> bool {
+    fn usable(&self, pos: [Coord; 3]) -> bool {
         pos == [1, 2, 3]
     }
 }
@@ -166,4 +167,27 @@ fn using_a_block_needs_a_claimed_position_moves_no_goods_and_has_wire_code_five(
     );
     assert_eq!(Kind::Use.code(), 5);
     assert_eq!(Kind::from_code(5), Some(Kind::Use));
+}
+
+/// 任何位置都可用的视图，用来查远处坐标。
+struct Anywhere;
+
+impl FactoryRead for Anywhere {
+    fn rev(&self) -> u64 {
+        0
+    }
+    fn room(&self, _: Kind, _: [Coord; 3], _: &str) -> Option<u32> {
+        Some(9)
+    }
+}
+
+#[test]
+fn stage_keeps_positions_at_the_ends_of_the_coordinate_range() {
+    let mut want = intent(Kind::Insert, 2, None);
+    want.op.pos = [Coord::MAX, -3, Coord::MIN];
+    let c = FactoryDomain::check(&Anywhere, &want).unwrap();
+    let mut stage = FactoryStage::default();
+    FactoryDomain::apply(&Anywhere, &mut stage, &c.plan).unwrap();
+    let back = FactoryStage::decode(&stage.encode()).unwrap();
+    assert_eq!(back.ops()[0].op.pos, want.op.pos);
 }

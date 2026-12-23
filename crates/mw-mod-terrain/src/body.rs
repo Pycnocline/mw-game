@@ -5,7 +5,7 @@ use crate::{BlockPos, TerrainRead};
 use mw_runtime::Reject;
 use mw_world::{
     body::{fill_name, trace, Cell},
-    BlockId, Body, AIR,
+    coord, BlockId, Body, AIR,
 };
 
 /// 放整机时有格子被占着的拒绝原因，界面据此提示。
@@ -14,7 +14,7 @@ pub const NO_ROOM: &str = "放不下整台机器";
 fn moved(p: BlockPos, by: [i32; 3]) -> Result<BlockPos, Reject> {
     let mut out = p;
     for (v, d) in out.iter_mut().zip(by) {
-        *v = v.checked_add(d).ok_or(Reject::Invalid("坐标越界"))?;
+        *v = v.checked_add(coord(d)).ok_or(Reject::Invalid("坐标越界"))?;
     }
     Ok(out)
 }

@@ -6,6 +6,7 @@ use mw_sandbox::doors::{
     WOODEN_DOOR_LOWER_CLOSED as LC, WOODEN_DOOR_LOWER_OPEN as LO, WOODEN_DOOR_UPPER_CLOSED as UC,
     WOODEN_DOOR_UPPER_OPEN as UO,
 };
+use mw_world::Coord;
 use mw_world::{BlockId, AIR};
 
 /// 地形意图。`expect` 是请求里带的区块预期修订，`None` 表示不核对。
@@ -90,7 +91,7 @@ fn below(p: BlockPos) -> Result<BlockPos, Reject> {
     ])
 }
 
-fn pin_for(view: &dyn TerrainRead, chunk: [i32; 3]) -> Result<Pin, Reject> {
+fn pin_for(view: &dyn TerrainRead, chunk: [Coord; 3]) -> Result<Pin, Reject> {
     let rev = view.chunk_rev(chunk).ok_or(Reject::Missing)?;
     Ok(Pin {
         scope: Scope {
@@ -126,7 +127,7 @@ fn finish(
     view: &dyn TerrainRead,
     sets: Vec<(BlockPos, BlockId)>,
 ) -> Result<Checked<TerrainPlan>, Reject> {
-    let mut chunks: Vec<[i32; 3]> = sets.iter().map(|(p, _)| chunk_of(*p)).collect();
+    let mut chunks: Vec<[Coord; 3]> = sets.iter().map(|(p, _)| chunk_of(*p)).collect();
     chunks.sort_unstable();
     chunks.dedup();
     let pins = chunks

@@ -55,7 +55,7 @@ fn reload(w: &World, threads: usize) -> World {
 }
 use mw_claims::{Action, Verdict};
 use mw_mod_claims::{legacy_home, sync_local_home, LOCAL_PLAYER};
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 #[test]
 fn sync_local_home_imports_once_and_never_touches_spawn() {
     let mut store = MemoryStore::default();
@@ -172,4 +172,13 @@ fn claims_host_roundtrips_and_controls_public_visibility() {
     back.apply(1, 0, "unclaim 1 -2").unwrap();
     assert!(back.visible_claims(1).is_empty());
     assert!(ClaimsHost::open(Some(b"bad")).is_err());
+}
+
+#[test]
+fn homes_at_the_ends_of_the_coordinate_range_survive_a_reload() {
+    let far = BlockPos::new(Coord::MAX, 64, Coord::MIN);
+    let mut w = build(1, true);
+    sync_local_home(&mut w, "", Some(far)).unwrap();
+    let next = reload(&w, 2);
+    assert_eq!(snap(&next).homes[&LOCAL_PLAYER].0, far);
 }

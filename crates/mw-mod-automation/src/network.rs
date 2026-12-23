@@ -56,12 +56,10 @@ fn cell(x: &str, y: &str, z: &str) -> Result<Cell, String> {
     Ok([parse(x)?, parse(y)?, parse(z)?])
 }
 pub(crate) fn read_cell(r: &mut Reader<'_>) -> Result<Cell, String> {
-    Ok([r.i32()?, r.i32()?, r.i32()?])
+    r.coords()
 }
 pub(crate) fn write_cell(w: &mut Writer, c: Cell) {
-    for n in c {
-        w.i32(n);
-    }
+    w.coords(c);
 }
 
 impl Network {

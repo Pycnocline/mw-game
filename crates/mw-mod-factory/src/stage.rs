@@ -2,6 +2,7 @@
 
 use crate::{FactoryOp, Kind};
 use mw_runtime::action::Stage;
+use mw_runtime::Coord;
 
 /// 一条已核对的操作与它的实际件数。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -23,7 +24,7 @@ impl FactoryStage {
     }
 
     /// 本差量里对同一机器、同一物品、同一种类已暂存的件数合计。
-    pub fn staged(&self, kind: Kind, pos: [i32; 3], item: &str) -> u32 {
+    pub fn staged(&self, kind: Kind, pos: [Coord; 3], item: &str) -> u32 {
         self.ops
             .iter()
             .filter(|a| a.op.kind == kind && a.op.pos == pos && a.op.item == item)
@@ -43,9 +44,7 @@ impl Stage for FactoryStage {
         out.extend((self.ops.len() as u32).to_le_bytes());
         for a in &self.ops {
             out.push(a.op.kind.code());
-            for v in a.op.pos {
-                out.extend(v.to_le_bytes());
-            }
+            mw_runtime::put3(&mut out, a.op.pos);
             let name = a.op.item.as_bytes();
             out.extend((name.len() as u16).to_le_bytes());
             out.extend(name);
@@ -66,7 +65,7 @@ impl Stage for FactoryStage {
         let mut ops = Vec::with_capacity(count);
         for _ in 0..count {
             let kind = Kind::from_code(r.take(1)?[0]).ok_or("未知的工厂操作种类")?;
-            let pos = [r.i32()?, r.i32()?, r.i32()?];
+            let pos = mw_runtime::take3(&mut r.0).map_err(|e| e.to_string())?;
             let len = u16::from_le_bytes(r.take(2)?.try_into().map_err(|_| "长度")?) as usize;
             let item = String::from_utf8(r.take(len)?.to_vec()).map_err(|_| "物品名不是文本")?;
             let n = r.u32()?;
@@ -95,12 +94,6 @@ impl<'a> Cursor<'a> {
 
     fn u32(&mut self) -> Result<u32, String> {
         Ok(u32::from_le_bytes(
-            self.take(4)?.try_into().map_err(|_| "长度")?,
-        ))
-    }
-
-    fn i32(&mut self) -> Result<i32, String> {
-        Ok(i32::from_le_bytes(
             self.take(4)?.try_into().map_err(|_| "长度")?,
         ))
     }

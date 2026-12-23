@@ -4,6 +4,7 @@
 //! 缓存只由传入的线路与余量推出，不进存档，丢掉后重算得到同样的结果。一段时间没人查的路线会丢掉。
 use crate::{live::Binding, Route};
 use mw_pathfind::{search, Cell, Graph, Tree};
+use mw_runtime::Coord;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 一条有向运输线的固定部分。
@@ -35,10 +36,10 @@ impl Links {
         let mut links = Self::default();
         for (i, lane) in lanes.iter().enumerate() {
             let (from, to) = (links.terminal(lane.from), links.terminal(lane.to));
-            links.ends.push([to as i32, 0, 0]);
+            links.ends.push([to as Coord, 0, 0]);
             // 不足 2ms 的线路分不出正的费用，不参与寻路。
             if lane.ms >= 2 {
-                links.out[from].push([i as i32, 1, 0]);
+                links.out[from].push([i as Coord, 1, 0]);
             }
         }
         links.lanes = lanes;
@@ -109,7 +110,7 @@ impl Links {
         let (Some(&from), Some(&to)) = (self.ids.get(&ends.0), self.ids.get(&ends.1)) else {
             return Route::Unreachable;
         };
-        let (from, to) = ([from as i32, 0, 0], [to as i32, 0, 0]);
+        let (from, to) = ([from as Coord, 0, 0], [to as Coord, 0, 0]);
         let find = |fits| -> Tree { search(&View { links: self, fits }, from, packet) };
         let tree = find(Some(fits));
         if let (Some(ms), Some(path)) = (tree.time(to), tree.path(to)) {
@@ -250,8 +251,8 @@ mod tests {
         let kept = ask(&mut lanes, 0, 0, 1);
         // 每秒换一个起点，再换一种包量。一直在查的那条留着，其余只留最近两轮。
         for t in 1..200 {
-            ask(&mut lanes, t * 1000, t as i32, 1);
-            ask(&mut lanes, t * 1000, t as i32, 1 + t as u32);
+            ask(&mut lanes, t * 1000, t as Coord, 1);
+            ask(&mut lanes, t * 1000, t as Coord, 1 + t as u32);
             assert_eq!(ask(&mut lanes, t * 1000, 0, 1), kept);
             let routes: usize = lanes.cargo.values().map(|c| c.routes.len()).sum();
             assert!(routes <= 45, "第 {t} 秒留着 {routes} 条路线");

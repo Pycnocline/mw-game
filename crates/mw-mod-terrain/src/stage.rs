@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 /// “位置 := 方块”的绝对写入集合，按位置升序，同一位置后写覆盖先写。
 ///
-/// 编码：`u32 条数`，每条 `i32 x, i32 y, i32 z, u32 方块编号`，小端，位置严格升序。
+/// 编码：`u32 条数`，每条 `坐标 x, y, z（见 [`mw_runtime::Writer::coords`]）, u32 方块编号`，小端，位置严格升序。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TerrainStage {
     sets: BTreeMap<BlockPos, BlockId>,
@@ -49,7 +49,7 @@ impl mw_runtime::action::Stage for TerrainStage {
         let mut w = Writer::new();
         w.u32(self.sets.len() as u32);
         for (p, b) in &self.sets {
-            w.i32(p[0]).i32(p[1]).i32(p[2]).u32(b.0);
+            w.coords(*p).u32(b.0);
         }
         w.finish()
     }
@@ -60,7 +60,7 @@ impl mw_runtime::action::Stage for TerrainStage {
         let mut stage = Self::default();
         let mut prev: Option<BlockPos> = None;
         for _ in 0..n {
-            let p = [r.i32()?, r.i32()?, r.i32()?];
+            let p = r.coords()?;
             if prev.is_some_and(|q| q >= p) {
                 return Err("地形差量位置未严格升序".into());
             }

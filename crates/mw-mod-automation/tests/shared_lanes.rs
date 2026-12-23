@@ -2,6 +2,7 @@
 use mw_mod_automation::{Desk, Lane, Lanes, Route};
 use mw_pathfind::{search, Cell, Graph};
 use mw_runtime::sites::Site;
+use mw_runtime::{coord, Coord};
 use std::collections::BTreeMap;
 
 /// 改动前的查询，原样保留作参照。
@@ -17,7 +18,7 @@ impl Map {
         *self.ids.entry(p).or_insert_with(|| {
             let n = self.cells.len() as i32;
             self.cells.push(p);
-            [n, 0, 0]
+            [coord(n), 0, 0]
         })
     }
 }
@@ -58,7 +59,7 @@ fn rebuilt(
         }
         let a = map.terminal(line.from);
         let b = map.terminal(line.to);
-        let edge = [map.costs.len() as i32, 1, 0];
+        let edge = [map.costs.len() as Coord, 1, 0];
         map.costs.push((line.ms, room(i)));
         map.links.entry(a).or_default().push(edge);
         map.links.insert(edge, vec![b]);
@@ -101,7 +102,7 @@ fn shared_lanes_match_rebuilding_the_graph_for_every_desk() {
             rng ^= rng << 17;
             (rng >> 20) % n
         };
-        let chest = |n: u64| [n as i32 * 7 % 5, n as i32, 0];
+        let chest = |n: u64| [n as Coord * 7 % 5, n as Coord, 0];
         let mut lanes: Vec<Lane> = Vec::new();
         // rooms[物品][线路]
         let mut rooms = vec![Vec::new(); 2];
@@ -143,7 +144,15 @@ fn shared_lanes_match_rebuilding_the_graph_for_every_desk() {
                     let (from, to) = (chest(from), chest(to));
                     let mut desk = Desk::place(&["1", "1"]).unwrap();
                     desk.edit("watch", &["base:coal", "5"]).unwrap();
-                    let numbers = [item as i32, from[0], from[1], from[2], to[0], to[1], to[2]];
+                    let numbers = [
+                        item as Coord,
+                        from[0],
+                        from[1],
+                        from[2],
+                        to[0],
+                        to[1],
+                        to[2],
+                    ];
                     let mut args = vec!["base:coal".to_owned()];
                     args.extend(numbers.map(|n| n.to_string()));
                     args.push(packet.to_string());
