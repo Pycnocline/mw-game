@@ -2,6 +2,7 @@
 mod common;
 mod live {
     mod clients;
+    mod ports;
     mod turns;
     mod wakeup;
 }

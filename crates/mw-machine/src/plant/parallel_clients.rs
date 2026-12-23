@@ -32,6 +32,8 @@ impl Plant {
         page_size: usize,
     ) -> Result<ParallelStats, &'static str> {
         let mut stats = ParallelStats::default();
+        self.flush_ports();
+        self.refresh_stale_ports();
         loop {
             self.flush_ports();
             let now = self.now;

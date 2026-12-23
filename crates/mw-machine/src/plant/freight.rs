@@ -160,6 +160,8 @@ impl Plant {
         r.pages[id / WIDTH].publish(id % WIDTH, r.elapsed, &mut m);
         let actual = change(&mut m);
         if actual != 0 {
+            // 绕过了端口，副本要在离开连续窗口时补一次。
+            self.ports.mark_stale();
             if let Some(r) = &mut self.resident {
                 std::sync::Arc::make_mut(&mut r.controls);
                 r.pages[id / WIDTH].transferred(id % WIDTH, item, actual, receive);

@@ -13,7 +13,23 @@ use crate::recipe::ItemId;
 use mw_logistics::Stack;
 pub(super) use plant::Ports;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
+
+/// Machine ids whose port has transfers to apply or a mirror to renew, in
+/// arrival order. An id is queued when either flag turns on, so a step only
+/// visits ports that something touched.
+#[derive(Default)]
+struct Queue(Mutex<Vec<usize>>);
+
+impl Queue {
+    fn push(&self, id: usize) {
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).push(id);
+    }
+
+    fn drain(&self) -> Vec<usize> {
+        std::mem::take(&mut *self.0.lock().unwrap_or_else(|e| e.into_inner()))
+    }
+}
 
 type Deltas = (Vec<(ItemId, u32)>, Vec<(ItemId, u32)>);
 
@@ -66,57 +82,75 @@ impl PortState {
 
 /// Scoped, non-exposing handle to a machine's item port mirror.
 #[derive(Clone)]
-pub(crate) struct PortHandle {
-    state: Arc<RwLock<PortState>>,
-    pending: Arc<AtomicBool>,
-    dirty: Arc<AtomicBool>,
+pub(crate) struct PortHandle(Arc<Port>);
+
+struct Port {
+    id: usize,
+    queue: Arc<Queue>,
+    state: RwLock<PortState>,
+    pending: AtomicBool,
+    dirty: AtomicBool,
 }
 
 impl PortHandle {
-    pub(super) fn new(machine: &Machine) -> Self {
-        Self {
-            state: Arc::new(RwLock::new(PortState::from_machine(machine))),
-            pending: Arc::new(AtomicBool::new(false)),
-            dirty: Arc::new(AtomicBool::new(false)),
+    fn new(id: usize, queue: &Arc<Queue>, machine: &Machine) -> Self {
+        Self(Arc::new(Port {
+            id,
+            queue: queue.clone(),
+            state: RwLock::new(PortState::from_machine(machine)),
+            pending: AtomicBool::new(false),
+            dirty: AtomicBool::new(false),
+        }))
+    }
+
+    fn mark_pending(&self) {
+        if !self.0.pending.swap(true, Ordering::AcqRel) {
+            self.0.queue.push(self.0.id);
         }
     }
 
     pub(super) fn has_pending(&self) -> bool {
-        self.pending.load(Ordering::Acquire)
+        self.0.pending.load(Ordering::Acquire)
     }
 
     pub(super) fn has_dirty(&self) -> bool {
-        self.dirty.load(Ordering::Acquire)
+        self.0.dirty.load(Ordering::Acquire)
     }
 
     pub(super) fn take_deltas(&self) -> Deltas {
         if !self.has_pending() {
             return (Vec::new(), Vec::new());
         }
-        let mut s = write_lock(&self.state);
-        self.pending.store(false, Ordering::Release);
+        let mut s = write_lock(&self.0.state);
+        self.0.pending.store(false, Ordering::Release);
         s.take_deltas()
     }
 
     pub(super) fn mark_dirty(&self) {
-        self.dirty.store(true, Ordering::Release);
+        if !self.0.dirty.swap(true, Ordering::AcqRel) {
+            self.0.queue.push(self.0.id);
+        }
     }
 
     pub(super) fn retire(&self) -> Deltas {
-        let mut s = write_lock(&self.state);
+        let mut s = write_lock(&self.0.state);
         s.alive = false;
-        self.pending.store(false, Ordering::Release);
-        self.dirty.store(false, Ordering::Release);
+        self.0.pending.store(false, Ordering::Release);
+        self.0.dirty.store(false, Ordering::Release);
         s.take_deltas()
     }
 
     pub(super) fn refresh(&self, machine: &Machine) {
-        let mut s = write_lock(&self.state);
+        let mut s = write_lock(&self.0.state);
         if s.alive && s.given.is_empty() && s.taken.is_empty() {
-            s.input = machine.input.clone();
-            s.output = machine.output.clone();
+            s.input.copy_from(&machine.input);
+            s.output.copy_from(&machine.output);
             s.faces = machine.faces();
-            self.dirty.store(false, Ordering::Release);
+            self.0.dirty.store(false, Ordering::Release);
+        } else if s.alive {
+            // Transfers still wait to be applied. The next flush applies them
+            // and renews the mirror; until then the port refuses more.
+            self.mark_dirty();
         }
     }
 
@@ -124,14 +158,14 @@ impl PortHandle {
         if self.has_dirty() {
             return 0;
         }
-        let mut s = write_lock(&self.state);
+        let mut s = write_lock(&self.0.state);
         if !s.alive || !s.open(side, false) {
             return 0;
         }
         let n = s.input.insert(stack.item, stack.count);
         if n > 0 {
             PortState::record_delta(&mut s.given, stack.item, n);
-            self.pending.store(true, Ordering::Release);
+            self.mark_pending();
             drop(s);
             notice.changed();
         }
@@ -150,7 +184,7 @@ impl PortHandle {
         if self.has_dirty() {
             return None;
         }
-        let mut s = write_lock(&self.state);
+        let mut s = write_lock(&self.0.state);
         if !s.alive || !s.open(side, true) {
             return None;
         }
@@ -161,7 +195,7 @@ impl PortHandle {
             let count = s.output.extract(item, max);
             if count > 0 {
                 PortState::record_delta(&mut s.taken, item, count);
-                self.pending.store(true, Ordering::Release);
+                self.mark_pending();
                 drop(s);
                 notice.changed();
                 return Some(Stack { item, count });
@@ -184,13 +218,13 @@ impl PortHandle {
         if self.has_dirty() {
             return None;
         }
-        let mut s = write_lock(&self.state);
+        let mut s = write_lock(&self.0.state);
         if !s.alive || !s.open(side, true) {
             return None;
         }
         let (item, count) = s.output.take_first(catalog_end, max)?;
         PortState::record_delta(&mut s.taken, item, count);
-        self.pending.store(true, Ordering::Release);
+        self.mark_pending();
         drop(s);
         notice.changed();
         Some(Stack { item, count })
@@ -200,7 +234,7 @@ impl PortHandle {
         if self.has_dirty() {
             return None;
         }
-        let s = read_lock(&self.state);
+        let s = read_lock(&self.0.state);
         s.alive.then(|| s.input.count(item))
     }
 
@@ -208,7 +242,7 @@ impl PortHandle {
         if self.has_dirty() {
             return None;
         }
-        let s = read_lock(&self.state);
+        let s = read_lock(&self.0.state);
         s.alive.then(|| {
             if s.open(side, true) {
                 s.output.count(item)
@@ -228,7 +262,7 @@ impl PortHandle {
         if self.has_dirty() {
             return None;
         }
-        let s = read_lock(&self.state);
+        let s = read_lock(&self.0.state);
         if !s.alive || !s.open(side, true) {
             return None;
         }

@@ -84,8 +84,9 @@ impl Page {
                 let mut m = write_lock(&cells[bid.row]);
                 if bid.count != 0 {
                     m.start(bid.count);
-                    self.full
-                        .set(bid.row % super::super::ROWS, m.batches.len() >= m.slots);
+                    let i = bid.row % super::super::ROWS;
+                    self.full.set(i, m.batches.len() >= m.slots);
+                    self.moved.set(i, true);
                 }
                 m.last_wait = bid.wait;
                 bid.previous = bid.wait;

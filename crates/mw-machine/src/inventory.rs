@@ -85,6 +85,19 @@ impl Inventory {
         }
     }
 
+    /// Become equal to `other`, writing in place when both list the same items.
+    pub(crate) fn copy_from(&mut self, other: &Self) {
+        self.default_cap = other.default_cap;
+        match (&mut self.slots, &other.slots) {
+            (Slots::Many(to), Slots::Many(from)) if to.keys().eq(from.keys()) => {
+                for (to, from) in to.values_mut().zip(from.values()) {
+                    *to = *from;
+                }
+            }
+            (to, from) => *to = from.clone(),
+        }
+    }
+
     /// Capacity a slot gets when nothing overrode it.
     pub(crate) fn default_cap(&self) -> u32 {
         self.default_cap

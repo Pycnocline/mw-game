@@ -124,6 +124,17 @@ impl Schedule {
         }
     }
 
+    /// 只更新库存变过的机器的端口副本。整厂逐台复制会比推进本身还慢。
+    pub(super) fn refresh_moved(&mut self, plant: &mut Plant) {
+        let cells = std::mem::take(&mut plant.parallel.cells);
+        for (base, page) in self.pages.iter_mut().enumerate() {
+            let moved = page.take_moved().iter();
+            plant.refresh_cells(moved.map(|i| (page.ids[i], &cells[base * ROWS + i])));
+        }
+        plant.parallel.cells = cells;
+        plant.refresh_raw_ports();
+    }
+
     pub(super) fn visit(
         &mut self,
         pool: &impl PageExecutor,
@@ -228,6 +239,7 @@ impl Schedule {
         }
         self.turned = self.pages.iter().any(|p| p.turned);
         if local {
+            self.refresh_moved(plant);
             plant.flows = flows;
             return Ok(());
         }
@@ -248,7 +260,7 @@ impl Schedule {
                 self.visit(pool, commits, 256, |_, page| page.commit(cells));
             }
         }
-        plant.refresh_ports();
+        self.refresh_moved(plant);
         plant.flows = flows;
         Ok(())
     }

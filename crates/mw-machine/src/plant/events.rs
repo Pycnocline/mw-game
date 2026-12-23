@@ -22,6 +22,7 @@ impl Plant {
         self.live.invalidate();
         self.parallel.invalidate();
         self.flush_ports();
+        self.refresh_stale_ports();
         loop {
             if let Some(policy) = orders {
                 self.prepare_orders(policy, &[])?;

@@ -178,6 +178,7 @@ impl Plant {
             return self.advance_parallel_clients(target_ms, pool, page_size);
         }
         self.flush_ports();
+        self.ports.mark_stale();
         self.parallel.prepare_dispatch(pool, page_size);
         if self.parallel.cells.len() != self.machines.len() {
             self.parallel.cells = self.machines.values().cloned().collect();

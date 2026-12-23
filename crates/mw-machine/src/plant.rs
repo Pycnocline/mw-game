@@ -188,6 +188,7 @@ impl Plant {
     pub fn machine_handle(&self, index: usize) -> Option<Weak<RwLock<Machine>>> {
         let (cell, _) = self.face_handle(index)?;
         self.watches.expose(index);
+        self.note_raw_port(index);
         Some(cell)
     }
 

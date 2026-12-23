@@ -51,6 +51,8 @@ pub(super) struct Page {
     raw: Rows,
     full: Rows,
     requested: Rows,
+    /// 开过工或完过工的机器，库存变了，物流端口的副本要跟着更新。
+    moved: Rows,
     active: Vec<usize>,
     on: Vec<bool>,
     ordered: Vec<usize>,
@@ -67,6 +69,7 @@ impl Page {
             self.full = self.full.except(self.raw);
         }
         if reset {
+            self.moved = Rows::default();
             self.full = Rows::default();
             self.sealed = false;
             self.inspect = Rows::default();
@@ -246,9 +249,13 @@ impl Page {
             if dt < self.next {
                 m.progress(dt, on);
             } else {
+                let before = m.batches.len();
                 m.advance(dt, on);
-                self.full
-                    .set(bid.row % super::ROWS, m.batches.len() >= m.slots);
+                let i = bid.row % super::ROWS;
+                self.full.set(i, m.batches.len() >= m.slots);
+                if m.batches.len() != before {
+                    self.moved.set(i, true);
+                }
             }
         }
         for &row in self.unbid_cooling.iter().chain(&self.idle_cooling) {
@@ -275,8 +282,14 @@ impl Page {
             let bid = &self.bids[idx];
             let mut m = write_lock(&cells[bid.row]);
             m.advance(dt, &self.on[bid.on.clone()]);
-            self.full
-                .set(bid.row % super::ROWS, m.batches.len() >= m.slots);
+            let i = bid.row % super::ROWS;
+            self.full.set(i, m.batches.len() >= m.slots);
+            self.moved.set(i, true);
         }
+    }
+
+    /// 取出库存变过的机器的页内行号，并清空记录。
+    pub fn take_moved(&mut self) -> Rows {
+        std::mem::take(&mut self.moved)
     }
 }

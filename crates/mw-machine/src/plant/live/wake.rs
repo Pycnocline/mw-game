@@ -48,6 +48,12 @@ impl Watches {
         }
     }
 
+    /// 这台机器有没有裸句柄在外。
+    pub(in crate::plant) fn is_exposed(&self, id: usize) -> bool {
+        let notice = self.notice(id);
+        notice.group.exposed.load(Ordering::Relaxed) & notice.bit != 0
+    }
+
     // 不受控的写句柄可留到任何一帧，故这一行直到拆除都要复查。
     pub(in crate::plant) fn expose(&self, id: usize) {
         let notice = self.notice(id);
