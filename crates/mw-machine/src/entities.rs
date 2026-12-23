@@ -49,7 +49,7 @@ pub struct BlockEntities {
     kinds: BTreeMap<BlockId, MachineKind>,
     /// Look variants of a machine block (see `mw_world::glow`) to the block they look like.
     bases: BTreeMap<BlockId, BlockId>,
-    at: BTreeMap<BlockPos, usize>,
+    pub(crate) at: BTreeMap<BlockPos, usize>,
     pub(crate) observed: crate::factory::Terminals,
     next_port_seq: u32,
     /// Saved state waiting for the machine block at that position to appear.
@@ -57,6 +57,8 @@ pub struct BlockEntities {
     /// 马上要原地换档的位置：换方块时库存和设置跟过去，不退给玩家。
     swapping: std::collections::BTreeSet<BlockPos>,
     gate: Option<Gate>,
+    pub(crate) source_gate: Option<Gate>,
+    pub(crate) gates: BTreeMap<BlockPos, Gate>,
     /// 机器方块冷启动的升温毫秒数；没登记的机器没有升温。
     warmups: BTreeMap<BlockId, u64>,
     pub(crate) bodies: crate::bodies::Bodies,
@@ -249,8 +251,14 @@ impl BlockEntities {
                 machine.world_blocked = world_input.is_some();
                 machine.recipe_block = Some(base);
                 machine.set_bulk(self.bulks.get(&base).copied().unwrap_or(1));
-                if let Some(g) = &self.gate {
+                if let Some(g) = self.gates.get(&pos) {
                     machine.set_gate(g.clone(), pos);
+                } else if let Some(g) = &self.gate {
+                    machine.set_gate(g.clone(), pos);
+                } else if let Some(g) = &self.source_gate {
+                    if !kind.tanks_out.is_empty() {
+                        machine.set_gate(g.clone(), pos);
+                    }
                 }
                 let id = plant.add_machine(machine);
                 if let Some(state) = saved {

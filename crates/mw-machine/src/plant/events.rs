@@ -21,6 +21,7 @@ impl Plant {
         self.close_resident();
         self.live.invalidate();
         self.parallel.invalidate();
+        self.flush_ports();
         loop {
             if let Some(policy) = orders {
                 self.prepare_orders(policy, &[])?;
@@ -49,7 +50,7 @@ impl Plant {
                 dt = dt.min(next);
                 safe_ms = safe_ms.min(safe);
             }
-            for client in &self.clients {
+            for (_, client) in &self.clients {
                 if let Some(e) = client.next_event_ms(self.now) {
                     dt = dt.min(e.saturating_sub(self.now).max(1));
                 }
@@ -60,15 +61,17 @@ impl Plant {
             self.grid.advance(&self.flows, dt);
             if orders.is_some() {
                 // 管线先走过去的区间，避免把区间末才完工的产物倒算成期初发货。
-                for client in &mut self.clients {
+                for (_, client) in &mut self.clients {
                     client.deliver(self.now + dt);
                 }
+                self.flush_ports();
             }
             for (machine, state) in self.machines.values().zip(&powered) {
                 let mut machine = write_lock(machine);
                 machine.advance(dt, &state.running);
                 machine.turn.wait(dt);
             }
+            self.refresh_ports();
             self.now += dt;
         }
     }
@@ -84,9 +87,10 @@ impl Plant {
         {
             return Ok(false);
         }
-        for client in &mut self.clients {
+        for (_, client) in &mut self.clients {
             client.deliver(self.now);
         }
+        self.flush_ports();
         let mut retry = false;
         for (row, (&id, cell)) in self.machines.iter().enumerate() {
             let mut m = write_lock(cell);

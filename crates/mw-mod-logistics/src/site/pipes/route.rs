@@ -134,6 +134,10 @@ impl PowerClient for RouteSet {
             }
         }
     }
+
+    fn supports_parallel_window(&self) -> bool {
+        true
+    }
 }
 
 /// 工厂时钟持有的句柄；重建只换里面的内容。
@@ -166,6 +170,13 @@ impl PowerClient for SharedRoutes {
             .write()
             .unwrap_or_else(|e| e.into_inner())
             .step(now_ms, granted);
+    }
+
+    fn supports_parallel_window(&self) -> bool {
+        self.0
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .supports_parallel_window()
     }
 }
 

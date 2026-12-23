@@ -93,7 +93,9 @@ impl Resident {
     }
 
     fn valid(&self, plant: &Plant, ms: u64) -> bool {
-        !plant.parallel.exposed() && ms < self.bound - (plant.now - self.start)
+        !plant.parallel.exposed()
+            && !plant.ports.is_flushed()
+            && ms < self.bound - (plant.now - self.start)
     }
 
     fn allocate(&mut self, p: &mut Plant, pool: &impl PageExecutor, ms: u64) -> bool {

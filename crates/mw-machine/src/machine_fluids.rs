@@ -29,6 +29,16 @@ impl Machine {
         self.gate = Some(GateRef { gate, pos });
     }
 
+    /// Detach any source gate bound to this machine.
+    pub fn clear_gate(&mut self) {
+        self.gate = None;
+    }
+
+    /// Whether a source gate is attached to this machine.
+    pub fn has_gate(&self) -> bool {
+        self.gate.is_some()
+    }
+
     /// Fluids held now, for the caller to hand back when the machine is broken.
     pub fn fluids(&self) -> Vec<(FluidId, u32)> {
         let held = self.tanks_in.iter().chain(&self.tanks_out);

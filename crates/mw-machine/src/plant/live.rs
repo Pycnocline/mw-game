@@ -107,6 +107,7 @@ impl Plant {
             return Err("cannot move game time backwards");
         }
         self.parallel.invalidate();
+        self.flush_ports();
         if self.parallel.cells.len() != self.machines.len() {
             self.parallel.cells = self.machines.values().cloned().collect();
         }
@@ -173,7 +174,7 @@ impl Schedule {
             if let Some(e) = self.sources.next_event_ms(&plant.grid, &plant.flows) {
                 dt = dt.min(e);
             }
-            for client in &plant.clients {
+            for (_, client) in &plant.clients {
                 if let Some(e) = client.next_event_ms(plant.now) {
                     dt = dt.min(e.saturating_sub(plant.now).max(1));
                 }
@@ -197,10 +198,12 @@ impl Schedule {
                 return Err("machine energy counter exhausted");
             }
             self.sources.advance(&mut plant.grid, &plant.flows, dt);
-            for client in &mut plant.clients {
+            for (_, client) in &mut plant.clients {
                 client.deliver(plant.now + dt);
             }
+            plant.flush_ports();
             phase("industry.clients");
+            let cells = &plant.parallel.cells;
             // 先搬运到区间末，才可提交本次完工。共用的输出槽按原设备顺序写。
             self.visit(pool, self.loads.len(), 1536, |_, page| {
                 page.advance(cells, dt)
@@ -208,6 +211,7 @@ impl Schedule {
             for page in &mut self.pages {
                 page.finish(cells, dt);
             }
+            plant.refresh_ports();
             self.turned |= self.pages.iter().any(|p| p.turned);
             plant.now += dt;
             phase("industry.advance");
@@ -224,9 +228,10 @@ impl Schedule {
         if retry && plant.clients.is_empty() && !self.pages.iter().any(|p| p.started) {
             return Ok(false);
         }
-        for client in &mut plant.clients {
+        for (_, client) in &mut plant.clients {
             client.deliver(plant.now);
         }
+        plant.flush_ports();
         self.wake(&plant.watches, false);
         let cells = &plant.parallel.cells;
         let open = self.pages.iter().map(Page::open).sum();

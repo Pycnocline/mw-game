@@ -64,4 +64,8 @@ impl PowerClient for Loads {
             start += n;
         }
     }
+
+    fn supports_parallel_window(&self) -> bool {
+        true
+    }
 }

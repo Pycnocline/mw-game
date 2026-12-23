@@ -160,6 +160,10 @@ impl PowerClient for LinkSet {
         }
         self.deliver_fluids(now_ms);
     }
+
+    fn supports_parallel_window(&self) -> bool {
+        true
+    }
 }
 
 /// The handle the driver holds. The rebuilder keeps a clone of the inner
@@ -193,5 +197,12 @@ impl PowerClient for SharedLinks {
             .write()
             .unwrap_or_else(|e| e.into_inner())
             .step(now_ms, granted);
+    }
+
+    fn supports_parallel_window(&self) -> bool {
+        self.0
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .supports_parallel_window()
     }
 }

@@ -14,6 +14,10 @@ pub(crate) use live::Notice;
 pub use live::OrderSelector;
 mod networks;
 mod parallel;
+mod parallel_clients;
+mod parallel_stats;
+mod ports;
+pub(crate) use ports::PortHandle;
 mod resident;
 mod reuse;
 mod rewire;
@@ -24,7 +28,7 @@ mod turns;
 pub use snapshot::{ProductionOverview, ProductionRow};
 mod window;
 use parallel::Parallel;
-pub use parallel::ParallelStats;
+pub use parallel_stats::ParallelStats;
 
 use crate::machine::Machine;
 use mw_power::{Allocation, Allocator, Grid, PowerClient};
@@ -41,12 +45,14 @@ pub struct Plant {
     /// Stable ids, served in ascending order so the result never depends on layout.
     machines: BTreeMap<usize, Arc<RwLock<Machine>>>,
     next_id: usize,
-    clients: Vec<Box<dyn PowerClient>>,
+    clients: Vec<(usize, Box<dyn PowerClient>)>,
+    next_client_id: usize,
     allocator: Box<dyn Allocator>,
     now: u64,
     /// What the grid is doing right now, for windows that show flows.
     flows: Arc<Allocation>,
     parallel: Parallel,
+    ports: ports::Ports,
     live: live::Schedule,
     resident: Option<resident::Resident>,
     watches: live::Watches,
@@ -69,10 +75,12 @@ impl Plant {
             machines: BTreeMap::new(),
             next_id: 0,
             clients: Vec::new(),
+            next_client_id: 0,
             allocator,
             now: 0,
             flows: Arc::default(),
             parallel: Parallel::default(),
+            ports: ports::Ports::default(),
             live: Default::default(),
             resident: None,
             watches: Default::default(),
@@ -101,8 +109,29 @@ impl Plant {
     pub fn add_client(&mut self, client: Box<dyn PowerClient>) -> usize {
         self.close_resident();
         self.parallel.invalidate();
-        self.clients.push(client);
-        self.clients.len() - 1
+        let id = self.next_client_id;
+        self.next_client_id += 1;
+        self.clients.push((id, client));
+        id
+    }
+
+    /// Remove a previously added consumer by the stable id returned from
+    /// [`Self::add_client`], preserving the serving order of all other clients.
+    pub fn remove_client(&mut self, id: usize) -> Option<Box<dyn PowerClient>> {
+        let pos = self.clients.iter().position(|(cid, _)| *cid == id)?;
+        self.close_resident();
+        self.parallel.invalidate();
+        Some(self.clients.remove(pos).1)
+    }
+
+    /// Number of registered external power clients.
+    pub fn client_count(&self) -> usize {
+        self.clients.len()
+    }
+
+    /// Whether an external raw machine handle has been exposed via [`Self::machine_handle`].
+    pub fn is_exposed(&self) -> bool {
+        self.parallel.exposed()
     }
 
     /// Take a machine out, for example when its block is broken.
@@ -112,13 +141,16 @@ impl Plant {
         let arc = self.machines.remove(&id)?;
         self.watches.remove(id);
         self.parallel.removed();
-        Some(match Arc::try_unwrap(arc) {
+        let mut machine = match Arc::try_unwrap(arc) {
             Ok(cell) => cell.into_inner().unwrap_or_else(|e| e.into_inner()),
             Err(arc) => read_lock(&arc).clone(),
-        })
+        };
+        self.retire_port(id, &mut machine);
+        Some(machine)
     }
 
     pub fn machine(&self, index: usize) -> RwLockReadGuard<'_, Machine> {
+        self.flush_port(index);
         if self.parallel.cells.len() == self.next_id {
             let cell = &self.parallel.cells[index];
             self.publish_resident(index);
@@ -132,8 +164,22 @@ impl Plant {
         self.close_resident();
         self.parallel.invalidate();
         self.parallel.edit_site(index);
+        self.flush_port_dirty(index);
         self.watches.notice(index).changed();
         write_lock(&self.machines[&index])
+    }
+
+    /// Borrow one fluid tank handle without exposing the owning machine lock.
+    pub fn machine_tank(
+        &self,
+        index: usize,
+        output: bool,
+        slot: usize,
+    ) -> Option<Arc<RwLock<mw_logistics::store::Tank>>> {
+        let cell = self.machines.get(&index)?;
+        let m = read_lock(cell);
+        let tanks = if output { &m.tanks_out } else { &m.tanks_in };
+        tanks.get(slot).cloned()
     }
 
     /// A non-owning handle for logistics faces. It stays valid until the machine

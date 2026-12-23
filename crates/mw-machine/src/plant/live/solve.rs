@@ -34,7 +34,7 @@ impl Schedule {
             next += page.running.len();
         }
         self.spans.clear();
-        for client in &plant.clients {
+        for (_, client) in &plant.clients {
             let start = next;
             let mut requests = client.requests(plant.now);
             for req in &mut requests {
@@ -110,8 +110,13 @@ impl Schedule {
             .is_some()
     }
 
-    fn step_clients(&mut self, clients: &mut [Box<dyn PowerClient>], now: u64, flows: &Allocation) {
-        for (client, span) in clients.iter_mut().zip(&self.spans) {
+    fn step_clients(
+        &mut self,
+        clients: &mut [(usize, Box<dyn PowerClient>)],
+        now: u64,
+        flows: &Allocation,
+    ) {
+        for ((_, client), span) in clients.iter_mut().zip(&self.spans) {
             self.granted.clear();
             self.granted
                 .extend(flows.loads[span.clone()].iter().map(|r| r.granted));
@@ -143,7 +148,7 @@ impl Schedule {
         plant: &mut Plant,
         pool: &impl PageExecutor,
     ) -> Result<(), &'static str> {
-        for client in &mut plant.clients {
+        for (_, client) in &mut plant.clients {
             client.refuel(&mut plant.grid, plant.now);
         }
         self.wake(&plant.watches, false);
@@ -167,6 +172,7 @@ impl Schedule {
         self.visit(pool, work, 1536, |base, page| page.collect(cells, base));
         if self.refresh_loads(plant) && !self.turned && self.current(plant) {
             self.step_clients(&mut plant.clients, plant.now, &plant.flows);
+            plant.flush_ports();
             return Ok(());
         }
         let fair = plant.fair_turns;
@@ -229,6 +235,7 @@ impl Schedule {
             return Err("machine sequence exhausted");
         }
         self.step_clients(&mut plant.clients, plant.now, &flows);
+        plant.flush_ports();
         let cells = &plant.parallel.cells;
         let commits = self.pages.iter().map(|p| p.commits).sum();
         if commits > 0 {
@@ -241,6 +248,7 @@ impl Schedule {
                 self.visit(pool, commits, 256, |_, page| page.commit(cells));
             }
         }
+        plant.refresh_ports();
         plant.flows = flows;
         Ok(())
     }

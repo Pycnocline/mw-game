@@ -46,7 +46,7 @@ impl Request {
 impl Plant {
     /// Allocate power, then start the new batches that received it.
     pub(super) fn solve(&mut self) -> Result<(Arc<Allocation>, Vec<Powered>), &'static str> {
-        for client in &mut self.clients {
+        for (_, client) in &mut self.clients {
             client.refuel(&mut self.grid, self.now);
         }
         let mut loads: Vec<LoadReq> = Vec::with_capacity(self.machines.len());
@@ -72,7 +72,7 @@ impl Plant {
             rank_running(&mut loads, &mut keys, turns);
         }
         let mut client_spans = Vec::new();
-        for client in &self.clients {
+        for (_, client) in &self.clients {
             let start = loads.len();
             for mut req in client.requests(self.now) {
                 req.id = loads.len();
@@ -137,10 +137,11 @@ impl Plant {
                 return Err("machine sequence exhausted");
             }
         }
-        for (client, span) in self.clients.iter_mut().zip(client_spans) {
+        for ((_, client), span) in self.clients.iter_mut().zip(client_spans) {
             let granted: Vec<_> = alloc.loads[span].iter().map(|r| r.granted).collect();
             client.step(self.now, &granted);
         }
+        self.flush_ports();
         for (row, (cell, state)) in self.machines.values().zip(&mut powered).enumerate() {
             let mut machine = write_lock(cell);
             if let Some(n) = state.starts {
@@ -152,6 +153,7 @@ impl Plant {
                 machine.turn.waited_ms = next_turn(short[row], state.starts, machine.turn);
             }
         }
+        self.refresh_ports();
         Ok((alloc, powered))
     }
 }

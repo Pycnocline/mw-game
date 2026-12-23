@@ -3,26 +3,10 @@ use super::admission::Admission;
 use super::collect::Network;
 use super::dense::Dense;
 use super::rewire::Wiring;
-use super::{write_lock, Machine, Plant, ProductionRow};
+use super::{write_lock, Machine, ParallelStats, Plant, ProductionRow};
 use mw_power::{PageExecutor, Wait};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
-/// Per-call counters. No timings or scheduler state enter the simulation.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct ParallelStats {
-    /// Accepted equal-power star allocations.
-    pub star_solves: u64,
-    /// Full-supply decisions for one or more radial networks.
-    pub radial_solves: u64,
-    /// Full stable shortest-path decisions, excluding local ring reroutes.
-    pub mesh_solves: u64,
-    /// Delegations to the original event driver.
-    pub fallback_solves: u64,
-    /// Time beyond the first potential batch completion in certified intervals.
-    pub skipped_ms: u64,
-    /// Number of interval advances committed to compact machine rows.
-    pub dense_steps: u64,
-}
 
 pub(super) type Cell = Arc<RwLock<Machine>>;
 
@@ -171,12 +155,29 @@ impl Plant {
         self.close_resident();
         self.live.invalidate();
         let mut stats = ParallelStats::default();
-        let ranked = self.fair_turns || !self.clients.is_empty();
-        if ranked || !self.allocator.supports_flow_windows() || !self.private_machines() {
+        let bad_client = self
+            .clients
+            .iter()
+            .any(|(_, c)| !c.supports_parallel_window());
+        if self.fair_turns
+            || bad_client
+            || !self.allocator.supports_flow_windows()
+            || !self.private_machines()
+        {
             self.advance_to(target_ms)?;
             stats.fallback_solves += 1;
             return Ok(stats);
         }
+        if !self.clients.is_empty() {
+            if self.parallel.dense.is_some() || self.parallel.window.is_some() {
+                self.parallel.invalidate();
+            }
+            if self.parallel.cells.len() != self.machines.len() {
+                self.parallel.cells = self.machines.values().cloned().collect();
+            }
+            return self.advance_parallel_clients(target_ms, pool, page_size);
+        }
+        self.flush_ports();
         self.parallel.prepare_dispatch(pool, page_size);
         if self.parallel.cells.len() != self.machines.len() {
             self.parallel.cells = self.machines.values().cloned().collect();

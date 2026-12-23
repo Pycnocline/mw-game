@@ -113,7 +113,7 @@ impl Factory {
     /// A shared end for a link, backed by the machine with this plant id. `outputs`
     /// lists the items worth pulling from it, best first. `None` for an unknown id.
     pub fn machine_face(&self, id: usize, outputs: Vec<ItemId>) -> Option<Shared<dyn ItemStore>> {
-        let face = MachineFace::new(self.plant.face_handle(id)?, outputs);
+        let face = MachineFace::new(self.plant.item_port(id)?, outputs);
         Some(Arc::new(RwLock::new(face)))
     }
 
@@ -121,10 +121,7 @@ impl Factory {
     /// the ends of a [`FluidLink`]. `output` picks the output tanks, otherwise the
     /// input tanks; `index` is the tank's position, the same one recipes use.
     pub fn machine_tank(&self, id: usize, output: bool, index: usize) -> Option<Shared<Tank>> {
-        let m = self.plant.machine_handle(id)?.upgrade()?;
-        let m = m.read().unwrap_or_else(|e| e.into_inner());
-        let tanks = if output { &m.tanks_out } else { &m.tanks_in };
-        tanks.get(index).cloned()
+        self.plant.machine_tank(id, output, index)
     }
 
     /// Hand the world's source gate to every machine, existing and future.
@@ -172,12 +169,8 @@ impl Factory {
         pool: &impl mw_power::PageExecutor,
         page_size: usize,
     ) -> Result<(), &'static str> {
-        if page_size == 0 || target_ms < self.plant.now_ms() {
-            return Err("invalid target or page size");
-        }
-        self.tick_segments(target_ms, |plant, next| {
-            plant.advance_parallel(next, pool, page_size).map(|_| ())
-        })
+        self.tick_to_parallel(target_ms, pool, page_size)
+            .map(|_| ())
     }
 
     pub(crate) fn tick_segments(

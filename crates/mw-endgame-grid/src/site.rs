@@ -29,6 +29,7 @@ enum Entry {
 #[derive(Default)]
 pub struct Site {
     at: BTreeMap<Cell, Entry>,
+    clients: BTreeMap<Cell, usize>,
 }
 
 impl Site {
@@ -120,9 +121,38 @@ impl Site {
         }
     }
 
-    /// 拆掉设备。储能塔会从电网退役并返回所存毫单位，其余返回 0。
+    /// 记录该位置设备注册进 `Plant::add_client` 后返回的客户端编号，供拆机时清理。
+    pub fn record_client(&mut self, cell: Cell, client_id: usize) -> bool {
+        if !self.at.contains_key(&cell) || matches!(self.at.get(&cell), Some(Entry::Tower(_))) {
+            return false;
+        }
+        self.clients.insert(cell, client_id);
+        true
+    }
+
+    /// 该位置设备对应的 `Plant` 客户端编号（如有记录）。
+    pub fn client_id(&self, cell: Cell) -> Option<usize> {
+        self.clients.get(&cell).copied()
+    }
+
+    /// 拆掉设备并清理其记录的 `Plant` 客户端编号。储能塔会从电网退役并返回所存毫单位，其余返回 0。
     pub fn remove(&mut self, cell: Cell, grid: &mut Grid) -> Option<u64> {
-        Some(match self.at.remove(&cell)? {
+        self.remove_with(cell, grid, |_| {})
+    }
+
+    /// 拆掉设备，并在记录有客户端编号时调用 `remove_client(id)`（例如 `|id| { plant.remove_client(id); }`），
+    /// 避免退役句柄滞留在驱动列表里。
+    pub fn remove_with(
+        &mut self,
+        cell: Cell,
+        grid: &mut Grid,
+        remove_client: impl FnOnce(usize),
+    ) -> Option<u64> {
+        let entry = self.at.remove(&cell)?;
+        if let Some(id) = self.clients.remove(&cell) {
+            remove_client(id);
+        }
+        Some(match entry {
             Entry::Resolver(h) => {
                 h.retire();
                 0

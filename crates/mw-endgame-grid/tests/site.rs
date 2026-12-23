@@ -122,5 +122,31 @@ fn removing_a_tower_returns_its_energy() {
         [0, 0, 0],
         TowerSite::build(&mut grid, port(), 1, 1_234, ChargeMode::Any, 2),
     );
+    assert!(!site.record_client([0, 0, 0], 7));
     assert_eq!(site.remove([0, 0, 0], &mut grid), Some(1_234_000));
+}
+
+#[test]
+fn remove_with_notifies_client_removal_once() {
+    let mut grid = Grid::new(GridSpec {
+        nodes: 1,
+        ..GridSpec::default()
+    });
+    let mut site = Site::new();
+    let cell = [2, 3, 4];
+    let _client = site.place_resolver(cell, resolver()).unwrap();
+    assert!(site.record_client(cell, 42));
+    assert_eq!(site.client_id(cell), Some(42));
+    let mut removed = Vec::new();
+    assert_eq!(
+        site.remove_with(cell, &mut grid, |id| removed.push(id)),
+        Some(0)
+    );
+    assert_eq!(removed, vec![42]);
+    assert_eq!(site.client_id(cell), None);
+    assert_eq!(
+        site.remove_with(cell, &mut grid, |id| removed.push(id)),
+        None
+    );
+    assert_eq!(removed, vec![42]);
 }

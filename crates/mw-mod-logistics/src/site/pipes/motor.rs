@@ -88,6 +88,10 @@ impl PowerClient for MotorPorts {
     }
 
     fn step(&mut self, _now_ms: u64, _granted: &[Watts]) {}
+
+    fn supports_parallel_window(&self) -> bool {
+        true
+    }
 }
 
 impl Pipes {

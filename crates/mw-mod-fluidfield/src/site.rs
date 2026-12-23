@@ -9,11 +9,22 @@ use std::sync::{Arc, RwLock};
 pub struct WellSite(Arc<RwLock<Wells>>);
 
 impl WellSite {
-    /// 使用现场物料表已有的稳定流体名绑定来源，工厂与井口共用句柄。
+    /// 使用现场物料表已有的稳定流体名绑定来源，只给具备流体输出罐的机器挂闸门，
+    /// 不干扰普通干燥加工机器进入并行窗口。
     pub fn install(factory: &mut Factory, seed: i64, names: BTreeMap<FluidId, String>) -> Self {
         let wells = Arc::new(RwLock::new(Wells::new(seed, names)));
-        factory.set_gate(wells.clone());
+        factory.set_source_gate(wells.clone());
         Self(wells)
+    }
+
+    /// 显式把当前井口闸门挂到指定位置的机器上（并随重建保留）。
+    pub fn attach_at(&self, factory: &mut Factory, pos: mw_world::BlockPos) -> bool {
+        factory.set_gate_at(pos, self.0.clone())
+    }
+
+    /// 解除指定位置机器的井口闸门。
+    pub fn detach_at(&self, factory: &mut Factory, pos: mw_world::BlockPos) -> bool {
+        factory.clear_gate_at(pos)
     }
 
     /// 当前储量账本时间。旧档仅有储量时为零。

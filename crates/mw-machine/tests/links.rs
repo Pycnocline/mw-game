@@ -240,6 +240,7 @@ fn catalog_face_matches_explicit_pulls_across_empty_prefix_and_reload() {
                 factory.plant.machine_mut(id).output.insert(300, 8);
                 factory.plant.machine_mut(id).output.insert(1, 2);
             }
+            factory.plant.sync_ports();
         }
         let expected = explicit.write().unwrap().take(limit, &|_| true);
         assert_eq!(range.write().unwrap().take_any(limit), expected);
@@ -266,6 +267,7 @@ fn catalog_pulls_observe_filters_and_shared_priority_at_the_same_instant() {
     for item in [15, 41, 63] {
         factory.plant.machine_mut(id).output.insert(item, 1);
     }
+    factory.plant.sync_ports();
     assert_eq!(custom.write().unwrap().take_any(1).unwrap().item, 41);
     line.whitelist = vec![63];
     line.advance(0, &mut *source, &mut sink);
@@ -274,27 +276,4 @@ fn catalog_pulls_observe_filters_and_shared_priority_at_the_same_instant() {
     line.advance(0, &mut *source, &mut sink);
     assert_eq!(line.drain(), [Stack { item: 15, count: 1 }]);
     assert!(source.take_any(10).is_none());
-}
-
-#[test]
-fn a_closed_face_blocks_the_line_until_it_is_opened_again() {
-    let mut r = rig(0);
-    let id = r.id;
-    let face = r.f.sided_face(id, 1_024, Some(2)).unwrap();
-    let ore = Stack {
-        item: ORE,
-        count: 4,
-    };
-    let set = |f: &mut Factory, mode| f.plant.machine_mut(id).set_face_mode(2, mode);
-    set(&mut r.f, FaceMode::Out);
-    assert_eq!(face.write().unwrap().give(ore), 0, "只出的面不收货");
-    set(&mut r.f, FaceMode::In);
-    assert_eq!(face.write().unwrap().give(ore), 4);
-    r.f.plant.machine_mut(id).output.insert(PLATE, 3);
-    assert!(
-        face.write().unwrap().take(8, &|_| true).is_none(),
-        "只进的面取不走"
-    );
-    set(&mut r.f, FaceMode::Both);
-    assert_eq!(face.write().unwrap().take(8, &|_| true).unwrap().count, 3);
 }

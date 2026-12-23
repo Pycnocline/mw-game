@@ -30,4 +30,12 @@ pub trait PowerClient: Send + Sync {
     /// The driver may call this more than once for the same instant, so acting
     /// twice at one time must change nothing.
     fn step(&mut self, now_ms: u64, granted: &[Power]);
+
+    /// Whether this client can safely participate in a parallel production window.
+    ///
+    /// Returns `false` by default so existing clients keep falling back to the
+    /// unmodified event driver until explicitly opted in.
+    fn supports_parallel_window(&self) -> bool {
+        false
+    }
 }

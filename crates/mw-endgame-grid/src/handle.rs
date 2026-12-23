@@ -1,6 +1,7 @@
 //! 共享句柄：电网驱动拿走 `Box<dyn PowerClient>`，设备的主人（界面、容器、存档）
-//! 通过同一个 `Arc<RwLock<T>>` 看到全部变化。方块拆掉后句柄置为退役，驱动里那一份
-//! 就不再申请电，也没有后续事件，因为电网驱动没有移除客户端的接口。
+//! 通过同一个 `Arc<RwLock<T>>` 看到全部变化。持有 `Plant` 的宿主应在拆除设备时
+//! 通过 [`crate::Site::remove_with`] 调用 `Plant::remove_client` 移除句柄；
+//! 未传入移除回调时，`retire` 仍会把句柄置为静默，不再申请电或产生后续事件。
 
 use mw_power::{LoadReq, Power, PowerClient};
 use std::sync::atomic::{AtomicBool, Ordering};
