@@ -69,13 +69,13 @@ fn worker(
                 while let Ok(newer) = asked.try_recv() {
                     center = newer;
                 }
-                let field = Field::build(Field::origin_around(center), |x, z| {
+                let field = Field::build(Field::origin_around(center.map(i64::from)), |x, z| {
                     let paint = |name: &str, shade: u16| {
                         let color = colors.get(name).copied().unwrap_or([128; 3]);
                         color.map(|v| (u16::from(v) * shade / 100) as u8)
                     };
                     let half = i64::from(CELL) / 2;
-                    let corner = (i64::from(x) - half, i64::from(z) - half);
+                    let corner = (x - half, z - half);
                     match terrain.canopy(corner.0, corner.1, CELL.into()) {
                         // 树叶贴图镂空，远看比平均色暗一些。
                         Some((y, name)) => Spot {
@@ -84,9 +84,9 @@ fn worker(
                             water: None,
                         },
                         None => {
-                            let (y, name) = terrain.column(x.into(), z.into());
+                            let (y, name) = terrain.column(x, z);
                             let water = name.ends_with("water").then(|| {
-                                let (bed, name, tone) = terrain.under_water(x.into(), z.into());
+                                let (bed, name, tone) = terrain.under_water(x, z);
                                 Bed {
                                     depth: (y - bed).clamp(0, 255) as u8,
                                     color: paint(name, 100),

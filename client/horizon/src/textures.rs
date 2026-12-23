@@ -12,7 +12,7 @@ pub struct Textures {
     pub bed_view: TextureView,
     pub water_view: TextureView,
     /// 当前数据的原点和最高处；还没有数据时是 `None`。
-    pub loaded: Option<([i32; 2], f32)>,
+    pub loaded: Option<([i64; 2], f32)>,
     /// 当前数据里的水面有多大。
     pub wet: f32,
 }

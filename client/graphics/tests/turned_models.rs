@@ -28,7 +28,7 @@ fn centre(r: &mut Renderer, degrees: f32) -> [u8; 3] {
     v.upload(device, &drop_meshes(&[drop], 1 + degrees as u64));
     r.time_of_day = 0.5;
     let frame = Frame {
-        eye: Vec3::new(8., 10.125, 7.),
+        eye: Vec3::new(8., 10.125, 7.).into(),
         forward: Vec3::Z,
         up: Vec3::Y,
         seconds: 1.,

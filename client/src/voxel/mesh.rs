@@ -29,7 +29,7 @@ impl MeshPart {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ChunkMesh {
     /// Chunk coordinate (block position divided by [`CHUNK`]).
-    pub key: [i32; 3],
+    pub key: [i64; 3],
     /// Bumped by the producer on every rebuild. The backend replaces its copy
     /// only when this differs from what it holds.
     pub revision: u64,
@@ -44,14 +44,14 @@ impl ChunkMesh {
         self.opaque.is_empty() && self.translucent.is_empty()
     }
 
-    pub fn origin(&self) -> [f32; 3] {
-        self.key.map(|k| (k * CHUNK) as f32)
+    pub fn origin(&self) -> [f64; 3] {
+        self.key.map(|k| (k * i64::from(CHUNK)) as f64)
     }
 
     /// World-space bounds, a whole chunk cell. Cheap and conservative.
-    pub fn bounds(&self) -> ([f32; 3], [f32; 3]) {
+    pub fn bounds(&self) -> ([f64; 3], [f64; 3]) {
         let o = self.origin();
-        (o, o.map(|v| v + CHUNK as f32))
+        (o, o.map(|v| v + f64::from(CHUNK)))
     }
 }
 

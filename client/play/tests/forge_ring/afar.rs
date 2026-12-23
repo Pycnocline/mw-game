@@ -36,7 +36,11 @@ pub fn whole(game: &mut VoxelGame) {
             let meshes: &mut std::collections::BTreeMap<_, usize> = meshes;
             meshes.retain(|k, _| !f.removed.contains(k));
             let faces = |m: &mw_scene::voxel::ChunkMesh| m.opaque.indices.len() / 6;
-            meshes.extend(f.meshes.iter().map(|m| (m.key, faces(m))));
+            meshes.extend(
+                f.meshes
+                    .iter()
+                    .map(|m| (m.key.map(|v| i32::try_from(v).unwrap()), faces(m))),
+            );
         }
         let of = |p: &(bool, std::collections::BTreeMap<_, usize>)| (p.0, p.1.values().sum());
         parts.values().map(of).collect::<Vec<(bool, usize)>>()

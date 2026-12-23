@@ -37,7 +37,7 @@ fn wall(key: [i32; 3], away: f32) -> ChunkMesh {
         indices: [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2].to_vec(),
     };
     ChunkMesh {
-        key,
+        key: key.map(i64::from),
         revision: 1,
         opaque,
         ..Default::default()
@@ -84,7 +84,7 @@ fn change(away: f32, aboard: bool) -> Option<f32> {
             }
             let frame = Frame {
                 up: Vec3::Y,
-                eye: EYE,
+                eye: EYE.into(),
                 forward: Vec3::NEG_Z,
                 seconds: 1.,
                 landscape: &[],

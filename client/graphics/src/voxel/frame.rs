@@ -86,11 +86,11 @@ impl VoxelRenderer {
             far: [f32::from(far_on), 1. / far_size as f32, far_radius, sky.wet],
             held: {
                 let [x, y, z, w] = self.hand_lamp;
-                let [x, y, z] = self.origin.local(Vec3::new(x, y, z)).to_array();
-                [x, y, z, w]
+                let [x, y, z] = self.origin.local(glam::DVec3::new(x, y, z)).to_array();
+                [x, y, z, w as f32]
             },
             origin: {
-                let [x, z] = self.origin.units();
+                let [x, z] = self.origin.shader_units();
                 [x, 0, z, view.turn as i32]
             },
             eye_proj: view.eye_proj.to_cols_array(),

@@ -33,7 +33,7 @@ fn fence(key: [i32; 3]) -> ChunkMesh {
         opaque.indices.extend([0, 1, 2, 0, 2, 3].map(|k| base + k));
     }
     ChunkMesh {
-        key,
+        key: key.map(i64::from),
         revision: 1,
         opaque,
         ..Default::default()
@@ -56,7 +56,7 @@ fn shots(size: [u32; 2], pack: &ShaderPack) -> Option<Vec<Vec<u8>>> {
     let turns = [-0.5f32, -0.2, 0.1, 0.45].map(|yaw| {
         let frame = Frame {
             up: Vec3::Y,
-            eye: EYE,
+            eye: EYE.into(),
             forward: Vec3::new(yaw.sin(), 0.15, yaw.cos()).normalize(),
             seconds: 1.,
             landscape: &[],

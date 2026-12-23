@@ -45,7 +45,7 @@ pub fn chunk_mesh_with(
     slot: &dyn Fn(u32) -> u16,
 ) -> ChunkMesh {
     ChunkMesh {
-        key: [chunk.x, chunk.y, chunk.z],
+        key: [i64::from(chunk.x), i64::from(chunk.y), i64::from(chunk.z)],
         revision,
         opaque: part(&mesh.opaque, slot),
         translucent: part(&mesh.translucent, slot),

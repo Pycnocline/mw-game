@@ -154,7 +154,7 @@ impl Lab {
     /// 画一帧，返回受光贴图。
     fn frame(&mut self) -> Vec<[f32; 3]> {
         let frame = Frame {
-            eye: Vec3::new(8., 5., 3.),
+            eye: Vec3::new(8., 5., 3.).into(),
             forward: Vec3::new(0., -0.6, 0.8),
             up: Vec3::Y,
             seconds: 1.,

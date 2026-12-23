@@ -233,7 +233,7 @@ impl Share {
                     (true, false) => 2,
                 };
                 self.bins[shape as usize][bin].push(PartInstance {
-                    rows: [m.row(0), m.row(1), m.row(2)].map(|r| r.to_array()),
+                    rows: [m.row(0), m.row(1), m.row(2)].map(|r| r.to_array().map(f64::from)),
                     light: s.placed.light,
                 });
                 self.order.add(s.id);

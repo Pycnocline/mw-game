@@ -8,7 +8,7 @@ fn test_frustum() -> Frustum {
     Frustum::from_view_proj(proj * view)
 }
 
-fn linear_reference(drawn: &[[i32; 3]], targets: &[[i32; 3]], frustum: &Frustum) -> bool {
+fn linear_reference(drawn: &[[i64; 3]], targets: &[[i64; 3]], frustum: &Frustum) -> bool {
     targets.iter().all(|key| {
         let o = key.map(|v| (v * 16) as f32);
         !frustum.intersects_aabb(o, o.map(|v| v + 16.)) || drawn.contains(key)
@@ -27,7 +27,7 @@ fn all_drawn_or_culled_matches_linear_reference() {
     let drawn_set: HashSet<_> = drawn_vec.iter().copied().collect();
 
     // 目标全部已绘或位于视锥背后。
-    let ok_targets: Vec<[i32; 3]> = drawn_vec
+    let ok_targets: Vec<[i64; 3]> = drawn_vec
         .iter()
         .copied()
         .chain([[0, 0, -5], [10, 0, -10]])

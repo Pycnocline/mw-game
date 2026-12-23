@@ -17,7 +17,7 @@ const JUMP: f64 = 8.;
 /// 一帧的镜头参数。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Lens {
-    pub eye: Vec3,
+    pub eye: DVec3,
     pub forward: Vec3,
     /// 镜头的上方，不必与 `forward` 垂直。
     pub up: Vec3,
@@ -54,8 +54,13 @@ impl Lens {
     }
 
     pub fn view_proj(&self) -> Mat4 {
-        Mat4::perspective_rh(self.fovy, self.aspect, NEAR, self.far)
-            * Mat4::look_to_rh(self.eye, self.forward, self.up)
+        (DMat4::perspective_rh(
+            self.fovy.into(),
+            self.aspect.into(),
+            NEAR.into(),
+            self.far.into(),
+        ) * DMat4::look_to_rh(self.eye, self.forward.into(), self.up.into()))
+        .as_mat4()
     }
 
     /// 各像素的视线。`shift` 是抖动，裁剪坐标。
@@ -190,7 +195,7 @@ impl History {
     }
 
     /// 换了渲染原点（挪了 `by`）：上一帧的视点跟着挪，画面照常接得上。
-    pub fn shift(&mut self, by: Vec3) {
+    pub fn shift(&mut self, by: DVec3) {
         if let Some(last) = &mut self.last {
             last.eye -= by;
         }
@@ -203,9 +208,7 @@ impl History {
 
     /// 推进一帧。`render` 是绘制尺寸，`display` 是窗口尺寸。
     pub fn step(&mut self, lens: Lens, render: [u32; 2], display: [u32; 2]) -> Step {
-        let kept = self
-            .last
-            .filter(|l| DVec3::from(l.eye).distance(lens.eye.into()) <= JUMP);
+        let kept = self.last.filter(|l| l.eye.distance(lens.eye) <= JUMP);
         let was = kept.unwrap_or(lens);
         let jitter = jitter(self.index, phases(render[0], display[0]));
         let size = Vec2::new(render[0] as f32, render[1] as f32);
@@ -216,7 +219,7 @@ impl History {
         let eye_proj = (shift.as_dmat4() * now_rel).as_mat4();
         let from_far = DMat4::from_translation(DVec3::Z);
         let back = (shift.as_dmat4() * now_rel).inverse() * from_far;
-        let moved = DVec3::from(lens.eye) - DVec3::from(was.eye);
+        let moved = lens.eye - was.eye;
         let flat = |m: DMat4| m.as_mat4().to_cols_array();
         let reprojection = Reprojection {
             world: flat(was_rel * DMat4::from_translation(moved) * back),
@@ -224,8 +227,8 @@ impl History {
             raster: eye_proj.to_cols_array(),
             now: flat(now_rel),
             was: flat(was_rel),
-            eye: lens.eye.extend(lens.seconds).to_array(),
-            eye_was: was.eye.extend(was.seconds).to_array(),
+            eye: lens.eye.as_vec3().extend(lens.seconds).to_array(),
+            eye_was: was.eye.as_vec3().extend(was.seconds).to_array(),
             size_jitter: [size.x, size.y, offset.x, offset.y],
             planes: [NEAR, lens.far, 0., 0.],
             aim: flat((shift.as_dmat4() * now_rel).inverse()),

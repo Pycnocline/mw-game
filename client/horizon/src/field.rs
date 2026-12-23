@@ -37,7 +37,7 @@ pub struct Bed {
 /// 一整片远景。各表都按 `x + z * SIZE` 排列。
 pub struct Field {
     /// 第 0 格西北角的世界坐标（方块）。
-    pub origin: [i32; 2],
+    pub origin: [i64; 2],
     /// 每格顶面的世界高度。
     pub heights: Vec<f32>,
     /// 每格顶面的颜色（显示编码）。a 为 255 是陆地，0 是水面。
@@ -52,19 +52,21 @@ pub struct Field {
 
 impl Field {
     /// 以 `center` 附近为中心、对齐到格子的原点。
-    pub fn origin_around(center: [i32; 2]) -> [i32; 2] {
-        center.map(|v| v.div_euclid(CELL) * CELL - SIZE as i32 / 2 * CELL)
+    pub fn origin_around(center: [i64; 2]) -> [i64; 2] {
+        let cell = i64::from(CELL);
+        center.map(|v| v.div_euclid(cell) * cell - SIZE as i64 / 2 * cell)
     }
 
     /// 按 `column` 逐格取样，它收到格子中心的世界坐标。
-    pub fn build(origin: [i32; 2], column: impl Fn(i32, i32) -> Cell) -> Self {
+    pub fn build(origin: [i64; 2], column: impl Fn(i64, i64) -> Cell) -> Self {
         let mut heights = Vec::with_capacity(SIZE * SIZE);
         let mut colors = Vec::with_capacity(SIZE * SIZE);
         let mut beds = Vec::with_capacity(SIZE * SIZE);
         let mut tones = Vec::with_capacity(SIZE * SIZE);
-        for z in 0..SIZE as i32 {
-            for x in 0..SIZE as i32 {
-                let at = |o: i32, i: i32| o + i * CELL + CELL / 2;
+        let cell_span = i64::from(CELL);
+        for z in 0..SIZE as i64 {
+            for x in 0..SIZE as i64 {
+                let at = |o: i64, i: i64| o + i * cell_span + cell_span / 2;
                 let cell = column(at(origin[0], x), at(origin[1], z));
                 let [r, g, b] = cell.color;
                 heights.push(cell.top);

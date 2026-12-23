@@ -1,6 +1,6 @@
-//! 渲染原点：同一个场景摆在出生点和几千格、一千六百万格外，画出来逐像素相同；
-//! 相机来回走换了原点之后，已经送上去的区块也照原样画。没有能离屏渲染的设备时自动跳过。
-use glam::Vec3;
+//! 渲染原点：同一个场景摆在出生点和几千格、一千六百万格、±2^31±4096、±999 亿格外，
+//! 画出来逐像素相同；相机来回走换了原点之后，已经送上去的区块也照原样画。没有能离屏渲染的设备时自动跳过。
+use glam::{DVec3, Vec3};
 use mw_graphics::voxel::effects::Effects;
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::voxel::textures::TileSet;
@@ -11,7 +11,7 @@ use mw_scene::voxel::{ChunkMesh, MeshPart};
 
 const SIZE: [u32; 2] = [240, 160];
 /// 地面铺多少个区块见方，视点在正中。
-const ACROSS: i32 = 7;
+const ACROSS: i64 = 7;
 
 fn quad(part: &mut MeshPart, corners: [[f32; 3]; 4], normal: u8, tile: u16, bits: u8) {
     let base = part.vertices.len() as u32;
@@ -32,7 +32,7 @@ fn quad(part: &mut MeshPart, corners: [[f32; 3]; 4], normal: u8, tile: u16, bits
 }
 
 /// 一块平地、一堵投影子的矮墙和一汪水。
-fn plot(key: [i32; 3]) -> ChunkMesh {
+fn plot(key: [i64; 3]) -> ChunkMesh {
     let (mut opaque, mut translucent) = (MeshPart::default(), MeshPart::default());
     let floor = [[0., 0., 0.], [0., 0., 16.], [16., 0., 16.], [16., 0., 0.]];
     quad(&mut opaque, floor, 2, 1, 0);
@@ -74,7 +74,10 @@ impl Stage {
     }
 
     /// 在区块 `corner` 起铺一片地。
-    fn lay(&mut self, corner: [i32; 3]) {
+    fn lay(&mut self, corner: [i64; 3]) {
+        let base = DVec3::from_array(corner.map(|c| (c * 16) as f64));
+        let middle = ACROSS as f64 * 8.;
+        self.r.follow(base + DVec3::new(middle, 14.5, middle));
         let [cx, cy, cz] = corner;
         let keys = (0..ACROSS * ACROSS).map(|i| [cx + i % ACROSS, cy, cz + i / ACROSS]);
         let (v, device) = self.r.voxels().expect("区块");
@@ -82,14 +85,14 @@ impl Stage {
     }
 
     /// 从这片地上空朝斜下方看一眼，返回像素。
-    fn look(&mut self, corner: [i32; 3]) -> Vec<u8> {
+    fn look(&mut self, corner: [i64; 3]) -> Vec<u8> {
         self.look_along(corner, Vec3::new(0.3, -0.55, 0.8))
     }
 
-    fn look_along(&mut self, corner: [i32; 3], forward: Vec3) -> Vec<u8> {
-        let base = Vec3::from(corner.map(|c| c as f32 * 16.));
-        let middle = ACROSS as f32 * 8.;
-        let at = |x: f32, y: f32, z: f32| (base + Vec3::new(x, y, z)).to_array();
+    fn look_along(&mut self, corner: [i64; 3], forward: Vec3) -> Vec<u8> {
+        let base = DVec3::from_array(corner.map(|c| (c * 16) as f64));
+        let middle = ACROSS as f64 * 8.;
+        let at = |x: f64, y: f64, z: f64| (base + DVec3::new(x, y, z)).to_array();
         let cube = Cube {
             center: at(middle + 4., 2., middle + 12.),
             size: [2.; 3],
@@ -98,7 +101,7 @@ impl Stage {
         };
         let frame = Frame {
             up: Vec3::Y,
-            eye: base + Vec3::new(middle, 14.5, middle),
+            eye: base + DVec3::new(middle, 14.5, middle),
             forward: forward.normalize(),
             seconds: 1.,
             landscape: &[],
@@ -137,6 +140,21 @@ fn a_scene_looks_the_same_wherever_it_stands() {
             *effects = effects.without(Effects::WATER);
         }
     };
+    let i32_lo = ((1i64 << 31) - 4096) / 16;
+    let i32_hi = ((1i64 << 31) + 4096) / 16;
+    // 999 亿格附近最近的 4096 整数倍（99_899_998_208 格）。
+    let far_999 = (99_900_000_000i64 / 4096) * 256;
+    let corners = [
+        [512, 4, -768],
+        [31_232, 4, 12_800],
+        [-256_000, 4, -256_000],
+        [i32_lo, 4, -i32_lo],
+        [-i32_lo, 4, i32_lo],
+        [i32_hi, 4, -i32_hi],
+        [-i32_hi, 4, i32_hi],
+        [far_999, 4, -far_999],
+        [-far_999, 4, far_999],
+    ];
     for tier in TIERS {
         let Some(mut near) = Stage::new(tier, "near") else {
             return;
@@ -144,8 +162,8 @@ fn a_scene_looks_the_same_wherever_it_stands() {
         still(&mut near, tier);
         near.lay([0, 4, 0]);
         let want = near.look([0, 4, 0]);
-        // 区块坐标是 256 的整数倍时，减原点后和出生点处完全一样。
-        for corner in [[512, 4, -768], [31_232, 4, 12_800], [-256_000, 4, -256_000]] {
+        // 区块坐标是 256 的整数倍（即 4096 格的整数倍）时，减原点后和出生点处完全一样。
+        for corner in corners {
             let mut far = Stage::new(tier, "far").expect("已经有设备");
             still(&mut far, tier);
             far.lay(corner);

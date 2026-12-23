@@ -150,7 +150,11 @@ impl Play {
         let mut out = Vec::new();
         for (p, working) in self.game.crew_trucks() {
             let cube = |dx: f32, dy: f32, dz: f32, size: [f32; 3], color| Cube {
-                center: [p.x + dx, p.y + dy, p.z + dz],
+                center: [
+                    f64::from(p.x + dx),
+                    f64::from(p.y + dy),
+                    f64::from(p.z + dz),
+                ],
                 size,
                 color,
                 glow: 0.15,
@@ -165,7 +169,7 @@ impl Play {
         }
         for (p, working) in self.game.crew_drones() {
             let cube = |dx: f32, dy: f32, size: [f32; 3], color, glow| Cube {
-                center: [p.x + dx, p.y + dy, p.z],
+                center: [f64::from(p.x + dx), f64::from(p.y + dy), f64::from(p.z)],
                 size,
                 color,
                 glow,

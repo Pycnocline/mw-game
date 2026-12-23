@@ -9,7 +9,7 @@ const NETS: [[f32; 3]; 3] = [[5.3, 1., 0.], [7.9, 0.809, 0.588], [7.9, 1., 0.]];
 /// 渲染原点落在各张波形图（xy）和光斑网（zw）的哪里，以一张图为 1。着色器从原点量起再加上它，
 /// 图案就钉在世界里，换原点时不跳。用双精度算；角度和边长取着色器实际用的单精度值。
 pub(super) fn starts(origin: Origin) -> [[f32; 4]; LAYERS] {
-    let [x, z] = origin.blocks().map(f64::from);
+    let [x, z] = origin.blocks().map(|v| v as f64);
     let place = |[c, s, per]: [f64; 3]| {
         [(c * x + s * z) * per, (c * z - s * x) * per].map(|v| v.rem_euclid(1.) as f32)
     };
@@ -33,8 +33,8 @@ mod tests {
     #[test]
     fn patterns_stay_put_when_the_origin_moves() {
         let near = Origin::default();
-        let far = near.follow(glam::Vec3::new(9000., 0., -70_000.)).unwrap();
-        let ([x, z], world) = (far.blocks(), [8200i32, -69_000]);
+        let far = near.follow(glam::DVec3::new(9000., 0., -70_000.)).unwrap();
+        let ([x, z], world) = (far.blocks(), [8200i64, -69_000]);
         let local = [world[0] - x, world[1] - z].map(|v| v as f32);
         let world = world.map(|v| v as f32);
         let differ = |a: f32, b: f32| ((a - b + 0.5).rem_euclid(1.) - 0.5).abs();

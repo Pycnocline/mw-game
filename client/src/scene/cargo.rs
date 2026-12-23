@@ -54,7 +54,7 @@ pub fn cargo_cubes(marks: &[CargoMark]) -> Vec<Cube> {
         .map(|m| {
             let side = 0.14 + 0.04 * m.count.min(8) as f32;
             Cube {
-                center: position(m),
+                center: position(m).map(f64::from),
                 size: [side; 3],
                 color: m.color,
                 glow: 0.,
@@ -73,7 +73,7 @@ pub fn fluid_cubes(marks: &[FluidMark]) -> Vec<Cube> {
             let [x, y, z] = center(m.cell);
             let floor = y - PIPE_SIDE / 2.;
             Cube {
-                center: [x, floor + h / 2., z],
+                center: [f64::from(x), f64::from(floor + h / 2.), f64::from(z)],
                 size: [PIPE_SIDE * 0.8, h, PIPE_SIDE * 0.8],
                 color: m.color,
                 glow: 0.1,
@@ -147,7 +147,7 @@ mod tests {
         assert!(fluid_cubes(&[mk(0)]).is_empty());
         let half = fluid_cubes(&[mk(500)])[0];
         let full = fluid_cubes(&[mk(1_000)])[0];
-        let bottom = |c: &Cube| c.center[1] - c.size[1] / 2.;
+        let bottom = |c: &Cube| c.center[1] - f64::from(c.size[1]) / 2.;
         assert_eq!(bottom(&half), bottom(&full));
         assert_eq!(half.size[1] * 2., full.size[1]);
     }

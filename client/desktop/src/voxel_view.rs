@@ -52,14 +52,14 @@ pub fn fit_fog(gpu: &mut Renderer, radius_chunks: i32) {
 
 /// 把一帧的网格交给渲染器。返回附着空间有没有送来新网格。
 pub fn upload(gpu: &mut Renderer, game: &mut mw_play::VoxelGame, out: &mut FrameOutput) -> bool {
-    gpu.follow(out.camera.eye);
+    gpu.follow(out.camera.eye.into());
     crate::voxel_grid::update(gpu, game, out);
     let sight = gpu.voxels().map_or(0., |(v, _)| v.fog[1]);
     let spaces = game.space_draws(out.camera.eye, sight);
     let news = spaces.frames.iter().any(|s| !s.meshes.is_empty());
     if let Some((voxels, device)) = gpu.voxels() {
         for key in out.removed.drain(..) {
-            voxels.remove(key);
+            voxels.remove(key.map(i64::from));
         }
         if !out.meshes.is_empty() {
             voxels.know_liquids(&game.liquid_tiles());
@@ -94,8 +94,8 @@ pub fn space_marks(game: &mw_play::VoxelGame) -> Vec<(Cube, glam::Quat)> {
     let mut cubes = Vec::new();
     trace(aim.cell, &aim.groups, &mut cubes);
     let turned = |c: Cube| {
-        let (center, size, turn) = aim.put(c.center, c.size);
-        let (center, size) = (center.to_array(), size.to_array());
+        let (center, size, turn) = aim.put(c.center.map(|v| v as f32), c.size);
+        let (center, size) = (center.to_array().map(f64::from), size.to_array());
         (Cube { center, size, ..c }, turn)
     };
     cubes.into_iter().map(turned).collect()
@@ -135,7 +135,7 @@ pub fn stall_cubes(stalls: &[(mw_world::BlockPos, mw_play::stall_marks::StallKin
                 K::Switched => 0x4aa8ff,
             };
             Cube {
-                center: [p.x as f32 + 0.5, p.y as f32 + 1.3, p.z as f32 + 0.5],
+                center: [p.x as f64 + 0.5, p.y as f64 + 1.3, p.z as f64 + 0.5],
                 size: [0.18; 3],
                 color,
                 glow: 1.,
@@ -158,7 +158,7 @@ pub fn face_cubes(marks: &[mw_play::FaceMark]) -> Vec<Cube> {
                 FaceMode::Closed => 0xff4a3c,
             };
             out.push(Cube {
-                center: std::array::from_fn(|i| m.cell[i] as f32 + 0.5 + step[i] as f32 * 0.51),
+                center: std::array::from_fn(|i| m.cell[i] as f64 + 0.5 + step[i] as f64 * 0.51),
                 size: std::array::from_fn(|i| if step[i] == 0 { 0.34 } else { 0.03 }),
                 color,
                 glow: 1.,
@@ -187,7 +187,7 @@ pub fn outline_cubes(min: [i32; 3], max: [i32; 3]) -> Vec<Cube> {
                 center[axis] = lo[axis] + i as f32 * 0.5;
                 (center[u], center[v]) = (corner[0], corner[1]);
                 out.push(Cube {
-                    center,
+                    center: center.map(f64::from),
                     size: [0.07; 3],
                     color: 0x7fe0ff,
                     glow: 1.,

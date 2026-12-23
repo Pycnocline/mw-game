@@ -6,7 +6,7 @@
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PartInstance {
     /// 形状坐标到世界坐标的变换，按行存前三行。
-    pub rows: [[f32; 4]; 3],
+    pub rows: [[f64; 4]; 3],
     /// 方块光与天光，0..=255。
     pub light: [u8; 2],
 }
@@ -15,11 +15,11 @@ pub struct PartInstance {
 pub const PART_BYTES: usize = 52;
 
 impl PartInstance {
-    /// 上传布局：三行小端浮点，再是两份光照和两字节空位。
+    /// 上传布局：三行小端单精度浮点（须先减去渲染原点），再是两份光照和两字节空位。
     pub fn to_bytes(&self) -> [u8; PART_BYTES] {
         let mut out = [0; PART_BYTES];
         for (slot, v) in out.chunks_exact_mut(4).zip(self.rows.iter().flatten()) {
-            slot.copy_from_slice(&v.to_le_bytes());
+            slot.copy_from_slice(&(*v as f32).to_le_bytes());
         }
         out[48..50].copy_from_slice(&self.light);
         out

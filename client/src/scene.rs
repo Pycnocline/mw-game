@@ -18,13 +18,13 @@ mod tests;
 
 #[cfg(feature = "workshop")]
 use crate::world::{Block, Cell, World};
-use glam::Vec3;
+use glam::{DVec3, Vec3};
 #[cfg(feature = "workshop")]
 use serde_json::Value;
 
 /// Immutable scene data, independent of the scheduler and GPU.
 pub struct Frame<'a> {
-    pub eye: Vec3,
+    pub eye: DVec3,
     pub forward: Vec3,
     /// 镜头的上方，不必与 `forward` 垂直。平时是 `Vec3::Y`，在大环上会歪甚至倒过来。
     pub up: Vec3,
@@ -45,7 +45,7 @@ use std::collections::BTreeSet;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Cube {
-    pub center: [f32; 3],
+    pub center: [f64; 3],
     pub size: [f32; 3],
     pub color: u32,
     pub glow: f32,
@@ -111,7 +111,7 @@ impl<'a> Model<'a> {
 
     fn lit(&mut self, center: [f32; 3], size: [f32; 3], color: u32, glow: f32) {
         self.out.push(Cube {
-            center: std::array::from_fn(|i| self.origin[i] + self.scale * center[i]),
+            center: std::array::from_fn(|i| f64::from(self.origin[i] + self.scale * center[i])),
             size: size.map(|x| x * self.scale),
             color,
             glow,

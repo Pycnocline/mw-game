@@ -26,7 +26,7 @@ pub(super) fn pair(game: &VoxelGame, forward: Vec3) -> (Vec<Person>, Vec<Avatar<
                 ..Person::standing(id, feet, yaw)
             };
             let name = Avatar {
-                feet,
+                feet: feet.into(),
                 turn: Default::default(),
                 label: Some(name),
             };

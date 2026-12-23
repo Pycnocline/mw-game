@@ -38,7 +38,7 @@ fn mesh(cells: &Cells, registry: &Registry, slots: &SlotMap) -> Levels {
             LodMesher::new(step).mesh(&world, registry, *c)
         };
         ChunkMesh {
-            key: [c.x, c.y, c.z],
+            key: [i64::from(c.x), i64::from(c.y), i64::from(c.z)],
             // 换档时同一段要当成新内容重传。
             revision: step as u64,
             // 移动的灯还不投影子。

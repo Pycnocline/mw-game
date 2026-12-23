@@ -58,7 +58,7 @@ fn sky_light(x: i32, y: i32, z: i32) -> u8 {
 
 fn mesh(key: [i32; 3]) -> ChunkMesh {
     let mut m = ChunkMesh {
-        key,
+        key: key.map(i64::from),
         revision: 1,
         ..Default::default()
     };

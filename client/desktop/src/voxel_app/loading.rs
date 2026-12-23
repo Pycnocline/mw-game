@@ -253,7 +253,7 @@ impl LoadingScene {
             return Ok(Some(LoadingOutcome::Cancelled));
         }
         let frame = Frame {
-            eye: Vec3::new(0., 10_000., 0.),
+            eye: Vec3::new(0., 10_000., 0.).into(),
             forward: Vec3::new(0., 0.9, 0.436),
             up: Vec3::Y,
             seconds: self.coord.ui.anim_secs(),

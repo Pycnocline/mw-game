@@ -39,7 +39,7 @@ fn main() -> Result<(), String> {
     }
     let eye = Vec3::new(4., 14., -6.);
     let frame = Frame {
-        eye,
+        eye: eye.into(),
         forward: (Vec3::new(24., 7., 20.) - eye).normalize(),
         up: Vec3::Y,
         seconds: 1.0,

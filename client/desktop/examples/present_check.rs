@@ -82,7 +82,7 @@ impl Check {
             glow: 0.,
         }];
         let frame = Frame {
-            eye: Vec3::new(0.02 * t, 4., -4.),
+            eye: Vec3::new(0.02 * t, 4., -4.).into(),
             forward: Vec3::new(0., -0.15, 1.).normalize(),
             up: Vec3::Y,
             seconds: t / 60.,

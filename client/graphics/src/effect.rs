@@ -35,7 +35,7 @@ pub struct FrameInputs {
     pub eye_proj: Mat4,
     pub eye: Vec3,
     /// 渲染原点（x、z，格）：`eye` 和场景里的位置都减过它。自己持有世界坐标数据的通道要照样减。
-    pub origin: [i32; 2],
+    pub origin: [i64; 2],
     /// 指向太阳的单位向量。
     pub sun: Vec3,
     /// 白天亮度，0 到 1。

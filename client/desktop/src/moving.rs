@@ -110,7 +110,7 @@ impl Moving {
             .last
             .replace(now)
             .map_or(0.0, |was| now.duration_since(was).as_secs_f32());
-        self.drops(game, actors, dt, frame.eye.to_array());
+        self.drops(game, actors, dt, frame.eye.as_vec3().to_array());
         let meshes = std::mem::take(&mut self.meshes);
         self.cast.show(gpu, game, &self.people, dt, meshes);
         self.machines(gpu, game, frame);
@@ -141,7 +141,7 @@ impl Moving {
             return;
         };
         let view = Viewpoint {
-            eye: frame.eye,
+            eye: frame.eye.as_vec3(),
             frustum: gpu.frustum(frame),
         };
         crowd.pose(&game.rig_stands_seen(&view), &view, &mut self.parts);

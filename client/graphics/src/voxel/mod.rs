@@ -166,7 +166,7 @@ pub struct VoxelRenderer {
     shadow: Option<shadow::Shadow>,
     shadow_on: bool,
     /// 手里拿着的光源：世界坐标和亮度 0..1。每帧由调用方给，亮度 0 时画面和没有它一样。
-    pub hand_lamp: [f32; 4],
+    pub hand_lamp: [f64; 4],
     /// Distance where fog starts and ends, in blocks.
     pub fog: [f32; 2],
     /// Optional sky override derived from the authoritative environment snapshot.

@@ -45,7 +45,7 @@ fn cutting_hides_the_roof_from_picking_but_not_from_the_world() {
     let redrawn = (0..500).any(|_| {
         std::thread::sleep(std::time::Duration::from_millis(2));
         let out = g.frame(&FrameInput::default(), 0.016);
-        out.meshes.iter().any(|m| m.key == roof) || out.removed.contains(&roof)
+        out.meshes.iter().any(|m| m.key == roof.map(i64::from)) || out.removed.contains(&roof)
     });
     assert!(redrawn, "切开后屋顶区块没有重建网格");
 

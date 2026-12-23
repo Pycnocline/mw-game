@@ -65,7 +65,7 @@ fn shot(r: &mut Renderer, [eye, forward]: [Vec3; 2]) -> Vec<u8> {
         glow: 0.,
     }];
     let frame = Frame {
-        eye,
+        eye: eye.into(),
         forward: forward.normalize(),
         up: Vec3::Y,
         seconds: 1.,

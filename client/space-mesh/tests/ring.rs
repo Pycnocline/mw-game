@@ -59,7 +59,7 @@ fn show(shown: &mut Shown, update: Update) {
         shown.remove(&key);
     }
     for mesh in update.meshes {
-        shown.insert(mesh.key, mesh);
+        shown.insert(mesh.key.map(|v| i32::try_from(v).unwrap()), mesh);
     }
 }
 
@@ -80,7 +80,7 @@ fn whole(space: &Space, r: &Registry) -> (RingMesher, Shown) {
 fn faces(shown: &Shown) -> Vec<[(DVec3, ChunkVertex); 4]> {
     let mut out = Vec::new();
     for mesh in shown.values() {
-        let o = Vec3::from(mesh.origin()).as_dvec3();
+        let o = DVec3::from_array(mesh.origin());
         for q in mesh.opaque.vertices.chunks_exact(4) {
             out.push([0, 1, 2, 3].map(|i| (o + Vec3::from(q[i].pos).as_dvec3(), q[i])));
         }

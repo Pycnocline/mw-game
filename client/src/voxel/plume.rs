@@ -4,7 +4,7 @@
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Plume {
     /// 汽口中心，世界坐标。
-    pub mouth: [f32; 3],
+    pub mouth: [f64; 3],
     /// 汽口半径，格。
     pub radius: f32,
     /// 浓淡，0..=1。

@@ -5,7 +5,7 @@ use serde_json::json;
 fn distant_scenery_never_occupies_editable_cells() {
     for cube in landscape() {
         let [x, y, z] = cube.center;
-        let [w, h, d] = cube.size.map(|v| v * 0.5);
+        let [w, h, d] = cube.size.map(|v| f64::from(v) * 0.5);
         assert!(
             x + w <= -10.
                 || x - w >= 10.

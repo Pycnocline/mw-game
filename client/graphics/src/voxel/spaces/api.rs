@@ -11,8 +11,8 @@ impl VoxelRenderer {
     pub fn place_space(&mut self, device: &Device, id: SpaceId, place: Placement, cut: bool) {
         let mut place = place;
         let [x, z] = self.origin.blocks();
-        place.at.x -= f64::from(x);
-        place.at.z -= f64::from(z);
+        place.at.x -= x as f64;
+        place.at.z -= z as f64;
         let space = self.space(device, id);
         space.place = Some(place);
         if cut {
@@ -38,7 +38,12 @@ impl VoxelRenderer {
     pub fn upload_space(&mut self, device: &Device, id: SpaceId, meshes: &[ChunkMesh]) {
         self.space(device, id);
         for m in meshes {
-            if let Some(old) = self.spaces.all.get(&id).and_then(|s| s.table.get(&m.key)) {
+            let key = [
+                i32::try_from(m.key[0]).expect("space chunk x out of i32 range"),
+                i32::try_from(m.key[1]).expect("space chunk y out of i32 range"),
+                i32::try_from(m.key[2]).expect("space chunk z out of i32 range"),
+            ];
+            if let Some(old) = self.spaces.all.get(&id).and_then(|s| s.table.get(&key)) {
                 if old.revision == m.revision {
                     continue;
                 }
@@ -46,7 +51,7 @@ impl VoxelRenderer {
             }
             let chunk = self.store(device, m);
             if let Some(space) = self.spaces.all.get_mut(&id) {
-                space.table.insert(m.key, chunk);
+                space.table.insert(key, chunk);
             }
         }
     }

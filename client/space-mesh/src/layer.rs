@@ -91,7 +91,7 @@ impl Layer {
             return None;
         }
         Some(ChunkMesh {
-            key,
+            key: key.map(i64::from),
             revision,
             opaque: join(faces.iter().map(|f| &f[0])),
             translucent: join(faces.iter().map(|f| &f[1])),

@@ -43,7 +43,7 @@ fn heavy(key: [i32; 3]) -> ChunkMesh {
     let whole = &cargo()[0].opaque;
     one.vertices.extend([whole.vertices[0]; 4]);
     let mut mesh = ChunkMesh {
-        key,
+        key: key.map(i64::from),
         revision: 1,
         ..Default::default()
     };
@@ -157,12 +157,18 @@ fn water_in_a_grid_looks_the_same_as_water_in_the_world() {
 }
 
 fn put_part(gpu: &mut Renderer, x: Option<f32>) {
-    let row = |axis: usize, at: f32| {
-        std::array::from_fn(|i| if i == 3 { at } else { f32::from(i == axis) })
+    let row = |axis: usize, at: f64| {
+        std::array::from_fn(|i| {
+            if i == 3 {
+                at
+            } else {
+                f64::from(u8::from(i == axis))
+            }
+        })
     };
     let instances: Vec<_> = x
         .map(|x| PartInstance {
-            rows: [row(0, x), row(1, 18.), row(2, 10.)],
+            rows: [row(0, x.into()), row(1, 18.), row(2, 10.)],
             light: [0, 255],
         })
         .into_iter()

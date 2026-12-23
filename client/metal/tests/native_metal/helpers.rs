@@ -74,7 +74,7 @@ pub(crate) fn sample_voxel_quad(z: f32, color: [f32; 4]) -> (Vec<VoxelVertex>, V
 
 pub(crate) fn make_frame<'a>(eye: Vec3, seconds: f32, cubes: &'a [Cube]) -> Frame<'a> {
     Frame {
-        eye,
+        eye: eye.into(),
         forward: Vec3::NEG_Z,
         up: Vec3::Y,
         seconds,

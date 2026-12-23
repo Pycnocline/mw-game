@@ -106,12 +106,12 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
         let p = placed(m, 0.);
         let key = IVec3::from_array(p.at.map(|v| v as i32)).div_euclid(IVec3::splat(CHUNK));
         let mesh = meshes.entry(key.to_array()).or_insert_with(|| ChunkMesh {
-            key: key.to_array(),
+            key: key.to_array().map(i64::from),
             ..Default::default()
         });
         mesh.revision += 1_000_000;
         let origin = mesh.origin();
-        rigs[&m.rig].still(&p, origin, &slots, &mut mesh.opaque);
+        rigs[&m.rig].still(&p, origin.map(|v| v as f32), &slots, &mut mesh.opaque);
     }
     if let Some((voxels, device)) = gpu.voxels() {
         voxels.upload(device, &meshes.values().cloned().collect::<Vec<_>>());
@@ -216,7 +216,7 @@ fn draw(
         ..Default::default()
     };
     let frame = Frame {
-        eye,
+        eye: eye.into(),
         forward: (target - eye).normalize(),
         up: Vec3::Y,
         seconds,
@@ -261,7 +261,11 @@ fn settle(game: &mut VoxelGame, gpu: &mut Renderer, keep: &mut BTreeMap<[i32; 3]
     while calm < 30 && Instant::now() < deadline {
         let mut out = game.frame(&FrameInput::default(), 1. / 60.);
         out.removed.iter().for_each(|k| drop(keep.remove(k)));
-        keep.extend(out.meshes.iter().map(|m| (m.key, m.clone())));
+        keep.extend(
+            out.meshes
+                .iter()
+                .map(|m| (m.key.map(|v| i32::try_from(v).unwrap()), m.clone())),
+        );
         view::upload(gpu, game, &mut out);
         let s = game.stats();
         let busy = s.generating + s.meshing + s.lighting > 0

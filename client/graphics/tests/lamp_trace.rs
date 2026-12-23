@@ -64,7 +64,7 @@ fn plate(r: &mut Renderer, glow: u8) {
 fn shot(r: &mut Renderer) -> Vec<i32> {
     let frame = Frame {
         up: Vec3::Y,
-        eye: Vec3::new(8., 10., -2.),
+        eye: Vec3::new(8., 10., -2.).into(),
         forward: Vec3::new(0., -0.7, 0.8).normalize(),
         seconds: 1.,
         landscape: &[],

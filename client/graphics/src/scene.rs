@@ -140,7 +140,7 @@ impl Renderer {
             self.structures.draw(&mut pass);
         }
         for (cube, _) in &mut self.avatars {
-            cube.center = self.origin.local(cube.center.into()).to_array();
+            cube.center = self.origin.local_dvec3(cube.center.into()).to_array();
         }
         self.moving
             .upload_moving(&s.device, &s.queue, frame.moving, &self.avatars);

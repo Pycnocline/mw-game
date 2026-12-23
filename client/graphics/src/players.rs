@@ -2,13 +2,13 @@
 //! `mw_scene::voxel::figure`。
 use crate::{view::Lens, Frame, Renderer};
 use egui::{Color32, FontId, Rect};
-use glam::{Quat, Vec3};
+use glam::{DVec3, Quat, Vec3};
 use mw_scene::scene::Cube;
 
 /// 一名玩家头顶的姓名挂在哪。
 pub struct Avatar<'a> {
     /// 脚底中心。
-    pub feet: Vec3,
+    pub feet: DVec3,
     /// 脚下的地面怎么歪：站在会转的结构上时头朝哪，平地是不转。
     pub turn: Quat,
     /// 遮挡、太远时不绘制姓名。
@@ -38,7 +38,8 @@ pub fn draw_names(ctx: &egui::Context, frame: &Frame<'_>, players: &[Avatar<'_>]
         let Some(name) = player.label else {
             continue;
         };
-        let point = camera * (player.feet - frame.eye + player.turn * Vec3::Y * 1.99).extend(1.);
+        let point = camera
+            * ((player.feet - frame.eye).as_vec3() + player.turn * Vec3::Y * 1.99).extend(1.);
         if point.w <= 0. || point.z < 0. || point.z > point.w {
             continue;
         }

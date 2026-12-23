@@ -187,7 +187,7 @@ impl Sequence {
             -0.13
         };
         Frame {
-            eye,
+            eye: eye.into(),
             forward: Vec3::new(yaw.sin(), pitch, -yaw.cos()).normalize(),
             up: Vec3::Y,
             seconds: time + (self.seed % 997) as f32 / 60.,

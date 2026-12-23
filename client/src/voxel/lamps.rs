@@ -13,7 +13,7 @@ const OUT: f32 = 0.65;
 /// 一盏灯。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Lamp {
-    /// 世界坐标。一般在方块中心；整格的灯嵌在墙里、地里时挪到露出来的那一面外边，见 `shown_sides`。
+    /// 区块内局部坐标（相对所在区块的 (0, 0, 0) 角）。一般在方块中心；整格的灯嵌在墙里、地里时挪到露出来的那一面外边，见 `shown_sides`。
     pub at: [f32; 3],
     /// 光的颜色（显示编码），白色表示没有特意指定。
     pub color: [u8; 3],
@@ -46,10 +46,9 @@ pub fn lamps_in(world: &dyn BlockAccess, pos: ChunkPos, registry: &dyn BlockRegi
         } else {
             vec![[0; 3]]
         };
-        let block = [at.x, at.y, at.z];
         let cell = &mut cells[x / CELL + (z / CELL + y / CELL * edge) * edge];
         cell.extend(places.into_iter().map(|side| Lamp {
-            at: block.map(|v| v as f32 + 0.5),
+            at: [x, y, z].map(|v| v as f32 + 0.5),
             color: registry.emission_color(id),
             level,
             side,
@@ -157,7 +156,7 @@ mod tests {
             ([5, 5, 5], "base:stone"),
         ]);
         assert_eq!(found.len(), 2);
-        assert_eq!((found[0].at, found[0].level), ([-14.5, 34.5, 3.5], 14));
+        assert_eq!((found[0].at, found[0].level), ([1.5, 2.5, 3.5], 14));
         assert_eq!((found[1].color, found[1].level), ([40, 255, 60], 9));
         assert!(lit(&[([5, 5, 5], "base:stone")]).is_empty());
     }
@@ -168,18 +167,18 @@ mod tests {
         let around = [[1, 0, 1], [0, 1, 1], [2, 1, 1], [1, 1, 0], [1, 1, 2]];
         let mut blocks: Vec<_> = around.map(|at| (at, "base:stone")).into();
         blocks.push(([1, 1, 1], "base:green"));
-        assert_eq!(lit(&blocks)[0].at, [-14.5, 33.5 + OUT, 1.5]);
+        assert_eq!(lit(&blocks)[0].at, [1.5, 1.5 + OUT, 1.5]);
         // 底下挖空了，两边各一盏。
         let hollow = lit(&blocks[1..])
             .iter()
             .map(|l| l.at[1])
             .collect::<Vec<_>>();
-        assert_eq!(hollow, [33.5 - OUT, 33.5 + OUT]);
+        assert_eq!(hollow, [1.5 - OUT, 1.5 + OUT]);
         // 摆在地上的不挪，顶上也盖住的也不挪。
         let stood = [([1, 0, 1], "base:stone"), ([1, 1, 1], "base:green")];
-        assert_eq!(lit(&stood)[0].at, [-14.5, 33.5, 1.5]);
+        assert_eq!(lit(&stood)[0].at, [1.5, 1.5, 1.5]);
         blocks.push(([1, 2, 1], "base:stone"));
-        assert_eq!(lit(&blocks)[0].at, [-14.5, 33.5, 1.5]);
+        assert_eq!(lit(&blocks)[0].at, [1.5, 1.5, 1.5]);
     }
 
     #[test]
@@ -187,7 +186,7 @@ mod tests {
         let pool: Vec<_> = (0..16).map(|i| ([i % 4, 0, i / 4], "base:torch")).collect();
         let found = lit(&pool);
         assert_eq!(found.len(), 1);
-        assert_eq!(found[0].at[1], 32.5);
+        assert_eq!(found[0].at[1], 0.5);
         // 两支挨着的不合并。
         assert_eq!(lit(&pool[..2]).len(), 2);
     }

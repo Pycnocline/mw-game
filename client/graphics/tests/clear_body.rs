@@ -70,7 +70,7 @@ fn shot(r: &mut Renderer, name: &str, scene: &ChunkMesh, moving: &[Cube]) -> ([f
     v.upload(device, std::slice::from_ref(scene));
     let path = std::env::temp_dir().join(format!("mw-clear-{}-{name}.png", std::process::id()));
     let frame = Frame {
-        eye: Vec3::new(8., 9., 5.),
+        eye: Vec3::new(8., 9., 5.).into(),
         forward: Vec3::new(0., -1., 0.4),
         up: Vec3::Y,
         seconds: 1.,

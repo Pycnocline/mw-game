@@ -194,8 +194,9 @@ impl ChunkStreamer {
                 self.metrics.on_meshed(pos);
                 if self.live.remove(&pos) {
                     let key = [pos.x, pos.y, pos.z];
+                    let key64 = key.map(i64::from);
                     // 这一帧刚收到的旧网格不能再上屏。
-                    out.meshes.retain(|m| m.key != key);
+                    out.meshes.retain(|m| m.key != key64);
                     out.removed.push(key);
                 }
                 continue;

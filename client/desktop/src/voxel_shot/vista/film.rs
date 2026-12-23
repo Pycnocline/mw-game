@@ -57,16 +57,16 @@ impl Film {
             let cubes = super::carts(game);
             let mut frame = camera(at, &cubes, (0., 0.));
             let ahead = (frame.forward * Vec3::new(1., 0., 1.)).normalize_or_zero();
-            frame.eye += ahead * self.pace * t + Vec3::Y * self.lift;
+            frame.eye += (ahead * self.pace * t + Vec3::Y * self.lift).as_dvec3();
             frame.forward =
                 glam::Quat::from_rotation_y(-(self.turn * t).to_radians()) * frame.forward;
             frame.seconds = t;
             // 和游戏一样每帧送：换渲染原点后体素网格要重写。
-            out.camera.eye = frame.eye;
+            out.camera.eye = frame.eye.as_vec3();
             crate::voxel_view::upload(gpu, game, &mut out);
             // 机器、掉落物和生物也跟着动。
             moving.draw(gpu, game, &[], &frame);
-            weather.update(gpu, game, frame.eye, 1. / self.rate);
+            weather.update(gpu, game, frame.eye.as_vec3(), 1. / self.rate);
             if let Some(sky) = gpu.voxels().and_then(|(v, _)| v.sky_override.as_mut()) {
                 let [dust, heaps, veils] = at.mood;
                 sky.mood = Mood {

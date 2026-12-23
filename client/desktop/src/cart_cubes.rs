@@ -23,7 +23,7 @@ pub fn cart_cubes(carts: &[CartMark]) -> Vec<Cube> {
 /// 以 `at` 为原点摆一块。
 fn part(at: [f32; 3], off: [f32; 3], size: [f32; 3], color: u32, glow: f32) -> Cube {
     Cube {
-        center: [0, 1, 2].map(|i| at[i] + off[i]),
+        center: [0, 1, 2].map(|i| f64::from(at[i] + off[i])),
         size,
         color,
         glow,

@@ -108,7 +108,7 @@ fn shot(r: &mut Renderer) -> Vec<u8> {
     let name = format!("mw-traced-{}-{shot}.png", std::process::id());
     let path = std::env::temp_dir().join(name);
     let frame = Frame {
-        eye: Vec3::new(8., 4., 0.),
+        eye: Vec3::new(8., 4., 0.).into(),
         forward: Vec3::new(0., -0.7, 0.7),
         up: Vec3::Y,
         seconds: 1.,

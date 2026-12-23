@@ -81,10 +81,10 @@ impl Clock {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Pod, Zeroable)]
 struct Line([f32; 4]);
 
-fn lines(origin: [i32; 2], seconds: f64) -> [[Line; 2]; COUNT] {
+fn lines(origin: [i64; 2], seconds: f64) -> [[Line; 2]; COUNT] {
     let mut out = [[Line::default(); 2]; COUNT];
     for (slot, (_, [c, s], wide, speed)) in out.iter_mut().zip(&GRAINS) {
-        let shift = [0, 1].map(|i| f64::from(origin[i]) * UNIT + DRIFT[i] * speed * seconds);
+        let shift = [0, 1].map(|i| origin[i] as f64 * UNIT + DRIFT[i] * speed * seconds);
         *slot = [([*c, *s], wide[0]), ([-*s, *c], wide[1])].map(|(way, wide)| {
             let way = way.map(|v| v / wide);
             let phase = (way[0] * shift[0] + way[1] * shift[1]).rem_euclid(1.);
@@ -116,7 +116,7 @@ impl Grains {
     }
 
     /// `origin` 是渲染原点，单位 4096 格。
-    pub fn write(&self, queue: &Queue, origin: [i32; 2], seconds: f64) {
+    pub fn write(&self, queue: &Queue, origin: [i64; 2], seconds: f64) {
         queue.write_buffer(&self.0, 0, bytemuck::cast_slice(&lines(origin, seconds)));
     }
 
@@ -176,7 +176,7 @@ mod tests {
             for (i, pair) in lines(origin, 40_000.).iter().enumerate() {
                 let (name, [c, s], wide, speed) = &GRAINS[i];
                 let w = [0, 1].map(|k| {
-                    f64::from(p[k]) + f64::from(origin[k]) * UNIT + DRIFT[k] * speed * 40_000.
+                    f64::from(p[k]) + origin[k] as f64 * UNIT + DRIFT[k] * speed * 40_000.
                 });
                 let want = [
                     (w[0] * c + w[1] * s) / wide[0],

@@ -51,8 +51,18 @@ impl Roster {
         let mut near: Vec<(f32, Lamp)> = (0..table.len() as u32)
             .filter(|&slot| !table.chunk(slot).lamps.is_empty())
             .filter(|&slot| select::distance_sq(table, slot, eye) < (REACH + 14.).powi(2))
-            .flat_map(|slot| &table.chunk(slot).lamps)
-            .map(|lamp| (rank(lamp, eye), *lamp))
+            .flat_map(|slot| {
+                let origin = table.origins()[slot as usize];
+                table.chunk(slot).lamps.iter().map(move |lamp| Lamp {
+                    at: [
+                        origin[0] + lamp.at[0],
+                        origin[1] + lamp.at[1],
+                        origin[2] + lamp.at[2],
+                    ],
+                    ..*lamp
+                })
+            })
+            .map(|lamp| (rank(&lamp, eye), lamp))
             .filter(|(away, _)| *away < REACH)
             .collect();
         near.sort_by(|a, b| {

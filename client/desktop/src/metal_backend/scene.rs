@@ -80,7 +80,7 @@ pub(super) fn demo_frame<'a>(
     cubes: &'a [Cube],
 ) -> Frame<'a> {
     Frame {
-        eye,
+        eye: eye.into(),
         forward,
         up: Vec3::Y,
         seconds,

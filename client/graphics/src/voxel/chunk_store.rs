@@ -93,17 +93,16 @@ impl VoxelRenderer {
     /// Adds or replaces chunks whose revision changed; unchanged ones are skipped.
     pub fn upload(&mut self, device: &Device, meshes: &[ChunkMesh]) {
         for m in meshes {
-            let key = self.origin.chunk(m.key);
+            let Some(key) = self.origin.try_chunk(m.key) else {
+                continue;
+            };
             let same = |c: &GpuChunk| c.revision == m.revision;
             if self.chunks.get(&key).is_some_and(same) {
                 continue;
             }
             self.free_slices(key);
             self.water.levels.learn(key, &m.translucent);
-            let mut chunk = self.store(device, m);
-            for lamp in &mut chunk.lamps {
-                lamp.at = self.origin.local(lamp.at.into()).to_array();
-            }
+            let chunk = self.store(device, m);
             self.chunks.insert(key, chunk);
             self.shadow_changed(ChunkChange::Uploaded(key));
         }
@@ -138,8 +137,10 @@ impl VoxelRenderer {
         }
     }
 
-    pub fn remove(&mut self, key: [i32; 3]) {
-        self.remove_local(self.origin.chunk(key));
+    pub fn remove(&mut self, key: [i64; 3]) {
+        if let Some(local) = self.origin.try_chunk(key) {
+            self.remove_local(local);
+        }
     }
 
     fn remove_local(&mut self, key: [i32; 3]) {
@@ -157,11 +158,11 @@ impl VoxelRenderer {
         let meshes = if self.origin == Default::default() {
             meshes
         } else {
-            let moved = |m: &ChunkMesh| ChunkMesh {
-                key: self.origin.chunk(m.key),
-                ..m.clone()
+            let moved = |m: &ChunkMesh| {
+                let key = self.origin.try_chunk(m.key)?.map(i64::from);
+                Some(ChunkMesh { key, ..m.clone() })
             };
-            local = meshes.iter().map(moved).collect();
+            local = meshes.iter().filter_map(moved).collect();
             &local
         };
         self.dynamic
@@ -216,8 +217,10 @@ impl VoxelRenderer {
     }
 
     /// 指定区块坐标是否已上传地形网格。
-    pub fn has_uploaded_chunk(&self, key: [i32; 3]) -> bool {
-        self.chunks.get(&self.origin.chunk(key)).is_some()
+    pub fn has_uploaded_chunk(&self, key: [i64; 3]) -> bool {
+        self.origin
+            .try_chunk(key)
+            .is_some_and(|local| self.chunks.get(&local).is_some())
     }
 
     /// 返回上一帧的体素渲染统计结果（`draw` 尚未执行时读到的是上一帧数据），并刷新当前实时 `Arena` 页数与占用。
@@ -233,7 +236,7 @@ impl VoxelRenderer {
 
     /// 检查给定目标区块集合是否均已进入本次绘制队列，或位于视锥之外（可剔除）。
     /// 每次现建集合，供基准核对用；在 `draw` 之后、下一次增删区块之前调用。
-    pub fn all_drawn_or_culled(&self, targets: &[[i32; 3]], frustum: &Frustum) -> bool {
+    pub fn all_drawn_or_culled(&self, targets: &[[i64; 3]], frustum: &Frustum) -> bool {
         let keys = self.chunks.keys();
         let drawn = self
             .selection
@@ -247,12 +250,12 @@ impl VoxelRenderer {
 
 /// 基于哈希集合的 O(1) 可见/已绘判定，供 `all_drawn_or_culled` 与单元测试复用。
 pub(super) fn all_drawn_or_culled_in(
-    drawn: &HashSet<[i32; 3]>,
-    targets: &[[i32; 3]],
+    drawn: &HashSet<[i64; 3]>,
+    targets: &[[i64; 3]],
     frustum: &Frustum,
 ) -> bool {
     targets.iter().all(|key| {
-        let o = key.map(|v| (v * 16) as f32);
+        let o = key.map(|v| (v as f64 * 16.) as f32);
         !frustum.intersects_aabb(o, o.map(|v| v + 16.)) || drawn.contains(key)
     })
 }

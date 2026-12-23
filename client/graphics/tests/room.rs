@@ -45,7 +45,7 @@ fn pond(r: &mut Renderer) {
 
 fn draw(r: &mut Renderer) {
     let frame = Frame {
-        eye: Vec3::new(8., 8., -6.),
+        eye: Vec3::new(8., 8., -6.).into(),
         forward: Vec3::new(0., -0.4, 0.9).normalize(),
         up: Vec3::Y,
         seconds: 0.,

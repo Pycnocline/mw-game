@@ -14,7 +14,7 @@ pub(super) fn turned(view: &View, eye: Vec3, height: f32) -> Lens {
     // 投影矩阵前两行的长度是半视野正切的倒数。
     let half = Vec2::new(1. / row(0).length(), 1. / row(1).length()) * ROOM;
     Lens {
-        eye: Vec3::new(eye.x, 2. * height - eye.y, eye.z),
+        eye: Vec3::new(eye.x, 2. * height - eye.y, eye.z).into(),
         forward: Vec3::new(forward.x, -forward.y, forward.z),
         // 镜头歪着时倒影跟着歪，盖住的范围才一样；反过来取，画面不上下颠倒。
         up: Vec3::new(-up.x, up.y, -up.z),
@@ -48,7 +48,7 @@ mod tests {
 
     fn looking(eye: Vec3, forward: Vec3, up: Vec3) -> View {
         let lens = Lens {
-            eye,
+            eye: eye.into(),
             forward,
             up,
             fovy: 1.2,
@@ -109,7 +109,7 @@ mod tests {
             eye,
             62.9,
         );
-        let f = Frustum::from_view_proj(kept(lens.view_proj(), lens.eye, 62.9));
+        let f = Frustum::from_view_proj(kept(lens.view_proj(), lens.eye.as_vec3(), 62.9));
         assert!(!f.intersects_aabb([0., 32., -64.], [16., 48., -48.]));
         assert!(f.intersects_aabb([0., 48., -64.], [16., 64., -48.]));
         assert!(f.intersects_aabb([0., 64., -900.], [16., 80., -884.]));
@@ -134,7 +134,7 @@ mod tests {
             let eye = Vec3::new(8., 62.9 - depth, 8.);
             let ahead = Vec3::new(0., 0.2, -1.).normalize();
             let lens = turned(&looking(eye, ahead, Vec3::Y), eye, 62.9);
-            let f = Frustum::from_view_proj(kept(lens.view_proj(), lens.eye, 62.9));
+            let f = Frustum::from_view_proj(kept(lens.view_proj(), lens.eye.as_vec3(), 62.9));
             assert!(f.intersects_aabb([0., 32., -64.], [16., 48., -48.]));
             assert!(f.intersects_aabb([0., 48., -64.], [16., 64., -48.]));
             assert!(!f.intersects_aabb([0., 64., -64.], [16., 80., -48.]));

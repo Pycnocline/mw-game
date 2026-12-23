@@ -79,7 +79,7 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
         }
         for m in &out.meshes {
             if !m.opaque.is_empty() || !m.translucent.is_empty() {
-                non_empty_keys.insert(m.key);
+                non_empty_keys.insert(m.key.map(|v| i32::try_from(v).unwrap()));
             }
         }
         view::upload(&mut rc.shell.gpu, &mut game, &mut out);
@@ -88,7 +88,7 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
         let full = egui_ctx.run_ui(raw, |_| {});
         let forward = game.player().look.direction();
         let frame = Frame {
-            eye: out.camera.eye,
+            eye: out.camera.eye.into(),
             forward,
             up: Vec3::Y,
             seconds: t0.elapsed().as_secs_f32(),
@@ -116,8 +116,11 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
             Some((v, _)) => {
                 let keys: Vec<[i32; 3]> = non_empty_keys.iter().copied().collect();
                 (
-                    keys.iter().all(|&k| v.has_uploaded_chunk(k)),
-                    v.all_drawn_or_culled(&keys, &frustum),
+                    keys.iter().all(|&k| v.has_uploaded_chunk(k.map(i64::from))),
+                    v.all_drawn_or_culled(
+                        &keys.iter().map(|k| k.map(i64::from)).collect::<Vec<_>>(),
+                        &frustum,
+                    ),
                     v.uploaded_chunk_count(),
                 )
             }

@@ -183,7 +183,7 @@ mod tests {
             flags: 0,
         };
         ChunkMesh {
-            key,
+            key: key.map(i64::from),
             revision: 1,
             opaque: MeshPart {
                 vertices: vec![v(x), v(x + 1.0), v(x + 2.0)],

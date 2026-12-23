@@ -49,10 +49,11 @@ impl Renderer {
         let images = &self.stage.targets;
         let sky = DayCycle::new(self.time_of_day).state();
         let far_sea = self.effects.iter().find_map(|(_, e)| e.far_sea());
+        let eye = frame.eye.as_vec3();
         let voxels = self.voxel.as_mut().filter(|v| v.has_chunks()).map(|v| {
             v.use_wide_pipelines(wide);
             v.set_far_sea(far_sea);
-            v.prepare(&s.device, &s.queue, view, frame.eye, frame.seconds, &sky);
+            v.prepare(&s.device, &s.queue, view, eye, frame.seconds, &sky);
             v.paint_heavens(&s.device, encoder);
             if let Some(day) = v.daylight() {
                 let lit = Lit::by_day(day);
@@ -60,7 +61,7 @@ impl Renderer {
                     .write_buffer(&self.pipelines.camera, Lit::OFFSET, bytes_of(&lit));
             }
             v.draw_shadow(encoder, s.timer.as_ref());
-            v.draw_lamps(encoder, frame.eye, s.timer.as_ref());
+            v.draw_lamps(encoder, eye, s.timer.as_ref());
             v.fit_clouds(&s.device, images.render);
             let late = v.caps().deferred;
             if !late {
@@ -77,7 +78,7 @@ impl Renderer {
                     let read = [&scene.texture, &images.depth.texture];
                     v.prepare_clear(&s.device, read);
                     v.water_grid(self.grid.as_ref());
-                    v.prepare_water(&s.device, encoder, read, view, frame.eye);
+                    v.prepare_water(&s.device, encoder, read, view, eye);
                     if let Some(t) = &s.timer {
                         t.mark(encoder, "waves");
                     }
@@ -97,7 +98,7 @@ impl Renderer {
             samples: images.depth.texture.sample_count(),
             size: images.render,
             eye_proj: view.eye_proj,
-            eye: frame.eye,
+            eye,
             origin: self.origin.blocks(),
             sun: sky.sun_dir.into(),
             daylight: sky.daylight,
@@ -121,7 +122,7 @@ impl Renderer {
             || !self.effects.is_empty()
             || self.peek.on();
         let mut culled = voxels.zip(self.culler.as_mut()).and_then(|(v, culler)| {
-            let input = v.cull_frame(view.eye_proj, frame.eye)?;
+            let input = v.cull_frame(view.eye_proj, eye)?;
             let first = culler.first(&s.device, &s.queue, encoder, &input);
             Some((v, culler, input, first))
         });

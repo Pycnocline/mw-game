@@ -24,7 +24,12 @@ pub fn set_crack(gpu: &mut Renderer, out: &FrameOutput, game: &mw_play::VoxelGam
                 let world = aim.put(mid, [0.; 3]).0.floor().as_ivec3().to_array();
                 face_light(world, [0; 3])
             })?;
-            ov.transform_with(|p| aim.put(p, [0.; 3]).0.to_array());
+            ov.transform_with(|p| {
+                aim.put(p.map(|v| v as f32), [0.; 3])
+                    .0
+                    .to_array()
+                    .map(f64::from)
+            });
             Some(ov)
         })
     } else if let (Some(hit), mw_player::MiningEvent::Progress { fraction, .. }) =

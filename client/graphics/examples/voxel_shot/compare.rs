@@ -57,7 +57,7 @@ fn draw(r: &mut Renderer, shot: Shot, left: u32, out: &Path) -> Result<(), Strin
     let target = Vec3::new(24. + 0.05 * walked, 7., 20.);
     let along = 12. - 0.12 * t;
     let cube = |x: f32, color| Cube {
-        center: [x, 13., 4.],
+        center: [x.into(), 13., 4.],
         size: [1.; 3],
         color,
         glow: 0.1,
@@ -80,7 +80,7 @@ fn draw(r: &mut Renderer, shot: Shot, left: u32, out: &Path) -> Result<(), Strin
     let (v, device) = r.voxels().unwrap();
     v.set_dynamic(device, &[body]);
     let frame = Frame {
-        eye,
+        eye: eye.into(),
         forward: (target - eye).normalize(),
         up: Vec3::Y,
         seconds: 1.,

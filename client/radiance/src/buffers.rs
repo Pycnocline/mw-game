@@ -48,7 +48,7 @@ pub struct Camera {
     eye_proj: [f32; 16],
     eye: [f32; 4],
     /// `eye` 减过的渲染原点，x、z，格。
-    origin: [i32; 2],
+    origin: [i64; 2],
 }
 
 impl Camera {
@@ -62,7 +62,7 @@ impl Camera {
 
     /// 换成减去 `origin` 的坐标，渲染原点挪动的那一帧才对得上。
     /// 探针的键按 1024 格循环，能整除原点的步长，不用跟着换。
-    pub fn seen_from(mut self, origin: [i32; 2]) -> Self {
+    pub fn seen_from(mut self, origin: [i64; 2]) -> Self {
         for (axis, at) in [(0, 0), (2, 1)] {
             self.eye[axis] += self.origin[at].wrapping_sub(origin[at]) as f32;
         }

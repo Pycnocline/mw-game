@@ -69,7 +69,7 @@ fn build(reach: [i32; 3], at: fn([i32; 3]) -> Option<u16>) -> (Vec<ChunkMesh>, u
                 continue;
             }
             let mesh = out.entry(key).or_insert_with(|| ChunkMesh {
-                key,
+                key: key.map(i64::from),
                 revision: 1,
                 ..Default::default()
             });
@@ -138,7 +138,7 @@ fn arrange(r: &mut Renderer, cars: u32, step: u32) {
 fn draw(r: &mut Renderer, file: Option<&Path>) -> f32 {
     let eye = Vec3::new(70., 60., 150.);
     let frame = Frame {
-        eye,
+        eye: eye.into(),
         forward: (Vec3::new(0., 78., 0.) - eye).normalize(),
         up: Vec3::Y,
         seconds: 0.,

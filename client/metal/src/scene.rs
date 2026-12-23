@@ -258,7 +258,7 @@ fn pack_cube(c: &Cube) -> CubeInstance {
     let g = ((c.color >> 8) & 0xff) as f32 / 255.0;
     let b = (c.color & 0xff) as f32 / 255.0;
     CubeInstance {
-        center: c.center,
+        center: c.center.map(|v| v as f32),
         size: c.size,
         color: [r, g, b, c.glow],
     }

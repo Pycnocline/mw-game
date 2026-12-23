@@ -104,11 +104,11 @@ pub fn pool() -> Vec<ChunkMesh> {
 /// 把格子里的网格按摆放转成静止区块。顶点相对新区块的原点，可以超出 0..16。
 pub fn settled(meshes: &[ChunkMesh], place: Placement) -> Vec<ChunkMesh> {
     let turn = DMat3::from_quat(place.turn);
-    let out = |p: [f32; 3], key: [i32; 3]| {
-        let p = DVec3::from(Vec3::from(p)) + DVec3::from(key.map(|v| f64::from(v * 16)));
+    let out = |p: [f32; 3], key: [i64; 3]| {
+        let p = DVec3::from(Vec3::from(p)) + DVec3::from(key.map(|v| (v * 16) as f64));
         (place.at + turn * p).round()
     };
-    let part = |part: &MeshPart, key: [i32; 3], to: [i32; 3]| MeshPart {
+    let part = |part: &MeshPart, key: [i64; 3], to: [i64; 3]| MeshPart {
         vertices: part
             .vertices
             .iter()
@@ -118,7 +118,7 @@ pub fn settled(meshes: &[ChunkMesh], place: Placement) -> Vec<ChunkMesh> {
                     .iter()
                     .position(|m| n.distance(Vec3::from(*m).into()) < 1e-6)
                     .expect("只用四分之一圈的倍数");
-                let world = out(v.pos, key) - DVec3::from(to.map(|v| f64::from(v * 16)));
+                let world = out(v.pos, key) - DVec3::from(to.map(|v| (v * 16) as f64));
                 ChunkVertex {
                     pos: world.as_vec3().to_array(),
                     normal: side as u8,
@@ -132,7 +132,7 @@ pub fn settled(meshes: &[ChunkMesh], place: Placement) -> Vec<ChunkMesh> {
         .iter()
         .map(|m| {
             // 以转过来的区块中心所在的区块为新区块。
-            let to = (out([8.; 3], m.key) / 16.).floor().as_ivec3().to_array();
+            let to = (out([8.; 3], m.key) / 16.).floor().as_i64vec3().to_array();
             ChunkMesh {
                 key: to,
                 revision: 1,
@@ -181,7 +181,7 @@ pub fn shoot(gpu: &mut Renderer) -> Vec<u8> {
     let file: PathBuf = std::env::temp_dir().join(name);
     let eye = Vec3::new(30., 34., 46.);
     let frame = Frame {
-        eye,
+        eye: eye.into(),
         forward: (Vec3::new(2., 8., 0.) - eye).normalize(),
         up: Vec3::Y,
         seconds: 0.,

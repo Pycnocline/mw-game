@@ -84,7 +84,7 @@ fn shot(r: &mut Renderer, name: &str, scene: &ChunkMesh) -> [f32; 3] {
     v.upload(device, std::slice::from_ref(scene));
     let path = std::env::temp_dir().join(format!("mw-stained-{}-{name}.png", std::process::id()));
     let frame = Frame {
-        eye: Vec3::new(8., 5., 7.),
+        eye: Vec3::new(8., 5., 7.).into(),
         forward: Vec3::new(0., -1., 0.2),
         up: Vec3::Y,
         seconds: 1.,

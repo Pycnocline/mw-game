@@ -61,7 +61,12 @@ impl Hand {
         let glow = block.map_or(0., |b| game.held_emission(b));
         let feet_eye = game.player().body.pos + Vec3::Y * game.player().body.eye_height;
         let sun_dir = gpu.voxels().and_then(|(v, _)| {
-            v.hand_lamp = [feet_eye.x, feet_eye.y, feet_eye.z, glow];
+            v.hand_lamp = [
+                f64::from(feet_eye.x),
+                f64::from(feet_eye.y),
+                f64::from(feet_eye.z),
+                f64::from(glow),
+            ];
             v.sky_override.map(|s| Vec3::from(s.sun_dir))
         });
         let pose = self.motion.step(&held::Input { key, ..view.input });

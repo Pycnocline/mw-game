@@ -83,7 +83,7 @@ fn route_switches_leave_the_default_and_animation_clock_alone() {
         assert_eq!(motion.frame(0).eye == motion.frame(31).eye, seed == 2400);
     }
     let stress = make(2562, Route::Stress);
-    assert_eq!(stress.frame(0).eye.x, 1.6);
+    assert_eq!(stress.frame(0).eye.x, f64::from(1.6_f32));
     assert_eq!(stress.frame(31).eye.z, 8.);
     assert!(stress.frame(31).eye.x < -1.5);
 }

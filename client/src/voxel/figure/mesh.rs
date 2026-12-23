@@ -166,7 +166,7 @@ pub fn figure_meshes(figures: &[FigureDraw], revision: u64) -> Vec<ChunkMesh> {
             .map(|v| (v / CHUNK as f32).floor() as i32);
         let origin = Vec3::from(key.map(|k| (k * CHUNK) as f32));
         let mesh = by_chunk.entry(key).or_insert_with(|| ChunkMesh {
-            key,
+            key: key.map(i64::from),
             revision,
             ..ChunkMesh::default()
         });

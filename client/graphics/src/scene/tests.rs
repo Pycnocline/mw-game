@@ -54,13 +54,13 @@ fn last_frame(detached: bool) -> Option<Vec<u8>> {
     let path = std::env::temp_dir().join(name);
     for n in 0..4 {
         let cube = mw_scene::scene::Cube {
-            center: [n as f32 * 0.1, 0., -5.],
+            center: [f64::from(n as f32 * 0.1), 0., -5.],
             size: [1.; 3],
             color: 0xe9954e,
             glow: 0.,
         };
         let frame = Frame {
-            eye: glam::Vec3::ZERO,
+            eye: glam::DVec3::ZERO,
             forward: glam::Vec3::NEG_Z,
             up: glam::Vec3::Y,
             seconds: 0.,
@@ -107,7 +107,7 @@ fn the_old_shadow_map_grows_only_when_something_casts() {
         return;
     };
     let slab = |y: f32, size: f32| mw_scene::scene::Cube {
-        center: [0., y, 0.],
+        center: [0., y.into(), 0.],
         size: [size, 0.2, size],
         color: 0xffffff,
         glow: 0.,
@@ -115,7 +115,7 @@ fn the_old_shadow_map_grows_only_when_something_casts() {
     let path = std::env::temp_dir().join(format!("mw-shadow-{}.png", std::process::id()));
     let mut shot = |structures: &[mw_scene::scene::Cube], revision| {
         let frame = Frame {
-            eye: glam::Vec3::new(0., 1.5, 0.),
+            eye: glam::DVec3::new(0., 1.5, 0.),
             forward: glam::Vec3::new(0., -1., 0.01),
             up: glam::Vec3::Y,
             seconds: 0.,

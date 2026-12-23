@@ -55,7 +55,7 @@ pub fn actor_meshes(actors: &[ActorDraw], revision: u64) -> Vec<ChunkMesh> {
         let key = a.pos.map(|v| (v / CHUNK as f32).floor() as i32);
         let origin = key.map(|k| (k * CHUNK) as f32);
         let mesh = by_chunk.entry(key).or_insert_with(|| ChunkMesh {
-            key,
+            key: key.map(i64::from),
             revision,
             ..ChunkMesh::default()
         });

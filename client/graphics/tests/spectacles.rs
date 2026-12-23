@@ -48,7 +48,7 @@ fn open(pack: &ShaderPack) -> Option<Renderer> {
 fn shot(r: &mut Renderer) -> Vec<u8> {
     let path = std::env::temp_dir().join(format!("mw-spectacle-{}.png", std::process::id()));
     let frame = Frame {
-        eye: Vec3::new(8., 10., -5.),
+        eye: Vec3::new(8., 10., -5.).into(),
         forward: Vec3::new(0., -0.5, 0.8).normalize(),
         up: Vec3::Y,
         seconds: 1.,

@@ -95,9 +95,9 @@ impl Command {
 fn lid(cell: [i32; 3], color: u32, width: f32) -> Cube {
     Cube {
         center: [
-            cell[0] as f32 + 0.5,
-            cell[1] as f32 + 1.04,
-            cell[2] as f32 + 0.5,
+            cell[0] as f64 + 0.5,
+            cell[1] as f64 + 1.04,
+            cell[2] as f64 + 0.5,
         ],
         size: [width, 0.08, width],
         color,

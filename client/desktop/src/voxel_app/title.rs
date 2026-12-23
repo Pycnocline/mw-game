@@ -269,7 +269,7 @@ impl TitleScene {
             }
         };
         let frame = Frame {
-            eye,
+            eye: eye.into(),
             forward,
             up: Vec3::Y,
             seconds,

@@ -14,7 +14,7 @@ const HULL_TOP: f32 = (CHUNK - SKIN_LAYERS) as f32;
 /// 弯好的面，按空间里的区块分开。
 pub(crate) fn bend(shape: &RingShape, flat: &ChunkMesh) -> BTreeMap<[i32; 3], Faces> {
     let mut out: BTreeMap<[i32; 3], Faces> = BTreeMap::new();
-    let origin = Vec3::from(flat.origin()).as_dvec3();
+    let origin = DVec3::from_array(flat.origin());
     for (which, part) in [&flat.opaque, &flat.translucent].into_iter().enumerate() {
         // 正反两面都画的面片会连着出现两次，用同样四个顶点；渲染器认这个，要照样留着。
         let mut last = None;

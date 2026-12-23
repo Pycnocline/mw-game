@@ -104,7 +104,7 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
         ..Default::default()
     };
     let frame = Frame {
-        eye: out.camera.eye + Vec3::Y * lift.unwrap_or(0.),
+        eye: (out.camera.eye + Vec3::Y * lift.unwrap_or(0.)).into(),
         forward: game.player().look.direction(),
         up: Vec3::Y,
         seconds: env::var("MW_SECONDS").map_or(0., |s| s.parse().unwrap_or(0.)),
@@ -115,7 +115,7 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
         fov: 0.,
         far: 0.,
     };
-    view::set_submerged(gpu, game, frame.eye);
+    view::set_submerged(gpu, game, frame.eye.as_vec3());
     // MW_DEMO=players 复用联机绘制入口，便于无窗口验证身体方向、头部俯仰与姓名位置。
     let (mut moving, mut names) = (crate::moving::Moving::default(), Vec::new());
     if env::var("MW_DEMO").as_deref() == Ok("players") {

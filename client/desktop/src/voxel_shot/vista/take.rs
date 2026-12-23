@@ -94,7 +94,7 @@ pub fn camera<'a>(at: &VistaView, cubes: &'a [Cube], (left, ahead): (f32, f32)) 
     let forward = look.direction();
     let side = forward.cross(Vec3::Y).normalize();
     Frame {
-        eye: Vec3::from(at.eye) - side * STRIDE.0 * left,
+        eye: (Vec3::from(at.eye) - side * STRIDE.0 * left).into(),
         forward,
         up: Vec3::Y,
         seconds: ahead / -60.,

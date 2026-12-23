@@ -138,7 +138,11 @@ fn switching_withdraws_old_meshes_and_remeshes_the_returning_dimension() {
             for k in &o.removed {
                 live.remove(k);
             }
-            live.extend(o.meshes.iter().map(|m| m.key));
+            live.extend(
+                o.meshes
+                    .iter()
+                    .map(|m| m.key.map(|v| i32::try_from(v).unwrap())),
+            );
         }
     };
     track(&mut live, arrive(&mut game));

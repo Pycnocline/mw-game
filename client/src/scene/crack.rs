@@ -3,7 +3,7 @@
 //! deterministic per-`(cell, face)` UV orientation so cracks never flicker.
 
 use super::outline::{LocalBox, FULL};
-use glam::{Mat4, Quat, Vec3};
+use glam::{Mat4, Quat};
 use mw_player::crack_stage;
 
 /// 三维方块格坐标。
@@ -20,7 +20,7 @@ pub const SURFACE_OFFSET: f32 = 0.0015;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CrackVertex {
     /// 世界空间位置（调用变换前为格坐标所在空间）。
-    pub pos: [f32; 3],
+    pub pos: [f64; 3],
     /// 裁剪并定向后的贴图坐标（`0..=1`）。
     pub uv: [f32; 2],
     /// 该面对应的光照：`[block_light, sky_light]`，范围 `0..=1`。
@@ -40,7 +40,7 @@ pub struct CrackOverlay {
 
 impl CrackOverlay {
     /// 使用自定义映射把所有顶点位置变换到世界空间，适配旋转或弯曲的附着空间。
-    pub fn transform_with(&mut self, mut map: impl FnMut([f32; 3]) -> [f32; 3]) {
+    pub fn transform_with(&mut self, mut map: impl FnMut([f64; 3]) -> [f64; 3]) {
         for v in &mut self.vertices {
             v.pos = map(v.pos);
         }
@@ -48,13 +48,19 @@ impl CrackOverlay {
 
     /// 用 4x4 矩阵变换所有顶点位置。
     pub fn transform_mat4(&mut self, matrix: Mat4) {
-        self.transform_with(|p| matrix.transform_point3(Vec3::from_array(p)).to_array());
+        let matrix = matrix.as_dmat4();
+        self.transform_with(|p| {
+            matrix
+                .transform_point3(glam::DVec3::from_array(p))
+                .to_array()
+        });
     }
 
     /// 用平移偏移和旋转四元数变换所有顶点位置（先旋转再平移）。
-    pub fn transform_rt(&mut self, rotation: Quat, offset: [f32; 3]) {
-        let shift = Vec3::from_array(offset);
-        self.transform_with(|p| (rotation * Vec3::from_array(p) + shift).to_array());
+    pub fn transform_rt(&mut self, rotation: Quat, offset: [f64; 3]) {
+        let rotation = rotation.as_dquat();
+        let shift = glam::DVec3::from_array(offset);
+        self.transform_with(|p| (rotation * glam::DVec3::from_array(p) + shift).to_array());
     }
 }
 
@@ -148,7 +154,7 @@ pub fn crack_overlay_lit(
     } else {
         boxes
     };
-    let origin = cell.map(|v| v as f32);
+    let origin = cell.map(f64::from);
     let mut vertices = Vec::with_capacity(shapes.len() * 24);
     let mut indices = Vec::with_capacity(shapes.len() * 36);
     let face_lights: [[f32; 2]; 6] = std::array::from_fn(|f| {
@@ -188,7 +194,7 @@ pub fn crack_overlay_lit(
                     } else {
                         0.0
                     };
-                    origin[i] + on_n + on_r + on_u + n[i] as f32 * SURFACE_OFFSET
+                    origin[i] + f64::from(on_n + on_r + on_u + n[i] as f32 * SURFACE_OFFSET)
                 });
                 let uv = orient_uv(
                     [raw_uv[0].clamp(0.0, 1.0), raw_uv[1].clamp(0.0, 1.0)],

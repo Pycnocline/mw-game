@@ -45,18 +45,24 @@ impl GridWriter<'_> {
     }
 
     /// 区块加载或改动。格编码见 [`super::cell`]。
-    pub fn set(&mut self, chunk: [i32; 3], cells: &[u32; CELLS]) {
-        self.grid.set(self.queue, self.origin.chunk(chunk), cells);
+    pub fn set(&mut self, chunk: [i64; 3], cells: &[u32; CELLS]) {
+        if let Some(local) = self.origin.try_chunk(chunk) {
+            self.grid.set(self.queue, local, cells);
+        }
     }
 
     /// 区块已经加载、排着队等写入。写入前射线把它当作看不清，而不是露天。
-    pub fn expect(&mut self, chunk: [i32; 3]) {
-        self.grid.expect(self.queue, self.origin.chunk(chunk));
+    pub fn expect(&mut self, chunk: [i64; 3]) {
+        if let Some(local) = self.origin.try_chunk(chunk) {
+            self.grid.expect(self.queue, local);
+        }
     }
 
     /// 区块卸载。
-    pub fn remove(&mut self, chunk: [i32; 3]) {
-        self.grid.remove(self.queue, self.origin.chunk(chunk));
+    pub fn remove(&mut self, chunk: [i64; 3]) {
+        if let Some(local) = self.origin.try_chunk(chunk) {
+            self.grid.remove(self.queue, local);
+        }
     }
 }
 

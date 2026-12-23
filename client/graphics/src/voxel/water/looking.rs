@@ -106,10 +106,11 @@ impl Looking {
         let view_proj = lens.view_proj();
         let eye_proj = lens.eye_proj();
         let rays = lens.rays(Vec2::ZERO);
+        let eye = lens.eye.as_vec3();
         let globals = Globals {
             view_proj: view_proj.to_cols_array(),
             inv_view_proj: view_proj.inverse().to_cols_array(),
-            eye_time: lens.eye.extend(v.globals_now.eye_time[3]).to_array(),
+            eye_time: eye.extend(v.globals_now.eye_time[3]).to_array(),
             eye_proj: eye_proj.to_cols_array(),
             inv_eye_proj: eye_proj.inverse().to_cols_array(),
             ..v.globals_now
@@ -118,9 +119,9 @@ impl Looking {
         // 云影图照着真的视点画，第四个数是翻回去要抬高多少。
         let mut cut = rays;
         let size = self.size();
-        let edge = cut_at(lens.eye, height);
+        let edge = cut_at(eye, height);
         cut.corner[3] = edge;
-        cut.planes[2] = 2. * (height - lens.eye.y);
+        cut.planes[2] = 2. * (height - eye.y);
         cut.right[3] = 1. / size[0] as f32;
         cut.down[3] = 1. / size[1] as f32;
         let write = |buffer, bytes| v.queue.write_buffer(buffer, 0, bytes);
@@ -128,17 +129,17 @@ impl Looking {
         write(&self.lens, bytemuck::bytes_of(&cut));
         self.camera = PlanarCamera {
             eye_proj,
-            eye: lens.eye,
+            eye,
             cut: edge,
             size,
         };
-        let area = kept(view_proj, lens.eye, height);
-        let change = self.selection.update(&v.chunks, area, lens.eye, |_| {});
+        let area = kept(view_proj, eye, height);
+        let change = self.selection.update(&v.chunks, area, eye, |_| {});
         if let Some(args) = self.indirect.as_mut().filter(|_| change == Change::Rebuilt) {
             let cmds = bytemuck::cast_slice(&self.selection.opaque.cmds);
             args.write_bytes(device, &v.queue, cmds);
         }
-        Seen::new(eye_proj, rays, lens.eye, height)
+        Seen::new(eye_proj, rays, eye, height)
     }
 
     /// `solid`、`parts` 和 `frames`（玻璃边框）写几何，`light` 打光，`cubes` 最后把不走几何贴图的物体画上去。

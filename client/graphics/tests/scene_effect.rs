@@ -110,7 +110,7 @@ fn shot(r: &mut Renderer, name: &str) -> Vec<u8> {
     let path = std::env::temp_dir().join(format!("mw-hook-{}-{name}.png", std::process::id()));
     r.time_of_day = 0.42;
     let frame = Frame {
-        eye: Vec3::new(8., 4., -3.),
+        eye: Vec3::new(8., 4., -3.).into(),
         forward: Vec3::new(0., -0.2, 1.).normalize(),
         up: Vec3::Y,
         seconds: 1.,

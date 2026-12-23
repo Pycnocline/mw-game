@@ -237,19 +237,33 @@ mod tests {
             // 四分之一圈以后，环上原来的最低点转到了一侧。
             let low = frame.place.turn * glam::DVec3::NEG_Y;
             assert!(low.y.abs() < 1e-6 && low.x.abs() > 0.99, "{low}");
-            shown.extend(frame.meshes.into_iter().map(|m| (m.key, m)));
+            shown.extend(
+                frame
+                    .meshes
+                    .into_iter()
+                    .map(|m| (m.key.map(|v| i32::try_from(v).unwrap()), m)),
+            );
         }
         let next = BlockPos::new(200, -1, 40);
         host.spaces.get_mut(key).unwrap().set(next, AIR);
         let frame = look(&mut host, 30_000);
-        shown.extend(frame.meshes.into_iter().map(|m| (m.key, m)));
+        shown.extend(
+            frame
+                .meshes
+                .into_iter()
+                .map(|m| (m.key.map(|v| i32::try_from(v).unwrap()), m)),
+        );
         assert_eq!(faces(&shown), 480 * 80 + 8);
 
         // 换维度再回来：整座重发，不用等后台重建。
         assert_eq!(host.withdraw(), [SpaceId(key.0)]);
         let back = look(&mut host, 30_000);
         assert!(back.cut);
-        let back: BTreeMap<_, _> = back.meshes.into_iter().map(|m| (m.key, m)).collect();
+        let back: BTreeMap<_, _> = back
+            .meshes
+            .into_iter()
+            .map(|m| (m.key.map(|v| i32::try_from(v).unwrap()), m))
+            .collect();
         assert_eq!(faces(&back), 480 * 80 + 8);
 
         // 走远：先换粗的，再整座藏起来，藏着的时候不更新。
@@ -258,7 +272,12 @@ mod tests {
         for _ in 0..200 {
             let frame = look(&mut host, 30_000);
             assert!(!frame.hidden);
-            coarse.extend(frame.meshes.into_iter().map(|m| (m.key, m)));
+            coarse.extend(
+                frame
+                    .meshes
+                    .into_iter()
+                    .map(|m| (m.key.map(|v| i32::try_from(v).unwrap()), m)),
+            );
         }
         assert!((100..480 * 80 / 8).contains(&faces(&coarse)));
         // 独立的环融得晚，过了地形的雾还看得见。

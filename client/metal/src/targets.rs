@@ -155,8 +155,9 @@ impl CameraHistory {
         let proj_d = DMat4::perspective_rh(fovy_rad.into(), aspect.into(), NEAR.into(), far.into());
         let eye_rel_d = proj_d * DMat4::look_to_rh(DVec3::ZERO, forward.into(), up.into());
         let sky_vp = eye_rel_d.as_mat4();
-        let unjittered_vp = Mat4::perspective_rh(fovy_rad, aspect, NEAR, far)
-            * Mat4::look_to_rh(frame.eye, forward, up);
+        let eye = frame.eye.as_vec3();
+        let unjittered_vp =
+            Mat4::perspective_rh(fovy_rad, aspect, NEAR, far) * Mat4::look_to_rh(eye, forward, up);
 
         let jitter = if enable_jitter {
             let phases = halton_phases(render_size[0], output_size[0]);
@@ -173,7 +174,7 @@ impl CameraHistory {
 
         let kept = self
             .prev
-            .filter(|p| DVec3::from(p.eye).distance(DVec3::from(frame.eye)) <= JUMP_THRESHOLD);
+            .filter(|p| DVec3::from(p.eye).distance(frame.eye) <= JUMP_THRESHOLD);
         let (prev_unjittered_vp, prev_sky_vp, reset, delta_time) = match kept {
             Some(p) => {
                 let dt = (frame.seconds - p.seconds).clamp(1.0 / 240.0, 0.25);
@@ -183,7 +184,7 @@ impl CameraHistory {
         };
 
         self.prev = Some(PrevCamera {
-            eye: frame.eye,
+            eye,
             unjittered_vp,
             sky_vp,
             seconds: frame.seconds,
@@ -191,7 +192,7 @@ impl CameraHistory {
         self.frame_index = self.frame_index.wrapping_add(1);
 
         CameraStep {
-            eye: frame.eye,
+            eye,
             fovy_rad,
             aspect,
             far,

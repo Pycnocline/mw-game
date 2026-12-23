@@ -53,7 +53,7 @@ fn whole_from_afar_and_yields_to_real_chunks() {
         .into_iter()
         .map(|m| (m.key, m.revision))
         .collect();
-    let layers: std::collections::BTreeSet<i32> = shown.keys().map(|k| k[1]).collect();
+    let layers: std::collections::BTreeSet<i64> = shown.keys().map(|k| k[1]).collect();
     assert_eq!(layers, (0..=200 / 16).collect());
     assert!(all.reach(eye(600.0), SIGHT) > 600.0);
     // 没有变化时什么也不重传。
@@ -63,7 +63,7 @@ fn whole_from_afar_and_yields_to_real_chunks() {
     // 走远换更粗的一档，整座一起换。
     let far = wait(&mut all, eye(1500.0), |_| false);
     assert!(far.meshes.iter().all(|m| m.revision == 4));
-    shown.retain(|k, _| !far.removed.contains(k));
+    shown.retain(|k, _| !far.removed.contains(&k.map(|v| i32::try_from(v).unwrap())));
     shown.extend(far.meshes.into_iter().map(|m| (m.key, m.revision)));
     assert!(shown.values().all(|r| *r == 4));
 

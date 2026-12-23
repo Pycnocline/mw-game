@@ -198,7 +198,7 @@ impl Play {
             self.vui.ui.push_events(self.pad_ui.drain(..));
         }
         let frame = Frame {
-            eye,
+            eye: eye.into(),
             forward,
             up,
             seconds,

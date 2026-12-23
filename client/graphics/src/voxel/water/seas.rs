@@ -49,11 +49,15 @@ impl Open {
         self.changes += 1;
     }
 
-    /// 换渲染原点：列坐标减去 `by`。
-    pub fn shift(&mut self, [x, z]: [i32; 2]) {
+    /// 换渲染原点：列坐标减去 `by`；超出本地 `i32` 范围的列丢弃。
+    pub fn shift(&mut self, [x, z]: [i64; 2]) {
         self.columns = std::mem::take(&mut self.columns)
             .into_iter()
-            .map(|([a, b], c)| ([a - x, b - z], c))
+            .filter_map(|([a, b], c)| {
+                let na = i32::try_from(i64::from(a).checked_sub(x)?).ok()?;
+                let nb = i32::try_from(i64::from(b).checked_sub(z)?).ok()?;
+                Some(([na, nb], c))
+            })
             .collect();
         self.changes += 1;
     }

@@ -51,7 +51,7 @@ fn shot(r: &mut Renderer, revision: u64, roof: bool, color: [u8; 3]) -> Vec<[u8;
     v.upload(device, &[mesh]);
     let frame = Frame {
         up: Vec3::Y,
-        eye: Vec3::new(8., 10., -5.),
+        eye: Vec3::new(8., 10., -5.).into(),
         forward: Vec3::new(0., -0.7, 0.8).normalize(),
         seconds: 1.,
         landscape: &[],

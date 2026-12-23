@@ -101,7 +101,7 @@ impl ChunkTable {
         }
         self.layout += 1;
         let slot = self.keys.len();
-        let o = key.map(|v| (v * 16) as f32);
+        let o = key.map(|v| (i64::from(v) * 16) as f32);
         self.index.insert(key, slot as u32);
         self.keys.push(key);
         self.origins.push([o[0], o[1], o[2], 0.]);
@@ -124,22 +124,36 @@ impl ChunkTable {
         Some(chunk)
     }
 
-    /// 换渲染原点：区块坐标减去 `chunks`（x、z），灯的位置减去 `blocks`。
-    pub fn shift(&mut self, [x, z]: [i32; 2], blocks: [f32; 3]) {
+    /// 换渲染原点：区块坐标减去 `chunks`（x、z）；超出本地 `i32` 范围的区块取出交由调用方释放。
+    pub fn shift(&mut self, [x, z]: [i64; 2]) -> Vec<GpuChunk> {
         self.version += 1;
         self.layout += 1;
         self.index.clear();
-        for (slot, key) in self.keys.iter_mut().enumerate() {
-            key[0] -= x;
-            key[2] -= z;
-            let o = key.map(|v| (v * 16) as f32);
+        let mut dropped = Vec::new();
+        let mut slot = 0;
+        while slot < self.keys.len() {
+            let key = self.keys[slot];
+            let shifted = (|| -> Option<[i32; 3]> {
+                Some([
+                    i32::try_from(i64::from(key[0]).checked_sub(x)?).ok()?,
+                    key[1],
+                    i32::try_from(i64::from(key[2]).checked_sub(z)?).ok()?,
+                ])
+            })();
+            let Some(next) = shifted else {
+                self.keys.swap_remove(slot);
+                self.origins.swap_remove(slot);
+                dropped.push(self.chunks.swap_remove(slot));
+                continue;
+            };
+            self.keys[slot] = next;
+            let o = next.map(|v| (i64::from(v) * 16) as f32);
             self.origins[slot] = [o[0], o[1], o[2], 0.];
-            self.index.insert(*key, slot as u32);
-            for lamp in &mut self.chunks[slot].lamps {
-                lamp.at = std::array::from_fn(|i| lamp.at[i] - blocks[i]);
-            }
+            self.index.insert(next, slot as u32);
+            slot += 1;
         }
         self.dirty.extend(0..self.keys.len() as u32);
+        dropped
     }
 
     /// 取走自上次以来原点变过的槽位，合成从小到大、互不相接的几段。

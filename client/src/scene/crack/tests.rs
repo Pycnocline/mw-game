@@ -43,14 +43,14 @@ fn full_block_builds_six_outward_offset_ccw_quads() {
     assert_eq!(ov.indices.len(), 36);
     for (face, &(n, _, _)) in FACES.iter().enumerate() {
         let v = &ov.vertices[face * 4..face * 4 + 4];
-        let p = |k: usize| Vec3::from_array(v[k].pos);
-        let normal = Vec3::new(n[0] as f32, n[1] as f32, n[2] as f32);
+        let p = |k: usize| glam::Vec3::from_array(v[k].pos.map(|c| c as f32));
+        let normal = glam::Vec3::new(n[0] as f32, n[1] as f32, n[2] as f32);
         let cross = (p(1) - p(0)).cross(p(2) - p(0));
         assert!(cross.dot(normal) > 0.0, "face {face} winding must be CCW");
-        let center = cell.map(|c| c as f32 + 0.5);
+        let center = cell.map(|c| c as f64 + 0.5);
         for vert in v {
-            let rel = Vec3::from_array(vert.pos) - Vec3::from_array(center);
-            assert!((rel.dot(normal) - (0.5 + SURFACE_OFFSET)).abs() < 1e-5);
+            let rel = glam::DVec3::from_array(vert.pos) - glam::DVec3::from_array(center);
+            assert!((rel.as_vec3().dot(normal) - (0.5 + SURFACE_OFFSET)).abs() < 1e-5);
             assert_eq!(vert.light, [0.3, 0.8]);
         }
     }
@@ -90,12 +90,13 @@ fn uv_orientation_is_deterministic_and_varies_across_faces_and_cells() {
 fn transform_rotates_and_offsets_all_vertices() {
     let rot = Quat::from_rotation_y(std::f32::consts::FRAC_PI_2);
     let shift = [10.0, -2.0, 5.0];
-    let mat = Mat4::from_rotation_translation(rot, Vec3::from_array(shift));
+    let mat = Mat4::from_rotation_translation(rot, glam::Vec3::from_array(shift));
     let plain = crack_overlay([0; 3], 0.7, &[FULL], None, [0.0, 1.0]).unwrap();
     let turned = crack_overlay([0; 3], 0.7, &[FULL], Some(mat), [0.0, 1.0]).unwrap();
     for (p, t) in plain.vertices.iter().zip(&turned.vertices) {
-        let expected = rot * Vec3::from_array(p.pos) + Vec3::from_array(shift);
-        assert!((Vec3::from_array(t.pos) - expected).length() < 1e-5);
+        let expected = rot.as_dquat() * glam::DVec3::from_array(p.pos)
+            + glam::DVec3::from_array(shift.map(f64::from));
+        assert!((glam::DVec3::from_array(t.pos) - expected).length() < 1e-5);
         assert_eq!(p.uv, t.uv);
     }
 }

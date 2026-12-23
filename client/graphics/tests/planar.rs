@@ -69,7 +69,7 @@ fn shot_from(
     let shot = SHOTS.fetch_add(1, Ordering::Relaxed);
     let path = std::env::temp_dir().join(format!("mw-planar-{}-{shot}.png", std::process::id()));
     let frame = Frame {
-        eye,
+        eye: eye.into(),
         forward,
         up: Vec3::Y,
         seconds: 1.,
@@ -103,7 +103,7 @@ fn things_outside_the_picture_show_in_the_water() {
     assert_eq!(v.tier(), Tier::Top);
     v.upload(device, &[pool(1.5)]);
     let cube = |y: f32, z: f32, size: f32| Cube {
-        center: [8., y, z],
+        center: [8., y.into(), z.into()],
         size: [size; 3],
         color: 0xff2000,
         glow: 1.,
@@ -143,7 +143,7 @@ fn under_water_the_surface_shows_the_bottom_outside_the_picture() {
     let (v, _) = r.voxels().expect("区块");
     v.set_submerged(Some(OVER));
     let cube = |y: f32| Cube {
-        center: [8., y, 9.],
+        center: [8., y.into(), 9.],
         size: [2.; 3],
         color: 0xff2000,
         glow: 1.,

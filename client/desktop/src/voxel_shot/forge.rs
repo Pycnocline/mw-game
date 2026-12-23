@@ -141,7 +141,7 @@ impl Stage {
     fn light(&mut self) {
         let core = self.core.floor().as_ivec3().to_array();
         if let Some((voxels, _)) = self.gpu.voxels() {
-            voxels.set_energy(&energy::star_forge(core));
+            voxels.set_energy(&energy::star_forge(core.map(i64::from)));
         }
     }
 

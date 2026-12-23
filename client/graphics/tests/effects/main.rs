@@ -77,7 +77,7 @@ fn shot(r: &mut Renderer, effects: Effects, time: f32, forward: Vec3) -> Vec<u8>
     r.time_of_day = time;
     r.voxels().expect("区块").0.effects = effects;
     let frame = Frame {
-        eye: Vec3::new(8., 10., -5.),
+        eye: Vec3::new(8., 10., -5.).into(),
         forward: forward.normalize(),
         up: Vec3::Y,
         seconds: 1.,
@@ -221,7 +221,7 @@ fn far_ground_is_shaded_on_the_high_tier_and_never_falsely_dark() {
         slab(&mut opaque, 1., [0., 0., 16., 16.], 0, 0);
         slab(&mut opaque, 7., [4., 4., 12., 12.], 0, 0);
         ChunkMesh {
-            key: [x, 0, 0],
+            key: [x.into(), 0, 0],
             revision: 1,
             opaque,
             ..Default::default()

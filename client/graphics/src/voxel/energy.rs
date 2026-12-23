@@ -139,7 +139,7 @@ impl VoxelRenderer {
     pub fn set_energy(&mut self, beams: &[EnergyBeam]) {
         let segments = &mut self.energy.segments;
         segments.clear();
-        let local = |p: [f32; 3]| self.origin.local(p.into()).to_array();
+        let local = |p: [f64; 3]| self.origin.local(p.into()).to_array();
         segments.extend(
             beams
                 .iter()

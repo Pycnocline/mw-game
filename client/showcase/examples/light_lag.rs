@@ -128,7 +128,10 @@ fn drive(game: &mut VoxelGame, o: &Options, fly: f32) -> Result<(), String> {
         streamer.push(lap.map_or(0., |s| s.1.as_secs_f64() * 1e3));
         let now = start.elapsed().as_secs_f64() * 1e3;
         for m in &out.meshes {
-            shown.entry(m.key).or_default().push((now, brightness(m)));
+            shown
+                .entry(m.key.map(|v| i32::try_from(v).unwrap()))
+                .or_default()
+                .push((now, brightness(m)));
         }
         let settled = game.stream_is_idle() && !game.teleporting() && at >= fly;
         quiet = if settled { quiet + 1 } else { 0 };

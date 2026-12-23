@@ -166,7 +166,7 @@ impl Lens {
         };
         let frame = Frame {
             up: Vec3::Y,
-            eye,
+            eye: eye.into(),
             forward: (aim - eye).normalize(),
             seconds: self.shots as f32,
             landscape: &[],

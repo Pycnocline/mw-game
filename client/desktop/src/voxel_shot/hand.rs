@@ -45,7 +45,7 @@ pub fn place(
     let view = View {
         held: stack(game, key)?,
         items: game.items(),
-        eye: frame.eye,
+        eye: frame.eye.as_vec3(),
         forward: frame.forward,
         up: frame.up,
         shown: true,

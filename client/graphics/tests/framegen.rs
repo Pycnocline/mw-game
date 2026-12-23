@@ -35,12 +35,16 @@ fn draw(r: &mut Renderer, t: f32, turn: f32, out: &Path) {
         let (x, z) = ((k % 6) as f32 * 5. - 12., (k / 6) as f32 * 6. + 8.);
         let tall = 1. + (k * 7 % 5) as f32;
         let color = [0xa0703c, 0x5078b4, 0xc8c8be][k % 3];
-        ground.push(cube([x, tall / 2., z], [1.5, tall, 1.5], color));
+        ground.push(cube(
+            [x.into(), (tall / 2.).into(), z.into()],
+            [1.5, tall, 1.5],
+            color,
+        ));
     }
-    let moving = [cube([-4. + 0.1 * t, 3., 5.], [1.; 3], 0xe9954e)];
+    let moving = [cube([(-4. + 0.1 * t).into(), 3., 5.], [1.; 3], 0xe9954e)];
     let yaw = turn * t;
     let frame = Frame {
-        eye: Vec3::new(0.06 * t, 4., -4.),
+        eye: Vec3::new(0.06 * t, 4., -4.).into(),
         forward: Vec3::new(yaw.sin(), -0.15, yaw.cos()).normalize(),
         up: Vec3::Y,
         seconds: 1.,

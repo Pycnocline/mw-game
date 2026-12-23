@@ -37,7 +37,7 @@ fn a_crater_across_chunks_appears_in_one_frame() {
             let changed: HashSet<[i32; 3]> = u
                 .meshes
                 .iter()
-                .map(|m| m.key)
+                .map(|m| m.key.map(|v| i32::try_from(v).expect("chunk key fits i32")))
                 .chain(u.removed.iter().copied())
                 .filter(|k| touched.contains(k))
                 .collect();

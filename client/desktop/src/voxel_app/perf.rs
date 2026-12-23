@@ -164,7 +164,7 @@ impl PerfScene {
         }
         // 眼睛放到高空朝上看：进过世界再来这里时，区块全在视野外，几乎不花显卡。
         let frame = Frame {
-            eye: Vec3::new(0., 10_000., 0.),
+            eye: Vec3::new(0., 10_000., 0.).into(),
             forward: Vec3::new(0., 0.9, 0.436),
             up: Vec3::Y,
             seconds: 0.,

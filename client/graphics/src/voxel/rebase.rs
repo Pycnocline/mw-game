@@ -13,12 +13,14 @@ impl VoxelRenderer {
             return;
         }
         let by = next.since(self.origin);
-        let chunks = [by.x as i32 / 16, by.z as i32 / 16];
+        let chunks = next.since_chunks(self.origin);
         self.origin = next;
-        self.chunks.shift(chunks, by.to_array());
+        for dropped in self.chunks.shift(chunks) {
+            super::chunk_store::release([&mut self.arena, &mut self.translucent_arena], &dropped);
+        }
         self.water.levels.shift(chunks);
         for space in self.spaces.all.values_mut() {
-            space.shift(by.as_dvec3());
+            space.shift(by);
         }
         for layer in &mut self.casters {
             layer.cache.reset();

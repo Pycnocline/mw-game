@@ -37,7 +37,7 @@ pub(crate) fn build(cells: &Cells, registry: &dyn BlockRegistry, slots: &SlotMap
             let mesh = mesher.mesh(&world, registry, *c);
             let key = [c.x - base.x, c.y - base.y, c.z - base.z];
             let out = ChunkMesh {
-                key,
+                key: key.map(i64::from),
                 // 同一段换档时要当成新内容重传。
                 revision: step as u64,
                 opaque: mesh_part(&mesh.opaque, &**slots, None),

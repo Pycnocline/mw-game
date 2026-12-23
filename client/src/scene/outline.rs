@@ -31,8 +31,8 @@ pub fn fit(cubes: &mut [Cube], cell: [i32; 3], to: LocalBox) {
     for c in cubes {
         for (i, &base) in cell.iter().enumerate() {
             let span = to.1[i] - to.0[i];
-            let local = c.center[i] - base as f32;
-            c.center[i] = base as f32 + to.0[i] + local * span;
+            let local = c.center[i] - f64::from(base);
+            c.center[i] = f64::from(base) + f64::from(to.0[i]) + local * f64::from(span);
             // 条纹的厚度保持不变，只缩长宽。
             if c.size[i] > T {
                 c.size[i] *= span;
@@ -101,7 +101,9 @@ pub fn outline(cell: [i32; 3], boxes: &[LocalBox], out: &mut Vec<Cube>) {
                         let mut size = [T; 3];
                         size[axis] = to - from + T * 2.0;
                         out.push(Cube {
-                            center: std::array::from_fn(|c| cell[c] as f32 + center[c]),
+                            center: std::array::from_fn(|c| {
+                                f64::from(cell[c]) + f64::from(center[c])
+                            }),
                             size,
                             color: DARK,
                             glow: 0.0,

@@ -4,7 +4,7 @@ use glam::{Vec3Swizzles, Vec4, Vec4Swizzles};
 
 fn lens(eye: Vec3, yaw: f32) -> Lens {
     Lens {
-        eye,
+        eye: eye.into(),
         forward: Vec3::new(yaw.sin(), -0.2, yaw.cos()).normalize(),
         up: Vec3::Y,
         fovy: 1.2,
@@ -22,14 +22,14 @@ fn error(a: Lens, b: Lens, at: Vec3) -> f32 {
     let step = h.step(b, render, display);
     assert!(!step.reset);
     let shift = Vec4::from(step.reprojection.size_jitter).zw();
-    let local = (at - b.eye).as_dvec3();
+    let local = at.as_dvec3() - b.eye;
     let clip = b.relative() * local.extend(1.);
     let jittered = Mat4::from_translation(shift.extend(0.)).as_dmat4() * clip;
     let mut ndc = (jittered / jittered.w).as_vec4();
     // 深度贴图存的是单精度值。
     ndc.z -= 1.;
     let back = Mat4::from_cols_array(&step.reprojection.world) * ndc;
-    let direct = a.relative() * (at - a.eye).as_dvec3().extend(1.);
+    let direct = a.relative() * (at.as_dvec3() - a.eye).extend(1.);
     let want = (direct.truncate() / direct.w).as_vec3().xy();
     ((back.xy() / back.w - want) * Vec2::new(480., 270.)).length()
 }
@@ -58,7 +58,7 @@ fn a_rolled_camera_reprojects_and_its_rays_match_the_projection() {
     // 画面中心正上方的视线，投影回去仍在正上方。
     let rays = b.rays(Vec2::ZERO);
     let [corner, right] = [rays.corner, rays.right].map(|v| Vec4::from(v).truncate());
-    let clip = b.view_proj() * (b.eye + (corner + right * 0.5) * 3.).extend(1.);
+    let clip = b.view_proj() * (b.eye.as_vec3() + (corner + right * 0.5) * 3.).extend(1.);
     let ndc = clip.xy() / clip.w;
     assert!(ndc.distance(Vec2::Y) < 1e-3, "{ndc}");
 }

@@ -64,7 +64,7 @@ const COUNTS: [usize; 5] = [1, 2, 1, 2, 3];
 fn shot(r: &mut Renderer, name: &str) -> Vec<[u8; 3]> {
     let frame = Frame {
         up: Vec3::Z,
-        eye: Vec3::new(8., 12., 8.),
+        eye: Vec3::new(8., 12., 8.).into(),
         forward: Vec3::NEG_Y,
         seconds: 1.,
         landscape: &[],

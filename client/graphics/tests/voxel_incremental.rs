@@ -38,7 +38,7 @@ fn quad(part: &mut MeshPart, key: [i32; 3], tile: u16) {
 
 fn mesh(key: [i32; 3], revision: u64) -> ChunkMesh {
     let mut m = ChunkMesh {
-        key,
+        key: key.map(i64::from),
         revision,
         ..Default::default()
     };
@@ -79,7 +79,7 @@ fn open(compat: bool, tier: Tier) -> Option<Renderer> {
 
 fn shoot(gpu: &mut Renderer, eye: Vec3, file: &Path) -> Vec<u8> {
     let frame = Frame {
-        eye,
+        eye: eye.into(),
         forward: Vec3::new(0.1, -0.1, -1.),
         up: Vec3::Y,
         seconds: 0.,
@@ -129,7 +129,7 @@ fn incremental_updates_draw_the_same_picture_as_a_fresh_renderer() {
                 let key = [i % 40, -60 - step, i / 40];
                 revision += 1;
                 fresh_meshes.push(ChunkMesh {
-                    key,
+                    key: key.map(i64::from),
                     revision,
                     ..Default::default()
                 });

@@ -12,7 +12,7 @@ const HITBOX: u32 = 0xff4040;
 
 fn bar(center: Vec3, size: [f32; 3], color: u32) -> Cube {
     Cube {
-        center: center.to_array(),
+        center: center.to_array().map(f64::from),
         size,
         color,
         glow: 1.,
@@ -88,12 +88,12 @@ mod tests {
         let cubes = hitbox(Vec3::new(0., 10., 0.), 0.3, 1.8, 1.62);
         let top = cubes
             .iter()
-            .map(|c| c.center[1] + c.size[1] / 2.)
-            .fold(f32::MIN, f32::max);
+            .map(|c| c.center[1] + f64::from(c.size[1]) / 2.)
+            .fold(f64::MIN, f64::max);
         let low = cubes
             .iter()
-            .map(|c| c.center[1] - c.size[1] / 2.)
-            .fold(f32::MAX, f32::min);
+            .map(|c| c.center[1] - f64::from(c.size[1]) / 2.)
+            .fold(f64::MAX, f64::min);
         assert!((top - 11.8).abs() < 0.1 && (low - 10.).abs() < 0.1);
     }
 }

@@ -24,7 +24,7 @@ fn temp_dir(tag: &str) -> Dir {
 
 fn cube(center: [f32; 3], size: [f32; 3], color: u32, glow: f32) -> Cube {
     Cube {
-        center,
+        center: center.map(f64::from),
         size,
         color,
         glow,
@@ -46,7 +46,7 @@ fn draw_frame(r: &mut Renderer, structures: &[Cube], t: f32, turn: f32, out: &Pa
     let moving = [cube([-3.5 + 0.12 * t, 2.5, 5.5], [1.1; 3], 0xe9954e, 0.15)];
     let yaw = turn * t;
     let frame = Frame {
-        eye: Vec3::new(0.05 * t, 3.6, -4.5),
+        eye: Vec3::new(0.05 * t, 3.6, -4.5).into(),
         forward: Vec3::new(yaw.sin(), -0.14, yaw.cos()).normalize(),
         up: Vec3::Y,
         seconds: 1. + t * 0.016,

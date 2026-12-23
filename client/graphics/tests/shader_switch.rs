@@ -52,7 +52,7 @@ fn shot(r: &mut Renderer) -> Vec<u8> {
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
     let path = std::env::temp_dir().join(format!("mw-switch-{}-{id}.png", std::process::id()));
     let frame = Frame {
-        eye: glam::Vec3::new(8., 12., -6.),
+        eye: glam::Vec3::new(8., 12., -6.).into(),
         forward: glam::Vec3::new(0., -0.7, 0.8).normalize(),
         up: glam::Vec3::Y,
         seconds: 1.,

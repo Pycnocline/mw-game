@@ -197,14 +197,14 @@ impl VoxelRenderer {
         if frame.is_empty() {
             return;
         }
-        let [x, z] = self.origin.blocks().map(|v| v as f32);
+        let [x, z] = self.origin.blocks();
         let bytes: Vec<u8> = frame
             .instances
             .iter()
             .flat_map(|i| {
                 let mut local = *i;
-                local.rows[0][3] -= x;
-                local.rows[2][3] -= z;
+                local.rows[0][3] -= x as f64;
+                local.rows[2][3] -= z as f64;
                 local.to_bytes()
             })
             .collect();

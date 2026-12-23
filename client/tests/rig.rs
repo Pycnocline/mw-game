@@ -78,11 +78,12 @@ fn moving(p: &Placed) -> MeshPart {
         let shape = &crowd.shapes()[run.shape as usize];
         for i in &frame.instances[run.first as usize..(run.first + run.count) as usize] {
             let base = out.vertices.len() as u32;
-            let row = |r: [f32; 4], v: Vec3| Vec3::new(r[0], r[1], r[2]).dot(v);
+            let row =
+                |r: [f64; 4], v: Vec3| Vec3::new(r[0] as f32, r[1] as f32, r[2] as f32).dot(v);
             out.vertices.extend(shape.vertices.iter().map(|v| {
                 let (at, n) = (Vec3::from(v.pos), shown(v.normal));
                 let mut v = *v;
-                v.pos = i.rows.map(|r| row(r, at) + r[3]);
+                v.pos = i.rows.map(|r| row(r, at) + r[3] as f32);
                 v.normal = turned_normal(Vec3::from(i.rows.map(|r| row(r, n))).normalize());
                 v
             }));

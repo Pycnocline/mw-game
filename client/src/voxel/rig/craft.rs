@@ -122,7 +122,7 @@ impl Pieces {
         }
         out.into_iter()
             .map(|(key, opaque)| ChunkMesh {
-                key,
+                key: key.map(i64::from),
                 revision,
                 opaque,
                 ..Default::default()
@@ -154,7 +154,7 @@ mod tests {
         assert_eq!(meshes.len(), 1);
         assert_eq!(meshes[0].key, [1, 4, -1]);
         assert!(meshes[0].opaque.is_valid());
-        let origin = Vec3::from(meshes[0].origin());
+        let origin = Vec3::from(meshes[0].origin().map(|v| v as f32));
         let far = |v: &crate::voxel::ChunkVertex| {
             let d = Vec3::from(v.pos) + origin - at;
             d.y.hypot(d.z)

@@ -229,7 +229,8 @@ fn a_mesh_finished_in_the_frame_its_chunk_unloads_is_not_shown() {
         at = BlockPos::new(at.x + 16 * 20, at.y, at.z);
         let out = s.update(at);
         for m in &out.meshes {
-            assert!(!out.removed.contains(&m.key), "{:?} 又撤又上屏", m.key);
+            let key = m.key.map(|v| i32::try_from(v).expect("chunk key fits i32"));
+            assert!(!out.removed.contains(&key), "{:?} 又撤又上屏", m.key);
         }
     }
 }

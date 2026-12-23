@@ -45,14 +45,14 @@ impl State {
         let known = self.resident.contains(&key);
         let [x, y, z] = key;
         if self.queue.push(key, known) && !known && game.has_blocks(ChunkPos { x, y, z }) {
-            grid.expect(key);
+            grid.expect(key.map(i64::from));
         }
     }
 
     fn drop_chunk(&mut self, grid: &mut GridWriter<'_>, key: [i32; 3]) {
         let waiting = self.queue.cancel(key);
         if self.resident.remove(&key) || waiting {
-            grid.remove(key);
+            grid.remove(key.map(i64::from));
         }
     }
 
@@ -140,16 +140,16 @@ pub fn update(gpu: &mut Renderer, game: &VoxelGame, out: &FrameOutput) {
         }
         state.recenter(&mut grid, game);
         for mesh in &out.meshes {
-            state.queue(&mut grid, game, mesh.key);
+            state.queue(&mut grid, game, mesh.key.map(|v| i32::try_from(v).unwrap()));
         }
         let start = Instant::now();
         while let Some(key) = state.queue.pop() {
             if let Some(cells) = read(game, &state.table, key) {
-                grid.set(key, &cells);
+                grid.set(key.map(i64::from), &cells);
                 state.resident.insert(key);
             } else {
                 state.resident.remove(&key);
-                grid.remove(key);
+                grid.remove(key.map(i64::from));
             }
             if start.elapsed() >= PER_FRAME {
                 break;

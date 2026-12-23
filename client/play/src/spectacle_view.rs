@@ -23,13 +23,13 @@ impl VoxelGame {
     pub fn spectacles(&self) -> (Vec<EnergyBeam>, Vec<Plume>) {
         let (mut beams, mut plumes) = (Vec::new(), Vec::new());
         for s in self.seen_spectacles() {
-            let at = [s.at.x, s.at.y, s.at.z];
+            let at = [i64::from(s.at.x), i64::from(s.at.y), i64::from(s.at.z)];
             let (radius, strength) = (f32::from(s.radius), f32::from(s.permille) / 1000.);
             match s.kind {
                 SpectacleKind::StarForge => beams.extend(energy::star_forge(at)),
                 SpectacleKind::PoolGlow => beams.extend(energy::pool_glow(at, radius, strength)),
                 SpectacleKind::Plume => plumes.push(Plume {
-                    mouth: at.map(|v| v as f32 + 0.5),
+                    mouth: at.map(|v| v as f64 + 0.5),
                     radius,
                     strength,
                 }),

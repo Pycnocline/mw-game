@@ -34,7 +34,7 @@ fn ground(key: [i32; 3]) -> ChunkMesh {
     }
     opaque.indices.extend([0, 1, 2, 0, 2, 3]);
     ChunkMesh {
-        key,
+        key: key.map(i64::from),
         revision: 1,
         opaque,
         ..Default::default()
@@ -63,7 +63,7 @@ fn around(corner: [i32; 3]) -> Option<Vec<Vec<i32>>> {
         let yaw = k as f32 * std::f32::consts::TAU / TURNS as f32 + 0.1;
         let frame = Frame {
             up: Vec3::Y,
-            eye: base + Vec3::new(middle, 36.6, middle),
+            eye: (base + Vec3::new(middle, 36.6, middle)).into(),
             forward: Vec3::new(yaw.sin(), -1.1, yaw.cos()).normalize(),
             seconds: 1.,
             landscape: &[],

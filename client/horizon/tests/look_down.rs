@@ -67,7 +67,7 @@ fn patch() -> ChunkMesh {
 fn middle(r: &mut Renderer, height: f32, target: Vec3) -> Vec<[u8; 3]> {
     let eye = Vec3::new(0.5, height, 0.5);
     let frame = Frame {
-        eye,
+        eye: eye.into(),
         forward: (target - eye).normalize(),
         up: Vec3::Z,
         seconds: 1.,

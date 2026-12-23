@@ -168,7 +168,7 @@ impl Reel {
         marks: &[Cube],
     ) -> Result<(), String> {
         let frame = Frame {
-            eye,
+            eye: eye.into(),
             forward,
             up,
             seconds: self.frames as f32 / FPS as f32,

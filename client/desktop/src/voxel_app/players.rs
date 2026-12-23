@@ -177,7 +177,14 @@ impl Peers {
                     ..Person::standing(id, feet, yaw)
                 };
                 let label = show.then_some(t.name.as_str());
-                Some((person, Avatar { feet, turn, label }))
+                Some((
+                    person,
+                    Avatar {
+                        feet: feet.into(),
+                        turn,
+                        label,
+                    },
+                ))
             })
             .unzip()
     }

@@ -119,7 +119,7 @@ fn standing(shape: &RingShape, at: [f64; 3], look: [f64; 3]) -> [Vec3; 3] {
 
 fn draw(r: &mut Renderer, [eye, forward, up]: [Vec3; 3], file: Option<&Path>) {
     let frame = Frame {
-        eye,
+        eye: eye.into(),
         forward,
         up,
         seconds: 0.,

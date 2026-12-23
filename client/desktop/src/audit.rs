@@ -152,7 +152,7 @@ impl Audit {
         let rect =
             egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(SIZE[0] as f32, SIZE[1] as f32));
         let frame = Frame {
-            eye: out.camera.eye,
+            eye: out.camera.eye.into(),
             forward: self.game.player().look.direction(),
             up: Vec3::Y,
             seconds: 0.,

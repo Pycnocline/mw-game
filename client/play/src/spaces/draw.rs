@@ -203,7 +203,7 @@ impl SpaceHost {
                 drawn.chunks.insert(c);
                 self.painter.revision += 1;
                 frame.meshes.push(ChunkMesh {
-                    key: at,
+                    key: at.map(i64::from),
                     revision: self.painter.revision,
                     opaque,
                     translucent,
