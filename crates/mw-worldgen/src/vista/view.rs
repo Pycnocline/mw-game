@@ -60,11 +60,11 @@ impl Vista {
             weather,
             dry: matches!(self, Vista::LanternPond | Vista::DawnMeadow),
             mood,
-            // 灯笼池塘换一片云：太阳正从云缝里露出来，不和另外两处雨天同一片天。
-            clouds: if self == Vista::LanternPond {
-                2100.
-            } else {
-                0.
+            // 三处雨天各用一片云。灯笼池塘：太阳正从云缝里露出来。雨谷：光柱朝两边散开，草坡一半在云影里。
+            clouds: match self {
+                Vista::LanternPond => 2100.,
+                Vista::RainValley => 1830.,
+                _ => 0.,
             },
             chunks,
         }

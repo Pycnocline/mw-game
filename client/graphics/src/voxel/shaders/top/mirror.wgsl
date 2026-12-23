@@ -5,12 +5,15 @@
 // 与 voxel/mirror.rs 的 LEVELS 一致。
 const MIRROR_LEVELS = 6.;
 
+// 天边烧红时海面映出的天另乘的颜色：波面大多朝着低空，映的是最红的那一段。
+const RUDDY_SEA = vec3(1.15, 0.80, 0.62);
+
 @fragment fn mirror_fs(s: Sky) -> @location(0) vec4<f32> {
     let around = s.ndc.x * 3.14159265;
     let rise = 0.5 - 0.5 * s.ndc.y;
     let up = rise * rise * 1.5707963;
     let dir = vec3(cos(around) * cos(up), sin(up), sin(around) * cos(up));
-    var c = sky_toward(dir);
+    var c = sky_toward(dir) * mix(vec3(1.), RUDDY_SEA, burning());
     if on(FX_CLOUDS) {
         let cloud = lit_clouds(g.eye_time.xyz, dir, 10, 2, 0.5);
         c = c * (1. - cloud.a) + cloud.rgb;

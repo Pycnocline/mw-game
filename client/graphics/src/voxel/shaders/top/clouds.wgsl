@@ -17,18 +17,20 @@ fn lobe(c: f32, forward: f32) -> f32 {
 // 穿过 `depth` 光学厚度后还有多亮。每多散射一次，光更弱、更钝，也钻得更深。
 fn cloud_glow(depth: f32, c: f32) -> f32 {
     var sum = 0.;
-    var strength = 1.;
     var reach = 1.;
     var sharp = 1.;
     // 太阳低时光从侧面进来，要横穿整团云，散射几次也钻不透，背光那半边沉下去，云才有厚度。
-    let low = mix(0.33, 0.44, (1. - smoothstep(0.10, 0.45, g.sun.y)) * (1. - day.cloud.w));
+    let side = (1. - smoothstep(0.10, 0.45, g.sun.y)) * (1. - day.cloud.w);
+    let low = mix(0.33, 0.44, side);
     // 月光弱，眼睛分不出云里的深浅；照太阳的算法，云心会比夜空还黑，像贴上去的剪影。
+    // 只散射一次的光只在薄薄的边上，加亮它就是给云描金边，云腹不变。
+    var strength = 1. + 0.8 * side * day.sun_light.w;
     let fade = mix(low, 0.18, day.moon_light.w * (1. - day.cloud.w));
     for (var k = 0; k < 4; k++) {
         // 向前的一瓣给出对着太阳的亮边，向后的一瓣让背着太阳的云不发黑。
         let phase = mix(lobe(c, -0.35 * sharp), min(lobe(c, 0.82 * sharp), 9.), 0.55);
         sum += strength * phase * exp(-depth * reach);
-        strength *= 0.6;
+        strength = pow(0.6, f32(k + 1));
         reach *= fade;
         sharp *= 0.5;
     }
@@ -244,7 +246,7 @@ struct CloudSheet {
 fn clouds_wanted(middle: vec2<f32>, dir: vec3<f32>) -> bool {
     // 站在云底以下往下看，没有云。
     if g.eye_time.y < CLOUD_LOW && dir.y < -0.004 { return false; }
-    // 镜头升高以后云会挡在地面前面，每一格都用得上，见 air.wgsl 的 cloud_between。
+    // 镜头升高以后云会挡在地面前面，每一格都用得上，见 air_clouds.wgsl 的 cloud_between。
     if aloft(g.eye_time.y) > 0. { return true; }
     let size = vec2<f32>(textureDimensions(depth_map));
     // 雾的起点按直线距离算，深度按沿视线方向算，换算后再近一点，宁可多画。

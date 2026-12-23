@@ -28,6 +28,8 @@ fn smooth(a: f32, b: f32, x: f32) -> f32 {
     t * t * (3. - 2. * t)
 }
 
+/// 清晨最浓时贴着水面的雾每格挡掉的光。再浓，对岸的草就糊成一片，看不出明暗。
+const MORNING_MIST: f32 = 0.0060;
 /// 清晨最浓时那层霾在低处每格挡掉的光。
 const MORNING_HAZE: f32 = 0.0038;
 /// 空气里尘最多时，太阳低的时候那层霾。
@@ -45,7 +47,13 @@ impl Mist {
         let (wet, storm) = (sky.overcast.clamp(0., 1.), sky.storm.clamp(0., 1.));
         Self {
             even: 0.0004 + 0.0016 * wet + 0.0012 * storm,
-            low: 0.0010 + 0.0105 * morning + 0.0014 * evening + 0.0016 * night + 0.0014 * wet,
+            // 夜里和尘多的傍晚，海面的雾要厚到把天边那条线化开。
+            low: 0.0010
+                + MORNING_MIST * morning
+                + 0.0014 * evening
+                + 0.0016 * night
+                + (0.0035 * night + 0.0030 * dusty) * (1. - wet)
+                + 0.0014 * wet,
             floor: FLOOR,
             depth: 13. + 9. * wet,
             haze: (MORNING_HAZE * morning).max(DUSTY_HAZE * dusty) * (1. - wet) + 0.0022 * wet,
@@ -89,7 +97,7 @@ mod tests {
     fn mist_lies_in_the_valleys() {
         let m = at(0.27);
         assert_eq!(m.at(40.), m.at(FLOOR));
-        // 霾漫过山腰，按公式这里约是谷底的四分之一。
+        // 霾漫过山腰，按公式这里不到谷底的三成。
         assert!(m.at(120.) < 0.3 * m.at(FLOOR));
         // 正午两百格外的山仍看得清。
         assert!((-at(0.5).at(100.) * 200.).exp() > 0.85);

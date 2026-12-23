@@ -8,7 +8,7 @@ fn high_clouds(at: vec3<f32>, dir: vec3<f32>, c: f32, above: vec3<f32>) -> vec4<
     let open = 1. - day.cloud.w;
     let steep = abs(dir.y);
     if steep < 0.01 || open < 0.02 { return vec4(0.); }
-    let sun = cloud_sun();
+    let sun = cloud_sun() * sheet_light();
     let veils = (day.weather.z - 0.5) * 0.36;
     // 丝状云：顺着风拉得很长，薄得透光。
     let up = max((1700. - at.y) / dir.y, 1.);
