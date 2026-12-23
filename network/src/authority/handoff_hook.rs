@@ -13,6 +13,9 @@ use mw_session::{Digest, OpId, PlayerId};
 pub(super) struct Logged(Option<u64>);
 
 impl AuthorityState {
+    pub(super) fn empty_logged(&self) -> Logged {
+        Logged(None)
+    }
     /// 成功操作先落日志。没有日志（测试宿主）时直接放行。失败则调用方不得提交。
     ///
     /// 重放先把工厂推进到记录的时刻再重做，所以时刻一律换成世界时钟：调用方手里的多是开服以来的

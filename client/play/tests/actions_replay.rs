@@ -139,7 +139,11 @@ fn saved_chests_and_drops_reload_and_the_player_payload_round_trips() {
         "5 块取出 4 块后箱里剩 1 块"
     );
     assert!(before.contains("drops=[("), "掉落物随存档：{before}");
-    assert_eq!(again.game.loose_items().map(|d| d.count).sum::<u32>(), 3);
+    assert_eq!(
+        again.game.loose_items().map(|d| d.count).sum::<u32>(),
+        4,
+        "丢出的 3 块泥土加挖掘掉落的 1 块圆石"
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 

@@ -4,7 +4,7 @@ use super::{dim_build, refresh_publications, AuthorityState, Built};
 use crate::authority::chat_hub::ChatHub;
 use crate::authority::packs::Resolved;
 use crate::authority::pool::prepare_world;
-use crate::authority::publish::{build_items, build_publications};
+use crate::authority::publish::{build_items_with_catalog, build_publications};
 use crate::authority::service::{loader::Loader, AuthorityConfig};
 use crate::authority::srv_cmd_parse::ServerWorldState;
 use crate::authority::terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID};
@@ -150,8 +150,9 @@ pub(in crate::authority) fn build_state(
         &order,
         &mut store,
     )?;
-    let explicit_items = !save.item_names.is_empty();
-    let items = Arc::new(build_items(&save.item_names, Some(&save.drops)));
+    let (items, explicit_items) =
+        build_items_with_catalog(&save.item_names, Some(&save.drops), &item_reg);
+    let items = Arc::new(items);
     let terrain_snap = world
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
         .context("missing terrain snapshot")?

@@ -28,12 +28,21 @@ fn breaking_stone_gives_cobble_wears_the_pick_and_removes_the_block() {
     );
     assert!(res.outcome.is_ok(), "{:?}", res.outcome);
     assert_eq!(rig.game.block(at), Some(AIR));
-    // 石头掉落的是圆石，一块；木镐磨损一点，结果等于旧路径用的 `damage_tool(.., 1)`。
-    assert_eq!(rig.count("cobble"), 1);
+    // 石头掉落的是圆石，一块，先落在方块位置（400 ms 延迟）；木镐磨损一点，结果等于旧路径用的 `damage_tool(.., 1)`。
+    assert_eq!(rig.count("cobble"), 0, "生存挖掘不直接进背包");
     assert_eq!(rig.count("stone"), 0);
     let worn = rig.items.damage_tool(pick, 1).unwrap();
     assert_eq!(rig.inv.inv.get(0), Some(worn));
-    assert_eq!(rig.game.loose_items().count(), 0, "掉落直接入包，地上没有");
+    let drops: Vec<_> = rig.game.loose_items().collect();
+    assert_eq!(drops.len(), 1, "掉落在原方块位置");
+    assert_eq!(drops[0].item, rig.id("cobble").0);
+    assert_eq!(drops[0].count, 1);
+    assert_eq!(
+        (drops[0].pos[0], drops[0].pos[2]),
+        (at.x as f32 + 0.5, at.z as f32 + 0.5)
+    );
+    assert!((drops[0].pos[1] - (at.y as f32 + 0.5)).abs() < 0.15);
+    assert!(drops[0].delay > 0.35 && drops[0].delay <= 0.4 + 1e-4);
 }
 
 /// 行为变更（#2658）：徒手挖石头不再整次拒绝，而是破坏方块且零掉落。
@@ -193,9 +202,16 @@ fn breaking_a_chest_moves_its_content_into_the_pack_in_one_step() {
     assert_eq!(res.handoff, Some(mw_play::HandoffKind::BreakContainer));
     assert_eq!(rig.game.block(at), Some(AIR));
     assert_eq!(rig.count("cobble"), 5);
-    assert_eq!(rig.count("chest"), 1, "箱子本身的掉落");
+    assert_eq!(rig.count("chest"), 0, "箱子自身掉落落地");
     rig.run(0.2, 0.016, Mode::Survival);
-    assert_eq!(rig.game.loose_items().count(), 0, "箱内物品没有再落到地上");
+    let drops: Vec<_> = rig.game.loose_items().collect();
+    assert_eq!(
+        drops.len(),
+        1,
+        "只有箱子自身掉在地上，箱内物品没有再落到地上"
+    );
+    assert_eq!(drops[0].item, rig.id("chest").0);
+    assert_eq!(drops[0].count, 1);
 }
 
 #[test]

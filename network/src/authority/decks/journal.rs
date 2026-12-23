@@ -121,9 +121,19 @@ impl AuthorityState {
         edits: &ChunkEdits,
         extra: Vec<Part>,
     ) -> Result<()> {
+        let _ = self.commit_decks_logged(cause, edits, extra)?;
+        Ok(())
+    }
+
+    pub(in crate::authority) fn commit_decks_logged(
+        &mut self,
+        cause: Option<Cause<'_>>,
+        edits: &ChunkEdits,
+        extra: Vec<Part>,
+    ) -> Result<super::super::handoff_hook::Logged> {
         let deltas = self.decks.take_deltas();
         if deltas.is_empty() && edits.is_empty() && extra.is_empty() {
-            return Ok(());
+            return Ok(self.empty_logged());
         }
         let rev = self.world.revision(TERRAIN_ID).context("terrain domain")?;
         let payload = encode(edits);
@@ -148,10 +158,10 @@ impl AuthorityState {
                 (Ledger::Server, who, &[][..])
             }
         };
-        self.log_parts(ledger, who, Handoff::None, parts, receipt)?;
+        let logged = self.log_parts(ledger, who, Handoff::None, parts, receipt)?;
         self.decks.rev = pre + 1;
         if edits.is_empty() {
-            return Ok(());
+            return Ok(logged);
         }
         let sent = self.world.submit(RawCmd {
             target: TERRAIN_ID.into(),
@@ -166,7 +176,15 @@ impl AuthorityState {
         for &pos in edits.keys() {
             self.mark_chunk_dirty(pos);
         }
-        Ok(())
+        Ok(logged)
+    }
+
+    /// 丢弃指定空间的待提交方块变化并回退修订（提交失败回退原格后使用）。
+    pub(in crate::authority) fn rollback_space_edit(&mut self, key: SpaceKey, prev_rev: u64) {
+        self.decks.rev = prev_rev;
+        if let Some(space) = self.decks.spaces.get_mut(key) {
+            space.take_changes();
+        }
     }
 }
 

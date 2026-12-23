@@ -212,6 +212,13 @@ impl System for DropsSystem {
         }
     }
 
+    fn preflight_command(&self, player: u64, _now_ms: u64, payload: &[u8]) -> Result<(), String> {
+        if player == 0 && payload.first() == Some(&0) {
+            return Ok(());
+        }
+        commands::preflight_cmd(self, payload)
+    }
+
     fn command(&mut self, now_ms: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
         let out = commands::exec_cmd(self, now_ms, payload)?;
         self.rev += 1;

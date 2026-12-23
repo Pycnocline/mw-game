@@ -32,12 +32,98 @@ fn parse_pos(parts: &mut std::str::SplitAsciiWhitespace<'_>) -> Result<[f32; 3],
     ])
 }
 
+fn parse_single(line: &str) -> Result<(&str, usize), String> {
+    let mut parts = line.split_ascii_whitespace();
+    let op = parts.next().ok_or("掉落物命令不能为空")?;
+    let need = match op {
+        "spawn" => {
+            let _ = parse_pos(&mut parts)?;
+            let _ = (
+                next_num::<i32>(&mut parts, "vx_mm")?,
+                next_num::<i32>(&mut parts, "vy_mm")?,
+                next_num::<i32>(&mut parts, "vz_mm")?,
+                next_num::<u32>(&mut parts, "item")?,
+            );
+            let count: u32 = next_num(&mut parts, "count")?;
+            let _delay: u32 = next_num(&mut parts, "delay_ms")?;
+            ensure_end(&mut parts)?;
+            if count == 0 {
+                return Err("掉落物数量必须大于 0".into());
+            }
+            1
+        }
+        "spawn_in" => {
+            let _ = parse_pos(&mut parts)?;
+            let _ = (
+                next_num::<i32>(&mut parts, "vx_mm")?,
+                next_num::<i32>(&mut parts, "vy_mm")?,
+                next_num::<i32>(&mut parts, "vz_mm")?,
+                next_num::<u32>(&mut parts, "item")?,
+            );
+            let count: u32 = next_num(&mut parts, "count")?;
+            let _delay: u32 = next_num(&mut parts, "delay_ms")?;
+            let dim = parts.next().ok_or("参数 dim 缺失")?;
+            let space_tag: u8 = next_num(&mut parts, "space_tag")?;
+            match space_tag {
+                0 => {}
+                1 => {
+                    let _: u32 = next_num(&mut parts, "space_id")?;
+                }
+                _ => return Err("参数 space_tag 非法".into()),
+            }
+            let frame = parts.next().ok_or("参数 frame 缺失")?;
+            ensure_end(&mut parts)?;
+            if count == 0 || dim.is_empty() || frame.is_empty() {
+                return Err("掉落物数量或空间标识非法".into());
+            }
+            1
+        }
+        _ => return Ok((op, 0)),
+    };
+    Ok((op, need))
+}
+
+/// 预检单条或多行 `spawn`/`spawn_in` 命令（不修改任何状态）。
+pub(crate) fn preflight_cmd(sys: &DropsSystem, payload: &[u8]) -> Result<(), String> {
+    if payload.first() == Some(&1) {
+        let stage = <DropsStage as mw_runtime::action::Stage>::decode(payload)?;
+        return check_stage(sys, &stage);
+    }
+    let text = std::str::from_utf8(payload).map_err(|_| "掉落物命令须为 UTF-8")?;
+    let mut need_piles = 0usize;
+    let lines: Vec<&str> = text.split('\n').collect();
+    for &line in &lines {
+        let (op, need) = parse_single(line)?;
+        if lines.len() > 1 && !matches!(op, "spawn" | "spawn_in") {
+            return Err("多行掉落物命令仅支持 spawn 与 spawn_in".into());
+        }
+        need_piles = need_piles.saturating_add(need);
+    }
+    let room = sys.drops.params.cap.saturating_sub(sys.drops.len());
+    if need_piles > room {
+        return Err("掉落物生成失败或场内数量已达上限".into());
+    }
+    Ok(())
+}
+
 pub(crate) fn exec_cmd(
     sys: &mut DropsSystem,
     now_ms: u64,
     payload: &[u8],
 ) -> Result<Vec<u8>, String> {
     let text = std::str::from_utf8(payload).map_err(|_| "掉落物命令须为 UTF-8")?;
+    if text.contains('\n') {
+        preflight_cmd(sys, payload)?;
+        let mut last = Vec::new();
+        for line in text.split('\n') {
+            last = exec_single(sys, now_ms, line)?;
+        }
+        return Ok(last);
+    }
+    exec_single(sys, now_ms, text)
+}
+
+fn exec_single(sys: &mut DropsSystem, now_ms: u64, text: &str) -> Result<Vec<u8>, String> {
     let mut parts = text.split_ascii_whitespace();
     let op = parts.next().ok_or("掉落物命令不能为空")?;
     match op {

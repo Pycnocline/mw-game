@@ -7,7 +7,7 @@ mod place_line;
 pub use log::{TerrainEvent, TerrainLog};
 use mw_runtime::{BuildError, Builder, Context, Module, Reader, Stage, System, Wake, Writer};
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, LocalPos, NameTable, CHUNK_SIZE, CHUNK_VOLUME};
-use place_line::parse_place;
+use place_line::parse_and_check;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 实时权威地形模块与系统的稳定标识。
@@ -113,6 +113,18 @@ impl TerrainSystem {
         Ok(out)
     }
 
+    fn parse_and_check<'a>(
+        &self,
+        payload: &'a [u8],
+    ) -> Result<Vec<(i32, i32, i32, &'a str)>, String> {
+        parse_and_check(
+            payload,
+            self.placements,
+            |n| self.resolve_block(n),
+            |p| self.chunks.contains_key(&p),
+        )
+    }
+
     fn encode_state(&self) -> Vec<u8> {
         let mut w = Writer::new();
         w.u64(self.placements);
@@ -213,27 +225,18 @@ impl System for TerrainSystem {
         }
     }
 
+    fn preflight_command(&self, player: u64, _now: u64, payload: &[u8]) -> Result<(), String> {
+        if (player == 0 && matches!(payload.first(), Some(0 | 1)))
+            || (player == bulk::HOST_WRITER && payload.first() == Some(&bulk::TAG))
+        {
+            return Ok(());
+        }
+        self.parse_and_check(payload).map(|_| ())
+    }
+
     /// 每行一条 `place x y z 名称`，多行（门的两半）整体生效：先逐行预检，任何一行不成立都不改状态。
     fn command(&mut self, _now_ms: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
-        let text = std::str::from_utf8(payload).map_err(|_| "地形命令须为 UTF-8")?;
-        let lines = text
-            .split('\n')
-            .map(parse_place)
-            .collect::<Result<Vec<_>, _>>()?;
-        for &(x, y, z, name) in &lines {
-            self.resolve_block(name)?;
-            let pos = ChunkPos::new(
-                x.div_euclid(CHUNK_SIZE),
-                y.div_euclid(CHUNK_SIZE),
-                z.div_euclid(CHUNK_SIZE),
-            );
-            if !self.chunks.contains_key(&pos) {
-                return Err(format!("区块未加载：{pos:?}"));
-            }
-        }
-        if self.placements.checked_add(lines.len() as u64).is_none() {
-            return Err("放置计数溢出".into());
-        }
+        let lines = self.parse_and_check(payload)?;
         let mut out = Vec::new();
         for (x, y, z, name) in lines {
             out = self.place(x, y, z, name)?;

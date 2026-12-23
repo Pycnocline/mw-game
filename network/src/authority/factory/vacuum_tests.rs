@@ -28,10 +28,9 @@ pub(super) fn server(positions: &[[i32; 3]], tick_ms: u32, threads: usize) -> Au
     let (items, recipes) = pack_wire::build(&plan()).unwrap();
     let host = FactoryHost::open(&reg, items, &recipes, 1, None, 0).expect("factory");
     let blocks = Arc::new(NameTable::from_registry(&reg));
+    let raw = "base:copper_ore,base:iron_ore,base:cable_t0,base:crusher_t2,base:port_item_in,base:cleanroom_panel,base:plant_wall,base:chest_vacuum";
     let names = Arc::new(NameTable::from_names(
-        ["base:copper_ore", "base:iron_ore"]
-            .map(String::from)
-            .into(),
+        raw.split(',').map(String::from).collect(),
     ));
     let mut chunk = Chunk::filled(AIR);
     for &[x, y, z] in positions {

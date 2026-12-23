@@ -43,7 +43,8 @@ fn place_card_break_and_rebuild_in_one_tick() {
             .unwrap();
         st.players.admit(ME, None, [1.5, 1.0, 1.5], 0);
         st.players.give(ME, SNAPSHOT_CARD, 1, 0).unwrap();
-        st.players.give(ME, "chest_vacuum", 1, 0).unwrap();
+        // 拆除产物先掉在地上（400 ms 延迟），同刻重建需备用第二台吸物箱。
+        st.players.give(ME, "chest_vacuum", 2, 0).unwrap();
         st.handoff = Some(HandoffLog::open(dir.path()).unwrap());
         st
     };
@@ -80,6 +81,11 @@ fn place_card_break_and_rebuild_in_one_tick() {
     .unwrap();
     assert!(st.chests.containers.get(POS).is_none());
     assert!(!st.factory.as_ref().unwrap().state.vacuum.contains(POS));
+    let (_, dsnap) = st
+        .world
+        .snapshot_of::<mw_mod_drops::DropsSnapshot>(mw_mod_drops::DROPS_ID)
+        .unwrap();
+    assert_eq!(dsnap.drops.len(), 1, "拆除的吸物箱应先掉在地上");
     send(&mut st, 4, &place).unwrap();
     step(&mut st);
     let site = &st.factory.as_ref().unwrap().state.vacuum;

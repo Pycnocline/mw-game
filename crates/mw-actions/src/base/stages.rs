@@ -35,4 +35,6 @@ pub struct BasePlans {
     pub containers: Option<ContainersPlan>,
     /// 掉落域计划。
     pub drops: Option<DropsPlan>,
+    /// 同一操作产生的其余掉落域计划（多项产物、额外掉落或超堆叠上限拆分）。
+    pub(crate) extra_drops: Vec<DropsPlan>,
 }

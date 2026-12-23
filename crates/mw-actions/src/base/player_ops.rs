@@ -4,15 +4,13 @@ use crate::base::{BasePlans, BaseViews};
 use crate::table::PLAYER;
 use crate::Part;
 use mw_mod_player::{Intent, Op, PlayerDomain, PlayerStage};
-use mw_runtime::action::{Domain, Ledger, Place, Reason, Reject};
+use mw_runtime::action::{Domain, Ledger, Place, Reject};
 
 /// 玩家域账本行的改记方式。
 #[derive(Clone, Copy)]
 pub(crate) enum Book {
     /// 原样保留（放置扣料 `Consume`、工具磨损 `ToolWear`）。
     Keep,
-    /// 方块掉落：`Give` 的 `Mint(Spawn)` 改记为 `Mint(BlockDrop)`。
-    BlockDrop,
     /// 搬运：去掉铸造与销毁行，由容器或地面一侧的行对冲。
     Transfer,
 }
@@ -22,9 +20,6 @@ fn rewrite(ledger: Ledger, book: Book) -> Ledger {
         .0
         .into_iter()
         .filter_map(|(key, place, delta)| match (book, place) {
-            (Book::BlockDrop, Place::Mint(Reason::Spawn)) => {
-                Some((key, Place::Mint(Reason::BlockDrop), delta))
-            }
             (Book::Transfer, Place::Mint(_) | Place::Burn(_)) => None,
             _ => Some((key, place, delta)),
         });

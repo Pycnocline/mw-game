@@ -55,47 +55,62 @@ impl DropsRead for SpawnView {
     }
 }
 
-/// 掉落差量对应的世界写入载荷。只有一次生成、没有取走的差量（丢出）改写成 `spawn` / `spawn_in` 文本命令；
-/// 其余差量（拾取）按原样编码。玩家位于附着空间内时携带 `(dim, space_id, frame)`。
+/// 掉落差量对应的世界写入载荷。只有生成、没有取走的差量（丢出、挖掘掉落）改写成一条或多行
+/// `spawn` / `spawn_in` 文本命令；其余差量（拾取）按原样编码。玩家位于附着空间内时携带 `(dim, space_id, frame)`。
 pub(super) fn payload(
     st: &AuthorityState,
     player: mw_session::PlayerId,
     stage: &DropsStage,
 ) -> Result<Vec<u8>> {
+    let aboard_loc = st
+        .aboard(player)
+        .map(|a| mw_mod_drops::DropLocation::in_space(st.cur_dim.as_str(), a.space));
+    payload_in(st, aboard_loc.as_ref(), stage)
+}
+
+/// 同 [`payload`]，但可显式指定目标空间位置（如站在载具旁挖载具方块时仍落在载具局部空间）。
+pub(super) fn payload_in(
+    st: &AuthorityState,
+    loc: Option<&mw_mod_drops::DropLocation>,
+    stage: &DropsStage,
+) -> Result<Vec<u8>> {
     use mw_runtime::action::Stage;
-    let [spawn] = stage.spawns() else {
-        if stage.spawns().is_empty() {
-            return Ok(Stage::encode(stage));
-        }
-        bail!("unsupported drops stage");
-    };
-    if stage.remaining().next().is_some() || spawn.scatter {
+    let spawns = stage.spawns();
+    if spawns.is_empty() {
+        return Ok(Stage::encode(stage));
+    }
+    if stage.remaining().next().is_some() {
         bail!("unsupported drops stage");
     }
-    let item = table_index(st, &spawn.key).ok_or_else(|| anyhow!("item not in world table"))?;
     let mm = |v: [f32; 3]| v.map(|c| (c * 1000.0).round() as i32);
-    let (pos, vel) = (mm(spawn.pos), mm(spawn.vel));
-    if let Some(aboard) = st.aboard(player) {
-        let loc = mw_mod_drops::DropLocation::in_space(st.cur_dim.as_str(), aboard.space);
-        return Ok(format!(
-            "spawn_in {} {} {} {} {} {} {item} {} {} {} 1 {} {}",
-            pos[0],
-            pos[1],
-            pos[2],
-            vel[0],
-            vel[1],
-            vel[2],
-            spawn.count,
-            spawn.delay_ms,
-            loc.dim,
-            aboard.space,
-            loc.frame
-        )
-        .into_bytes());
+    let mut lines = Vec::with_capacity(spawns.len());
+    for spawn in spawns {
+        if spawn.scatter {
+            bail!("unsupported drops stage");
+        }
+        let item = table_index(st, &spawn.key).ok_or_else(|| anyhow!("item not in world table"))?;
+        let (pos, vel) = (mm(spawn.pos), mm(spawn.vel));
+        let line = match loc.and_then(|l| l.space.map(|space| (l, space))) {
+            Some((l, space)) => format!(
+                "spawn_in {} {} {} {} {} {} {item} {} {} {} 1 {} {}",
+                pos[0],
+                pos[1],
+                pos[2],
+                vel[0],
+                vel[1],
+                vel[2],
+                spawn.count,
+                spawn.delay_ms,
+                l.dim,
+                space,
+                l.frame
+            ),
+            None => format!(
+                "spawn {} {} {} {} {} {} {item} {} {}",
+                pos[0], pos[1], pos[2], vel[0], vel[1], vel[2], spawn.count, spawn.delay_ms
+            ),
+        };
+        lines.push(line);
     }
-    Ok(format!(
-        "spawn {} {} {} {} {} {} {item} {} {}",
-        pos[0], pos[1], pos[2], vel[0], vel[1], vel[2], spawn.count, spawn.delay_ms
-    )
-    .into_bytes())
+    Ok(lines.join("\n").into_bytes())
 }

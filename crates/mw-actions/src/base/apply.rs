@@ -37,7 +37,7 @@ pub(crate) fn apply_domain(
             }
         }
         DROPS => {
-            if let Some(plan) = &plans.drops {
+            for plan in plans.drops.iter().chain(&plans.extra_drops) {
                 DropsDomain::apply(views.drops, &mut stages.drops, plan)?;
             }
         }

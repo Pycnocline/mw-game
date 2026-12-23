@@ -122,6 +122,20 @@ impl Rig {
         Ok(view.drops().count())
     }
 
+    async fn drop_sum(&mut self, item: &str) -> Result<u32> {
+        let op = self.next();
+        let (_, _, view) = self
+            .client
+            .fetch_scene(Mode::Tcp, op, POS, None, &self.blocks, None)
+            .await?;
+        let full = format!("base:{item}");
+        Ok(view
+            .drops()
+            .filter(|d| d.item == item || d.item == full)
+            .map(|d| d.count)
+            .sum())
+    }
+
     fn count(&self, item: &str) -> Result<u32> {
         self.auth.save_at_boundary(&self.dir)?;
         Ok(stored_count(&self.dir, &self.blocks, 7, item).unwrap_or(0))
@@ -166,21 +180,24 @@ async fn server_matches_harvest_table_and_blocks_face_bypass() -> Result<()> {
     .await?;
     let ground = mw_actions::BREAK_TO_GROUND;
 
-    // 1. 原木、泥土、普通雪块：空手可回收。
+    // 1. 原木、泥土、普通雪块：空手可回收（落在方块位置，背包不直接增加）。
     r.dig([1, 1, 0], 2).await?;
     r.dig([2, 1, 0], 2).await?;
     r.dig([0, 1, 1], 2).await?;
-    assert_eq!(r.count("dirt")?, 1);
-    assert_eq!(r.count("log")?, 1);
-    assert_eq!(r.count("snow")?, 1);
+    assert_eq!(r.count("dirt")?, 0);
+    assert_eq!(r.count("log")?, 0);
+    assert_eq!(r.count("snow")?, 0);
+    assert_eq!(r.drop_sum("dirt").await?, 1);
+    assert_eq!(r.drop_sum("log").await?, 1);
+    assert_eq!(r.drop_sum("snow").await?, 1);
 
     // 2. 空手挖石（含伪造 BREAK_TO_GROUND）：方块破碎，背包与地面皆零产物。
     r.dig([1, 1, 1], ground).await?;
     assert_eq!(r.block((1, 1, 1)).await?, AIR);
     assert_eq!(r.count("cobble")?, 0);
-    assert_eq!(r.drop_count().await?, 0);
+    assert_eq!(r.drop_sum("cobble").await?, 0);
 
-    // 3. 发放工具：铁斧（槽 3）、木镐（槽 4）、铜镐（槽 5）、铁镐（槽 6）。
+    // 3. 发放工具（前三次挖掘产物已落地，背包为空）：铁斧（槽 0）、木镐（槽 1）、铜镐（槽 2）、铁镐（槽 3）。
     for (i, tool) in ["iron_axe", "wooden_pick", "copper_pick", "iron_pick"]
         .iter()
         .enumerate()
@@ -189,36 +206,40 @@ async fn server_matches_harvest_table_and_blocks_face_bypass() -> Result<()> {
     }
 
     // 4. 高级铁斧挖石：错类工具照常破坏但零产物。
-    r.select(3).await?;
+    r.select(0).await?;
     r.dig([1, 1, 2], ground).await?;
     assert_eq!(r.block((1, 1, 2)).await?, AIR);
     assert_eq!(r.count("cobble")?, 0);
-    assert_eq!(r.drop_count().await?, 0);
+    assert_eq!(r.drop_sum("cobble").await?, 0);
 
-    // 5. 木镐 T1：挖石出圆石；挖铁矿（T2）零产物，即使传 BREAK_TO_GROUND。
-    r.select(4).await?;
+    // 5. 木镐 T1：挖石出圆石（落地）；挖铁矿（T2）零产物，即使传 BREAK_TO_GROUND。
+    r.select(1).await?;
     r.dig([2, 1, 1], 2).await?;
-    assert_eq!(r.count("cobble")?, 1);
+    assert_eq!(r.count("cobble")?, 0);
+    assert_eq!(r.drop_sum("cobble").await?, 1);
     r.dig([2, 1, 2], ground).await?;
     assert_eq!(r.block((2, 1, 2)).await?, AIR);
     assert_eq!(r.count("iron_ore")?, 0);
-    assert_eq!(r.drop_count().await?, 0);
+    assert_eq!(r.drop_sum("iron_ore").await?, 0);
 
-    // 6. 铜镐 T2：挖铁矿出铁矿；挖镍矿（T3）零产物。
-    r.select(5).await?;
+    // 6. 铜镐 T2：挖铁矿出铁矿（落地）；挖镍矿（T3）零产物。
+    r.select(2).await?;
     r.dig([3, 1, 0], 2).await?;
-    assert_eq!(r.count("iron_ore")?, 1);
+    assert_eq!(r.count("iron_ore")?, 0);
+    assert_eq!(r.drop_sum("iron_ore").await?, 1);
     r.dig([3, 1, 1], ground).await?;
     assert_eq!(r.block((3, 1, 1)).await?, AIR);
     assert_eq!(r.count("nickel_ore")?, 0);
-    assert_eq!(r.drop_count().await?, 0);
+    assert_eq!(r.drop_sum("nickel_ore").await?, 0);
 
-    // 7. 铁镐 T3：挖镍矿出镍矿；挖积雪薄层仍零产物。
-    r.select(6).await?;
+    // 7. 铁镐 T3：挖镍矿出镍矿（落地）；挖积雪薄层仍零产物。
+    r.select(3).await?;
     r.dig([3, 1, 2], 2).await?;
-    assert_eq!(r.count("nickel_ore")?, 1);
+    assert_eq!(r.count("nickel_ore")?, 0);
+    assert_eq!(r.drop_sum("nickel_ore").await?, 1);
     r.dig([0, 1, 2], ground).await?;
     assert_eq!(r.block((0, 1, 2)).await?, AIR);
-    assert_eq!(r.drop_count().await?, 0);
+    assert_eq!(r.drop_sum("snow_layer").await?, 0);
+    assert_eq!(r.drop_count().await?, 6);
     Ok(())
 }

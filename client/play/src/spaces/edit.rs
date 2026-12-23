@@ -108,15 +108,19 @@ impl VoxelGame {
             .as_deref_mut()
             .filter(|s| gives && s.mode == Mode::Survival)
         {
-            // 优先直接进背包；放不下的留在当前附着空间/舱内（局部坐标），不退回主世界。
-            let item = self.bindings.drop_of(old);
-            let rest = s.give_all(item.map(|i| mw_items::ItemStack::new(i, 1)));
-            if !rest.is_empty() {
-                let loc = mw_mod_drops::DropLocation::in_space(mw_mod_drops::DEFAULT_DIM, key.0);
-                if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
-                    let loose = &mut state.base.loose;
-                    loose.drop_broken_in(loc, s.items, s.mode, &self.bindings, old, at);
-                }
+            // 生存挖掘产物一律先落在当前附着空间/舱内方块位置（局部坐标，400 ms 延迟），不直接入包也不退回主世界。
+            let loc = mw_mod_drops::DropLocation::in_space(mw_mod_drops::DEFAULT_DIM, key.0);
+            if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
+                let loose = &mut state.base.loose;
+                loose.drop_broken_in(
+                    loc,
+                    self.registry.as_ref(),
+                    s.items,
+                    s.mode,
+                    &self.bindings,
+                    old,
+                    at,
+                );
             }
         }
         self.direct_finish(at, Some(old), tool, survival, notices, false);

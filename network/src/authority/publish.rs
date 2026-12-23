@@ -31,6 +31,38 @@ pub(super) fn build_items(explicit: &[String], snapshot: Option<&DropsSnapshot>)
     )
 }
 
+/// 无显式 `items.names` 且无旧式数字掉落的新世界（如 `new_world`）自动用物品注册表构建稳定名称表，
+/// 避免生存挖掘掉落因物品表为空而被拒绝。若存档显式指定了 `items.names`，则原样保留（未登记物品不可落地）。
+/// 若存档无显式名称表且已存在旧式数字掉落，则保留原 `legacy_item_*` 兼容语义。
+pub(super) fn build_items_with_catalog(
+    explicit: &[String],
+    snapshot: Option<&DropsSnapshot>,
+    reg: &mw_items::ItemRegistry,
+) -> (NameTable, bool) {
+    if !explicit.is_empty() {
+        return (build_items(explicit, snapshot), true);
+    }
+    let has_legacy = snapshot.is_some_and(|s| !s.drops.is_empty());
+    if has_legacy {
+        return (build_items(explicit, snapshot), false);
+    }
+    let mut names = Vec::with_capacity(reg.len());
+    let mut seen = BTreeSet::new();
+    for i in 0..reg.len() {
+        let key = &reg.get(mw_items::ItemId(i as u32)).key;
+        let bare = key.strip_prefix("base:").unwrap_or(key);
+        if seen.insert(bare.to_owned()) {
+            let full = if key.contains(':') {
+                key.clone()
+            } else {
+                format!("base:{key}")
+            };
+            names.push(full);
+        }
+    }
+    (NameTable::from_names(names), true)
+}
+
 pub(super) fn group_drops(
     snapshot: &DropsSnapshot,
     items: &NameTable,

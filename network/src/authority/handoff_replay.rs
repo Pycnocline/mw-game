@@ -7,6 +7,7 @@
 use super::dim_switch::{ADMIT_DOMAIN, DIM_DOMAIN};
 use super::exec_life::ENV_JOURNAL_DOMAIN;
 use super::handoff::{split_output, HandoffLog, Ledger};
+use super::handoff_replay_world::{redo_world_parts, WorldRedo};
 use super::handoff_rev::current_rev;
 use super::state::{split_qualified, AuthorityState};
 use anyhow::{anyhow, bail, Result};
@@ -14,7 +15,7 @@ use mw_journal::{Kind, Record};
 use mw_mod_containers::{ContainersStage, CONTAINERS_ID};
 use mw_mod_factory::FACTORY_ID;
 use mw_mod_player::{PlayerDomain, PlayerStage};
-use mw_runtime::{action::Stage, Domain, RawCmd};
+use mw_runtime::{action::Stage, Domain};
 use mw_session::{OpId, PlayerId};
 use std::collections::BTreeSet;
 
@@ -124,6 +125,7 @@ fn redo(
     if after != 0 || before == 0 {
         return Ok(Status::Included);
     }
+    let mut world_parts = Vec::new();
     for d in &rec.domains {
         if d.name == ADMIT_DOMAIN {
             let bits: Vec<f64> = d
@@ -197,19 +199,23 @@ fn redo(
                 u64::from_le_bytes(head[..8].try_into()?),
                 u64::from_le_bytes(head[8..].try_into()?),
             );
-            let revision = st.in_dim(&dim, |st| {
-                let payload = if domain == mw_mod_drops::DROPS_ID {
-                    super::drop_replay::payload(payload)?
-                } else {
-                    payload
-                };
-                redo_world(st, domain, writer, writer_op, payload)
-            })??;
-            if revision != d.post_rev {
-                bail!("domain {} redone to revision {revision}", d.name);
-            }
+            let payload = if domain == mw_mod_drops::DROPS_ID {
+                super::drop_replay::payload(payload)?
+            } else {
+                payload
+            };
+            world_parts.push(WorldRedo {
+                name: d.name.clone(),
+                domain: domain.to_owned(),
+                dim,
+                writer,
+                writer_op,
+                payload: payload.to_vec(),
+                post_rev: d.post_rev,
+            });
         }
     }
+    redo_world_parts(st, world_parts)?;
     // 回执在写日志时就已确定，重放原样放回，所以原号重试得到崩溃前的结果。
     let sessions = match ledger {
         Ledger::Command => Some(&mut st.sessions),
@@ -226,70 +232,4 @@ fn redo(
         );
     }
     Ok(Status::Pending)
-}
-
-/// 在当前换进的维度世界里重做一条世界域提交；地形先补载未驻留的区块。
-fn redo_world(
-    st: &mut AuthorityState,
-    domain: &str,
-    writer: u64,
-    writer_op: u64,
-    payload: &[u8],
-) -> Result<u64> {
-    let (mut cells, mut bulk) = (Vec::new(), Vec::new());
-    if domain == super::terrain::TERRAIN_ID {
-        bulk = super::terrain::bulk::chunks(payload).map_err(|e| anyhow!("bulk payload: {e}"))?;
-        if bulk.is_empty() {
-            cells = terrain_cells(payload);
-        }
-    }
-    for pos in cells.iter().map(|(p, _)| p.chunk()).chain(bulk.clone()) {
-        st.ensure_resident(pos)?;
-    }
-    let returned =
-        if domain == mw_mod_drops::DROPS_ID && writer == super::factory_step::RETURN_WRITER {
-            Some(st.check_return(payload)?)
-        } else {
-            None
-        };
-    let expected_revision = st.world.revision(domain).unwrap_or(0);
-    let done = st
-        .world
-        .submit(RawCmd {
-            target: domain.to_owned(),
-            player: writer,
-            op: writer_op,
-            expected_revision,
-            payload: payload.to_vec(),
-        })
-        .map_err(|e| anyhow!("redo submit: {e:?}"))?;
-    if let Some(index) = returned {
-        st.finish_return(index);
-    }
-    for pos in bulk {
-        st.mark_chunk_dirty(pos);
-    }
-    for (pos, placed) in cells {
-        st.mark_chunk_dirty(pos.chunk());
-        st.track_vacuum_block([pos.x, pos.y, pos.z], placed);
-    }
-    Ok(done.revision)
-}
-
-/// 地形载荷里每行 `place x y z 名称` 触及的位置与是否是吸物箱。
-fn terrain_cells(payload: &[u8]) -> Vec<(mw_world::BlockPos, bool)> {
-    String::from_utf8_lossy(payload)
-        .lines()
-        .filter_map(|line| {
-            let mut it = line.split_whitespace().skip(1);
-            let mut c = [0i32; 3];
-            for v in &mut c {
-                *v = it.next()?.parse().ok()?;
-            }
-            Some((
-                mw_world::BlockPos::new(c[0], c[1], c[2]),
-                it.next()? == mw_factory_host::VACUUM_BLOCK,
-            ))
-        })
-        .collect()
 }

@@ -4,13 +4,11 @@
 //! 当成地形、把人换到那里的坐标里。人在地上时，地形另外再挡一次视线。方块和背包的变化写进同一条日志。
 
 use super::act_terrain::LocalTerrain;
-use super::act_views::DropsSnap;
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::decks::{carries, editable_in, ensure_placeable, near_in};
 use super::exec_blocks::inside;
 use super::exec_deck_sight::{beside, explain, ground, in_sight};
 use super::state::AuthorityState;
-use super::terrain::bulk::ChunkEdits;
 use anyhow::{bail, ensure, Context, Result};
 use mw_actions::base::{run_base, BaseViews};
 use mw_actions::{Action, Request, BREAK_NO_DROP};
@@ -115,11 +113,12 @@ fn apply(
         [at.x, at.y, at.z]
     };
     let boxes = st.chests.snap_as(pouch(pos), pos, st.world.now_ms());
+    let drops = super::exec_throw::SpawnView::new(st);
     let views = BaseViews {
         player: &snap,
         terrain: &terrain,
         containers: &boxes,
-        drops: &DropsSnap::new(None, 0),
+        drops: &drops,
         gate: &rules.as_ref(),
     };
     let action = match put {
@@ -140,6 +139,7 @@ fn apply(
         expect: Vec::new(),
     };
     let stages = run_base(&views, &req).map_err(explain)?.stages;
+    let drops_payload = super::exec_deck_drops::build_payload(st, space, &stages.drops)?;
     let mut boxes = stages.containers.shifted(pouch);
     let sets: Vec<_> = stages.terrain.iter().collect();
     let spots = sets.iter().map(|(p, _)| BlockPos::new(p[0], p[1], p[2]));
@@ -165,6 +165,7 @@ fn apply(
         let new = [(pouch([at.x, at.y, at.z]), block)];
         st.chests.create_placed(&st.block_table, &new, &mut boxes)?;
     }
+    let old_block = super::exec_deck_drops::read_old_block(st, key, at, ring);
     let out = if ring {
         let blocks = st.deck_blocks()?;
         st.decks.set_on_ring(key, at, block, &*blocks)?;
@@ -193,7 +194,17 @@ fn apply(
     let receipt = super::exec_fleet::receipt(st, spot);
     let bag = st.player_part(player, &stages.player);
     let parts = bag.into_iter().chain(st.chest_part(&boxes)).collect();
-    st.commit_decks(Some((who, &receipt.encode())), &ChunkEdits::new(), parts)?;
+    let encoded = receipt.encode();
+    super::exec_deck_drops::commit_with_drops(
+        st,
+        (who, &encoded),
+        parts,
+        drops_payload,
+        key,
+        at,
+        old_block,
+        ring,
+    )?;
     let now_ms = st.world.now_ms();
     st.players.commit_stage(stages.player, now_ms);
     st.chests.commit(boxes, now_ms);

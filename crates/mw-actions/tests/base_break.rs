@@ -4,10 +4,20 @@ mod basekit;
 use basekit::terrain::{BEDROCK, CHEST, DIRT, STONE};
 use basekit::*;
 use mw_actions::{spec, Action, HandoffKind, OpKind};
+use mw_mod_drops::DropsRead;
 use mw_runtime::action::{Pin, Place, Reason, Reject, Scope, ScopeKey};
 
 fn dig(pos: [i32; 3]) -> Action {
     Action::Break { pos, face: 5 }
+}
+
+fn ground_count(w: &World, item: &str) -> i64 {
+    w.drops
+        .near([0.0; 3], 1.0e6)
+        .into_iter()
+        .filter(|d| d.key.item == item)
+        .map(|d| i64::from(d.count))
+        .sum()
 }
 
 #[test]
@@ -29,7 +39,13 @@ fn drop_is_minted_once_as_block_drop_and_conserves() {
         .ledger
         .check_conservation(spec(OpKind::Break).allowed)
         .is_ok());
-    assert_eq!(w.count_in_inv(ME, "dirt"), 1);
+    assert_eq!(w.count_in_inv(ME, "dirt"), 0, "生存挖掘不直接进背包");
+    let piles = w.drops.near([0.0; 3], 1.0e6);
+    assert_eq!(piles.len(), 1);
+    assert_eq!(piles[0].key.item, "dirt");
+    assert_eq!(piles[0].count, 1);
+    assert_eq!(piles[0].pos, AHEAD.map(|v| v as f32 + 0.5));
+    assert_eq!(piles[0].delay_ms, 400);
     assert!(!w.terrain.blocks.contains_key(&AHEAD));
     assert_eq!(out.handoff, None);
     assert_eq!(w.total("dirt"), net_minted(&out.ledger, "dirt"));
@@ -41,9 +57,10 @@ fn replayed_request_after_commit_does_not_mint_again() {
     w.put_block(AHEAD, DIRT);
     let req = w.request(ME, dig(AHEAD));
     w.exec(&req).unwrap();
-    // 方块已不在：原请求再次核对被拒，背包里仍只有一份。
+    // 方块已不在：原请求再次核对被拒，地面仍只有一份。
     assert!(w.check(&req).is_err());
-    assert_eq!(w.count_in_inv(ME, "dirt"), 1);
+    assert_eq!(w.count_in_inv(ME, "dirt"), 0);
+    assert_eq!(ground_count(&w, "dirt"), 1);
 }
 
 #[test]
@@ -64,7 +81,8 @@ fn matching_tool_wears_and_whitelist_covers_it() {
         .is_ok());
     let held = w.players.core(ME).unwrap().active().held().unwrap();
     assert_eq!(w.reg.tool_durability(held), Some((2, 3)));
-    assert_eq!(w.count_in_inv(ME, "cobble"), 1);
+    assert_eq!(w.count_in_inv(ME, "cobble"), 0);
+    assert_eq!(ground_count(&w, "cobble"), 1);
     assert_eq!(w.total("pick_stone"), 1);
 }
 
@@ -77,7 +95,8 @@ fn exhausted_tool_disappears() {
     let out = w.exec(&req).unwrap();
     assert_eq!(net_minted(&out.ledger, "pick_frail"), -1);
     assert_eq!(w.count_in_inv(ME, "pick_frail"), 0);
-    assert_eq!(w.count_in_inv(ME, "cobble"), 1);
+    assert_eq!(w.count_in_inv(ME, "cobble"), 0);
+    assert_eq!(ground_count(&w, "cobble"), 1);
 }
 
 /// 行为变更（#2658）：允许破坏的方块在空手、错类别或低档位工具下仍可破坏，但零掉落；
@@ -143,7 +162,8 @@ fn chest_contents_move_into_inventory_and_hand_off() {
     assert!(w.chests.get(AHEAD).is_none());
     assert_eq!(w.count_in_inv(ME, "cobble"), 5);
     assert_eq!(w.count_in_inv(ME, "dirt"), 3);
-    assert_eq!(w.count_in_inv(ME, "chest"), 1);
+    assert_eq!(w.count_in_inv(ME, "chest"), 0, "箱子自身掉落落地");
+    assert_eq!(ground_count(&w, "chest"), 1);
     // 箱内物品是搬运，只有箱子本身的掉落是铸造。
     assert_eq!(net_minted(&out.ledger, "cobble"), 0);
     assert_eq!(net_minted(&out.ledger, "chest"), 1);
@@ -167,7 +187,7 @@ fn empty_chest_is_removed_without_handoff() {
 #[test]
 fn chest_with_no_room_for_contents_is_rejected_whole() {
     let mut w = World::new();
-    w.fill_inventory(ME, 0, 1);
+    w.fill_inventory(ME, 0, 0);
     w.put_block(AHEAD, CHEST);
     w.put_chest(AHEAD, &[("cobble", 5)]);
     let before = w.digest();

@@ -1,4 +1,4 @@
-//! 挖掘（占好几格的整机不论挖哪一格，都按主格算）：玩家（磨损、掉落与箱内物入包；创造模式不磨损不掉落）→ 地形（可破坏、工具）→ 容器（清空）。
+//! 挖掘（占好几格的整机不论挖哪一格，都按主格算）：玩家（磨损与箱内物转入；创造模式不磨损不掉落）→ 地形（可破坏、工具）→ 容器（清空）→ 掉落（生存产物一律落在方块位置，400 ms 拾取延迟）。
 
 use crate::base::player_ops::{player_part, Book};
 use crate::base::tools::{harvest_outcome, HarvestOutcome};
@@ -66,22 +66,13 @@ pub(crate) fn check_player(
     let creative = views.creative(player);
     let mut ops = Vec::new();
     // 创造模式瞬间破坏：不磨损、不掉落；容器里的东西仍转入背包。
+    // 生存模式方块产物一律由 `check_drops` 掉在方块位置，不直接进背包。
     if !creative
         && views
             .held(player)
             .is_some_and(|h| reg.get(h.item).tool.is_some())
     {
         ops.push((Op::WearHeld { amount: 1 }, Book::Keep));
-    }
-    let into_bag = face < BREAK_NO_DROP
-        && harvest_outcome(views, player, &spec, face) == HarvestOutcome::Harvest;
-    for (item, count) in spec.drops.iter().filter(|(_, n)| *n > 0 && into_bag) {
-        let key = ResKey::plain(item.clone());
-        ops.push((Op::Give { key, count: *count }, Book::BlockDrop));
-    }
-    if let Some(item) = mw_sandbox::mapping::bonus_drop(reg, &spec.name, pos).filter(|_| into_bag) {
-        let key = ResKey::plain(item);
-        ops.push((Op::Give { key, count: 1 }, Book::BlockDrop));
     }
     if spec.container.is_some() || mw_mod_containers::lock_slots(&spec.name).is_some_and(|n| n > 0)
     {
@@ -139,7 +130,8 @@ pub(crate) fn check_containers(
     Ok(Part::of::<ContainersDomain>(&checked))
 }
 
-/// 掉落落地：只在 `BREAK_TO_GROUND` 时在方块中心生成，账记 `BlockDrop`；创造模式没有掉落。
+/// 掉落落地：所有允许产出的生存挖掘产物（含多项、双份半砖与额外掉落）均在方块中心生成，
+/// 沿用 400 ms 游戏时间拾取延迟，按堆叠上限拆分；账记 `BlockDrop`。创造模式与无掉落模式不生成。
 pub(crate) fn check_drops(
     views: &BaseViews<'_>,
     player: u64,
@@ -147,39 +139,88 @@ pub(crate) fn check_drops(
     face: u8,
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
+    check_mode(face)?;
     let none = Part {
         domain: DROPS,
         reads: Vec::new(),
         writes: Vec::new(),
         ledger: Ledger::default(),
     };
-    if face != BREAK_TO_GROUND {
-        return Ok(none);
-    }
-    let spec = spec_at(views, home(views.terrain, pos))?;
-    // 防止客户端通过 BREAK_TO_GROUND 绕过采集门槛或显式无掉落配置。
+    let home_pos = home(views.terrain, pos);
+    let spec = spec_at(views, home_pos)?;
+    // 防止客户端通过 face 绕过采集门槛、创造无掉落或显式无掉落配置。
     if harvest_outcome(views, player, &spec, face) != HarvestOutcome::Harvest {
         return Ok(none);
     }
-    let mut drops = spec.drops.iter().filter(|(_, n)| *n > 0);
-    let (Some((item, count)), None) = (drops.next(), drops.next()) else {
+    let reg = views.player.registry();
+    let mut allowed: Vec<(String, u32)> =
+        spec.drops.iter().filter(|(_, n)| *n > 0).cloned().collect();
+    if let Some(item) = mw_sandbox::mapping::bonus_drop(reg, &spec.name, home_pos) {
+        allowed.push((item.to_owned(), 1));
+    }
+    if allowed.is_empty() {
         return Ok(none);
-    };
-    let intent = DropsIntent::Spawn {
-        pos: pos.map(|v| v as f32 + 0.5),
-        vel: [0.0, 2.0, 0.0],
-        key: ResKey::plain(item.clone()),
-        count: *count,
-        delay_ms: 400,
-    };
-    let checked = DropsDomain::check(views.drops, &intent)?;
-    plans.drops = Some(checked.plan.clone());
-    let mut part = Part::of::<DropsDomain>(&checked);
-    // 方块里凭空来的东西记成方块掉落，而不是通用的生成。
-    for (_, place, _) in &mut part.ledger.0 {
-        if *place == Place::Mint(Reason::Spawn) {
-            *place = Place::Mint(Reason::BlockDrop);
+    }
+    // 按堆叠上限拆成若干堆，避免单堆超限或遗漏。
+    let mut chunks = Vec::new();
+    for (item, mut left) in allowed {
+        let max = views
+            .drops
+            .max_stack(&item)
+            .ok_or(Reject::Invalid("物品未登记"))?;
+        if max == 0 {
+            return Err(Reject::Invalid("物品堆叠上限无效"));
+        }
+        while left > 0 {
+            let n = left.min(max);
+            left -= n;
+            chunks.push((item.clone(), n));
         }
     }
-    Ok(part)
+    let total = chunks.len();
+    if total as u64 > u64::from(views.drops.room()) {
+        return Err(Reject::Invalid("地面掉落已满"));
+    }
+    let center = pos.map(|v| v as f32 + 0.5);
+    let (mut reads, mut writes, mut ledger) = (Vec::new(), Vec::new(), Ledger::default());
+    for (idx, (item, count)) in chunks.into_iter().enumerate() {
+        let vel = if total == 1 {
+            [0.0, 2.0, 0.0]
+        } else {
+            let angle = (idx as f32) * 2.399_963;
+            [angle.cos() * 0.6, 2.0, angle.sin() * 0.6]
+        };
+        let intent = DropsIntent::Spawn {
+            pos: center,
+            vel,
+            key: ResKey::plain(item),
+            count,
+            delay_ms: 400,
+        };
+        let checked = DropsDomain::check(views.drops, &intent)?;
+        if plans.drops.is_none() {
+            plans.drops = Some(checked.plan.clone());
+        } else {
+            plans.extra_drops.push(checked.plan.clone());
+        }
+        if reads.is_empty() {
+            reads = checked.reads;
+            writes = checked.writes;
+        }
+        // 方块里凭空来的东西记成方块掉落，而不是通用的生成。
+        for (key, place, delta) in checked.ledger.0 {
+            let place = if place == Place::Mint(Reason::Spawn) {
+                Place::Mint(Reason::BlockDrop)
+            } else {
+                place
+            };
+            ledger.push(key, place, delta);
+        }
+    }
+    Ok(Part {
+        domain: DROPS,
+        reads,
+        writes,
+        ledger,
+    })
 }

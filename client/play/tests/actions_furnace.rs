@@ -96,5 +96,8 @@ fn breaking_a_furnace_moves_all_four_slots_into_the_pack_in_one_step() {
         assert_eq!(rig.count(key), n, "{key}");
     }
     rig.run(0.2, 0.016, Mode::Survival);
-    assert_eq!(rig.game.loose_items().count(), 0, "炉内物品没有再落到地上");
+    let drops: Vec<_> = rig.game.loose_items().collect();
+    assert_eq!(drops.len(), 1, "只有熔炉自身掉在地上，炉内物品已直转背包");
+    assert_eq!(drops[0].item, rig.id("furnace").0);
+    assert_eq!(drops[0].count, 1);
 }

@@ -35,7 +35,11 @@ fn make_save(dir: &Path) -> Result<Registry> {
     blocks.register(BlockDef::solid("base:sand", 1)).unwrap();
     let meta = WorldMeta {
         spawn: Some([0, 0, 0]),
-        records: [("items.names".into(), "base:copper_ore,base:iron_ore".into())].into(),
+        records: [(
+            "items.names".into(),
+            "base:copper_ore,base:iron_ore,base:sand,base:cobble".into(),
+        )]
+        .into(),
         ..WorldMeta::default()
     };
     let mut store = DirStore::create_generational(dir, &blocks, meta)?;
@@ -191,9 +195,23 @@ async fn crash_before_boundary_replays_in_order_and_retries_get_original_results
     // 封存的拒绝在重放后仍被拒。
     assert!(c.submit_command(Mode::Tcp, OpId(5), &far).await.is_err());
     up.auth.save_at_boundary(&dir)?;
-    assert_eq!(stored_count(&dir, &blocks, 7, "base:sand")?, 1);
+    assert_eq!(
+        stored_count(&dir, &blocks, 7, "base:sand")?,
+        0,
+        "挖掘掉落留在地面"
+    );
     assert_eq!(stored_count(&dir, &blocks, 7, "base:iron_ore")?, 5);
     assert_eq!(stored_count(&dir, &blocks, 7, "stone")?, 2);
+    let (_, _, after_scene) = c
+        .fetch_scene(Mode::Tcp, OpId(913), POS, None, &blocks, None)
+        .await?;
+    let sand_drops: Vec<_> = after_scene
+        .drops()
+        .filter(|d| d.item == "base:sand")
+        .collect();
+    assert_eq!(sand_drops.len(), 1, "重放后地面沙掉落保留且不重复");
+    assert_eq!(sand_drops[0].count, 1);
+    assert_eq!(sand_drops[0].pos_mm, [2500, 1500, 500]);
     crash(up).await;
 
     // 边界之后再崩溃：已含的记录不再重放，回执仍在。

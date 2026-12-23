@@ -86,39 +86,33 @@ fn explicit_no_drop_block_yields_nothing_even_with_top_tool() {
 
 #[test]
 fn ground_mode_spills_the_drop_on_the_ground_even_when_the_bag_is_full() {
-    let mut w = World::new();
-    w.put_block(AHEAD, DIRT);
-    let mut core = w.players.core(ME).unwrap().clone();
-    let full = w.stack("stone", 64);
-    for i in 0..core.active().inv.len() {
-        core.active_mut().inv.set(i, Some(full));
+    for face in [5, mw_actions::BREAK_TO_GROUND] {
+        let mut w = World::new();
+        w.put_block(AHEAD, DIRT);
+        let mut core = w.players.core(ME).unwrap().clone();
+        let full = w.stack("stone", 64);
+        for i in 0..core.active().inv.len() {
+            core.active_mut().inv.set(i, Some(full));
+        }
+        w.players.insert(ME, core, 0);
+        let req = w.request(ME, Action::Break { pos: AHEAD, face });
+        let out = w.exec(&req).unwrap();
+        assert!(!w.terrain.blocks.contains_key(&AHEAD), "face={face}");
+        assert_eq!(w.count_in_inv(ME, "dirt"), 0, "face={face}");
+        assert_eq!(w.total("dirt"), 1, "掉在地上的一份 face={face}");
+        let mints: Vec<_> = out
+            .ledger
+            .0
+            .iter()
+            .filter(|(_, p, _)| matches!(p, Place::Mint(_)))
+            .collect();
+        assert_eq!(mints.len(), 1);
+        assert_eq!(mints[0].1, Place::Mint(Reason::BlockDrop));
+        assert!(out
+            .ledger
+            .check_conservation(spec(OpKind::Break).allowed)
+            .is_ok());
     }
-    w.players.insert(ME, core, 0);
-    let normal = w.request(ME, dig(AHEAD));
-    assert!(w.check(&normal).is_err(), "背包放不下");
-    let req = w.request(
-        ME,
-        Action::Break {
-            pos: AHEAD,
-            face: mw_actions::BREAK_TO_GROUND,
-        },
-    );
-    let out = w.exec(&req).unwrap();
-    assert!(!w.terrain.blocks.contains_key(&AHEAD));
-    assert_eq!(w.count_in_inv(ME, "dirt"), 0);
-    assert_eq!(w.total("dirt"), 1, "掉在地上的一份");
-    let mints: Vec<_> = out
-        .ledger
-        .0
-        .iter()
-        .filter(|(_, p, _)| matches!(p, Place::Mint(_)))
-        .collect();
-    assert_eq!(mints.len(), 1);
-    assert_eq!(mints[0].1, Place::Mint(Reason::BlockDrop));
-    assert!(out
-        .ledger
-        .check_conservation(spec(OpKind::Break).allowed)
-        .is_ok());
 }
 
 #[test]

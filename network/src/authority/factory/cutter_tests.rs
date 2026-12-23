@@ -87,6 +87,24 @@ fn count(st: &AuthorityState, item: &str) -> u32 {
     core.active().inv.count(id)
 }
 
+fn ground_count(st: &AuthorityState, item: &str) -> u32 {
+    let (_, snap) = st
+        .world
+        .snapshot_of::<mw_mod_drops::DropsSnapshot>(mw_mod_drops::DROPS_ID)
+        .unwrap();
+    let full = format!("base:{item}");
+    snap.drops
+        .iter()
+        .filter(|d| {
+            st.items
+                .names()
+                .get(d.item as usize)
+                .is_some_and(|n| n == item || n == &full)
+        })
+        .map(|d| d.count)
+        .sum()
+}
+
 #[test]
 fn cutter_dismantles_once_and_replays() {
     let dir = tempfile::tempdir().unwrap();
@@ -96,12 +114,14 @@ fn cutter_dismantles_once_and_replays() {
     let receipt = send(&mut st, 3, &use_at(POS)).unwrap();
     assert_eq!(receipt, send(&mut st, 3, &use_at(POS)).unwrap());
     step(&mut st);
-    assert_eq!((cables(&st), carried(&st)), (1, 1));
+    assert_eq!((cables(&st), carried(&st)), (1, 0));
+    assert_eq!(ground_count(&st, "cable_t0"), 1);
     drop(st);
     let mut back = start(dir.path(), "cable_cutter");
     assert_eq!(recover(&mut back, 0).unwrap().redone, 3);
     step(&mut back);
-    assert_eq!((cables(&back), carried(&back)), (1, 1));
+    assert_eq!((cables(&back), carried(&back)), (1, 0));
+    assert_eq!(ground_count(&back, "cable_t0"), 1);
 }
 
 #[test]
@@ -116,7 +136,8 @@ fn mining_a_cable_follows_the_same_rules() {
     };
     send(&mut st, 3, &mine).unwrap();
     step(&mut st);
-    assert_eq!((cables(&st), carried(&st)), (1, 1));
+    assert_eq!((cables(&st), carried(&st)), (1, 0));
+    assert_eq!(ground_count(&st, "cable_t0"), 1);
 }
 
 #[test]
@@ -168,6 +189,7 @@ fn placed_pack_blocks_can_be_mined_back() {
         };
         send(&mut st, 2, &mine).unwrap_or_else(|e| panic!("{item} 挖不掉：{e}"));
         step(&mut st);
-        assert_eq!(held(&st), 1, "{item} 没回到背包");
+        assert_eq!(held(&st), 0, "{item} 应先掉在地上");
+        assert_eq!(ground_count(&st, item), 1, "{item} 未掉在地上");
     }
 }

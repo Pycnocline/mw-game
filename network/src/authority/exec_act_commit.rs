@@ -12,7 +12,7 @@ use mw_journal::Handoff;
 use mw_mod_drops::DROPS_ID;
 use mw_mod_terrain::TerrainStage;
 use mw_runtime::action::Stage;
-use mw_runtime::RawCmd;
+use mw_runtime::{GroupCmd, Part as WorldPart, RawCmd};
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{ChunkPos, CHUNK_SIZE};
 use std::collections::BTreeSet;
@@ -52,11 +52,8 @@ pub(super) fn commit(
         containers,
         drops,
     } = outcome.stages;
-    if !terrain.is_empty() && !Stage::is_empty(&drops) {
-        bail!("unsupported stage combination");
-    }
-    // 世界里的唯一写者：地形或掉落；只改玩家与容器的操作（箱包互转）没有。
-    let world_write = if !terrain.is_empty() {
+    let mut world_writes = Vec::new();
+    if !terrain.is_empty() {
         let lines = terrain
             .iter()
             .map(|(p, b)| {
@@ -67,22 +64,21 @@ pub(super) fn commit(
                 Ok(format!("place {} {} {} {name}", p[0], p[1], p[2]))
             })
             .collect::<Result<Vec<_>>>()?;
-        Some((TERRAIN_ID, lines.join("\n").into_bytes()))
-    } else if !Stage::is_empty(&drops) {
-        Some((DROPS_ID, super::exec_throw::payload(st, player, &drops)?))
-    } else {
-        None
-    };
-    if world_write.is_none() && Stage::is_empty(&containers) && Stage::is_empty(&player_stage) {
+        world_writes.push((TERRAIN_ID, lines.join("\n").into_bytes()));
+    }
+    if !Stage::is_empty(&drops) {
+        world_writes.push((DROPS_ID, super::exec_throw::payload(st, player, &drops)?));
+    }
+    if world_writes.is_empty() && Stage::is_empty(&containers) && Stage::is_empty(&player_stage) {
         bail!("empty outcome");
     }
     let placed = st
         .world
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
         .map_or(0, |(_, t)| t.placements);
-    // 回执在提交前就可确定：有世界写者时是世界修订加一，放置计数加地形行数；
-    // 只改容器时是目标容器的修订加一。写进日志，重放后与崩溃前一致。
-    let expected = match &world_write {
+    // 回执在提交前就可确定：有世界写者时取首个世界写者修订加一（地形与掉落同组时地形在前），
+    // 放置计数加地形行数；只改容器时是目标容器的修订加一。写进日志，重放后与崩溃前一致。
+    let expected = match world_writes.first() {
         Some((target, _)) => CommandReceipt {
             chunk,
             revision: st.world.revision(target).unwrap_or(0) + 1,
@@ -98,7 +94,7 @@ pub(super) fn commit(
         },
     };
     let mut parts = Vec::new();
-    if let Some((target, payload)) = &world_write {
+    for (target, payload) in &world_writes {
         parts.push(st.world_part(target, (player.0, op.0), payload));
     }
     parts.extend(st.player_part(player, &player_stage));
@@ -113,7 +109,8 @@ pub(super) fn commit(
     let game_op = (player, op, st.world.now_ms(), who.3);
     let logged = st.log_parts(Ledger::Command, game_op, handoff, parts, &expected.encode())?;
     let mut receipt = expected;
-    if let Some((target, payload)) = world_write {
+    if world_writes.len() == 1 {
+        let (target, payload) = world_writes.pop().unwrap();
         let expected_revision = st.world.revision(target).unwrap_or(0);
         match st.world.submit(RawCmd {
             target: target.into(),
@@ -123,6 +120,30 @@ pub(super) fn commit(
             payload,
         }) {
             Ok(r) => receipt.revision = r.revision,
+            Err(e) => {
+                st.void_logged(logged, player, op, now);
+                bail!("submit failed: {e:?}");
+            }
+        }
+    } else if world_writes.len() > 1 {
+        let group_parts = world_writes
+            .into_iter()
+            .map(|(target, payload)| WorldPart {
+                target: target.into(),
+                expected_revision: st.world.revision(target).unwrap_or(0),
+                payload,
+            })
+            .collect();
+        match st.world.submit_group(GroupCmd {
+            player: player.0,
+            op: op.0,
+            parts: group_parts,
+        }) {
+            Ok(rs) => {
+                if let Some(first) = rs.first() {
+                    receipt.revision = first.revision;
+                }
+            }
             Err(e) => {
                 st.void_logged(logged, player, op, now);
                 bail!("submit failed: {e:?}");
