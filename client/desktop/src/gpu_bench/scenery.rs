@@ -1,4 +1,4 @@
-//! 机位旁边要现搭的东西：地下小室、水池、树林和机器阵列。地图生成怎么改，这几处都不变。
+//! 机位旁边要现搭的东西：地下小室、水池、树林、机器阵列和玻璃长廊。地图生成怎么改，这几处都不变。
 
 use glam::Vec3;
 use mw_play::VoxelGame;
@@ -10,6 +10,7 @@ pub(super) enum Build {
     Pool,
     Grove,
     Machines,
+    Glass,
 }
 
 /// 平台半边长。
@@ -102,9 +103,31 @@ pub(super) fn build(game: &mut VoxelGame, feet: Vec3, what: Build) -> Result<(),
                 }
             }
         }
+        // 满屏都是玻璃，一眼要看穿五堵墙，尽头是石墙。
+        Build::Glass => {
+            let (grass, stone) = (id(game, "base:grass")?, id(game, "base:stone")?);
+            let mut panes = Vec::new();
+            for kind in PANES {
+                panes.push(id(game, &format!("base:{kind}"))?);
+            }
+            for (x, z) in square(HALF) {
+                put(game, x, -1, z, grass);
+                let wall = match z {
+                    _ if z == -HALF => stone,
+                    -15..=-3 if z.rem_euclid(3) == 0 => panes[(-z / 3 - 1) as usize % panes.len()],
+                    _ => continue,
+                };
+                for y in 0..12 {
+                    put(game, x, y, z, wall);
+                }
+            }
+        }
     }
     Ok(())
 }
+
+/// 玻璃长廊每隔几格一堵墙，用这些颜色轮着来。
+const PANES: [&str; 4] = ["glass", "sheet_glass", "glass_blue", "sheet_glass_orange"];
 
 fn square(half: i32) -> impl Iterator<Item = (i32, i32)> {
     (-half..=half).flat_map(move |x| (-half..=half).map(move |z| (x, z)))

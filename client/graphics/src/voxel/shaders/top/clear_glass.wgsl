@@ -5,6 +5,7 @@ const GLASS_MIRROR = 0.04;
 const GLASS_DEEP = 2.5;    // 一长排玻璃也只染这么深，不会黑成一片
 const GLASS_LEAST = 1.;   // 靠近棱的地方很薄，也按这么厚上色，一整块颜色才均匀
 const GLASS_STEPS = 48;
+const GLINT_LEAST = 0.001; // 太阳高光比这还暗就看不见，不去查阴影
 const GLASS_VEIL = 0.45;  // 贴着面看过去也只盖住这么多，不然薄薄一片会变成实心白板
 
 // 照到透明体上的光。
@@ -13,11 +14,16 @@ struct Lit {
     sun: vec3<f32>,    // 太阳或月亮直射，还没乘朝向
 }
 
-fn lit_clear(i: Thick, world: vec3<f32>) -> Lit {
+// `needed`：直射光最后会乘上多大的倍数。乘完也看不见时，不查阴影，直接当没有。
+fn lit_clear(i: Thick, world: vec3<f32>, needed: f32) -> Lit {
     let lit = vec4(i.light.xy, 0., 0.);
     let around = 0.5 * (surrounding(i.normal, lit, i.light.z) + surrounding(vec3(0., 1., 0.), lit, i.light.z));
     var sun = day.main_light.rgb * smoothstep(0.35, 0.95, i.light.x);
-    if sun.r + sun.b > 1e-5 { sun *= sunlit(shadow_place(world, i.normal), world) * ground_shade(world); }
+    if max(sun.r, max(sun.g, sun.b)) * needed < GLINT_LEAST {
+        sun = vec3(0.);
+    } else {
+        sun *= sunlit(shadow_place(world, i.normal), world) * ground_shade(world);
+    }
     return Lit(around, sun);
 }
 
@@ -30,7 +36,8 @@ fn glass_body(i: Thick, soak: vec3<f32>, first_exit: f32, nearest: bool) -> Slab
     let ahead = ahead_of(i.clip.z);
     let stretch = far / ahead;
     let c = max(-dot(dir, n), 0.03);
-    let light = lit_clear(i, i.near + g.eye_time.xyz);
+    let glare = 3.14159 * ice_glint(n, -dir, g.sun.xyz);
+    let light = lit_clear(i, i.near + g.eye_time.xyz, glare);
 
     let floor_at = ahead_of(textureLoad(behind_depth, vec2<i32>(i.clip.xy), 0));
     let leave_at = min(select(ahead + 1., first_exit, first_exit > ahead + 0.003 * ahead), floor_at);
@@ -59,6 +66,6 @@ fn glass_body(i: Thick, soak: vec3<f32>, first_exit: f32, nearest: bool) -> Slab
     let glint = glass_texel(i.uv, i.tile) * (1. - smoothstep(0.8, 2.5, px));
     // 染色玻璃贴图上淡淡的底色是给低档用的，这里的颜色按厚度算。
     add += albedo(glint.rgb) * light.around * 0.35 * smoothstep(0.5, 0.9, glint.a);
-    add += min(light.sun * 3.14159 * ice_glint(n, -dir, g.sun.xyz), vec3(20.));
+    add += min(light.sun * glare, vec3(20.));
     return Slab(add, left);
 }

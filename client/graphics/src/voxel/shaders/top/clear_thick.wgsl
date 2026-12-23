@@ -28,7 +28,11 @@ fn marks_at(p: vec2<i32>) -> vec2<f32> {
 }
 
 fn thick_seen(i: Thick, front: bool, before_water: bool, nearest: bool) -> Seen {
-    let shown = tile_color(i.uv, i.tile);
+    let medium = medium_of(i.tile);
+    let glass = medium > 0u && is_glass(i.tile);
+    // 玻璃的颜色按厚度算，用不到贴图。取贴图要在丢弃像素之前，否则边上的级别不对。
+    var shown = vec4(0.);
+    if !glass { shown = tile_color(i.uv, i.tile); }
     let x = dpdx(i.near);
     let y = dpdy(i.near);
     let ahead = ahead_of(i.clip.z);
@@ -39,8 +43,6 @@ fn thick_seen(i: Thick, front: bool, before_water: bool, nearest: bool) -> Seen 
     let slack = 0.01 + 0.002 * ahead;
     if (mark.g < 50000. && ahead < mark.g - slack) != before_water { discard; }
     if (ahead < mark.r) != nearest { discard; }
-    let medium = medium_of(i.tile);
-    let glass = medium > 0u && is_glass(i.tile);
     if medium > 0u && !front { discard; }
     // 边框已经当实心的画过了。
     if glass && frame_seen(i.uv, i.tile, wide).z > 0. { discard; }

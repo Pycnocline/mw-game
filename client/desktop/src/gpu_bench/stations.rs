@@ -21,7 +21,7 @@ pub(super) struct Station {
 const ASIDE: Vec3 = Vec3::new(200., 40., 0.);
 
 /// 顺序就是报告里的顺序。偏航和俯仰的单位是度和弧度，偏移相对出生点落脚处。
-pub(super) const ROUTE: [Station; 8] = [
+pub(super) const ROUTE: [Station; 9] = [
     station(
         "surface_north",
         "地表向北",
@@ -64,6 +64,13 @@ pub(super) const ROUTE: [Station; 8] = [
         Vec3::new(200., 40., -200.),
         (8., -0.12),
         Some(Build::Machines),
+    ),
+    station(
+        "glasshouse",
+        "玻璃长廊",
+        Vec3::new(200., 40., 240.),
+        (0., 0.05),
+        Some(Build::Glass),
     ),
     Station {
         walk: true,
