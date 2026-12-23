@@ -10,6 +10,11 @@ impl VoxelUi {
         self.local.online = online;
     }
 
+    /// 这一局的服务端就在本进程里，由暂停菜单决定走不走。
+    pub fn set_hosted(&mut self, hosted: bool) {
+        self.local.hosted = hosted;
+    }
+
     /// 当前是不是联机局。
     #[cfg(feature = "vault")]
     pub(crate) fn is_online(&self) -> bool {

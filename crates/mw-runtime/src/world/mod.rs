@@ -66,6 +66,8 @@ pub struct World {
     pub(crate) incoming: Vec<Event>,
     pub(crate) next_seq: u64,
     pub(crate) dropped_events: u64,
+    /// 过期时没有任何系统读过的事件类型。以后有系统读到了就移出。
+    pub(crate) unheard: std::collections::BTreeSet<std::any::TypeId>,
     pub(crate) commands: CommandLog,
     pub(crate) poisoned: Option<String>,
     /// 最近一次读档的持久名称表，含本次未装配的条目。保存时只追加不重排。
@@ -116,6 +118,7 @@ impl World {
             incoming: Vec::new(),
             next_seq: 0,
             dropped_events: 0,
+            unheard: Default::default(),
             commands: CommandLog::default(),
             poisoned: None,
             persisted_tables: BTreeMap::new(),

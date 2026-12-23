@@ -144,3 +144,24 @@ fn save_at_boundary_refuses_pending_events() {
     assert_eq!(w.pending_events(), 0);
     w.save_at_boundary(&mut store).unwrap();
 }
+
+#[test]
+fn events_nobody_reads_do_not_hold_up_a_save() {
+    let mut w = world();
+    w.advance(100).unwrap();
+    let mut store = MemoryStore::default();
+    // 头一次出现时还不知道有没有人读，要等。
+    w.publish("unheard");
+    assert!(w.save_at_boundary(&mut store).is_err());
+    w.advance(200).unwrap();
+    w.save_at_boundary(&mut store).unwrap();
+    // 没人读过，以后不等；有人读的照样要等。
+    w.publish("unheard");
+    assert_eq!((w.pending_events(), w.awaited_events()), (1, 0));
+    w.save_at_boundary(&mut store).unwrap();
+    w.publish(BlockPlaced {
+        pos: BlockPos::new(1, 2, 3),
+        block: 9,
+    });
+    assert!(w.save_at_boundary(&mut store).is_err());
+}

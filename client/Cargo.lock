@@ -1979,6 +1979,7 @@ dependencies = [
  "mw-lab-neural",
  "mw-lab-occlusion",
  "mw-lab-reconstruction",
+ "mw-local-host",
  "mw-machine-ui",
  "mw-map",
  "mw-map-world",
@@ -2302,6 +2303,21 @@ dependencies = [
  "mw-scene",
  "mw-stream",
  "mw-world",
+]
+
+[[package]]
+name = "mw-local-host"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "aws-lc-rs",
+ "mw-migrate",
+ "mw-net",
+ "mw-network",
+ "mw-runtime",
+ "mw-save",
+ "mw-world",
+ "tempfile",
 ]
 
 [[package]]

@@ -248,6 +248,8 @@ impl ChestHost {
         let version = mw_mod_containers::VERSION;
         write_records(store, CHESTS_STATE, version, &chests, &mut self.pages)?;
         store.write_state(CHESTS_REV_STATE, &self.rev.to_le_bytes())?;
+        // 写盘期间的补算会重新标上，所以在取状态时清，不等写完。
+        self.sim.dirty = false;
         Ok(Some(self.rev))
     }
 
@@ -260,7 +262,11 @@ impl ChestHost {
     pub(super) fn mark_saved(&mut self, rev: u64) {
         self.saved = rev;
         self.migrated = false;
-        self.sim.dirty = false;
+    }
+
+    /// 那一批没能提交：下次要写出。
+    pub(super) fn save_failed(&mut self) {
+        self.sim.dirty = true;
     }
 }
 

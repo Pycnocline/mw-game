@@ -60,6 +60,9 @@ pub(crate) fn run(
         w.emit(SessionEvent::StateChanged(SessionState::Connecting));
         loop {
             while let Ok(msg) = cmd_rx.try_recv() {
+                if matches!(msg, WorkerMsg::Hold(true) | WorkerMsg::Finish) {
+                    w.flush_ops().await;
+                }
                 if !w.handle_msg(msg) {
                     w.leave_presence().await;
                     return;
@@ -77,16 +80,16 @@ pub(crate) fn run(
                 if !w.presence.joined() {
                     w.poll_presence().await;
                 }
-                if w.connected {
+                if w.connected && !w.held {
                     w.flush_queued_cmds().await;
                 }
                 if w.connected {
                     w.poll_presence().await;
                 }
-                if w.connected {
+                if w.connected && !w.held {
                     w.flush_srv_cmds().await;
                 }
-                if w.connected {
+                if w.connected && !w.held {
                     w.flush_chat().await;
                 }
                 w.flush_window_queries().await;

@@ -46,9 +46,10 @@ fn airborne(height: f32) -> VoxelGame {
     game
 }
 
-fn open_menu(online: bool, game: &mut VoxelGame) -> VoxelUi {
+fn open_menu(online: bool, hosted: bool, game: &mut VoxelGame) -> VoxelUi {
     let mut vui = VoxelUi::new(game).unwrap();
     vui.local.online = online;
+    vui.set_hosted(hosted);
     let ctx = egui::Context::default();
     let esc = egui::Event::Key {
         key: egui::Key::Escape,
@@ -68,9 +69,9 @@ fn open_menu(online: bool, game: &mut VoxelGame) -> VoxelUi {
 }
 
 /// 菜单开着过两秒游戏时间后脚底的高度。
-fn height_after_two_seconds(online: bool) -> f32 {
+fn height_after_two_seconds(online: bool, hosted: bool) -> f32 {
     let mut game = airborne(10.);
-    let mut vui = open_menu(online, &mut game);
+    let mut vui = open_menu(online, hosted, &mut game);
     for _ in 0..40 {
         vui.frame(&mut game, &FrameInput::default(), 0.05);
     }
@@ -79,10 +80,12 @@ fn height_after_two_seconds(online: bool) -> f32 {
 
 #[test]
 fn the_pause_menu_does_not_hold_an_online_player_in_the_air() {
-    assert!((height_after_two_seconds(true) - 1.).abs() < 0.01);
+    assert!((height_after_two_seconds(true, false) - 1.).abs() < 0.01);
 }
 
 #[test]
 fn the_pause_menu_still_freezes_a_single_player_world() {
-    assert_eq!(height_after_two_seconds(false), 11.);
+    assert_eq!(height_after_two_seconds(false, false), 11.);
+    // 本地宿主也走联机那条路，但服务端跟着菜单停住了。
+    assert_eq!(height_after_two_seconds(true, true), 11.);
 }

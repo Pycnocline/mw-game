@@ -217,5 +217,26 @@ pub(super) fn clear_world_residuals(gpu: &mut Renderer) {
     }
 }
 
+impl super::Play {
+    /// 回标题：留下窗口和显卡，拍一张背景，世界的东西都放掉。
+    pub(super) fn into_shell(mut self) -> super::Shell {
+        let backdrop = backdrop_for_game(&self.game, self.overlay.view, self.command.camera());
+        clear_world_residuals(&mut self.gpu);
+        // 插帧测试不带出这个世界。
+        self.overlay.gen_test.stop();
+        self.apply_quality();
+        crate::global_light::forget_flip();
+        self.invalidate_snapshot();
+        super::Shell {
+            window: self.window,
+            gui: self.gui,
+            gpu: self.gpu,
+            pacer: self.pacer,
+            sfx: self.overlay.sfx,
+            backdrop: Some(backdrop),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests;

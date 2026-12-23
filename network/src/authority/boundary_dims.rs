@@ -1,33 +1,32 @@
 //! 额外维度的存档写入，供安全边界与主维度同一批次提交。
 
+use super::boundary::{copy_dirty, Copies};
 use super::state::AuthorityState;
-use super::terrain::{TerrainSnapshot, TERRAIN_ID};
-use anyhow::{anyhow, Context, Result};
-use mw_save::{ChunkStore, DirStore};
+use anyhow::{anyhow, Result};
+use mw_save::DirStore;
 use mw_world::BlockRegistry;
+use mw_worldgen::dimension::DimensionId;
+use std::sync::Arc;
 
-/// 额外维度的脏区块、容器与系统域写进各自的维度命名空间，与主维度同一批次提交。
-/// 返回各维度待登记的容器修订；提交成功之后才清脏集并登记。
-pub(super) fn save_extra_dims(
+/// 一个额外维度已编码进批次后，提交成功时要登记的内容。
+pub(super) struct DimStage {
+    pub(super) dim: DimensionId,
+    pub(super) chunks: Arc<Copies>,
+    pub(super) chests: Option<u64>,
+}
+
+/// 额外维度的容器与系统域写进各自的维度命名空间，与主维度同一批次提交；脏区块只拷贝。
+pub(super) fn stage_extra_dims(
     st: &mut AuthorityState,
     store: &mut DirStore,
     blocks: &dyn BlockRegistry,
-) -> Result<Vec<(mw_worldgen::dimension::DimensionId, Option<u64>)>> {
-    let mut revs = Vec::new();
+) -> Result<Vec<DimStage>> {
+    let mut out = Vec::new();
     for dim in st.extra_dims() {
-        let rev = st.in_dim(&dim, |st| {
-            let slug = dim.file_slug();
-            let snap = st
-                .world
-                .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
-                .context("missing terrain snapshot")?
-                .1;
+        let slug = dim.file_slug();
+        let (chunks, chests) = st.in_dim(&dim, |st| {
+            let chunks = copy_dirty(&st.world, &st.dirty_chunks)?;
             store.in_dimension(&slug, |s| {
-                for &pos in &st.dirty_chunks {
-                    if let Some(chunk) = snap.chunks.get(&pos) {
-                        s.put(pos, chunk);
-                    }
-                }
                 st.wildlife.save(s)?;
                 st.load_tickets.save(s)?;
                 st.circuit.save(s)?;
@@ -40,10 +39,14 @@ pub(super) fn save_extra_dims(
                 st.world
                     .save_at_boundary(s)
                     .map_err(|e| anyhow!("save_at_boundary {e:?}"))?;
-                Ok::<_, anyhow::Error>(rev)
+                Ok::<_, anyhow::Error>((chunks, rev))
             })
         })??;
-        revs.push((dim, rev));
+        out.push(DimStage {
+            dim,
+            chunks: Arc::new(chunks),
+            chests,
+        });
     }
-    Ok(revs)
+    Ok(out)
 }

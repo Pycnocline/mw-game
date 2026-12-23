@@ -82,7 +82,8 @@ pub(in crate::voxel_app::loading) fn run_continue_with(
                 if is_cancelled(cancel) {
                     return;
                 }
-                prepared.notes = build_continue_notes(skipped_notice, &failures);
+                let notes = build_continue_notes(skipped_notice, &failures);
+                prepared.notes.extend(notes);
                 let _ = tx.send(WorkerMsg::Prepared {
                     job_id,
                     prepared: Box::new(prepared),

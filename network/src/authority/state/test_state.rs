@@ -105,7 +105,8 @@ impl AuthorityState {
             encoded_chunks: 0,
             drops_enabled: true,
             explicit_items: true,
-            started: Instant::now(),
+            started: Default::default(),
+            saving: Default::default(),
             publications,
         }
     }

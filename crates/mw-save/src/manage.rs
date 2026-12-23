@@ -77,12 +77,16 @@ fn ensure_world_dir(dir: &Path, slug: &str) -> Result<(), SaveError> {
     Ok(())
 }
 
+/// 在 `world_dir` 的世界元数据里写一条记录，其余内容不变。世界必须没有打开。
+pub fn set_record(world_dir: &Path, key: &str, value: &str) -> Result<(), SaveError> {
+    let mut meta = crate::gens_ops::read_world_meta(world_dir)?;
+    meta.records.insert(key.to_owned(), value.to_owned());
+    crate::gens_ops::write_world_meta(world_dir, &meta)
+}
+
 fn update_display_name(world_dir: &Path, display_name: &str) -> Result<(), SaveError> {
     validate_display_name(display_name)?;
-    let mut meta = crate::gens_ops::read_world_meta(world_dir)?;
-    meta.records
-        .insert(RECORD_DISPLAY_NAME.to_owned(), display_name.to_owned());
-    crate::gens_ops::write_world_meta(world_dir, &meta)
+    set_record(world_dir, RECORD_DISPLAY_NAME, display_name)
 }
 
 fn summarize_world(dir: &Path, slug: &str) -> Result<Option<WorldSummary>, SaveError> {

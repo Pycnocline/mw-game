@@ -2,9 +2,11 @@
 
 mod batch;
 mod config;
+mod lifecycle;
 pub(super) mod loader;
 mod requirements;
 pub(super) mod terrain;
+use super::clock::Clock;
 use super::grants::AuthorityGrants;
 use super::packs::PackInfo;
 use super::queue::{Queue, REQUEST_CAPACITY};
@@ -18,9 +20,8 @@ use mw_runtime::{PackRequirements, ThreadBudget};
 use mw_world::ChunkPos;
 use mw_worldgen::dimension::DimensionId;
 use std::collections::BTreeMap;
-use std::path::Path;
 use std::sync::{mpsc, Arc, Mutex, RwLock};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 use tokio::sync::oneshot;
 
 type Ready = (
@@ -42,7 +43,9 @@ pub struct AuthorityService {
     budget: ThreadBudget,
     ledger: Arc<mw_session::ReceiptLedger>,
     pub(super) rate_limiter: Mutex<mw_session::PlayerRateLimiter>,
-    pub(super) started: Instant,
+    pub(super) started: Clock,
+    /// 模拟线程，[`Self::close`] 时等它结束。
+    thread: Mutex<Option<std::thread::JoinHandle<()>>>,
     packs: PackInfo,
     move_rejects: Arc<super::presence::stats::RejectCounters>,
     pub(super) web: Option<Arc<crate::web::Shared>>,
@@ -86,15 +89,19 @@ impl AuthorityService {
         let queue = Arc::new(Queue::new(REQUEST_CAPACITY));
         let worker_queue = Arc::clone(&queue);
         let (ready_tx, ready_rx) = mpsc::channel::<Result<Ready>>();
-        std::thread::Builder::new()
+        let started = Clock::default();
+        let thread_clock = started.clone();
+        let thread = std::thread::Builder::new()
             .name("mw-authority".into())
             .spawn(move || {
+                let worker_queue = super::queue::Attended(worker_queue);
                 let mut st = match build_state(
                     cfg,
                     positions,
                     pubs_for_thread,
                     thread_ledger,
                     thread_dims,
+                    thread_clock,
                 ) {
                     Ok((mut st, budget, packs, handles)) => {
                         let _ = ready_tx.send(Ok((budget, packs, handles)));
@@ -107,9 +114,10 @@ impl AuthorityService {
                         return;
                     }
                 };
-                while let Some(req) = worker_queue.next() {
+                while let Some(req) = worker_queue.0.next() {
                     handle_request(&mut st, req);
                 }
+                super::boundary_bg::finish(&mut st);
             })?;
         let (budget, packs, handles) = ready_rx.recv().context("authority thread stopped")??;
         super::players_io::adopt_player_db(&dir)?;
@@ -138,7 +146,8 @@ impl AuthorityService {
             budget,
             ledger,
             rate_limiter: Mutex::new(mw_session::PlayerRateLimiter::new(rate_limits)),
-            started: Instant::now(),
+            started,
+            thread: Mutex::new(Some(thread)),
             packs,
             move_rejects,
             web,
@@ -198,22 +207,6 @@ impl AuthorityService {
                 }
             }
         })
-    }
-
-    /// 在安全边界将脏区块写入区域文件并调用 `World::save_at_boundary` 持久化系统域与回执账本。
-    pub fn save_at_boundary(&self, dir: &Path) -> Result<()> {
-        let (reply, rx) = mpsc::channel();
-        self.control(SimRequest::Save(dir.to_path_buf(), reply))?;
-        rx.recv().context("authority stopped")?
-    }
-
-    /// 运行中备份到 `dir/backups/b.<stamp>`，返回备份名。`keep` 为 0 时不裁剪旧备份。
-    ///
-    /// `dir` 必须是本服务打开的世界。拷贝占用模拟线程，期间不推进世界。
-    pub fn backup(&self, dir: &Path, stamp: u64, keep: usize) -> Result<String> {
-        let (reply, rx) = mpsc::channel();
-        self.control(SimRequest::Backup(dir.to_path_buf(), stamp, keep, reply))?;
-        rx.recv().context("authority stopped")?
     }
 
     /// 读取权威地形当前累计的放置次数。

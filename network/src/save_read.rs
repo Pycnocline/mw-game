@@ -6,6 +6,7 @@ mod dimensions;
 mod drops;
 mod meta;
 pub(crate) use drops::is_drops_disabled;
+pub(crate) use meta::block_names;
 pub use meta::{block_registry, validate_save_metadata};
 
 use anyhow::{anyhow, ensure, Result};

@@ -4,6 +4,7 @@
 //! `region` 规则）和宿主维护的订阅代次。任何一层拒绝，请求都不能读取或修改区块。
 
 mod open;
+mod owner;
 mod permissions;
 mod region;
 mod window;
@@ -21,6 +22,8 @@ use std::path::Path;
 use std::sync::{Arc, RwLock};
 
 use crate::sync::{PartAccess, PartSubscriptions as Subscriptions};
+
+pub use owner::OWNER;
 
 /// 票据摘要类型（SHA-256）。
 pub type TicketDigest = [u8; 32];

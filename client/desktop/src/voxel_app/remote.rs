@@ -18,7 +18,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-const LOADED_SYNC_INTERVAL: Duration = Duration::from_millis(250);
+pub(super) const LOADED_SYNC_INTERVAL: Duration = Duration::from_millis(250);
 
 impl Play {
     #[allow(clippy::result_large_err)] // 失败时原样归还窗口外壳以返回标题界面
@@ -123,6 +123,7 @@ impl Play {
             pad: gamepad::GamepadInput::new(),
             pad_ui: Vec::new(),
             net: Some(session),
+            host: None,
             peers: Default::default(),
             last_loaded_sync: now - LOADED_SYNC_INTERVAL,
             remote_inv: Default::default(),
@@ -171,9 +172,7 @@ impl Play {
             }
             NetAction::ReturnToTitle => {
                 self.overlay.sfx.play_ui(mw_ui::UiSound::Back);
-                if let Some(session) = &self.net {
-                    session.disconnect();
-                }
+                self.save_on_exit();
                 self.leave = true;
             }
         }

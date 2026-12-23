@@ -18,11 +18,10 @@ use mw_mod_drops::{DropsSnapshot, DROPS_ID};
 use mw_runtime::{ModuleSet, WorldConfig};
 use mw_save::{DirStore, StateStore};
 use mw_session::{Config as SessionConfig, Server as SessionServer};
-use mw_world::{BlockId, BlockRegistry, ChunkPos, NameTable};
+use mw_world::{ChunkPos, NameTable};
 use mw_worldgen::versioning::{read_pin, DEFAULT_PRESET};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, RwLock};
-use std::time::Instant;
 
 pub(in crate::authority) fn build_state(
     cfg: AuthorityConfig,
@@ -30,6 +29,7 @@ pub(in crate::authority) fn build_state(
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
     ledger: Arc<mw_session::ReceiptLedger>,
     dims: Arc<crate::dimension::DimGate>,
+    clock: crate::authority::clock::Clock,
 ) -> Result<Built> {
     let mut save = load_consistent_save(&cfg.save_dir, &positions, &cfg.publish)?;
     let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
@@ -39,13 +39,7 @@ pub(in crate::authority) fn build_state(
     for def in save.dimensions.iter().filter(|d| !d.id.is_main()) {
         dims.declare(def.id.clone());
     }
-    let block_names = (0..save.blocks.len())
-        .map(|i| {
-            save.blocks
-                .def(BlockId(i as u32))
-                .map_or_else(String::new, |d| d.name.clone())
-        })
-        .collect::<Vec<_>>();
+    let block_names = crate::save_read::block_names(&save.blocks);
     let blocks = Arc::new(NameTable::from_registry(&save.blocks));
     let mut initial_chunks = BTreeMap::new();
     let mut generator = None;
@@ -271,7 +265,8 @@ pub(in crate::authority) fn build_state(
             encoded_chunks: 0,
             drops_enabled,
             explicit_items,
-            started: Instant::now(),
+            started: clock,
+            saving: Default::default(),
             publications,
         }
     };

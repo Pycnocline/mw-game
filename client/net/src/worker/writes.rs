@@ -53,6 +53,16 @@ impl Worker {
         true
     }
 
+    /// 把已经交来的操作都发掉。停住或没连着时不发。
+    pub(super) async fn flush_ops(&mut self) {
+        if self.held {
+            return;
+        }
+        self.flush_queued_cmds().await;
+        self.flush_srv_cmds().await;
+        self.flush_chat().await;
+    }
+
     pub(super) async fn flush_queued_cmds(&mut self) {
         while self.connected && self.in_flight.is_none() {
             let Some((prediction, cmd)) = self.queued_cmds.pop_front() else {

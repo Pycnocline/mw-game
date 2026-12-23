@@ -36,6 +36,7 @@ pub(super) fn memory_prepared() -> PreparedWorld {
         settings: mw_ui::Settings::default(),
         radius_h: 2,
         game,
+        hosted: None,
         notes: Vec::new(),
         created_guard: None,
     }

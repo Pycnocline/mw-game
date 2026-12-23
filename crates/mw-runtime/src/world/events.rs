@@ -11,10 +11,20 @@ impl World {
         self.incoming.len()
     }
 
-    /// 只在安全边界存档：存在保留期内的事件时返回 [SaveError::PendingEvents]，
-    /// 保证存读档与连续运行不会在事件投递上产生分歧。`save` 则直接丢弃这些通知。
+    /// 其中存档前要等它送达的事件数：不算没有系统会读的类型，丢了它们结果不变。
+    ///
+    /// 一种事件过期时没有任何系统读过，就认为没有系统会读，直到以后有系统读到。
+    /// 头一次出现的类型还不知道，先算要等。
+    pub fn awaited_events(&self) -> usize {
+        let heard = |ev: &&Event| !self.unheard.contains(&ev.type_id);
+        self.incoming.iter().filter(heard).count()
+    }
+
+    /// 只在安全边界存档：有要等送达的事件（见 [Self::awaited_events]）时返回
+    /// [SaveError::PendingEvents]，保证存读档与连续运行不会在事件投递上产生分歧。
+    /// 再推进一步事件就会送达或过期。`save` 则直接丢弃这些通知。
     pub fn save_at_boundary(&self, store: &mut dyn StateStore) -> Result<(), SaveError> {
-        match self.incoming.len() {
+        match self.awaited_events() {
             0 => save_world(self, store),
             count => Err(SaveError::PendingEvents { count }),
         }

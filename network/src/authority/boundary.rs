@@ -1,5 +1,10 @@
-//! 权威服务安全边界落盘辅助函数。
+//! 权威服务安全边界落盘：在模拟线程上取好这一刻的状态，写盘可以交给另一个线程。
+//!
+//! 分三步：[`stage`] 把各状态域编码进一个批次、拷下脏区块；[`Batch::write`] 编码区块并提交
+//! 一代，不碰模拟状态；[`settle`] 按结果登记已存或恢复成待存。同步存档三步连着做，
+//! 后台存档（见 [`super::boundary_bg`]）把中间一步放到写盘线程上。
 
+use super::boundary_dims::{stage_extra_dims, DimStage};
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use crate::save_read::block_registry;
@@ -7,12 +12,82 @@ use anyhow::{anyhow, Context, Result};
 use mw_runtime::World;
 use mw_save::{ChunkStore, DirStore, StateStore};
 use mw_session::Server as SessionServer;
-use mw_world::ChunkPos;
+use mw_world::{Chunk, ChunkPos};
 use std::collections::BTreeSet;
 use std::path::Path;
+use std::sync::Arc;
+
+/// 取状态那一刻的脏区块拷贝。
+pub(super) type Copies = Vec<(ChunkPos, Chunk)>;
+
+/// 为了等世界通知送达，存档前最多多走几拍。
+const SETTLE_TICKS: usize = 3;
 
 /// 打开存档目录并在安全边界提交脏区块、会话账本与运行时系统域。
+///
+/// 还有世界通知没送达时先推进几拍再存（通知不进存档），所以暂停中存档也可能走一两拍。
 pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
+    super::boundary_bg::finish(st);
+    for _ in 0..SETTLE_TICKS {
+        if !awaiting(st) {
+            break;
+        }
+        super::tick::tick(st)?;
+    }
+    let (batch, marks) = stage(st, dir)?;
+    settle(st, marks, batch.write())
+}
+
+/// 任一维度还有要等送达的世界通知，这时存不了。
+pub(super) fn awaiting(st: &mut AuthorityState) -> bool {
+    let waits = |st: &mut AuthorityState| st.world.awaited_events() > 0;
+    waits(st) || (st.extra_dims().iter()).any(|dim| st.in_dim(dim, waits).unwrap_or(false))
+}
+
+/// 已编码的状态域加区块拷贝，提交时不再需要模拟状态。
+pub(super) struct Batch {
+    store: DirStore,
+    main: Arc<Copies>,
+    dims: Vec<(String, Arc<Copies>)>,
+}
+
+impl Batch {
+    /// 写出区块并提交成一代。失败时盘上仍是上一代。
+    pub(super) fn write(mut self) -> Result<()> {
+        for (slug, copies) in &self.dims {
+            self.store.in_dimension(slug, |s| put_all(s, copies));
+        }
+        put_all(&mut self.store, &self.main);
+        Ok(self.store.flush()?)
+    }
+}
+
+fn put_all(store: &mut impl ChunkStore, copies: &Copies) {
+    for (pos, chunk) in copies {
+        store.put(*pos, chunk);
+    }
+}
+
+/// 提交成功后要登记的内容。
+pub(super) struct Marks {
+    players: Vec<(mw_player_store::PlayerState, u64)>,
+    vitals: Vec<(u64, u64)>,
+    diets: Vec<(u64, u64)>,
+    chests: Option<u64>,
+    chunks: Arc<Copies>,
+    dims: Vec<DimStage>,
+}
+
+/// 把此刻的状态编码进一个批次。失败时一切仍是待存。
+pub(super) fn stage(st: &mut AuthorityState, dir: &Path) -> Result<(Batch, Marks)> {
+    let res = stage_all(st, dir);
+    if res.is_err() {
+        roll_back(st);
+    }
+    res
+}
+
+fn stage_all(st: &mut AuthorityState, dir: &Path) -> Result<(Batch, Marks)> {
     st.note_positions();
     if let Some(web) = &st.srv_world.web {
         web.shared().save();
@@ -21,106 +96,141 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
     let reg = block_registry(std::iter::once("base:air").chain(names))?;
     let mut store = DirStore::open(dir, &reg)?;
     store.begin_batch();
-    let mut staged = Vec::new();
-    let mut chest_rev = None;
-    let mut dim_revs = Vec::new();
-    let mut vitals_saved = Vec::new();
-    let mut diet_saved = Vec::new();
-    let res = super::players_io::stage_players(st, &mut store)
-        .map(|s| staged = s)
-        .and_then(|()| {
-            // 容器、体征、饮食分片与玩家分片、世界同一批次，只写有变化的。
-            st.chests.catch_up_all(st.world.now_ms());
-            chest_rev = st.chests.stage_save(&mut store)?;
-            vitals_saved = st.vitals.stage_save(&mut store)?;
-            diet_saved = st.diets.stage_save(&mut store)?;
-            Ok(())
-        })
-        .and_then(|()| {
-            // 按编号记物品的域靠这张表换版不错位。
-            let order = mw_items::encode_order(st.players.registry());
-            Ok(store.write_state(mw_items::ORDER_DOMAIN, &order)?)
-        })
-        .and_then(|()| super::packs::save(&mut store, &st.world, &st.pack_history))
-        .and_then(|()| st.wildlife.save(&mut store))
-        .and_then(|()| st.load_tickets.save(&mut store))
-        .and_then(|()| st.circuit.save(&mut store))
-        .and_then(|()| st.area.save(&mut store))
-        .and_then(|()| st.decks.save(&mut store, &reg))
-        .and_then(|()| st.voyage.save(&mut store))
-        .and_then(|()| st.farm.as_ref().map_or(Ok(()), |f| f.save(&mut store)))
-        .and_then(|()| st.husbandry.as_ref().map_or(Ok(()), |h| h.save(&mut store)))
-        .and_then(|()| st.combat.as_ref().map_or(Ok(()), |c| c.save(&mut store)))
-        .and_then(|()| st.economy.as_ref().map_or(Ok(()), |e| e.save(&mut store)))
-        .and_then(|()| st.waypoints.as_ref().map_or(Ok(()), |w| w.save(&mut store)))
-        .and_then(|()| st.claims.as_ref().map_or(Ok(()), |c| c.save(&mut store)))
-        .and_then(|()| st.factory.as_mut().map_or(Ok(()), |f| f.save(&mut store)))
-        .and_then(|()| {
-            // 玩家分片与世界同一批次提交，所以本代已含日志里到当前最后一条为止的全部记录。
-            if let Some(log) = &st.handoff {
-                store.write_state(super::handoff::JOURNAL_DOMAIN, &log.state_bytes())?;
+    let players = super::players_io::stage_players(st, &mut store)?;
+    // 容器、体征、饮食分片与玩家分片、世界同一批次，只写有变化的。
+    st.chests.catch_up_all(st.world.now_ms());
+    let chests = st.chests.stage_save(&mut store)?;
+    let vitals = st.vitals.stage_save(&mut store)?;
+    let diets = st.diets.stage_save(&mut store)?;
+    // 按编号记物品的域靠这张表换版不错位。
+    let order = mw_items::encode_order(st.players.registry());
+    store.write_state(mw_items::ORDER_DOMAIN, &order)?;
+    super::packs::save(&mut store, &st.world, &st.pack_history)?;
+    st.wildlife.save(&mut store)?;
+    st.load_tickets.save(&mut store)?;
+    st.circuit.save(&mut store)?;
+    st.area.save(&mut store)?;
+    st.decks.save(&mut store, &reg)?;
+    st.voyage.save(&mut store)?;
+    if let Some(farm) = &st.farm {
+        farm.save(&mut store)?;
+    }
+    if let Some(husbandry) = &st.husbandry {
+        husbandry.save(&mut store)?;
+    }
+    if let Some(combat) = &st.combat {
+        combat.save(&mut store)?;
+    }
+    if let Some(economy) = &st.economy {
+        economy.save(&mut store)?;
+    }
+    if let Some(waypoints) = &st.waypoints {
+        waypoints.save(&mut store)?;
+    }
+    if let Some(claims) = &st.claims {
+        claims.save(&mut store)?;
+    }
+    if let Some(factory) = &mut st.factory {
+        factory.save(&mut store)?;
+    }
+    // 玩家分片与世界同一批次提交，所以本代已含日志里到当前最后一条为止的全部记录。
+    if let Some(log) = &st.handoff {
+        store.write_state(super::handoff::JOURNAL_DOMAIN, &log.state_bytes())?;
+    }
+    let dims = stage_extra_dims(st, &mut store, &reg)?;
+    let srv = Some(&st.srv_sessions);
+    let main = stage_world(&st.world, &st.sessions, srv, &st.dirty_chunks, &mut store)?;
+    let main = Arc::new(main);
+    let batch = Batch {
+        store,
+        main: Arc::clone(&main),
+        dims: dims
+            .iter()
+            .map(|d| (d.dim.file_slug(), Arc::clone(&d.chunks)))
+            .collect(),
+    };
+    let marks = Marks {
+        players,
+        vitals,
+        diets,
+        chests,
+        chunks: main,
+        dims,
+    };
+    Ok((batch, marks))
+}
+
+/// 按写盘结果收尾，并把结果原样交回。
+pub(super) fn settle(st: &mut AuthorityState, marks: Marks, written: Result<()>) -> Result<()> {
+    if written.is_err() {
+        roll_back(st);
+        return written;
+    }
+    st.players.mark_saved(&marks.players);
+    st.vitals.mark_saved(&marks.vitals);
+    st.diets.mark_saved(&marks.diets);
+    for d in marks.dims {
+        let _ = st.in_dim(&d.dim, |st| {
+            settle_chunks(&st.world, &mut st.dirty_chunks, &d.chunks);
+            if let Some(rev) = d.chests {
+                st.chests.mark_saved(rev);
             }
-            dim_revs = super::boundary_dims::save_extra_dims(st, &mut store, &reg)?;
-            save_boundary_with_srv(
-                &st.world,
-                &st.sessions,
-                Some(&st.srv_sessions),
-                &mut st.dirty_chunks,
-                &mut store,
-            )
         });
-    if res.is_err() {
-        store.abort_batch();
-        st.decks.save_failed();
-        for dim in st.extra_dims() {
-            let _ = st.in_dim(&dim, |st| st.decks.save_failed());
-        }
-    } else {
-        st.players.mark_saved(&staged);
-        st.vitals.mark_saved(&vitals_saved);
-        st.diets.mark_saved(&diet_saved);
-        for (dim, rev) in dim_revs {
-            let _ = st.in_dim(&dim, |st| {
-                st.dirty_chunks.clear();
-                if let Some(rev) = rev {
-                    st.chests.mark_saved(rev);
-                }
-            });
-        }
-        if let Some(rev) = chest_rev {
-            st.chests.mark_saved(rev);
+    }
+    settle_chunks(&st.world, &mut st.dirty_chunks, &marks.chunks);
+    if let Some(rev) = marks.chests {
+        st.chests.mark_saved(rev);
+    }
+    Ok(())
+}
+
+/// 没写成：下次把可能漏掉的都重写一遍。脏区块和各修订本来就没动。
+fn roll_back(st: &mut AuthorityState) {
+    st.decks.save_failed();
+    st.chests.save_failed();
+    for dim in st.extra_dims() {
+        let _ = st.in_dim(&dim, |st| {
+            st.decks.save_failed();
+            st.chests.save_failed();
+        });
+    }
+}
+
+/// 拷下 `dirty` 里仍驻留的区块。
+pub(super) fn copy_dirty(world: &World, dirty: &BTreeSet<ChunkPos>) -> Result<Copies> {
+    let chunks = resident(world)?;
+    Ok(dirty
+        .iter()
+        .filter_map(|p| Some((*p, chunks.get(p)?.clone())))
+        .collect())
+}
+
+/// 已写出的区块不再算脏；取拷贝之后又改过的留到下次，在那之前也不会被淘汰。
+fn settle_chunks(world: &World, dirty: &mut BTreeSet<ChunkPos>, copies: &Copies) {
+    let Ok(chunks) = resident(world) else { return };
+    for (pos, saved) in copies {
+        if chunks.get(pos).is_none_or(|now| now == saved) {
+            dirty.remove(pos);
         }
     }
-    res
 }
 
-/// 在给定存储上提交脏区块、会话账本与运行时系统域；仅在全部落盘成功后清空脏集。
-#[cfg(test)]
-pub(in crate::authority) fn save_boundary_with<S: ChunkStore + StateStore>(
-    world: &World,
-    sessions: &SessionServer,
-    dirty_chunks: &mut BTreeSet<ChunkPos>,
-    store: &mut S,
-) -> Result<()> {
-    save_boundary_with_srv(world, sessions, None, dirty_chunks, store)
+fn resident(world: &World) -> Result<&std::collections::BTreeMap<ChunkPos, Chunk>> {
+    let snap = world
+        .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+        .context("missing terrain snapshot")?;
+    Ok(&snap.1.chunks)
 }
 
-fn save_boundary_with_srv<S: ChunkStore + StateStore>(
+/// 会话账本与运行时系统域写进批次，返回脏区块的拷贝。
+fn stage_world<S: StateStore>(
     world: &World,
     sessions: &SessionServer,
     srv_sessions: Option<&SessionServer>,
-    dirty_chunks: &mut BTreeSet<ChunkPos>,
+    dirty: &BTreeSet<ChunkPos>,
     store: &mut S,
-) -> Result<()> {
-    let snap = world
-        .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
-        .context("missing terrain snapshot")?
-        .1;
-    for &pos in dirty_chunks.iter() {
-        if let Some(chunk) = snap.chunks.get(&pos) {
-            store.put(pos, chunk);
-        }
-    }
+) -> Result<Copies> {
+    let copies = copy_dirty(world, dirty)?;
     store.write_state("authority-sessions", &sessions.operations().to_bytes())?;
     if let Some(srv) = srv_sessions {
         store.write_state("authority-server-cmds", &srv.operations().to_bytes())?;
@@ -128,164 +238,23 @@ fn save_boundary_with_srv<S: ChunkStore + StateStore>(
     world
         .save_at_boundary(store)
         .map_err(|e| anyhow!("save_at_boundary {e:?}"))?;
+    Ok(copies)
+}
+
+/// 在给定存储上走完三步，只含世界部分；仅在全部落盘成功后清空脏集。
+#[cfg(test)]
+pub(in crate::authority) fn save_boundary_with<S: ChunkStore + StateStore>(
+    world: &World,
+    sessions: &SessionServer,
+    dirty_chunks: &mut BTreeSet<ChunkPos>,
+    store: &mut S,
+) -> Result<()> {
+    let copies = stage_world(world, sessions, None, dirty_chunks, store)?;
+    put_all(store, &copies);
     store.flush()?;
-    dirty_chunks.clear();
+    settle_chunks(world, dirty_chunks, &copies);
     Ok(())
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::authority::terrain::TerrainModule;
-    use mw_runtime::{ModuleSet, RawCmd, WorldConfig};
-    use mw_save::SaveError;
-    use mw_session::Config as SessionConfig;
-    use mw_world::{BlockId, Chunk, LocalPos, NameTable};
-    use std::collections::BTreeMap;
-
-    struct FakeStore {
-        chunks: BTreeMap<ChunkPos, Chunk>,
-        states: BTreeMap<String, Vec<u8>>,
-        fail_flush: bool,
-        fail_write_state: Option<String>,
-    }
-
-    impl FakeStore {
-        fn new() -> Self {
-            Self {
-                chunks: BTreeMap::new(),
-                states: BTreeMap::new(),
-                fail_flush: false,
-                fail_write_state: None,
-            }
-        }
-    }
-
-    impl ChunkStore for FakeStore {
-        fn get(&mut self, pos: ChunkPos) -> Result<Option<Chunk>, SaveError> {
-            Ok(self.chunks.get(&pos).cloned())
-        }
-
-        fn put(&mut self, pos: ChunkPos, chunk: &Chunk) {
-            self.chunks.insert(pos, chunk.clone());
-        }
-
-        fn flush(&mut self) -> Result<(), SaveError> {
-            if self.fail_flush {
-                Err(SaveError::Io(std::io::Error::other(
-                    "simulated flush failure",
-                )))
-            } else {
-                Ok(())
-            }
-        }
-    }
-
-    impl StateStore for FakeStore {
-        fn read_state(&mut self, domain: &str) -> Result<Option<Vec<u8>>, SaveError> {
-            Ok(self.states.get(domain).cloned())
-        }
-
-        fn write_state(&mut self, domain: &str, bytes: &[u8]) -> Result<(), SaveError> {
-            if self.fail_write_state.as_deref() == Some(domain) {
-                return Err(SaveError::Io(std::io::Error::other(
-                    "simulated state failure",
-                )));
-            }
-            self.states.insert(domain.to_owned(), bytes.to_vec());
-            Ok(())
-        }
-    }
-
-    fn build_world(positions: &[ChunkPos]) -> World {
-        let names = NameTable::from_names(vec!["base:air".into(), "base:stone".into()]);
-        let chunks = positions.iter().map(|&p| (p, Chunk::default())).collect();
-        let mut set = ModuleSet::new();
-        set.add(TerrainModule::new(names, chunks));
-        set.build(WorldConfig::default()).unwrap()
-    }
-
-    fn place(world: &mut World, x: i32, y: i32, z: i32, op: u64) {
-        let expected_revision = world.revision(TERRAIN_ID).unwrap();
-        world
-            .submit(RawCmd {
-                target: TERRAIN_ID.into(),
-                player: 1,
-                op,
-                expected_revision,
-                payload: format!("place {x} {y} {z} base:stone").into_bytes(),
-            })
-            .unwrap();
-    }
-
-    #[test]
-    fn failed_flush_or_boundary_save_keeps_dirty_chunks() {
-        let p0 = ChunkPos::new(0, 0, 0);
-        let mut world = build_world(&[p0]);
-        place(&mut world, 1, 2, 3, 1);
-        let sessions = SessionServer::new(SessionConfig::default());
-        let mut dirty = BTreeSet::from([p0]);
-
-        let mut store = FakeStore::new();
-        store.fail_flush = true;
-        assert!(save_boundary_with(&world, &sessions, &mut dirty, &mut store).is_err());
-        assert_eq!(dirty, BTreeSet::from([p0]));
-
-        store.fail_flush = false;
-        store.fail_write_state = Some("authority-sessions".to_owned());
-        assert!(save_boundary_with(&world, &sessions, &mut dirty, &mut store).is_err());
-        assert_eq!(dirty, BTreeSet::from([p0]));
-
-        store.fail_write_state = None;
-        // 投递一条未消费事件，使 `save_at_boundary` 因存在待处理事件而失败。
-        world.publish(0u8);
-        assert!(save_boundary_with(&world, &sessions, &mut dirty, &mut store).is_err());
-        assert_eq!(dirty, BTreeSet::from([p0]));
-
-        let mut clean_world = build_world(&[p0]);
-        place(&mut clean_world, 1, 2, 3, 1);
-        save_boundary_with(&clean_world, &sessions, &mut dirty, &mut store).unwrap();
-        assert!(dirty.is_empty());
-        assert_eq!(store.chunks[&p0].get(LocalPos::new(1, 2, 3)), BlockId(1));
-    }
-
-    #[test]
-    fn alternating_snapshot_reads_and_boundary_saves_keep_all_edits() {
-        let p0 = ChunkPos::new(0, 0, 0);
-        let p1 = ChunkPos::new(1, 0, 0);
-        let mut world = build_world(&[p0, p1]);
-        let sessions = SessionServer::new(SessionConfig::default());
-        let mut store = FakeStore::new();
-        let mut dirty = BTreeSet::new();
-
-        place(&mut world, 0, 0, 0, 1);
-        dirty.insert(p0);
-        // 模拟发布读取快照后再执行推进。
-        world.step().unwrap();
-        assert_eq!(
-            world
-                .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
-                .unwrap()
-                .1
-                .chunks[&p0]
-                .get(LocalPos::new(0, 0, 0)),
-            BlockId(1)
-        );
-
-        save_boundary_with(&world, &sessions, &mut dirty, &mut store).unwrap();
-        assert!(dirty.is_empty());
-        assert_eq!(store.chunks[&p0].get(LocalPos::new(0, 0, 0)), BlockId(1));
-
-        // 下一轮修改不同区块并再次交替推进与落盘。
-        place(&mut world, 16, 1, 2, 2);
-        dirty.insert(p1);
-        world.step().unwrap();
-        place(&mut world, 2, 2, 2, 3);
-        dirty.insert(p0);
-        save_boundary_with(&world, &sessions, &mut dirty, &mut store).unwrap();
-        assert!(dirty.is_empty());
-        assert_eq!(store.chunks[&p0].get(LocalPos::new(0, 0, 0)), BlockId(1));
-        assert_eq!(store.chunks[&p0].get(LocalPos::new(2, 2, 2)), BlockId(1));
-        assert_eq!(store.chunks[&p1].get(LocalPos::new(0, 1, 2)), BlockId(1));
-    }
-}
+mod tests;

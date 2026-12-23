@@ -234,11 +234,15 @@ fn swap_stage_events(world: &mut World, range: std::ops::Range<usize>) {
 
 fn expire_events(world: &mut World, through_ms: u64, tick_ms: u64) {
     // 原地稳定过滤。交换删除会打乱其余未读通知的发出顺序。
+    let (dropped, unheard) = (&mut world.dropped_events, &mut world.unheard);
     world.incoming.retain(|ev| {
         // 保留满一个固定步长；无人读取过才计入丢弃。
         if through_ms.saturating_sub(ev.emitted_at) >= tick_ms {
-            if !ev.read.load(Ordering::Relaxed) {
-                world.dropped_events += 1;
+            if ev.read.load(Ordering::Relaxed) {
+                unheard.remove(&ev.type_id);
+            } else {
+                *dropped += 1;
+                unheard.insert(ev.type_id);
             }
             return false;
         }

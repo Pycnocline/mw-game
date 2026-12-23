@@ -16,7 +16,6 @@ use mw_session::{PlayerId, Server as SessionServer};
 use mw_world::{ChunkPos, NameTable};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, RwLock};
-use std::time::Instant;
 
 pub(super) struct AuthorityState {
     pub(super) world: World,
@@ -97,7 +96,9 @@ pub(super) struct AuthorityState {
     encoded_chunks: u64,
     drops_enabled: bool,
     pub(super) explicit_items: bool,
-    pub(super) started: Instant,
+    pub(super) started: super::clock::Clock,
+    /// 正在后台写盘的存档。
+    pub(super) saving: super::boundary_bg::Saving,
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
 }
 

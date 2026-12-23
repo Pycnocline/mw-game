@@ -83,7 +83,7 @@ pub struct NetSession {
     cmd_tx: tokio_mpsc::UnboundedSender<WorkerMsg>,
     event_rx: Mutex<mpsc::Receiver<SessionEvent>>,
     actors: actors::ActorFeed,
-    _worker: Option<JoinHandle<()>>,
+    worker: Option<JoinHandle<()>>,
     prediction: AtomicU64,
     traffic: Arc<OnceLock<Arc<Traffic>>>,
     sim_cap: Arc<AtomicU8>,
@@ -197,6 +197,23 @@ impl NetSession {
     /// 主动断开会话并停止后台工作线程。
     pub fn disconnect(&self) {
         let _ = self.cmd_tx.send(WorkerMsg::Disconnect);
+    }
+
+    /// 暂停或继续发操作。暂停之前交来的先发完，之后的挖放、命令和聊天按先后留在本机，继续后再发；
+    /// 在场上报和区块同步照常。只在服务也由本机暂停时用。
+    pub fn hold(&self, held: bool) {
+        let _ = self.cmd_tx.send(WorkerMsg::Hold(held));
+    }
+
+    /// 把已经交来的操作发完，断开会话，等后台工作线程退出。没连着时操作作废。
+    ///
+    /// 会等请求往返，只在服务也在本机时用。
+    pub fn close(mut self) {
+        let _ = self.cmd_tx.send(WorkerMsg::Hold(false));
+        let _ = self.cmd_tx.send(WorkerMsg::Finish);
+        if let Some(worker) = self.worker.take() {
+            let _ = worker.join();
+        }
     }
 }
 

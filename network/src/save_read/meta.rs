@@ -2,7 +2,7 @@
 
 use anyhow::{anyhow, ensure, Context, Result};
 use mw_save::WorldMeta;
-use mw_world::{BlockDef, Registry};
+use mw_world::{BlockDef, BlockId, BlockRegistry, Registry};
 use std::path::Path;
 
 /// 根据 `world.txt` 名称表顺序重建只读方块注册表，首项必须为 `base:air`。
@@ -20,6 +20,12 @@ pub fn block_registry<'a>(names: impl IntoIterator<Item = &'a str>) -> Result<Re
             .map_err(|e| anyhow!(e))?;
     }
     Ok(blocks)
+}
+
+/// 按编号列出注册表里的方块名，没有定义的编号留空。
+pub(crate) fn block_names(blocks: &Registry) -> Vec<String> {
+    let name = |i| (blocks.def(BlockId(i as u32))).map_or_else(String::new, |d| d.name.clone());
+    (0..blocks.len()).map(name).collect()
 }
 
 /// 校验存档元数据中的迁移日志与生成器版本钉扎记录。

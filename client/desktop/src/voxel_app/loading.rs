@@ -182,6 +182,9 @@ impl LoadingScene {
             p.radius_h,
             p.settings.thread_auto,
         );
+        if let Some(hosted) = p.hosted {
+            play.attach(hosted);
+        }
         for note in p.notes {
             play.set_notice(note);
         }

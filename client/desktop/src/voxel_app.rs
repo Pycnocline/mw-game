@@ -23,6 +23,7 @@ mod flow_pad;
 mod framegen;
 mod gamepad;
 mod hand;
+mod hosting;
 mod input;
 mod keymap_file;
 mod life;
@@ -110,6 +111,7 @@ pub(crate) struct Play {
     pad_ui: Vec<mw_ui::UiEvent>,
     peers: players::Peers,
     pub(crate) net: Option<mw_net::NetSession>,
+    host: Option<mw_local_host::LocalHost>,
     remote_inv: remote_inv::RemoteInv,
     last_loaded_sync: Instant,
     thread_auto: bool,
@@ -120,25 +122,6 @@ pub(crate) struct Play {
 }
 
 impl Play {
-    fn into_shell(mut self) -> Shell {
-        let backdrop =
-            backdrop::backdrop_for_game(&self.game, self.overlay.view, self.command.camera());
-        backdrop::clear_world_residuals(&mut self.gpu);
-        // 插帧测试不带出这个世界。
-        self.overlay.gen_test.stop();
-        self.apply_quality();
-        crate::global_light::forget_flip();
-        self.invalidate_snapshot();
-        Shell {
-            window: self.window,
-            gui: self.gui,
-            gpu: self.gpu,
-            pacer: self.pacer,
-            sfx: self.overlay.sfx,
-            backdrop: Some(backdrop),
-        }
-    }
-
     fn draw(&mut self, events: &ActiveEventLoop) -> Result<(), String> {
         // 看不见时由后台节拍推进，重绘链在这里断开。
         let size = self.window.inner_size();

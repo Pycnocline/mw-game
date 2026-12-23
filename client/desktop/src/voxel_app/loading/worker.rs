@@ -8,6 +8,7 @@ use super::super::open::open_game_with_progress;
 use super::super::shell::fresh_seed;
 use super::state::NewDirGuard;
 use crate::storage;
+use crate::voxel_app::hosting::{self, Hosted, Route};
 use mw_play::{OpenStage, VoxelGame};
 use mw_ui::loading_screen::LoadingPhase;
 use std::path::PathBuf;
@@ -47,6 +48,8 @@ pub(super) struct PreparedWorld {
     pub settings: mw_ui::Settings,
     pub radius_h: i32,
     pub game: VoxelGame,
+    /// 本地宿主开的世界；排在守卫之前，关好了才清理目录。
+    pub hosted: Option<Hosted>,
     pub notes: Vec<String>,
     pub created_guard: Option<NewDirGuard>,
 }
@@ -243,11 +246,24 @@ pub(super) fn prepare_one(
     if is_cancelled(cancel) {
         return Ok(None);
     }
+    let route = hosting::route(world.as_deref(), hosting::wanted());
+    let ready = |(game, hosted, notes)| PreparedWorld {
+        world: None,
+        settings: settings.clone(),
+        radius_h,
+        game,
+        hosted: Some(hosted),
+        notes,
+        created_guard: None,
+    };
+    if let Some(opened) = hosting::open_existing(&route, &models, &view_cfg, budget)? {
+        return Ok(Some(ready(opened)));
+    }
     let mut game = open_game_with_progress(
         &models,
         world.clone(),
         seed,
-        view_cfg,
+        view_cfg.clone(),
         profile,
         packs,
         budget,
@@ -264,6 +280,11 @@ pub(super) fn prepare_one(
     if is_cancelled(cancel) {
         return Ok(None);
     }
+    if let Route::Create(dir) = route {
+        hosting::hand_over(game, &dir)?;
+        let opened = hosting::open(dir, &models, view_cfg, budget)?;
+        return Ok(Some(ready(opened)));
+    }
     game.set_manual_autosave(true);
     game.set_background_save()?;
     Ok(Some(PreparedWorld {
@@ -271,6 +292,7 @@ pub(super) fn prepare_one(
         settings,
         radius_h,
         game,
+        hosted: None,
         notes: Vec::new(),
         created_guard: None,
     }))

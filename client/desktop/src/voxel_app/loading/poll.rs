@@ -92,12 +92,19 @@ impl LoadingScene {
             LoadStep::PrepareAudio => {
                 if let Some(p) = self.prepared.as_mut() {
                     let mut overlay = crate::overlay::Overlay::new(p.world.clone());
-                    overlay.load_home(&mut p.game);
+                    let hosted = p.hosted.is_some();
+                    if hosted {
+                        overlay.net = Some(crate::overlay::NetHudState::connecting());
+                    } else {
+                        overlay.load_home(&mut p.game);
+                    }
                     overlay.start_audio_with_device(
                         crate::voxel_pack::pack_dir(),
                         p.settings.output_device.as_deref(),
                     );
-                    overlay.load_vitals(&mut p.game);
+                    if !hosted {
+                        overlay.load_vitals(&mut p.game);
+                    }
                     let vui = crate::voxel_ui::VoxelUi::in_world(&p.game)?;
                     self.overlay = Some(overlay);
                     self.vui = Some(vui);
@@ -121,6 +128,11 @@ impl LoadingScene {
             }
             LoadStep::PrepareChunks => {
                 if let Some(p) = self.prepared.as_mut() {
+                    // 区块由会话送来，进去之后边走边收，和联机一样。
+                    if p.hosted.is_some() {
+                        self.coord.finish_ready(self.coord.active_id().unwrap_or(0));
+                        return Ok(Some(LoadingOutcome::Ready));
+                    }
                     let mut update = p.game.loading_stream_step();
                     self.shell.gpu.follow(p.game.player().camera().eye);
                     if let Some((voxels, device)) = self.shell.gpu.voxels() {

@@ -46,6 +46,7 @@ mw-audio-out = { path = "../audio-out" }
 mw-blastfx = { path = "../blastfx" }
 mw-chat = { path = "../chat" }
 mw-hudlayout = { path = "../hudlayout" }
+mw-local-host = { path = "../host" }
 mw-map = { path = "../../crates/mw-map" }
 mw-map-world = { path = "../../crates/mw-map-world" }
 mw-console-gateway = { path = "../../crates/mw-console-gateway" }

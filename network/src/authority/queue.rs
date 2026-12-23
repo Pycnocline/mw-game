@@ -106,6 +106,24 @@ impl Queue {
         self.lock().closed = true;
         self.ready.notify_all();
     }
+
+    /// 模拟线程不再取了：关闭，并丢弃剩下的消息，等回复的一方立刻得到错误。
+    fn abandon(&self) {
+        let mut inner = self.lock();
+        let left = std::mem::take(&mut *inner);
+        inner.closed = true;
+        drop(inner);
+        drop(left);
+    }
+}
+
+/// 由模拟线程拿着，线程结束时（包括崩溃）不让任何一方继续等它。
+pub(super) struct Attended(pub(super) std::sync::Arc<Queue>);
+
+impl Drop for Attended {
+    fn drop(&mut self) {
+        self.0.abandon();
+    }
 }
 
 #[cfg(test)]
@@ -136,6 +154,21 @@ mod tests {
             q.request(roster_query()).unwrap_err(),
             RequestError::Rejected
         );
+    }
+
+    #[test]
+    fn a_crashed_consumer_leaves_nobody_waiting() {
+        let q = std::sync::Arc::new(Queue::new(2));
+        let (reply, rx) = std::sync::mpsc::channel();
+        assert!(q.control(SimRequest::Placements(reply)));
+        let held = Attended(q.clone());
+        let crash = std::thread::spawn(move || {
+            let _held = held;
+            panic!("故意崩溃");
+        });
+        assert!(crash.join().is_err());
+        assert!(rx.recv().is_err(), "回复端没放开");
+        assert!(!q.control(SimRequest::Placements(std::sync::mpsc::channel().0)));
     }
 
     #[test]

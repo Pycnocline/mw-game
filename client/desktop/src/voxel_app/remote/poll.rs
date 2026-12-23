@@ -9,6 +9,7 @@ use std::time::Instant;
 
 impl Play {
     pub(in crate::voxel_app) fn poll_remote(&mut self) {
+        self.tend_host();
         let Some(session) = self.net.as_ref() else {
             return;
         };

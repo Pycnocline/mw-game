@@ -147,6 +147,7 @@ impl Play {
             pad: gamepad::GamepadInput::new(),
             pad_ui: Vec::new(),
             net: None,
+            host: None,
             peers: Default::default(),
             last_loaded_sync: now,
             remote_inv: Default::default(),

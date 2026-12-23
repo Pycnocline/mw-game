@@ -125,6 +125,7 @@ impl TerrainSystem {
         )
     }
 
+    /// 只含放置计数与方块表。方块内容在区域文件里，不在这里另存一份。
     fn encode_state(&self) -> Vec<u8> {
         let mut w = Writer::new();
         w.u64(self.placements);
@@ -133,62 +134,26 @@ impl TerrainSystem {
         for name in names {
             w.str(name);
         }
-        w.u32(self.chunks.len() as u32);
-        for (pos, chunk) in &self.chunks {
-            w.u32(pos.x as u32).u32(pos.y as u32).u32(pos.z as u32);
-            let edits: Vec<(u16, u32)> = chunk
-                .iter()
-                .filter_map(|(at, id)| (id.0 != 0).then_some((at.index() as u16, id.0)))
-                .collect();
-            w.u32(edits.len() as u32);
-            for (idx, block) in edits {
-                w.u32(u32::from(idx)).u32(block);
-            }
-        }
         w.finish()
     }
 
-    fn decode_state(expected: u32, version: u32, bytes: &[u8]) -> Result<Self, String> {
-        if version != expected {
+    /// 读回放置计数，并核对方块表与本次开服一致。
+    fn decode_placements(&self, version: u32, bytes: &[u8]) -> Result<u64, String> {
+        if version != self.version() {
             return Err(format!("不支持的地形域版本 {version}"));
         }
         let mut r = Reader::new(bytes);
         let placements = r.u64()?;
-        let name_len = r.u32()? as usize;
-        let mut names = Vec::with_capacity(name_len.min(1024));
-        for _ in 0..name_len {
-            names.push(r.str()?.to_owned());
+        let names = self.names.names();
+        let mut same = r.u32()? as usize == names.len();
+        for name in names {
+            same = same && r.str()? == name;
         }
-        let table = NameTable::from_names(names);
-        let chunk_count = r.u32()? as usize;
-        let mut chunks = BTreeMap::new();
-        for _ in 0..chunk_count {
-            let pos = ChunkPos::new(r.u32()? as i32, r.u32()? as i32, r.u32()? as i32);
-            let edit_count = r.u32()? as usize;
-            let mut chunk = Chunk::default();
-            for _ in 0..edit_count {
-                let idx = r.u32()?;
-                let block = r.u32()?;
-                if idx >= (CHUNK_SIZE * CHUNK_SIZE * CHUNK_SIZE) as u32 {
-                    return Err("区块局部下标越界".into());
-                }
-                if block as usize >= table.names().len() {
-                    return Err("方块槽位越界".into());
-                }
-                chunk.set(LocalPos::from_index(idx as usize), BlockId(block));
-            }
-            chunks.insert(pos, chunk);
+        if !same {
+            return Err("地形域与存档方块表不一致".into());
         }
-        if !r.is_empty() {
-            return Err("地形存档存在多余字节".into());
-        }
-        Ok(Self {
-            names: table,
-            chunks,
-            placements,
-            snapshot_dirty: BTreeSet::new(),
-            fresh: Vec::new(),
-        })
+        // 早先的存档后面还跟着一份驻留区块，内容以区域文件为准，不读。
+        Ok(placements)
     }
 }
 
@@ -269,22 +234,14 @@ impl System for TerrainSystem {
     }
 
     fn restore(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
-        let mut restored = Self::decode_state(self.version(), version, bytes)?;
-        if restored.names.names() != self.names.names() {
-            return Err("地形域与存档方块表不一致".into());
-        }
-        // 驻留集依据当前开服授权重建。远行块再次进入时从实际区域文件读取。
-        for (pos, initial) in &self.chunks {
-            if restored
-                .chunks
-                .get(pos)
-                .is_some_and(|c| !c.iter().eq(initial.iter()))
-            {
-                return Err("地形域与区块文件不一致".into());
-            }
-        }
-        restored.chunks.clone_from(&self.chunks);
-        Ok(restored)
+        // 驻留集依据当前开服授权重建，内容已从区域文件读好。
+        Ok(Self {
+            names: self.names.clone(),
+            chunks: self.chunks.clone(),
+            placements: self.decode_placements(version, bytes)?,
+            snapshot_dirty: BTreeSet::new(),
+            fresh: Vec::new(),
+        })
     }
 }
 

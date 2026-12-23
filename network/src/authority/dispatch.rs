@@ -3,7 +3,7 @@
 use super::boundary::save_boundary;
 use super::chat::{ChatBatch, ChatKind, ChatSendAck};
 use super::command::{AuthorityCommand, CommandReceipt};
-use super::dim_route::{issuer_dim, tick_extra};
+use super::dim_route::issuer_dim;
 use super::exec::execute_command;
 use super::exec_srv::execute_server_command;
 use super::roster::{roster_snapshot, RosterSnapshot};
@@ -56,6 +56,9 @@ pub(super) enum SimRequest {
         reply: oneshot::Sender<Result<ChatBatch>>,
     },
     Save(PathBuf, mpsc::Sender<Result<()>>),
+    SaveBehind(super::boundary_bg::Request),
+    /// 后台存档写完了，附上是第几次。
+    SaveWritten(u64),
     Backup(PathBuf, u64, usize, mpsc::Sender<Result<String>>),
     Placements(mpsc::Sender<Result<u64>>),
     Roster(mpsc::Sender<Result<RosterSnapshot>>),
@@ -98,29 +101,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
             let _ = reply.send(wildlife_reply(st, query));
         }
         SimRequest::Tick(reply) => {
-            st.expire_players();
-            st.tick_load_tickets();
-            let res = st
-                .step_world()
-                .and_then(|_| st.step_forces())
-                .map(|_| st.reconcile_residency())
-                .and_then(|_| st.step_wildlife())
-                .and_then(|_| st.step_nature())
-                .and_then(|_| st.step_fleet())
-                .and_then(|_| st.step_hamlets())
-                .and_then(|_| st.step_circuit())
-                .and_then(|_| st.tick_life())
-                .and_then(|_| st.step_farm())
-                .and_then(|_| st.step_husbandry())
-                .and_then(|_| st.step_combat())
-                .and_then(|_| st.step_factory())
-                .and_then(|_| st.step_hoppers())
-                .and_then(|_| st.step_freight())
-                .and_then(|_| st.step_web())
-                .and_then(|_| st.beat_journal())
-                .and_then(|_| refresh_publications(st).map(|_| ()))
-                .and_then(|()| tick_extra(st));
-            let _ = reply.send(res);
+            let _ = reply.send(super::tick::tick(st));
         }
         SimRequest::Command {
             ticket,
@@ -194,6 +175,8 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
             let res = save_boundary(st, &dir);
             let _ = reply.send(res);
         }
+        SimRequest::SaveBehind(request) => request.respond(st),
+        SimRequest::SaveWritten(serial) => super::boundary_bg::written(st, serial),
         SimRequest::Backup(dir, stamp, keep, reply) => {
             let _ = reply.send(super::backup::run(st, &dir, stamp, keep));
         }

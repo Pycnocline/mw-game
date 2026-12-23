@@ -64,7 +64,7 @@ impl Play {
     }
 
     fn save_snapshot(&mut self, durable: bool) -> bool {
-        if self.net.is_some() {
+        if self.save_host() || self.net.is_some() {
             return true;
         }
         // 背包、体征、饮食与世界同代提交：先暂存，再由世界存档一起写入。
@@ -94,6 +94,9 @@ impl Play {
 
     /// 正常退出世界时存档并尽力创建一次滚动备份，失败写入日志与 HUD 队列，不阻塞退出。
     pub(crate) fn save_on_exit(&mut self) {
+        if self.close_host() {
+            return;
+        }
         if let Some(session) = &self.net {
             session.disconnect();
             return;
