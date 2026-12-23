@@ -81,6 +81,19 @@ pub struct GeometryInputs<'a> {
     pub sky_mirror: &'a TextureView,
 }
 
+/// 水中倒影的相机：视点翻到水面底下，朝上看。
+#[derive(Clone, Copy, Debug)]
+pub struct MirrorView {
+    /// 是第几张倒影，[`SceneEffect::draw_mirrored`] 按它认。
+    pub index: usize,
+    /// 以 `eye` 为原点。
+    pub eye_proj: Mat4,
+    pub eye: Vec3,
+    /// 水面高度，只画高于它的部分。
+    pub surface: f32,
+    pub size: [u32; 2],
+}
+
 /// 附加通道的实现方。
 pub trait SceneEffect {
     /// 要不要读体素网格。没人要读时渲染器不建它。
@@ -124,6 +137,14 @@ pub trait SceneEffect {
     /// 管线的颜色格式和采样数照 [`FrameInputs`]，深度格式是 [`DEPTH`](crate::DEPTH)，近处为 0。
     /// 绑定组和顶点缓冲不必还原。
     fn draw(&self, _pass: &mut RenderPass<'_>) {}
+
+    /// 备好往这几张水中倒影上画的东西，在 [`Self::light`] 之后。返回有没有要画的。
+    fn mirror(&mut self, _device: &Device, _queue: &Queue, _views: &[MirrorView]) -> bool {
+        false
+    }
+
+    /// 画进第几张水中倒影，颜色和深度的格式同 [`Self::draw`]，单采样。
+    fn draw_mirrored(&self, _pass: &mut RenderPass<'_>, _index: usize) {}
 
     /// 场景全部画完之后，往场景颜色上叠加。
     fn record(

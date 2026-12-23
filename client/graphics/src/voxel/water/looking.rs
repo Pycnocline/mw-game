@@ -18,6 +18,7 @@ pub(crate) struct PlanarCamera {
     pub eye: Vec3,
     /// 水面高度：视点在它下面时只画高于它的部分，在它上面时只画低于它的部分。
     pub cut: f32,
+    pub size: [u32; 2],
 }
 
 /// 照着一个高度画的倒影。
@@ -129,6 +130,7 @@ impl Looking {
             eye_proj,
             eye: lens.eye,
             cut: edge,
+            size,
         };
         let area = kept(view_proj, lens.eye, height);
         let change = self.selection.update(&v.chunks, area, lens.eye, |_| {});

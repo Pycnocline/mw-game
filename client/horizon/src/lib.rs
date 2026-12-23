@@ -6,14 +6,19 @@
 #![warn(missing_docs)]
 
 mod field;
+mod mirror;
 mod pipeline;
 mod textures;
 
 pub use field::{Bed, Cell, Field, CELL, REACH, SIZE};
 pub use pipeline::source;
 
+use bytemuck::Zeroable;
 use glam::Vec3;
-use mw_graphics::effect::{FarSea, FrameInputs, GeometryInputs, SceneEffect, SceneInputs};
+use mirror::Mirrors;
+use mw_graphics::effect::{
+    FarSea, FrameInputs, GeometryInputs, MirrorView, SceneEffect, SceneInputs,
+};
 use pipeline::{Pipeline, Uniforms};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -40,6 +45,9 @@ impl Default for Detail {
         }
     }
 }
+
+/// 不画倒影时水面高度填这个。
+const ABSENT: f32 = -1e6;
 
 /// 通道在渲染器里的名字，也是实验清单里的编号。
 pub const ID: &str = "far-horizon";
@@ -80,6 +88,9 @@ pub struct Horizon {
     pipeline: Option<Pipeline>,
     /// 最高档本帧备好的绑定组；有它时画进场景通道，不再事后叠加。
     ready: Option<BindGroup>,
+    /// 最高档本帧的全局量，画倒影时只换相机。
+    now: Uniforms,
+    mirrors: Mirrors,
 }
 
 impl Horizon {
@@ -96,6 +107,8 @@ impl Horizon {
             }),
             pipeline: None,
             ready: None,
+            now: Uniforms::zeroed(),
+            mirrors: Mirrors::default(),
         }
     }
 
@@ -138,7 +151,7 @@ impl Horizon {
             eye_proj: frame.eye_proj.to_cols_array_2d(),
             sky_up: up.extend(frame.size[0] as f32).to_array(),
             sky_side: side.extend(frame.size[1] as f32).to_array(),
-            main_light: main.extend(0.).to_array(),
+            main_light: main.extend(ABSENT).to_array(),
             detail: {
                 let d = inbox.detail;
                 let reach = d.reach.min(REACH * 0.98) / CELL as f32;
@@ -147,11 +160,22 @@ impl Horizon {
             },
         };
         queue.write_buffer(&self.uniforms, 0, bytemuck::bytes_of(&uniforms));
+        self.now = uniforms;
+        Some(self.group(device, p, &self.uniforms, target))
+    }
+
+    fn group(
+        &self,
+        device: &Device,
+        p: &Pipeline,
+        frame: &Buffer,
+        target: Target<'_>,
+    ) -> BindGroup {
         let entry = |binding, resource| BindGroupEntry { binding, resource };
         let height = BindingResource::TextureView(&self.textures.height_view);
         let color = BindingResource::TextureView(&self.textures.color_view);
         let mut entries = vec![
-            entry(0, self.uniforms.as_entire_binding()),
+            entry(0, frame.as_entire_binding()),
             entry(2, height),
             entry(3, color),
         ];
@@ -164,11 +188,11 @@ impl Horizon {
                 }
             }
         }
-        Some(device.create_bind_group(&BindGroupDescriptor {
+        device.create_bind_group(&BindGroupDescriptor {
             label: Some("horizon"),
             layout: &p.pipeline.get_bind_group_layout(0),
             entries: &entries,
-        }))
+        })
     }
 }
 
@@ -201,6 +225,18 @@ impl SceneEffect for Horizon {
 
     fn draw(&self, pass: &mut RenderPass<'_>) {
         if let (Some(p), Some(group)) = (&self.pipeline, &self.ready) {
+            pass.set_pipeline(&p.pipeline);
+            pass.set_bind_group(0, group, &[]);
+            pass.draw(0..3, 0..1);
+        }
+    }
+
+    fn mirror(&mut self, device: &Device, queue: &Queue, views: &[MirrorView]) -> bool {
+        self.mirror_all(device, queue, views)
+    }
+
+    fn draw_mirrored(&self, pass: &mut RenderPass<'_>, index: usize) {
+        if let Some((p, group)) = self.pipeline.as_ref().zip(self.mirrors.group(index)) {
             pass.set_pipeline(&p.pipeline);
             pass.set_bind_group(0, group, &[]);
             pass.draw(0..3, 0..1);

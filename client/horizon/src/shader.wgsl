@@ -8,7 +8,7 @@ struct Frame {
     eye_proj: mat4x4<f32>, // 和上面的逆矩阵一样以相机为原点
     sky_up: vec4<f32>,   // 最高档：天光落在朝上和朝四周的白面上的亮度
     sky_side: vec4<f32>,
-    main_light: vec4<f32>,
+    main_light: vec4<f32>, // w 画水中倒影时是水面高度，这时相机在它下面；平时非常低
     detail: vec4<f32>,   // x 画到多远（格），y 追踪停在第几层（越大越粗），z 每像素最多走几步，w 近处方块覆盖到多低
 }
 @group(0) @binding(4) var beds: texture_2d<f32>;
@@ -58,16 +58,22 @@ fn far_top(@builtin(position) at: vec4<f32>) -> Lit {
     let texel = textureLoad(colors, hit.cell, 0);
     let clip = u.eye_proj * vec4<f32>(hit.at - u.eye.xyz, 1.0);
     let depth = clamp(clip.z / clip.w, 0.0, 0.999999);
+    // 倒影不经过最后那遍雾，画得到的尽头在这里淡出，起止与 air.wgsl 相同；a 是不透明度，颜色先乘好。
+    var kept = 1.0;
+    if (u.eye.y < u.main_light.w) { kept = 1.0 - smoothstep(0.85, 1.0, hit.distance / u.fog.y); }
+    if (kept <= 0.0) { discard; }
     // 水面四周没有比它低的，擦着格边也算顶面。
     if (texel.a < 0.5) {
-        return Lit(under_sea(hit.cell, normalize(hit.at - u.eye.xyz)), depth);
+        let sea = under_sea(hit.cell, normalize(hit.at - u.eye.xyz));
+        // 倒影里碰得到的是更高处的湖，不用给水面通道做记号。
+        return Lit(select(sea, vec4<f32>(sea.rgb * kept, kept), u.eye.y < u.main_light.w), depth);
     }
     let albedo = pow(texel.rgb, vec3<f32>(2.2));
     // 远处一格里坡面和树冠各朝各处，只按侧面打光会黑成一堵墙，这里往朝上偏一半。
     let facing = normalize(hit.normal + vec3<f32>(0.0, 1.0, 0.0));
     let sky = mix(u.sky_side.rgb, u.sky_up.rgb, facing.y);
     let color = albedo * (sky + u.main_light.rgb * max(dot(facing, u.sun.xyz), 0.0));
-    return Lit(vec4<f32>(color, 1.0), depth);
+    return Lit(vec4<f32>(color * kept, kept), depth);
 }
 
 // 朝下的视线越过高度场：看它出界处是不是海，是就按那个海面高度算交点。
@@ -113,6 +119,8 @@ fn begin(dir: vec3<f32>, flat_len: f32, o: vec2<f32>, d: vec2<f32>, fill: bool) 
     var t = u.eye.w / flat_len;
     if (dir.y < 0.0) { t = min(t, max(u.eye.y - u.detail.w, 0.0) / -dir.y); }
     // 起点已经钻进地下，而镜头在地面之上：真方块还没载入，从镜头处找起，免得拿起点那一格顶替。
+    // 倒影的视线从水面起算。抬高一点，免得把起点那格水面当成碰上的东西。
+    if (u.eye.y < u.main_light.w) { t = max(t, (u.main_light.w + 0.3 - u.eye.y) / max(dir.y, 1e-5)); }
     let buried = u.eye.y + dir.y * t < ground(o + d * t);
     return select(t, 0.0, fill && buried && u.eye.y > ground(o));
 }
