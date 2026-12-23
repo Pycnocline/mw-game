@@ -56,13 +56,18 @@ fn a_signal_and_switch_vent_only_above_the_threshold() {
 }
 
 #[test]
-fn a_switch_alone_keeps_the_valve_shut_until_removed() {
+fn a_switch_alone_decides_and_removing_it_returns_the_valve_to_shut() {
     let mut s = open();
     set(&mut s, 3, Some(CoverWant::Switch(15)));
     fill(&mut s, 3000);
     s.run(&[50], 20_000);
     assert_eq!(steam(&s), 3000);
+    // 阀默认关着：撤掉开关件后回到手动开关，不自动放汽。
     set(&mut s, 3, None);
+    s.run(&[50], 20_000);
+    assert_eq!(steam(&s), 3000);
+    // 阈值为 0 的开关件总是放行，三批放完。
+    set(&mut s, 3, Some(CoverWant::Switch(0)));
     s.run(&[50], 20_000);
     assert_eq!(steam(&s), 0);
 }

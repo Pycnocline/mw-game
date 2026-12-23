@@ -153,7 +153,7 @@ impl SignalSet {
             self.off.remove(&pos);
         }
         if let Some(probe) = self.machines.get(&pos) {
-            probe.set_paused(off);
+            drive(probe, off);
         }
     }
 
@@ -170,10 +170,16 @@ impl SignalSet {
             .map(|(&(pos, _), _)| pos)
             .collect();
         for (pos, probe) in &self.machines {
-            probe.set_paused(off.contains(pos));
+            drive(probe, off.contains(pos));
         }
         self.off = off;
     }
+}
+
+/// 把一格开关的结果交给宿主机器。受控阀默认关着，开关件放行时要同时把它打开。
+fn drive(probe: &MachineProbe, off: bool) {
+    probe.set_paused(off);
+    probe.set_signal_open(Some(!off));
 }
 
 pub(super) struct SharedSignals(pub(super) Shared<SignalSet>);
@@ -216,6 +222,7 @@ impl Covers {
             // 先放开，撤掉的开关件不会把机器永远停住。
             if let Some(probe) = set.machines.remove(&pos) {
                 probe.set_paused(false);
+                probe.set_signal_open(None); // 撤掉开关件后，受控阀回到手动开关。
             }
             set.off.remove(&pos);
             for face in 0..FACES {
