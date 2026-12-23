@@ -93,6 +93,7 @@ impl FactoryHost {
             last_ms: now_ms,
             rev: 0,
             pending: VecDeque::new(),
+            adrift: Vec::new(),
             return_skip: 0,
             lost_fluids: 0,
             resume: Vec::new(),

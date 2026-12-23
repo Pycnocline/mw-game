@@ -24,6 +24,8 @@ pub(super) struct FactoryHost {
     rev: u64,
     /// 等着落成掉落物的货物（方块坐标、物品键、件数），每刻最多提交一堆。
     pending: VecDeque<([i32; 3], String, u32)>,
+    /// 载具上没处放的货物：口袋坐标、物品编号、件数。每次用完就取走，不存档。
+    adrift: Vec<(BlockPos, u32, u32)>,
     /// 队首本次开服内无法落地的条目数。
     return_skip: usize,
     /// 没法落成掉落物的流体条目数，仅供诊断。
@@ -47,34 +49,6 @@ impl FactoryHost {
         &mut self.state
     }
 
-    /// 载具上的方块变化，坐标是口袋坐标。返回几台设备掉出了东西，正常是 0。
-    pub(super) fn aboard_changed(&mut self, events: &[mw_world::WorldEvent]) -> usize {
-        let left = self.state.aboard_changed(&self.mirror, events);
-        left.iter().filter(|d| !d.items.is_empty()).count()
-    }
-
-    /// 载具上的一台设备没了：内容全倒出来，没有就是 `None`。`block` 是正在运转的那种方块。
-    pub(super) fn discard_aboard(
-        &mut self,
-        pos: BlockPos,
-        block: Option<mw_world::BlockId>,
-    ) -> Vec<(u32, u32)> {
-        let old = block.unwrap_or(mw_world::AIR);
-        let gone = [mw_world::WorldEvent::BlockChanged {
-            pos,
-            old,
-            new: mw_world::AIR,
-        }];
-        let mut out = Vec::new();
-        if block.is_some() {
-            let live = self.state.aboard_changed(&self.mirror, &gone);
-            out.extend(live.into_iter().flat_map(|d| d.items));
-        }
-        let parked = self.state.discard(pos);
-        out.extend(parked.into_iter().flat_map(|d| d.items));
-        out
-    }
-
     /// 同步地形、喂事件，退回的货物排队；不推进游戏时间。重放工厂记录前用它，
     /// 让机器先按当前世界登记，也不会在重放中途提交掉落。
     pub(super) fn sync_world(&mut self, snap: &TerrainSnapshot, revs: &BTreeMap<[i32; 3], u64>) {
@@ -85,17 +59,41 @@ impl FactoryHost {
         let dropped =
             self.state
                 .on_events_with_chests(&self.mirror, &events, &events, &mut self.containers);
-        for d in &dropped {
+        self.queue_returns(&dropped);
+    }
+
+    /// 同 [`Self::sync_world`]，改线时退回箱子的货写回服务端。返回是否改过服务端箱子。
+    pub(super) fn sync_world_with(
+        &mut self,
+        snap: &TerrainSnapshot,
+        revs: &BTreeMap<[i32; 3], u64>,
+        server: &mut mw_mod_containers::Containers,
+    ) -> bool {
+        self.lend_chests(server, |host| host.sync_world(snap, revs))
+            .1
+    }
+
+    /// 没处放的货物排队等着落地；在载具上的地面接不住，另记一份（见 `aboard.rs`）。
+    fn queue_returns(&mut self, dropped: &[mw_factory_host::Dropped]) {
+        for d in dropped {
             self.lost_fluids += d.fluids.len() as u64;
             for &(id, count) in &d.items {
-                let items = self.state.industry.items();
-                if (id as usize) < items.len() && count > 0 {
-                    let key = items.get(mw_items::ItemId(id)).key.clone();
-                    self.pending
-                        .push_back(([d.pos.x, d.pos.y, d.pos.z], key, count));
-                }
+                self.queue_return(d.pos, id, count);
             }
         }
+    }
+
+    fn queue_return(&mut self, pos: BlockPos, id: u32, count: u32) {
+        let items = self.state.industry.items();
+        if (id as usize) >= items.len() || count == 0 {
+            return;
+        }
+        if mw_fleet::pocketed(pos).is_some() {
+            self.adrift.push((pos, id, count));
+            return;
+        }
+        let key = items.get(mw_items::ItemId(id)).key.clone();
+        self.pending.push_back(([pos.x, pos.y, pos.z], key, count));
     }
 
     /// 设备部件该换的外观（位置，方块编号），由服务端写进地形；每刻按镜像重算，没写成下一刻再来。
@@ -145,13 +143,7 @@ impl FactoryHost {
         server: &mut mw_mod_containers::Containers,
     ) -> Result<bool> {
         self.bind_locks(&server.locks);
-        self.sync_chests
-            .note_source(server.changed_since(&mut self.chests_seen));
-        self.sync_chests
-            .clear_removed(&self.containers, &chest_source::ServerChests(server));
-        self.sync_world(snap, revs);
-        self.sync_chests
-            .refresh(&self.containers, &chest_source::ServerChests(server));
+        let returned = self.sync_world_with(snap, revs, server);
         let dt = now_ms.saturating_sub(self.last_ms);
         self.last_ms = self.last_ms.max(now_ms);
         self.state
@@ -167,15 +159,11 @@ impl FactoryHost {
             .sync_chests
             .write_back(&self.containers, &mut chest_source::ServerChests(server));
         for (pos, item, count) in back.overflow {
-            let items = self.state.industry.items();
-            if (item as usize) < items.len() {
-                let key = items.get(mw_items::ItemId(item)).key.clone();
-                self.pending.push_back(([pos.x, pos.y, pos.z], key, count));
-            }
+            self.queue_return(pos, item, count);
         }
         // 在箱子写回之后搬，免得被工厂的旧内容盖掉。
         let moved = self.tick_vault_ports(dt, server);
-        Ok(back.touched || cooked || moved)
+        Ok(returned || back.touched || cooked || moved)
     }
 
     /// 宿主每刻调用：同步地形、喂事件、推进到服务端当前游戏时间。不借箱子，测试用。
@@ -218,6 +206,7 @@ impl FactoryHost {
     }
 }
 
+mod aboard;
 pub(super) mod card;
 pub(super) mod chest_source;
 mod chunks;

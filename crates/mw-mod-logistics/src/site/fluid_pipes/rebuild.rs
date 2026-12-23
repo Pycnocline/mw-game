@@ -114,7 +114,10 @@ impl FluidPipes {
             }
         }
         dead.retain(|i| !kept.contains(i));
-        let mut back = transit::release(&mut self.parked, world);
+        let cells = &self.cells;
+        let unseen = |p| track::unseen(cells, world, conduits, Family::FluidPipe, p);
+        let mut back = std::mem::take(&mut self.cut);
+        back.extend(transit::release(&mut self.parked, world, unseen));
         if dead.is_empty() && fresh.is_empty() {
             return back;
         }
@@ -123,7 +126,7 @@ impl FluidPipes {
         let old = std::mem::take(&mut self.runs).into_iter().zip(links);
         let (lines, retired) = track::splice(old, &dead, fresh, |(r, _)| r.head);
         for (run, mut link) in retired {
-            back.extend(give_back(tanks_store, &run, &mut link));
+            back.extend(give_back(factory, tanks_store, &run, &mut link));
         }
         let (runs, links) = lines.into_iter().unzip();
         self.runs = runs;
@@ -206,6 +209,7 @@ impl FluidPipes {
 
 // 一条旧线拆掉时把液体退回源端，放不下的交给调用方。
 fn give_back(
+    factory: &Factory,
     tanks_store: &crate::site::tanks::Tanks,
     run: &Run,
     link: &mut FluidLink,
@@ -217,7 +221,7 @@ fn give_back(
             .all()
             .get(&pos)
             .is_some_and(|t| Arc::as_ptr(t) as *const () as usize == id),
-        End::Machine(_) => true,
+        End::Machine(id) => factory.machines.machine_at(run.chain.source) == Some(id),
     };
     let taken = if alive && link.line.source_open() {
         link.src

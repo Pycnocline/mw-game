@@ -117,7 +117,7 @@ fn only_devices_that_forget_are_named_when_setting_off() {
         ("base:tank", false),
         ("base:door_steel", false),
         ("base:smelter_controller_t1", true),
-        ("base:pipe_filter", true),
+        ("base:pipe_filter", false),
     ] {
         let (dir, mut y) = yard("note");
         bare(&mut y);

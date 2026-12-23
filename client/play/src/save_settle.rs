@@ -9,6 +9,7 @@ use crate::chests::Chests;
 use crate::dimension::DimensionInstance;
 use crate::dropped::Dropped;
 use crate::game::VoxelGame;
+use crate::pockets::pocketed;
 use mw_world::{BlockId, BlockPos, BlockRegistry, WorldEvent};
 use std::collections::BTreeMap;
 
@@ -23,6 +24,8 @@ pub(crate) struct Settled {
     /// 刚上车的方块，从世界的哪格到哪个口袋：它在地上拆出来的东西跟着走，不掉在原地。
     /// 只管到这一帧结束。
     boarded: BTreeMap<BlockPos, BlockPos>,
+    /// 有没处放的货留在了载具上。
+    adrift: bool,
     /// 上一帧是创造模式：拆掉的东西不还物品。
     pub creative: bool,
 }
@@ -34,19 +37,36 @@ impl Settled {
     }
 
     /// 从拆出来的东西里挑走该上车的，连同创造模式；流体带不走，留在返回值里。
-    pub fn stow(&self, chests: &mut Chests, mut drops: Vec<Dropped>) -> Vec<Dropped> {
+    /// 载具上断开的管线里没处放的货也留在车上，等着还给玩家。
+    pub fn stow(&mut self, chests: &mut Chests, mut drops: Vec<Dropped>) -> Vec<Dropped> {
         for d in &mut drops {
+            let items = std::mem::take(&mut d.items);
             if let Some(&to) = self.boarded.get(&d.pos) {
-                crate::pockets::stow(chests, to, std::mem::take(&mut d.items));
+                crate::pockets::stow(chests, to, items);
+            } else if pocketed(d.pos).is_some() && !items.is_empty() {
+                crate::pockets::set_adrift(chests, d.pos, items);
+                self.adrift = true;
+            } else {
+                d.items = items;
             }
         }
         drops.retain(|d| !d.items.is_empty() || !d.fluids.is_empty());
         drops
     }
 
+    /// 载具上有没有等着还给玩家的货。
+    pub fn adrift(&self) -> bool {
+        self.adrift
+    }
+
     /// 这一帧的方块变化都分派完了。
     pub fn landed(&mut self) {
         self.boarded.clear();
+    }
+
+    /// 见 [`Self::adrift`]，看过就清掉。
+    pub fn clear_adrift(&mut self) {
+        self.adrift = false;
     }
 
     /// 取走提前洒出的流体。

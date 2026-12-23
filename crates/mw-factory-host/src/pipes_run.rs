@@ -6,10 +6,12 @@ use mw_mod_logistics::site::Conduits;
 use mw_mod_logistics::site::Containers;
 use mw_mod_logistics::site::FilterError;
 use mw_mod_logistics::site::FluidPipes;
+use mw_mod_logistics::site::Moves;
 use mw_mod_logistics::site::Pipes;
 use mw_mod_logistics::site::ENTRY_SLOT;
 use mw_mod_logistics::site::{ChestAccess, Tanks};
 use mw_world::{BlockPos, World, WorldEvent};
+use std::collections::BTreeSet;
 
 impl Industry {
     /// 处理本帧的世界事件和标签变化，必要时重建管线。必须在 [`Industry::apply`] 之后调用，
@@ -96,6 +98,20 @@ impl Industry {
         let mut drops = self.apply(world, events);
         drops.extend(self.run_pipes(world, conduits, containers, events));
         drops
+    }
+
+    /// 管子搬家，货和设置跟着走，约定见 [`Pipes::haul`]。
+    pub fn haul_pipes(&mut self, moves: &Moves, conduits: &mut Conduits) {
+        conduits.haul(moves);
+        conduits.keep_ways(self.pipes.haul(moves));
+        conduits.keep_ways(self.fluid_pipes.haul(moves));
+    }
+
+    /// 管子搬家时要带上的位置。
+    pub fn pipe_spots(&self) -> BTreeSet<BlockPos> {
+        let mut out = self.pipes.haul_spots();
+        out.extend(self.fluid_pipes.haul_spots());
+        out
     }
 
     /// 流体管状态，测试和界面读。

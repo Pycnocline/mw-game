@@ -84,6 +84,15 @@ impl Pipes {
         back
     }
 
+    // 停放着却再也接不上的货，和搬家时断开的线里的货。
+    fn release_lines(&mut self, world: &World, conduits: &Conduits) -> Vec<Dropped> {
+        let cells = &self.cells;
+        let unseen = |p| track::unseen(cells, world, conduits, Family::ItemPipe, p);
+        let mut back = std::mem::take(&mut self.cut);
+        back.extend(transit::release(&mut self.parked, world, unseen));
+        back
+    }
+
     // 把作废分组的线换成新找到的线。一样的线或仅因区块卸载而未见矛盾的线留着，全都一样时线集不动。
     fn swap_runs<C: ChestAccess>(
         &mut self,
@@ -146,7 +155,7 @@ impl Pipes {
             }
         }
         if kept.len() == stale.len() && added.is_empty() {
-            return transit::release(&mut self.parked, world);
+            return self.release_lines(world, conduits);
         }
         let mut fresh = Vec::new();
         for run in added {
@@ -161,13 +170,13 @@ impl Pipes {
             link.line.restore(state).expect("路径已匹配");
             fresh.push((run, link));
         }
-        let mut back = transit::release(&mut self.parked, world);
+        let mut back = self.release_lines(world, conduits);
         let (items, _) = set.replace(Vec::new(), Vec::new());
         let old = std::mem::take(&mut self.runs).into_iter().zip(items);
         let dead: Vec<usize> = stale.into_iter().filter(|i| !kept.contains(i)).collect();
         let (lines, retired) = track::splice(old, &dead, fresh, |(r, _)| r.head);
         for (run, mut link) in retired {
-            give_back(chests, &run, &mut link, &mut back);
+            give_back(world, factory, chests, &run, &mut link, &mut back);
         }
         let (runs, items) = lines.into_iter().unzip();
         self.runs = runs;

@@ -80,6 +80,8 @@ pub struct ChestSync {
     started: bool,
     /// 本轮只看 `pending`，宿主已报告服务端的变化。
     narrow: bool,
+    /// 上次刷新以后有过一次不知道哪些变了，刷新之前都要逐个核对。
+    unsure: bool,
     /// 还要核对的箱子，可能重复。
     pending: Vec<BlockPos>,
 }
@@ -102,9 +104,10 @@ fn replace(handle: &Shared<Chest>, chest: Chest) {
 }
 
 impl ChestSync {
-    /// 每轮最先调用：服务端自上一轮调用以来变过的箱子。`None` 表示不知道，本轮逐个核对。
+    /// 每轮最先调用，刷新之前可以多次：服务端自上次调用以来变过的箱子。`None` 表示不知道，本轮逐个核对。
     pub fn note_source(&mut self, changed: Option<Vec<[i32; 3]>>) {
-        self.narrow = self.started && changed.is_some();
+        self.unsure |= changed.is_none();
+        self.narrow = self.started && !self.unsure;
         let changed = changed.unwrap_or_default().into_iter();
         self.pending
             .extend(changed.map(|[x, y, z]| BlockPos::new(x, y, z)));
@@ -178,6 +181,7 @@ impl ChestSync {
             replace(&handle, chest);
         }
         self.started = true;
+        self.unsure = false;
     }
 
     /// 推进后：把相对刷新时有变化的格子写回服务端。占位格子不可改，改了也原样保留。

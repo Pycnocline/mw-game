@@ -41,6 +41,7 @@ fn add_plain(blocks: &mut Registry) -> Result<()> {
         "glass",
         "chest",
         "furnace",
+        "hopper",
     ];
     for name in plain.map(|n| format!("base:{n}")) {
         if blocks.lookup(&name).is_some() {

@@ -57,6 +57,10 @@ pub struct Pipes {
     /// 重建时要重扫的范围。区块卸载不记范围、不触发重建，保留现有管线继续运货。
     scope: Scope,
     parked: Parked<mw_logistics::belt::LineState>,
+    /// 搬家时断开的线里的货，下次重建时交还。
+    cut: Vec<Dropped>,
+    /// 正在搬家的岔口，出口序号怎么变。
+    exit_moves: BTreeMap<(BlockPos, u8), u8>,
     /// 源机器里值得取的物品编号。
     item_count: u32,
     /// 管格上设的入口白名单。
@@ -111,6 +115,8 @@ impl Pipes {
             dirty: false,
             scope: Scope::default(),
             parked: Parked::new(),
+            cut: Vec::new(),
+            exit_moves: BTreeMap::new(),
             item_count: item_count as u32,
             filters: BTreeMap::new(),
             lists: BTreeMap::new(),
@@ -134,6 +140,7 @@ mod drive;
 mod ends;
 mod events;
 mod filter;
+mod haul;
 mod item_transit;
 mod link;
 mod lists;

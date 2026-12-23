@@ -3,15 +3,21 @@ use super::cargo::carries;
 use super::Decks;
 use crate::authority::state::AuthorityState;
 use anyhow::Result;
+use mw_fleet::{pocket, pocketed};
+use mw_items::{ItemId, ItemStack};
 use mw_mod_containers::{ContainersStage, Write};
 use mw_mod_player::Op;
 use mw_mod_terrain::BreakSpec;
 use mw_session::PlayerId;
+use mw_space_store::LIMIT;
 use mw_world::BlockPos;
 use std::collections::BTreeMap;
 
 /// 离碎掉的地方多近才算附近。
 const NEAR: f32 = 48.0;
+
+/// 每一列最多放几堆没处放的货。那么高的地方不会有方块。
+const ROWS: i32 = 256;
 
 /// 口袋里没了主的东西，和它们碎在哪。只在内存里：重开以后不知道碎在哪，就还给任何在线的人。
 #[derive(Default)]
@@ -35,11 +41,41 @@ impl Decks {
 }
 
 impl AuthorityState {
+    /// 载具上断开的管线里没处放的货：装进这辆载具上没有方块的口袋，再由 `return_strays` 还给附近的人。
+    ///
+    /// 崩溃重放会照样再来一遍，所以放在哪只看工厂和容器的状态，不看载具此刻在哪里。
+    pub(in crate::authority) fn keep_adrift(&mut self) {
+        let left = self.factory.as_mut().map(|f| f.take_adrift());
+        for (from, item, count) in left.into_iter().flatten() {
+            let Some((key, cell)) = pocketed(from) else {
+                continue;
+            };
+            let boxes = &mut self.chests.containers;
+            let mut rows =
+                (1..=ROWS).map(|n| pocket(key, BlockPos::new(cell.x, LIMIT - n, cell.z)));
+            let free = rows.find(|p| boxes.get([p.x, p.y, p.z]).is_none());
+            let Some(at) = free.map(|p| [p.x, p.y, p.z]) else {
+                eprintln!("mw-network: 载具上有 {count} 件货没处放");
+                continue;
+            };
+            let id = ItemId(item);
+            let most = self.players.registry().max_stack(id).max(1);
+            let full = (0..count / most).map(|_| most);
+            let rest = Some(count % most).filter(|n| *n > 0);
+            let slots = full.chain(rest).map(|n| Some(ItemStack::new(id, n)));
+            boxes.set_slots(at, slots.collect());
+            self.chests.mark_external();
+            if let Some(spot) = self.decks.pocket_point([from.x, from.y, from.z]) {
+                self.decks.strays.note(at, spot.map(|v| v as f32));
+            }
+        }
+    }
+
     /// 每处一次还一堆，装不下就等下一次。背包和口袋的变化记在同一条日志里。
     pub(super) fn return_strays(&mut self) -> Result<()> {
         let boxes = self.chests.containers.iter().map(|(at, _)| *at);
         let lone: Vec<[i32; 3]> = boxes
-            .filter(|[x, y, z]| mw_fleet::pocketed(BlockPos::new(*x, *y, *z)).is_some())
+            .filter(|[x, y, z]| pocketed(BlockPos::new(*x, *y, *z)).is_some())
             .filter(|at| !self.decks.housed(*at, |b| self.block_table.spec(b)))
             .collect();
         self.decks.strays.0.retain(|at, _| lone.contains(at));

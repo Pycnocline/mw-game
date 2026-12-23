@@ -170,7 +170,7 @@ impl Pipes {
             }
         }
         self.keep_unloaded_trees(&stale, &mut kept, world, conduits, factory, chests);
-        back.extend(self.release_parked(world));
+        back.extend(self.release_parked(world, conduits));
         let mut retired = Vec::new();
         if kept.len() < stale.len() || !fresh.is_empty() {
             let old = std::mem::take(&mut self.trees.runs)
@@ -189,14 +189,14 @@ impl Pipes {
             // 还在的箱子重新接一次，按现在的权限退货。
             let mut src = run.src.clone();
             let alive = match run.ends[0] {
-                End::Chest(pos, id) if chests.chest_identity(pos) == Some(id) => {
+                End::Chest(pos, id) if super::ends::chest_stands(chests, world, pos, id) => {
                     let head = super::tree_settings::head_of(&run).unwrap_or(pos);
                     let now = crate::site::endpoint::open(chests, world, pos, head);
                     src = now.filter(|n| n.0 == id).map_or(src, |n| n.1);
                     true
                 }
                 End::Chest(..) => false,
-                End::Machine(_) => true,
+                End::Machine(id) => factory.machines.machine_at(run.key.0) == Some(id),
             };
             for stack in link.drain() {
                 let taken = if alive {
@@ -242,24 +242,6 @@ impl Pipes {
         }
         link.restore(state).ok()?;
         Some(link)
-    }
-
-    /// 停放的状态里，整棵树都已载入却没人认领的，货物交还调用方。
-    fn release_parked(&mut self, world: &World) -> Vec<Dropped> {
-        let mut back = Vec::new();
-        self.trees.parked.retain(|key, state| {
-            let loaded = [key.0]
-                .iter()
-                .chain(&key.1)
-                .chain(key.2.iter().map(|(p, _)| p))
-                .all(|&p| world.block(p).is_some());
-            if loaded {
-                back.push(super::trees_codec::dropped(key.0, state));
-            }
-            !loaded
-        });
-        back.retain(|d| !d.items.is_empty());
-        back
     }
 
     /// 把分拣名单落到各岔口的出口上；出口段里有过滤管时一并算进去（见 `tree_settings.rs`）。

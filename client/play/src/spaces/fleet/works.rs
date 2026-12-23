@@ -12,63 +12,11 @@ use mw_mod_machine::MACHINE_ID;
 use mw_space_store::SpaceKey;
 use mw_world::body::home_of;
 use mw_world::{BlockId, BlockPos, BlockRegistry, Body, WorldEvent, AIR};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
-type Cells = BTreeMap<BlockPos, BlockId>;
-
-/// 哪些格子可能变过。
-enum Stale {
-    All,
-    Cells(BTreeSet<BlockPos>),
-}
-
-/// 工厂已经知道的载具和大环方块。
-#[derive(Default)]
-pub(in crate::spaces) struct Works {
-    /// 每种方块能不能离开地面运转，第一次用到时算。
-    rides: Vec<bool>,
-    known: BTreeMap<SpaceKey, Cells>,
-    /// 方块可能变过、还没报给工厂的空间。读档后全部要报一遍。
-    dirty: BTreeMap<SpaceKey, Stale>,
-    /// 拆掉的机器里掉出来、还没处放的东西，按口袋坐标记。
-    spilled: BTreeMap<BlockPos, Vec<ItemStack>>,
-}
-
-impl Works {
-    /// 读档后的载具和大环，工厂还不知道它们。
-    pub fn restored(keys: impl Iterator<Item = SpaceKey>) -> Self {
-        Self {
-            dirty: keys.map(|key| (key, Stale::All)).collect(),
-            ..Self::default()
-        }
-    }
-
-    /// 这个空间的方块可能变了，要整个比对。
-    pub fn touch(&mut self, key: SpaceKey) {
-        self.dirty.insert(key, Stale::All);
-    }
-
-    /// 只有这一格变了。大环有几万格，挖放一次不必整座比对。`cell` 要先归到一圈以内。
-    pub fn touch_cell(&mut self, key: SpaceKey, cell: BlockPos) {
-        let stale = self.dirty.entry(key);
-        if let Stale::Cells(cells) = stale.or_insert_with(|| Stale::Cells(BTreeSet::new())) {
-            cells.insert(cell);
-        }
-    }
-
-    /// 有机器或电力设备的口袋。
-    pub fn pockets(&self) -> impl Iterator<Item = BlockPos> + '_ {
-        let cells = |(key, cells): (&SpaceKey, &'_ Cells)| {
-            let key = *key;
-            cells.keys().map(|c| pocket(key, *c)).collect::<Vec<_>>()
-        };
-        self.known.iter().flat_map(cells)
-    }
-
-    pub fn has(&self, key: SpaceKey, cell: BlockPos) -> bool {
-        self.known.get(&key).is_some_and(|c| c.contains_key(&cell))
-    }
-}
+mod known;
+pub(in crate::spaces) use known::Works;
+use known::{kind_of, kinds, Cells, Kind, Stale};
 
 /// 地上的哪些机器能上车。
 pub(super) struct Boarding<'a>(Option<&'a FactoryState>, &'a dyn BlockRegistry);
@@ -123,7 +71,7 @@ impl VoxelGame {
     /// 大环上能不能放这种机器或电力设备。
     pub(in crate::spaces) fn works_on_ring(&self, block: BlockId) -> bool {
         let factory = self.dim.simulation.state().factory.as_ref();
-        factory.is_some_and(|f| f.rides(&*self.registry, block))
+        factory.is_some_and(|f| f.rides(&*self.registry, block) && !f.looks_around(block))
     }
 
     /// 把载具和大环上的方块变化报给工厂。
@@ -136,33 +84,38 @@ impl VoxelGame {
         if works.dirty.is_empty() {
             return;
         }
-        let world = self.dim.streamer.world();
+        let world = self.dim.streamer.world_mut();
         let state = self.dim.simulation.edit(MACHINE_ID);
-        let Some(factory) = state.and_then(|s| s.factory.as_mut()) else {
+        let Some(state) = state.filter(|s| s.factory.is_some()) else {
             works.dirty.clear();
             return;
         };
-        if works.rides.is_empty() {
-            let ids = (0..self.registry.len() as u32).map(BlockId);
-            works.rides = ids.map(|id| factory.rides(&*self.registry, id)).collect();
+        if works.kinds.is_empty() {
+            works.kinds = kinds(state.factory.as_ref(), &*self.registry);
         }
-        let mut events = Vec::new();
+        let kinds = std::mem::take(&mut works.kinds);
+        let (mut events, mut gone) = (Vec::new(), BTreeSet::new());
         for (key, stale) in std::mem::take(&mut works.dirty) {
             let vehicle = |y: &super::Yard| y.fleet.pose(key).is_some();
-            let ours = host.rings.contains_key(&key) || host.yard.as_ref().is_some_and(vehicle);
+            let ring = host.rings.contains_key(&key);
+            let ours = ring || host.yard.as_ref().is_some_and(vehicle);
             let space = host.spaces.get(key).filter(|_| ours);
-            let runs = |b: &BlockId| works.rides.get(b.0 as usize) == Some(&true);
+            let shown = |b: &BlockId| match kind_of(&kinds, *b) {
+                Kind::Other => false,
+                Kind::Runs => true,
+                Kind::Line | Kind::Holds => !ring,
+            };
             let mut known = works.known.remove(&key).unwrap_or_default();
             let (now, cells): (Cells, BTreeSet<BlockPos>) = match stale {
                 Stale::All => {
                     let now = space.map_or_else(Vec::new, |s| s.cells());
-                    let now: Cells = now.into_iter().filter(|(_, b)| runs(b)).collect();
+                    let now: Cells = now.into_iter().filter(|(_, b)| shown(b)).collect();
                     let cells = known.keys().chain(now.keys()).copied().collect();
                     (now, cells)
                 }
                 Stale::Cells(cells) => {
                     let at = |c: &BlockPos| Some((*c, space?.get(*c)));
-                    let now = cells.iter().filter_map(at).filter(|(_, b)| runs(b));
+                    let now = cells.iter().filter_map(at).filter(|(_, b)| shown(b));
                     (now.collect(), cells)
                 }
             };
@@ -175,19 +128,27 @@ impl VoxelGame {
                 let old = old.unwrap_or(AIR);
                 if old != new {
                     let pos = pocket(key, cell);
+                    // 管线和漏斗要看邻格。大环首尾相接，接缝两边隔得远，先不给看。
+                    if !ring {
+                        world.set_annex(pos, new);
+                    }
                     events.push(WorldEvent::BlockChanged { pos, old, new });
                 }
             }
-            if !known.is_empty() {
+            if known.is_empty() {
+                gone.insert(key);
+            } else {
                 works.known.insert(key, known);
             }
         }
+        works.kinds = kinds;
         if events.is_empty() {
             return;
         }
-        let drops = factory.aboard_changed(world, &events);
-        let items = factory.industry.items();
+        let drops = state.aboard_events(world, &*self.registry, &events);
+        world.drop_annex(|c| pocketed(c.origin()).is_some_and(|(key, _)| gone.contains(&key)));
         for drop in drops {
+            let items = &state.base.items;
             let held = drop.items.iter().flat_map(|&(i, n)| stacks(items, i, n));
             let held: Vec<_> = held.collect();
             if !held.is_empty() {

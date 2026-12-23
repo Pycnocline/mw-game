@@ -10,6 +10,7 @@ use mw_logistics::net_tree::{End as TEnd, Tree};
 use mw_logistics::tree_link::{ForkState, TreeState};
 use mw_logistics::Stack;
 use mw_runtime::{Reader, Writer};
+use mw_world::BlockAccess;
 
 const VERSION: u32 = 1;
 /// 宽管一包最多这么多件，岔口缓冲一包。
@@ -230,6 +231,29 @@ impl Pipes {
                 self.nets.keep(run.head, run.tree.cells.clone(), missing);
             }
         }
+    }
+
+    /// 停放的状态里，整棵树都已载入却没人认领的，货物交还调用方。
+    pub(super) fn release_parked(&mut self, world: &World, conduits: &Conduits) -> Vec<Dropped> {
+        let mut back = Vec::new();
+        let cells = &self.cells;
+        let unseen = |p| track::unseen(cells, world, conduits, Family::ItemPipe, p);
+        self.trees.parked.retain(|key, state| {
+            let loaded = [key.0]
+                .iter()
+                .chain(&key.1)
+                .chain(key.2.iter().map(|(p, _)| p))
+                .all(|&p| world.block(p).is_some());
+            if loaded && key.2.iter().any(|(p, _)| unseen(*p)) {
+                return true;
+            }
+            if loaded {
+                back.push(dropped(key.0, state));
+            }
+            !loaded
+        });
+        back.retain(|d| !d.items.is_empty());
+        back
     }
 
     /// 须在区块加载之前调用。读出的状态先停放，树出现时按身份取走。

@@ -4,7 +4,7 @@ mod bag;
 mod save;
 
 #[allow(unused_imports)]
-pub use bag::{gather, held, loose};
+pub use bag::{gather, held, loose, slot_of};
 #[allow(unused_imports)]
 pub use save::{blocks, blocks_with_machines, car, make_save, make_save_with, write_save};
 

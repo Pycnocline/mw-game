@@ -105,7 +105,13 @@ impl AuthorityState {
                 y.rem_euclid(CHUNK_SIZE) as u8,
                 z.rem_euclid(CHUNK_SIZE) as u8,
             );
-            let id = snap.chunks.get(&chunk)?.get(local);
+            // 载具上的漏斗和箱子记在口袋坐标，地形里没有。
+            let ground = snap.chunks.get(&chunk).map(|c| c.get(local));
+            let id = ground.or_else(|| {
+                let at = [x, y, z];
+                let (_, cell) = self.decks.pocket_cell(at)?;
+                Some(self.decks.pocket_space(at)?.get(cell))
+            })?;
             names.get(id.0 as usize).map(String::as_str)
         };
         let state = &self.chests.containers;

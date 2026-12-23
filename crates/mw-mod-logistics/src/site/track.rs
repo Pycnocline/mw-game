@@ -35,6 +35,19 @@ pub(super) fn touches(cells: &BTreeSet<BlockPos>, p: BlockPos) -> bool {
     .any(|s| cells.contains(&p.offset(*s)))
 }
 
+/// 世界里这一格已经是 `family` 类的管子，但它的方块变化还没交进来。
+pub(super) fn unseen(
+    cells: &BTreeSet<BlockPos>,
+    world: &World,
+    conduits: &super::conduits::Conduits,
+    family: mw_logistics::conduit::Family,
+    p: BlockPos,
+) -> bool {
+    let block = mw_world::BlockAccess::block(world, p);
+    let pipe = block.and_then(|b| conduits.blocks().get(b));
+    pipe.is_some_and(|(f, _)| f == family) && !cells.contains(&p)
+}
+
 /// 记下一次方块变化对管格集合的影响，返回是否需要重建线路。
 /// 无关方块不触发重建；管子旁边的方块可能是端点，换了要重新判断两端。
 pub(super) fn track(

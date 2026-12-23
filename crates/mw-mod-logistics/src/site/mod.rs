@@ -13,6 +13,7 @@ mod feeder;
 mod fluid_pipes;
 mod inline;
 mod intact;
+mod moves;
 mod nets;
 mod pipes;
 #[cfg(test)]
@@ -36,6 +37,7 @@ pub use fluid_pipes::FluidPipes;
 pub use inline::{
     Inline, InlineCfg, InlineKind, RecipeInputs, INLINE_INTERVAL_MS, REGULATOR_INTERVAL_MS,
 };
+pub use moves::Moves;
 /// 调度网的模块与扩位件规则，设置调度节点时用。
 pub use mw_pathfind::logistics_routed_pipes::Module;
 pub use mw_pathfind::logistics_routed_pipes_later::{

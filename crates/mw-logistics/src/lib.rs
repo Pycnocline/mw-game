@@ -81,6 +81,7 @@ pub mod tag_machine;
 mod tank;
 pub mod tier;
 pub mod tree_link;
+mod tree_move;
 pub mod tree_set;
 pub mod view;
 pub mod voxel;

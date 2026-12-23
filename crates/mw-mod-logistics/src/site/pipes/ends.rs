@@ -40,16 +40,29 @@ impl Pipes {
     }
 }
 
-/// 一条旧线拆掉时把在途货物退回源端；源箱子已经拆掉时存储没人认领，货物交给调用方。
+/// 原来接着的那只箱子还在。宿主可能一直留着拆掉的箱子的句柄，所以也看方块；区块没载入时当它还在。
+pub(super) fn chest_stands<C: ChestAccess>(
+    chests: &C,
+    world: &World,
+    pos: BlockPos,
+    id: usize,
+) -> bool {
+    let block = mw_world::BlockAccess::block(world, pos);
+    chests.chest_identity(pos) == Some(id) && (block.is_none() || chests.is_chest_block(world, pos))
+}
+
+/// 一条旧线拆掉时把在途货物退回源端；源端已经拆掉时存储没人认领，货物交给调用方。
 pub(super) fn give_back<C: ChestAccess>(
+    world: &World,
+    factory: &Factory,
     chests: &C,
     run: &Run,
     link: &mut ItemLink,
     back: &mut Vec<Dropped>,
 ) {
     let alive = match run.ends.0 {
-        End::Chest(pos, id) => chests.chest_identity(pos) == Some(id),
-        End::Machine(_) => true,
+        End::Chest(pos, id) => chest_stands(chests, world, pos, id),
+        End::Machine(id) => factory.machines.machine_at(run.chain.source) == Some(id),
     };
     for stack in link.line.drain() {
         let taken = if alive {

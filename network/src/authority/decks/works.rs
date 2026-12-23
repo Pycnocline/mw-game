@@ -89,14 +89,27 @@ impl AuthorityState {
     fn carry(&mut self, works: &[Work]) -> Result<Vec<(BlockPos, ResKey, u32)>> {
         let host = self.factory.as_mut().context("factory missing")?;
         let mut out = Vec::new();
-        for work in works {
+        // 接连的搬动是同一次搬家，要一起交：整条管线都在里面，管里的货才跟得上。
+        let mut hauls = Vec::new();
+        for (i, work) in works.iter().enumerate() {
             match *work {
-                Work::Haul(h) => host.state_mut().haul(&[h]),
+                Work::Haul(h) => {
+                    hauls.push(h);
+                    if !matches!(works.get(i + 1), Some(Work::Haul(_))) {
+                        host.state_mut().haul(&std::mem::take(&mut hauls));
+                    }
+                }
                 Work::Discard(at) => {
                     let block = self.decks.running.forget(at);
-                    let items = host.discard_aboard(at, block).into_iter();
+                    let boxes = &mut self.chests.containers;
+                    let (items, touched) = host.discard_aboard(at, block, boxes);
+                    if touched {
+                        self.chests.mark_external();
+                    }
                     let table = host.state().industry.items();
-                    let known = items.filter(|(id, _)| (*id as usize) < table.len());
+                    let known = items
+                        .into_iter()
+                        .filter(|(id, _)| (*id as usize) < table.len());
                     out.extend(known.map(|(id, n)| {
                         let key = table.get(mw_items::ItemId(id)).key.clone();
                         (at, ResKey::plain(key), n)
@@ -129,9 +142,10 @@ impl AuthorityState {
             Place::Space(key, p) => pocket(key, p),
         };
         let factory = self.factory.as_ref().context("factory missing")?.state();
+        let lines = factory.haul_spots();
         let all = moved.iter().map(|m| (spot(m.from), spot(m.to)));
         let works = all
-            .filter(|(from, _)| factory.holds(*from))
+            .filter(|(from, _)| factory.holds(*from) || lines.contains(from))
             .map(|(from, to)| Work::Haul(Haul { from, to, turn }))
             .collect();
         self.carry_works(works)?;
@@ -144,17 +158,27 @@ impl AuthorityState {
             return Ok(Vec::new());
         }
         self.tidy_bodies(out)?;
-        let mut works = Vec::new();
+        let (mut works, mut hauls) = (Vec::new(), Vec::new());
         let mut spots = Vec::new();
-        for at in self.stowed_aboard() {
+        let own: BTreeSet<_> = self.stowed_aboard().into_iter().collect();
+        let mut all = self
+            .factory
+            .as_ref()
+            .map(|f| f.state().haul_spots())
+            .unwrap_or_default();
+        all.extend(&own);
+        for at in all {
             let Some((key, cell)) = pocketed(at) else {
                 continue;
             };
             let from = |k| elders(&out.split, k).any(|e| e == key);
             let mut lost = out.lost.iter();
             if let Some(l) = lost.find(|l| l.from.1 == cell && from(l.from.0)) {
-                spots.push((at, l.at));
-                works.push(Work::Discard(at));
+                // 管线两端的箱子归容器域，它们的内容在 `cargo.rs` 里掉出来。
+                if own.contains(&at) {
+                    spots.push((at, l.at));
+                    works.push(Work::Discard(at));
+                }
                 continue;
             }
             let heir = out.split.iter().map(|(_, new)| *new).find(|new| {
@@ -166,7 +190,7 @@ impl AuthorityState {
                         .pocket_cell([there.x, there.y, there.z])
                         .is_some()
             });
-            works.extend(heir.map(|new| {
+            hauls.extend(heir.map(|new| {
                 Work::Haul(Haul {
                     from: at,
                     to: pocket(new, cell),
@@ -174,6 +198,7 @@ impl AuthorityState {
                 })
             }));
         }
+        works.extend(hauls);
         let held = self.carry_works(works)?.into_iter();
         Ok(held
             .filter_map(|(at, key, count)| {
@@ -193,8 +218,9 @@ impl AuthorityState {
         let Some(factory) = self.factory.as_ref() else {
             return Ok(Vec::new());
         };
+        let live: BTreeSet<_> = self.decks.running.pockets().collect();
         let pockets = cells.map(|c| pocket(key, c));
-        let held = pockets.filter(|at| factory.state().holds(*at));
+        let held = pockets.filter(|at| factory.state().holds(*at) || live.contains(at));
         let works = held.map(Work::Discard).collect();
         let out = self.carry_works(works)?.into_iter();
         Ok(out

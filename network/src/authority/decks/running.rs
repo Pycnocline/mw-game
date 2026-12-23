@@ -3,6 +3,7 @@
 //! 工厂只看得见地形镜像里的方块，所以载具上的变化由这里报给它，坐标是口袋坐标。只报已经写进日志的
 //! 变化：崩溃重放在同样的次序上再报一遍，工厂走到同样的状态。能不能在车上转由
 //! `mw_factory_host::FactoryState::rides` 决定，不能转的不报，内容一直停放着。
+use super::cargo::carries;
 use super::Decks;
 use crate::authority::state::AuthorityState;
 use anyhow::Result;
@@ -18,6 +19,8 @@ type Cells = BTreeMap<BlockPos, BlockId>;
 pub(super) struct Running {
     /// 每种方块能不能在载具上运转，第一次用到时算。
     rides: Option<Arc<Vec<bool>>>,
+    /// 每种方块要不要让工厂看见：能运转的，和装东西的箱子、漏斗、熔炉。
+    shown: Option<Arc<Vec<bool>>>,
     known: BTreeMap<SpaceKey, Cells>,
     /// 方块变过、还没报给工厂的载具。
     dirty: BTreeSet<SpaceKey>,
@@ -28,10 +31,21 @@ impl Running {
         self.dirty.insert(key);
     }
 
-    /// 正在运转的设备所在的口袋。
+    /// 正在运转的设备和管子所在的口袋。箱子的内容不归工厂，不在内。
     pub fn pockets(&self) -> impl Iterator<Item = BlockPos> + '_ {
-        let all = self.known.iter();
-        all.flat_map(|(key, cells)| cells.keys().map(|c| pocket(*key, *c)))
+        let runs = |b: &BlockId| {
+            let rides = self.rides.as_ref();
+            rides.is_none_or(|r| r.get(b.0 as usize) == Some(&true))
+        };
+        self.known.iter().flat_map(move |(key, cells)| {
+            let mine = cells.iter().filter(move |(_, b)| runs(b));
+            mine.map(|(c, _)| pocket(*key, *c))
+        })
+    }
+
+    /// 工厂还不知道、或已经没有方块的那一辆。
+    fn emptied(&self, key: SpaceKey) -> bool {
+        !self.known.contains_key(&key)
     }
 
     /// 这个口袋里的设备没了，返回它是哪种方块。
@@ -59,12 +73,12 @@ impl Running {
 }
 
 impl Decks {
-    /// 这辆载具上能运转的设备。
-    fn running_cells(&self, key: SpaceKey, rides: &[bool]) -> Cells {
+    /// 这辆载具上要让工厂看见的方块。
+    fn running_cells(&self, key: SpaceKey, shown: &[bool]) -> Cells {
         let space = self.spaces.get(key).filter(|s| s.wrap().is_none());
         let cells = space.map_or_else(Vec::new, |s| s.cells()).into_iter();
         cells
-            .filter(|(_, b)| rides.get(b.0 as usize) == Some(&true))
+            .filter(|(_, b)| shown.get(b.0 as usize) == Some(&true))
             .collect()
     }
 }
@@ -88,20 +102,36 @@ impl AuthorityState {
         if self.decks.running.dirty.is_empty() || self.factory.is_none() {
             return Ok(());
         }
-        let rides = self.rides_aboard()?;
-        let mut events = Vec::new();
+        // 刚停下的先让工厂看见地上的方块，管里的货才接得上，不会当成没人要的退掉。
+        self.sync_factory_ground()?;
+        let shown = self.shown_aboard()?;
+        let (mut events, mut gone) = (Vec::new(), BTreeSet::new());
         for key in std::mem::take(&mut self.decks.running.dirty) {
-            let now = self.decks.running_cells(key, &rides);
+            let now = self.decks.running_cells(key, &shown);
             events.extend(self.decks.running.diff(key, now));
-        }
-        if let Some(host) = self.factory.as_mut().filter(|_| !events.is_empty()) {
-            // 挖掉和撞碎的在 `works.rs` 里已经倒空，这里不该再掉出东西。
-            let left = host.aboard_changed(&events);
-            if left > 0 {
-                eprintln!("mw-network: 载具上有 {left} 台设备没倒空就不见了");
+            if self.decks.running.emptied(key) {
+                gone.insert(key);
             }
         }
+        if let Some(host) = self.factory.as_mut().filter(|_| !events.is_empty()) {
+            // 挖掉和撞碎的在 `works.rs` 里已经倒空，这里掉出来的只有断开的管线里的货。
+            if host.aboard_changed(&events, &gone, &mut self.chests.containers) {
+                self.chests.mark_external();
+            }
+        }
+        self.keep_adrift();
         Ok(())
+    }
+
+    fn shown_aboard(&mut self) -> Result<Arc<Vec<bool>>> {
+        if let Some(shown) = &self.decks.running.shown {
+            return Ok(shown.clone());
+        }
+        let rides = self.rides_aboard()?;
+        let holds = |id| self.block_table.spec(id).is_some_and(|s| carries(&s));
+        let ids = (0..).map(BlockId).zip(rides.iter());
+        let shown = Arc::new(ids.map(|(id, runs)| *runs || holds(id)).collect());
+        Ok(self.decks.running.shown.insert(shown).clone())
     }
 }
 

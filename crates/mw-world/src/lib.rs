@@ -14,6 +14,7 @@
 //! - [`ChunkMesher`]：把区块变成纯顶点数据（渲染器消费它）。
 #![warn(missing_docs)]
 
+mod annex;
 pub mod block;
 pub mod body;
 pub mod boxlist;

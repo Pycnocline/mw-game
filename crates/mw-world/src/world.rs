@@ -82,6 +82,8 @@ pub struct World {
     pub(crate) cuts: ChunkMap<crate::links::ChunkCuts>,
     pub(crate) edit_check: Option<Box<dyn Fn(BlockPos) -> bool + Send + Sync>>,
     pub(crate) rev_counter: u64,
+    /// 见 [`crate::World::set_annex`]。
+    pub(crate) annex: ChunkMap<Arc<Chunk>>,
 }
 
 impl BlockAccess for World {
@@ -90,7 +92,7 @@ impl BlockAccess for World {
     }
 
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
-        self.chunks.get(&pos.chunk()).map(|c| c.get(pos.local()))
+        self.chunk(pos.chunk()).map(|c| c.get(pos.local()))
     }
 
     fn light(&self, pos: BlockPos) -> Light {
@@ -107,7 +109,7 @@ impl BlockAccess for World {
     }
 
     fn chunk_ref(&self, pos: ChunkPos) -> Option<&Chunk> {
-        self.chunks.get(&pos).map(|c| &**c)
+        self.chunk(pos)
     }
 
     fn light_ref(&self, pos: ChunkPos) -> Option<&LightRows> {
@@ -126,9 +128,10 @@ impl World {
         self.chunks.contains_key(&pos)
     }
 
-    /// 已加载区块的只读引用；未加载时为 `None`。
+    /// 已加载区块（或附页，见 [`World::set_annex`]）的只读引用；都没有时为 `None`。
     pub fn chunk(&self, pos: ChunkPos) -> Option<&Chunk> {
-        self.chunks.get(&pos).map(|c| &**c)
+        let loaded = self.chunks.get(&pos).map(|c| &**c);
+        loaded.or_else(|| self.annexed(pos))
     }
 
     pub(crate) fn chunk_arc(&self, pos: ChunkPos) -> Option<&Arc<Chunk>> {

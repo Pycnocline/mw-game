@@ -144,6 +144,28 @@ impl PlayState {
         ))
     }
 
+    /// 载具和大环上的方块变化，坐标是口袋坐标，返回掉出来的东西。
+    /// `world` 的附页里已经是新的方块，见 `mw_factory_host` 的 `aboard`。
+    pub(crate) fn aboard_events(
+        &mut self,
+        world: &mw_world::World,
+        registry: &dyn mw_world::BlockRegistry,
+        events: &[mw_world::WorldEvent],
+    ) -> Vec<crate::dropped::Dropped> {
+        // 新放下的漏斗没开过窗口也要能吸料。
+        crate::hopper::on_events(&mut self.base, world, registry, events);
+        let Some(factory) = self.factory.as_mut() else {
+            return Vec::new();
+        };
+        let mut chests = crate::factory_state::ChestsAdapter {
+            chests: &mut self.base.chests,
+            ports: self.base.locks.ports().clone(),
+            vacuum: registry.lookup(mw_factory_host::VACUUM_BLOCK),
+            furnaces: Some(&mut self.base.furnaces),
+        };
+        crate::factory_state::into_base_drops(factory.aboard_changed(world, events, &mut chests))
+    }
+
     pub fn apply_command(&mut self, cmd: &RawCmd) -> Result<Vec<u8>, String> {
         let f = self.factory.as_mut().ok_or("当前未启用工厂玩法包")?;
         let text = std::str::from_utf8(&cmd.payload).map_err(|_| "需要文本操作")?;

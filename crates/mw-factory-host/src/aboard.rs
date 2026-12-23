@@ -2,10 +2,15 @@
 //!
 //! 载具上的每一格都对应一个世界永远不会载入的远处坐标，由宿主给出。那里的机器和电缆归同一座
 //! 工厂管，用同一个时钟、同一份存档和同一套窗口；工厂从世界里读不到这些方块，所以由宿主把
-//! 方块变化直接交进来。只接机器和电网，管线与多方块结构不在内。
+//! 方块变化直接交进来。
+//!
+//! 管线、箱子和漏斗要看邻格，宿主同时把车上的方块写进世界的附页（`World::set_annex`），规则就和
+//! 地面同一套。多方块结构、传输节点和调度网不在内。
 
 use crate::FactoryState;
+use mw_logistics::conduit::{Family, Part};
 use mw_machine::{Dropped, Haul};
+use mw_mod_logistics::site::{ChestAccess, Moves};
 use mw_world::{BlockId, BlockPos, BlockRegistry, World, WorldEvent};
 use std::collections::BTreeSet;
 
@@ -20,8 +25,8 @@ const GROUNDED: [&str; 7] = [
     "charge_pad",
 ];
 
-/// 名字里带这些的在别处记着自己的流体或设置，搬走就清空：热力设备、库网接口、管件和信号芯片等。
-const OWN_BOOKS: [&str; 24] = [
+/// 名字里带这些的在别处记着自己的流体或设置，搬走就清空：热力设备、库网接口、直插件和信号芯片等。
+const OWN_BOOKS: [&str; 22] = [
     "boiler",
     "steam_superheater",
     "steam_valve",
@@ -31,9 +36,7 @@ const OWN_BOOKS: [&str; 24] = [
     "decay_generator",
     "pump_unit",
     "turbine_unit",
-    "pipe_filter",
-    "pipe_limiter",
-    "pipe_sorter",
+    "transfer_node",
     "inline_",
     "route_",
     "freq_chest",
@@ -54,11 +57,26 @@ impl FactoryState {
         let grounded = |name: &str| GROUNDED.iter().any(|part| name.contains(part));
         let shop = &self.industry.shop;
         let factory = &shop.factory;
-        factory.can_haul(block)
-            && blocks.def(block).is_some_and(|d| !grounded(&d.name))
-            && !self.structures.is_controller(block)
-            && (!factory.machines.is_machine(block)
-                || shop.has_recipes(factory.machines.base(block)))
+        self.pipes_ride(block)
+            || factory.can_haul(block)
+                && blocks.def(block).is_some_and(|d| !grounded(&d.name))
+                && !self.structures.is_controller(block)
+                && (!factory.machines.is_machine(block)
+                    || shop.has_recipes(factory.machines.base(block)))
+    }
+
+    /// 这种方块在载具上运转时要看邻格，宿主得写好附页才能让它上去。
+    pub fn looks_around(&self, block: BlockId) -> bool {
+        self.pipes_ride(block)
+    }
+
+    /// 管子、管边的驱动件和储罐。
+    fn pipes_ride(&self, block: BlockId) -> bool {
+        let pipes = self.conduits.blocks();
+        let drive = |p: Part| !p.is_route() && p != Part::TransferNode;
+        self.tanks.is_tank_block(block)
+            || pipes.get(block).is_some_and(|(f, _)| f != Family::Cable)
+            || pipes.part(block).is_some_and(drive)
     }
 
     /// 地上 `pos` 这一格能不能跟着载具走：面上贴着推送件的要先拆下来。
@@ -77,15 +95,24 @@ impl FactoryState {
             || !kept && blocks.def(block).is_some_and(|d| own(&d.name))
     }
 
-    /// 把机器、电力设备和储罐里的内容搬到新位置停放，等那里的方块出现时认领。
+    /// 把机器、电力设备、储罐和管子里的内容搬到新位置停放，等那里的方块出现时认领。
     /// 那里的方块一直不报，内容就一直停放着，不推进，照常存档。
     ///
-    /// 调用前要先让工厂看过世界里已有的方块变化。
+    /// 调用前要先让工厂看过世界里已有的方块变化。同一次搬家要一起交进来，转的角度也相同：
+    /// 管子和它两端的箱子、机器都在里面，管里的货才跟得上（见 [`Self::haul_spots`]）。
     pub fn haul(&mut self, hauls: &[Haul]) {
+        let turn = hauls.first().map_or(0, |h| h.turn);
+        let moves = Moves::new(hauls.iter().map(|h| (h.from, h.to)), turn);
+        self.industry.haul_pipes(&moves, &mut self.conduits);
         self.industry.shop.factory.haul(hauls);
         for h in hauls {
             self.tanks.haul(h.from, h.to);
         }
+    }
+
+    /// 管线要跟着搬的位置：管子、驱动件和线两端的箱子与机器。
+    pub fn haul_spots(&self) -> BTreeSet<BlockPos> {
+        self.industry.pipe_spots()
     }
 
     /// 停放着内容或设置的位置，地上正在用的储罐和开关也在里面，由宿主挑出车上的。
@@ -106,8 +133,24 @@ impl FactoryState {
         self.industry.shop.factory.discard(pos)
     }
 
-    /// 载具上的方块变化，坐标是宿主给的远处坐标。返回拆掉的机器里掉出来的东西。
-    pub fn aboard_changed(&mut self, world: &World, events: &[WorldEvent]) -> Vec<Dropped> {
-        self.industry.apply(world, events)
+    /// 载具上的方块变化，坐标是宿主给的远处坐标，`world` 的附页里已经是新的方块。
+    /// 返回拆掉的机器和断开的管线里掉出来的东西。
+    pub fn aboard_changed(
+        &mut self,
+        world: &World,
+        events: &[WorldEvent],
+        chests: &mut impl ChestAccess,
+    ) -> Vec<Dropped> {
+        self.conduits.on_events(world, events);
+        let mut out = self.tanks.on_events(world, events);
+        out.extend(self.industry.apply(world, events));
+        out.extend(self.industry.run_pipes_with_chests(
+            world,
+            &mut self.conduits,
+            chests,
+            &mut self.tanks,
+            events,
+        ));
+        out
     }
 }

@@ -72,6 +72,8 @@ pub struct FluidPipes {
     /// 重建时要重扫的范围。区块卸载不记范围、不触发重建，保留现有管线继续流动。
     scope: Scope,
     parked: Parked<mw_logistics::fluid::FluidLineState>,
+    /// 搬家时断开的线里的液体，下次重建时交还。
+    cut: Vec<Dropped>,
 }
 
 impl FluidPipes {
@@ -89,6 +91,7 @@ impl FluidPipes {
             dirty: false,
             scope: Scope::default(),
             parked: Parked::new(),
+            cut: Vec::new(),
         }
     }
 
@@ -150,5 +153,6 @@ impl FluidPipes {
 mod fluid_transit;
 
 mod ends;
+mod haul;
 mod rebuild;
 use ends::{end_alive, link_for, open_end, open_parked_end};

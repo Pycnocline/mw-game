@@ -54,6 +54,15 @@ impl Route {
             target: self.dst,
         }
     }
+    /// 整条路线换到新位置；有一格没有去处就是 `None`。
+    pub(super) fn moved(&self, to: impl Fn(BlockPos) -> Option<BlockPos>) -> Option<Self> {
+        let pipe = self.pipe.iter().map(|&(p, t)| Some((to(p)?, t)));
+        Some(Self {
+            src: to(self.src)?,
+            dst: to(self.dst)?,
+            pipe: pipe.collect::<Option<_>>()?,
+        })
+    }
     fn loaded(&self, world: &World) -> bool {
         world.block(self.src).is_some()
             && world.block(self.dst).is_some()
@@ -269,10 +278,15 @@ pub(super) fn load<S: Payload>(
 }
 
 /// 等整条路径载入再判定旧管是否已失效，路径消失时只返还一次。
-pub(super) fn release<S: Payload>(parked: &mut Parked<S>, world: &World) -> Vec<Dropped> {
+/// `unseen` 说某一格是不是世界里已有、方块变化还没交进来的管子：有这样的格子就再等等。
+pub(super) fn release<S: Payload>(
+    parked: &mut Parked<S>,
+    world: &World,
+    unseen: impl Fn(BlockPos) -> bool,
+) -> Vec<Dropped> {
     let mut back = Vec::new();
     parked.retain(|row, state| {
-        if !row.loaded(world) {
+        if !row.loaded(world) || row.pipe.iter().any(|(p, _)| unseen(*p)) {
             return true;
         }
         if state.count() > 0 {

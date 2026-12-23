@@ -56,6 +56,7 @@ impl AuthorityState {
             }
             None => return Ok(()),
         }
+        self.keep_adrift();
         self.step_vacuum()
     }
 
@@ -99,6 +100,7 @@ impl AuthorityState {
         if changed {
             self.chests.mark_external();
         }
+        self.keep_adrift();
         Ok(())
     }
 
@@ -161,7 +163,10 @@ impl AuthorityState {
             .context("missing terrain snapshot")?
             .1;
         host.bind_locks(&self.chests.containers.locks);
-        host.sync_world(snap, &self.chunk_revs);
+        if host.sync_world_with(snap, &self.chunk_revs, &mut self.chests.containers) {
+            self.chests.mark_external();
+        }
+        self.keep_adrift();
         Ok(())
     }
 }
