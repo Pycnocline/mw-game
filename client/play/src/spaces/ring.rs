@@ -139,6 +139,7 @@ impl SpaceHost {
     }
 
     /// 放下一座熔星炉大环，方块由 `fill` 铺。铺不成就当没放过。
+    #[cfg_attr(not(feature = "factory"), allow(dead_code))]
     pub(super) fn raise(
         &mut self,
         ring: Ring,

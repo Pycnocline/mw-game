@@ -192,6 +192,7 @@ impl WebConsole {
     }
 
     /// 刷新网页地图可见领地图层。
+    #[cfg(any(test, feature = "claims"))]
     pub(super) fn set_claims(&self, claims: Vec<(i32, i32, i32, i32, String)>) {
         if let Ok(mut l) = self.layers.lock() {
             l.claims = claims;

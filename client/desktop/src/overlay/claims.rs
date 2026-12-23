@@ -240,7 +240,7 @@ impl Overlay {
             }
             #[cfg(not(feature = "claims"))]
             {
-                let _ = (game, line);
+                let _ = (&game, line);
                 self.say_fail("未启用领地特性");
             }
         }

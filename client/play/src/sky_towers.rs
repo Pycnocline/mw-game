@@ -3,6 +3,7 @@
 //! 造型数据由 `tools/gen_sky_towers.py` 生成：`= 方块名` 之后每行是一个长方体的两角
 //! `x y z x y z`，相对建造原点，y=0 是地面那一层。
 
+#[cfg(feature = "factory")]
 use crate::game::VoxelGame;
 use mw_runtime::StateStore;
 use mw_world::BlockPos;
@@ -13,6 +14,7 @@ pub const DATA: &str = include_str!("../data/sky_towers.txt");
 const DOMAIN: &str = "sky_towers";
 
 /// 蓝图里的全部方块：相对原点的坐标和不带命名空间的方块名。
+#[cfg(feature = "factory")]
 pub(crate) fn cells() -> impl Iterator<Item = ([i32; 3], &'static str)> {
     let mut name = "";
     let boxes = DATA.lines().filter_map(move |line| {
@@ -52,6 +54,7 @@ pub(crate) fn save(towers: &[BlockPos], store: &mut dyn StateStore) -> Result<()
     written.map_err(|e| e.to_string())
 }
 
+#[cfg(feature = "factory")]
 impl VoxelGame {
     /// 记下当前维度在 `at` 建好了一座双塔天桥：随存档保存，走远了照蓝图画轮廓。
     pub fn found_sky_towers(&mut self, at: BlockPos) {

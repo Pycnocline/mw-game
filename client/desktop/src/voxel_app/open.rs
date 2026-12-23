@@ -10,9 +10,12 @@ use std::{
     time::{Duration, Instant},
 };
 
-use super::{gamepad, pacing, shaders};
+#[cfg(feature = "trials")]
+use super::pacing;
+use super::{gamepad, shaders};
 
 impl Play {
+    #[cfg(feature = "trials")]
     /// 在已有的窗口上开一局：`world` 为存档目录（没有则不存档），`seed` 与 `profile` 只在新世界时起作用。
     #[allow(clippy::result_large_err)] // 失败时原样归还窗口外壳以返回标题或回退下一存档
     #[allow(clippy::too_many_arguments)] // 每项都是开局的独立选择
@@ -169,6 +172,7 @@ impl Play {
 }
 
 // 只有建档携带显式选择，继续游戏和打开指定存档都交给游戏按清单恢复。
+#[cfg(any(test, feature = "trials"))]
 #[allow(clippy::too_many_arguments)]
 fn open_game(
     models: &mw_scene::voxel::models::Models,
@@ -209,7 +213,7 @@ pub(super) fn open_game_with_progress(
     let flags = |sel: mw_ui::PackSelection| {
         mw_play::PackConfig::from_flags(sel.factory, sel.vault, sel.farm, sel.husbandry, sel.combat)
     };
-    let selection = packs.map(|sel| (flags(sel), mw_runtime::MissingPackPolicy::KeepDormant));
+    let selection = packs.map(|sel| (flags(sel), mw_play::MissingPackPolicy::KeepDormant));
     VoxelGame::open_with_progress(
         mw_play::OpenRequest {
             models,
