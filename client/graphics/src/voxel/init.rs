@@ -83,6 +83,7 @@ impl VoxelRenderer {
             dynamic_origin_group: b.dynamic_origin_group,
             dynamic: DynamicRing::new(device),
             unseen: DynamicRing::new(device),
+            movers: movers::Movers::new(device),
             parts: parts::Parts::new(device),
             layers: layers.table.paged(per_page),
             groups: b.groups,

@@ -7,6 +7,7 @@
 //! `MW_STEPS=24` 先平移加转头走这么多帧再到机位，最后四帧各存一张（`路径-3.png` 到 `路径-0.png`），看移动时的画质；
 //! 站定后再拍 `路径.png`。`MW_TURN=3` 改成每帧转 3 度。
 //! `MW_FILM=200:60` 连拍 200 帧、每秒 60 帧，时间照常走，存成 `路径-000.png` 起；后面再接四项是每秒前进几格、转几度、比机位高几格、每秒低头几度；`MW_SWAP=x,y,z,方块名,第几秒` 拍到半路换一格方块；`MW_FUSE=x,y,z:速度` 开拍时点着那里的炸药。
+//! `MW_SELF=4` 连拍时带上第一人称的自己：从机位往前 4 格开始，前四秒左右走，之后挥镐，看倒影里的动作。
 //! `MW_GI=0` 关掉全局光照，`MW_GI=射线数:步数:缩小倍数` 换细致程度；
 //! `MW_TRACE=0` 关掉体素光追，`MW_TRACE=96:2:2` 走 96 步、倒影每像素两条射线、两盏没有阴影图的灯查遮挡。
 //! `MW_MIRROR=1` 或方块名在机位四周搭一个倒影对照用的小院，`MW_MIRROR=lamps` 搭一间灯很多的暗屋。
@@ -32,6 +33,7 @@ pub use take::tagged;
 use take::{camera, take};
 
 mod film;
+mod myself;
 #[cfg(feature = "reconstruction")]
 mod pairs;
 #[cfg(feature = "reconstruction")]

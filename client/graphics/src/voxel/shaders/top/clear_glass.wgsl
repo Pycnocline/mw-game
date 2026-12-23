@@ -43,11 +43,14 @@ fn glass_body(i: Thick, soak: vec3<f32>, first_exit: f32, nearest: bool) -> Slab
     let shine = min(GLASS_MIRROR + (1. - GLASS_MIRROR) * m * m * m * m * m, GLASS_VEIL);
     let r = reflect(dir, n);
     let open = smoothstep(0.1, 0.8, i.light.x);
+    var echo = Echo(vec3(0.), 0., 0., vec3(0.));
     var mirrored = mix(light.around * 0.4, sky_mirror(r, 0.02), open * open);
     if nearest && far < 160. && shine > 0.06 {
-        let echo = echo_in(i.near + n * 0.02, r, 1., GLASS_STEPS, 0.);
+        echo = echo_in(i.near + n * 0.02, r, 1., GLASS_STEPS, 0.);
         mirrored = mix(mirrored, echo.color, echo.seen * smoothstep(0.12, 0.3, c));
     }
+    // 正对着玻璃时反光最弱，也正是照得见自己的时候，不按反光强弱省掉。
+    if nearest { mirrored = with_self(mirrored, i.near + n * 0.02, r, echo); }
 
     let left = tinted * (1. - shine);
     var add = mirrored * shine;

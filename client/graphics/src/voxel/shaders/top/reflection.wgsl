@@ -6,6 +6,13 @@ const SEEK_FAR = 48.;     // 最远找多少格
 const GRAZE = 1.6;        // 从背后擦过时，相距不超过步长的几倍仍算映到了它
 const SEEK_ROUGH = 0.34;  // 比这更粗糙的面倒影糊成一片，不必在画面里找
 const BRUSHED = 0.18;     // 粗糙面的倒影散开多少。1 是按材质算足，那样几格外就认不出映的是什么
+// 会动的模型再收到几成：它们每帧都在换地方，时域累积平均不掉颗粒，散得和墙一样开就成了一团噪点，看不清动作。
+const MOVER_SPREAD = 0.12;
+// 墙没动，运动信息说历史可信，映像里的人却在动：映着人和人边上的像素只留最近两三帧，
+// 不然挥动的胳膊会被抹掉、走过的地方留影子。数值按 upscale/own/resolve.wgsl 的 RIPPLE 那一档定。
+const MIRROR_FRESH = 0.54;
+// 这个像素对历史的不信任程度，记在打光结果的透明度里，由 motion.wgsl 写进反应遮罩。
+var<private> mirror_wary: f32;
 const FAINT = 0.002;      // 叶片的倒影占到几成亮度才值得在网格里找，两倍以上才算足
 const EARTH = vec3(0.13, 0.12, 0.085); // 没画出来的地面，按草地和泥土的平均颜色算
 
@@ -48,11 +55,11 @@ fn lit_at(uv: vec2<f32>) -> vec3<f32> {
     return c * (received(world, n, lit, shape.z) + shining(lit.z));
 }
 
-// 从 `from_here` 沿 `dir` 找画面里挡在路上的东西。a 是找到的把握，靠近画面边缘时变小。
+// 从 `from_here` 沿 `dir` 找画面里挡在路上的东西，最远找 `limit` 格：再过去已经被会动的模型挡住了。a 是找到的把握，靠近画面边缘时变小。
 // 远处一步跨好几格，会从树冠这类零碎的东西里漏过去，漏掉的像素映出亮天空，成了一片碎点。
 // 所以从背后不远处擦过时先记下它，后面没有更准的就用它。近处步子细，漏不过去，不放宽，
 // 不然栏杆、电线旁边会拖出一条假影子。
-fn seek(from_here: vec3<f32>, dir: vec3<f32>) -> vec4<f32> {
+fn seek(from_here: vec3<f32>, dir: vec3<f32>, limit: f32) -> vec4<f32> {
     var low = 0.;
     var high = 0.;
     var in_front = true; // 上一步还在东西前面
@@ -60,7 +67,7 @@ fn seek(from_here: vec3<f32>, dir: vec3<f32>) -> vec4<f32> {
     for (var k = 0; k < SEEK_STEPS; k++) {
         // 越远步子越大。
         let part = (f32(k) + 0.7) / f32(SEEK_STEPS);
-        high = 0.06 + SEEK_FAR * part * part;
+        high = min(0.06 + SEEK_FAR * part * part, limit);
         let s = on_screen(from_here + dir * high);
         if s.z < lens.planes.x || any(s.xy <= vec2(0.)) || any(s.xy >= vec2(1.)) { break; }
         let behind = s.z > depth_at(s.xy);
@@ -78,10 +85,17 @@ fn seek(from_here: vec3<f32>, dir: vec3<f32>) -> vec4<f32> {
             let thick = 0.12 + (far - near) * 2. + hit.z * 0.006;
             let edge = min(min(hit.x, 1. - hit.x), min(hit.y, 1. - hit.y));
             let sure = smoothstep(0., 0.08, edge) * (1. - smoothstep(0.7, 1., far / SEEK_FAR));
-            if past < thick { return vec4(lit_at(hit.xy), sure); }
             let close = sure * (1. - smoothstep(0., max(high - low - 0.6, 0.) * GRAZE + 1e-4, past - thick));
-            if close > grazed.z { grazed = vec3(hit.xy, close); }
+            if past < thick || close > grazed.z {
+                // 画面里会动的模型不算：该不该映出它、映哪一面，由 mover_ahead 说了算。
+                let shown = from_eye(hit.xy, textureLoad(depth_map, vec2<i32>(hit.xy * vec2<f32>(textureDimensions(depth_map))), 0));
+                if !any_movers() || !on_mover(shown) {
+                    if past < thick { return vec4(lit_at(hit.xy), sure); }
+                    grazed = vec3(hit.xy, close);
+                }
+            }
         }
+        if high >= limit { break; }
         in_front = !behind;
         low = high;
     }
@@ -101,6 +115,13 @@ fn outside(dir: vec3<f32>, rough: f32) -> vec3<f32> {
     return mix(EARTH * floor_light, sky, smoothstep(-wide, wide, dir.y));
 }
 
+// 平面反出来的方向不能钻进面里。
+fn above(ray: vec3<f32>, face: vec3<f32>, flat_side: bool) -> vec3<f32> {
+    let sunk = 0.03 - dot(ray, face);
+    if sunk > 0. && flat_side { return normalize(ray + face * sunk); }
+    return ray;
+}
+
 // 按粗糙度散开几条射线取平均。light 已乘上照到东西的比例。`room` 是四周大致多亮。
 // 磨砂的面一个像素只有几条射线，偶尔有一条碰上灯，那个像素就亮成一颗黄点。灯在磨砂面上的光斑
 // 已经由逐盏灯的高光算过，这里碰上特别亮的东西只取到四周的几倍。
@@ -115,10 +136,10 @@ fn trace_lobe(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, flat_side: 
     let most = mix(64., 0.04 + 1.5 * room, smoothstep(0.003, 0.012, alpha));
     var sum = Traced(vec3(0.), 0., 0.);
     for (var k = 0.; k < rays; k += 1.) {
-        var ray = reflect(-v, scattered(s.n, alpha, pixel, k));
-        let sunk = 0.03 - dot(ray, face);
-        if sunk > 0. && flat_side { ray = normalize(ray + face * sunk); }
-        let one = trace_grid(start, ray, wide);
+        var ray = above(reflect(-v, scattered(s.n, alpha * MOVER_SPREAD, pixel, k)), face, flat_side);
+        let seen = mover_ahead(start, ray, wide, tracing.reach);
+        if seen.body.t < 0. { ray = above(reflect(-v, scattered(s.n, alpha, pixel, k)), face, flat_side); }
+        let one = trace_grid(start, ray, wide, seen);
         sum.light += one.light * min(1., most / max(bright_of(one.light), 1e-4)) / rays;
         sum.found += one.found / rays;
         sum.open += one.open / rays;
@@ -141,8 +162,16 @@ fn mirrored(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<f32
     var seen = mix(around * 0.5, far, lit.x * lit.x * ao);
     let sure = 1. - smoothstep(SEEK_ROUGH * 0.6, SEEK_ROUGH, s.rough);
     var hit = vec4(0.);
-    if sure > 0. { hit = seek(to + s.n * (0.01 + length(to) * 0.003), r); }
-    // 画面里没有把握的部分在体素网格里找。画水中倒影时用的是另一台相机，省掉。
+    if sure > 0. {
+        let start = to + s.n * (0.01 + length(to) * 0.003);
+        var limit = SEEK_FAR * 2.;
+        if tracing.steps > 0. && lens.planes.z == 0. {
+            let body = mover_ahead(start, r, 0.002, SEEK_FAR).body;
+            if body.t >= 0. { limit = body.t; }
+        }
+        hit = seek(start, r, limit);
+    }
+    // 画面里没有把握的部分在体素网格和会动的模型里找。画水中倒影时用的是另一台相机，省掉。
     var trust = 1. - smoothstep(tracing.rough * 0.6, tracing.rough, s.rough);
     // 叶片反光极弱，找到了也多半看不出来，不找；湿了或斜着看时反光变强，照样找。砖墙这类实心的面
     // 不省：不找时只能按露天多少来估，暗屋里会偏亮。
@@ -155,6 +184,11 @@ fn mirrored(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<f32
         // 一路没有挡住就是真的看得见外面，不管这个面自己照不照得到天。
         let known = trust * (traced.found + traced.open);
         seen = seen * (1. - known) + (traced.light + far * traced.open) * trust;
+    }
+    // 反光弱到看不出映着什么的面照常累积。
+    if mover_brushed {
+        let gloss = glossiness(s, v);
+        mirror_wary = MIRROR_FRESH * smoothstep(0.03, 0.12, max(gloss.r, max(gloss.g, gloss.b)));
     }
     return mix(seen, hit.rgb, hit.a * sure);
 }

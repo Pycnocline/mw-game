@@ -175,5 +175,5 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     c += skin.albedo * held_light(world, skin.n, lit.y) * ao;
     c += lamps.rest * ao * skin_f0(skin) * mat.z * mat.z * LAMP_SHINE * gloom;
     c += skin.albedo * shining(lit.z) * sqrt(gloom);
-    return vec4(into_sky(c, to / select(1., LOFTY_CLEAR, code == LOFTY)), 1.);
+    return vec4(into_sky(c, to / select(1., LOFTY_CLEAR, code == LOFTY)), 1. - mirror_wary);
 }

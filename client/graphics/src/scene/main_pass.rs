@@ -2,32 +2,17 @@
 mod begin;
 mod fixed;
 
-use crate::effect::{FrameInputs, MirrorView, SceneInputs};
+use crate::effect::{FrameInputs, SceneInputs};
 use crate::geometry::Lit;
 use crate::pipeline::Output;
 use crate::view::View;
 use crate::voxel::cull::CullDepth;
-use crate::voxel::VoxelRenderer;
 use crate::{Frame, Renderer};
-use begin::begin_scene;
+use begin::{begin_scene, mirror_views};
 use bytemuck::bytes_of;
 use fixed::Fixed;
 use mw_scene::voxel::sky::DayCycle;
 use wgpu::*;
-
-/// 附加通道能画的水中倒影。镜头在水里时倒影朝下看，附加通道不画。
-fn mirror_views(v: &VoxelRenderer) -> Vec<MirrorView> {
-    v.planar_views()
-        .filter(|(_, at)| at.eye.y < at.cut)
-        .map(|(index, at)| MirrorView {
-            index,
-            eye_proj: at.eye_proj,
-            eye: at.eye,
-            surface: at.cut,
-            size: at.size,
-        })
-        .collect()
-}
 
 impl Renderer {
     pub(super) fn main_pass(
@@ -78,6 +63,7 @@ impl Renderer {
                     let read = [&scene.texture, &images.depth.texture];
                     v.prepare_clear(&s.device, read);
                     v.water_grid(self.grid.as_ref());
+                    v.prepare_movers(eye, self.tracing.steps > 0);
                     v.prepare_water(&s.device, encoder, read, view, eye);
                     if let Some(t) = &s.timer {
                         t.mark(encoder, "waves");

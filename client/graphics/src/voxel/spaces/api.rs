@@ -52,6 +52,7 @@ impl VoxelRenderer {
             let chunk = self.store(device, m);
             if let Some(space) = self.spaces.all.get_mut(&id) {
                 space.table.insert(key, chunk);
+                space.faces.set(key, m, &self.layers);
             }
         }
     }
@@ -59,7 +60,11 @@ impl VoxelRenderer {
     /// 去掉格子里的一个区块。
     pub fn remove_space_chunk(&mut self, id: SpaceId, key: [i32; 3]) {
         let space = self.spaces.all.get_mut(&id);
-        if let Some(chunk) = space.and_then(|s| s.table.remove(&key)) {
+        let taken = space.and_then(|s| {
+            s.faces.remove(&key);
+            s.table.remove(&key)
+        });
+        if let Some(chunk) = taken {
             release([&mut self.arena, &mut self.translucent_arena], &chunk);
         }
     }

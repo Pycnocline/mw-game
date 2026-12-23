@@ -1,7 +1,9 @@
-//! 场景通道的开启方式。
+//! 场景通道的开启方式，以及附加通道要画的倒影。
 
+use crate::effect::MirrorView;
 use crate::pipeline::depth_attachment;
 use crate::targets::Targets;
+use crate::voxel::VoxelRenderer;
 use wgpu::*;
 
 /// 开一个场景渲染通道。`clear`：清屏还是接着画；`last`：是否最后一个（合并多重采样）。
@@ -47,4 +49,18 @@ pub(super) fn begin_scene<'e>(
         occlusion_query_set: queries,
         ..Default::default()
     })
+}
+
+/// 附加通道能画的水中倒影。镜头在水里时倒影朝下看，附加通道不画。
+pub(super) fn mirror_views(v: &VoxelRenderer) -> Vec<MirrorView> {
+    v.planar_views()
+        .filter(|(_, at)| at.eye.y < at.cut)
+        .map(|(index, at)| MirrorView {
+            index,
+            eye_proj: at.eye_proj,
+            eye: at.eye,
+            surface: at.cut,
+            size: at.size,
+        })
+        .collect()
 }

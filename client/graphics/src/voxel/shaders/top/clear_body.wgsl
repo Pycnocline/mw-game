@@ -135,11 +135,13 @@ fn ice_body(i: Thick, shown: vec4<f32>, medium: vec4<f32>, mark: vec2<f32>, x: v
     r = normalize(r + i.normal * max(0.02 - dot(r, i.normal), 0.));
     let open = smoothstep(0.1, 0.8, i.light.x);
     var mirrored_light = mix(around * 0.4, sky_mirror(r, 0.05), open * open);
+    var echo = Echo(vec3(0.), 0., 0., vec3(0.));
     if shine > 0.03 && far < 160. {
         // 几乎贴着面看时，一个像素里挤着好几格的倒影，找到的只是碎片。
-        let echo = echo_in(i.near + i.normal * 0.02, r, 1., ICE_STEPS, 0.);
+        echo = echo_in(i.near + i.normal * 0.02, r, 1., ICE_STEPS, 0.);
         mirrored_light = mix(mirrored_light, echo.color, echo.seen * smoothstep(0.03, 0.09, c));
     }
+    mirrored_light = with_self(mirrored_light, i.near + i.normal * 0.02, r, echo);
 
     // 光从背后那一面出去时，斜得厉害就全反射回来，看到的是冰里映着的四周。
     // 每个面朝向不同，明暗也就不同，冰块的棱才看得出来。贴着别的方块的面没有这层反光，水不算。

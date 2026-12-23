@@ -75,6 +75,8 @@ pub(super) fn place_buffer(device: &Device, queue: &Queue) -> Buffer {
 
 pub(super) struct Space {
     pub table: ChunkTable,
+    /// 不透明的面，倒影里找它用。
+    pub faces: super::movers::Faces,
     /// 还没摆放过、或藏起来的格子不画。
     pub place: Option<Placement>,
     /// 弯成大环的格子才有。
@@ -108,6 +110,7 @@ impl Space {
         let args = |label| indirect_buffer(device, label, FIRST_CHUNKS);
         Self {
             table: ChunkTable::default(),
+            faces: Default::default(),
             place: None,
             ring: None,
             was: None,

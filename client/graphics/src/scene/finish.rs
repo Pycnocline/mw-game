@@ -116,6 +116,11 @@ impl Renderer {
             mesh: &self.mesh,
             cubes: &self.moving,
             voxels: self.voxel.as_ref().filter(|v| v.has_chunks()),
+            mirrors: self
+                .voxel
+                .as_ref()
+                .filter(|v| v.mirrors_movers())
+                .map(|_| &scene.view),
         };
         kit.motion.record(
             &s.device,

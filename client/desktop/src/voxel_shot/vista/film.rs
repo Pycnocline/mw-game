@@ -1,5 +1,6 @@
 //! 拍一段连续画面，查闪烁和抽动：静止图看不出来。时刻、天气和风都照真实时间走。
 
+use super::myself::Myself;
 use super::take::{camera, tagged, SETTLED};
 use super::Shot;
 use crate::blast_view::BlastView;
@@ -74,6 +75,7 @@ impl Film {
         weather.dry = at.dry;
         game.set_time_frozen(false);
         let mut moving = crate::moving::Moving::default();
+        let myself = Myself::from_env(at);
         let (mut blasts, settings) = (BlastView::default(), Settings::default());
         let warm = if shot.temporal { SETTLED } else { 0 };
         for i in 0..warm + self.frames {
@@ -92,6 +94,10 @@ impl Film {
             let mut frame = camera(at, &cubes, (0., 0.));
             let ahead = (frame.forward * Vec3::new(1., 0., 1.)).normalize_or_zero();
             frame.eye += (ahead * self.pace * t + Vec3::Y * self.lift).as_dvec3();
+            if let Some(me) = &myself {
+                frame.eye += me.offset(t).as_dvec3();
+                moving.people = me.people(game, t);
+            }
             frame.forward =
                 glam::Quat::from_rotation_y(-(self.turn * t).to_radians()) * frame.forward;
             let bow = (self.bow * t.max(0.)).min(BOWED).to_radians();

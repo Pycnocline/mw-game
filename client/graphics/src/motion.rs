@@ -77,16 +77,8 @@ impl Motion {
                     },
                     count: None,
                 },
-                BindGroupLayoutEntry {
-                    binding: 2,
-                    visibility: ShaderStages::FRAGMENT,
-                    ty: BindingType::Texture {
-                        sample_type: TextureSampleType::Float { filterable: false },
-                        view_dimension: TextureViewDimension::D2,
-                        multisampled: false,
-                    },
-                    count: None,
-                },
+                loaded_image(2),
+                loaded_image(3),
             ],
         });
         let origins = crate::voxel::origin_layout(device);
@@ -104,7 +96,8 @@ impl Motion {
             let both = vs == "sway";
             // 草叶层层叠叠，先按深度筛掉挡住的；主通道另算一遍顶点会差一点点，所以放宽。
             let layered = vs == "sway";
-            // 半透明表面只写遮罩，其余只写运动。
+            // 整屏那一遍两样都写，半透明表面只写遮罩，其余只写运动。
+            let both = both || vs == "screen";
             let mask = |on: bool| {
                 if on {
                     ColorWrites::ALL
@@ -226,6 +219,12 @@ impl Motion {
                     binding: 2,
                     resource: BindingResource::TextureView(clouds.unwrap_or(&self.no_clouds)),
                 },
+                BindGroupEntry {
+                    binding: 3,
+                    resource: BindingResource::TextureView(
+                        scene.mirrors.unwrap_or(&self.no_clouds),
+                    ),
+                },
             ],
         });
         let target = |view| {
@@ -279,6 +278,22 @@ pub struct Movers<'a> {
     pub mesh: &'a Buffer,
     pub cubes: &'a crate::geometry::Batch,
     pub voxels: Option<&'a crate::voxel::VoxelRenderer>,
+    /// 打完光的画面。反光面里有会动的模型时才给，透明度记着哪些像素不该信历史。
+    pub mirrors: Option<&'a TextureView>,
+}
+
+/// 按像素读、不采样的贴图。
+fn loaded_image(binding: u32) -> BindGroupLayoutEntry {
+    BindGroupLayoutEntry {
+        binding,
+        visibility: ShaderStages::FRAGMENT,
+        ty: BindingType::Texture {
+            sample_type: TextureSampleType::Float { filterable: false },
+            view_dimension: TextureViewDimension::D2,
+            multisampled: false,
+        },
+        count: None,
+    }
 }
 
 #[cfg(test)]

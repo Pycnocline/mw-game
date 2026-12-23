@@ -238,9 +238,14 @@ fn walk_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, reach: f32, lamp: vec3
     return met;
 }
 
-// 沿 `dir` 看过去有多亮。参数同上。
-fn trace_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32) -> Traced {
-    let met = walk_grid(start, dir, wide, tracing.reach, NO_LAMP);
+// 沿 `dir` 看过去有多亮。参数同上，`mover` 是这条线上最先碰到的会动的模型，方块挡在它前面时才看不见它。
+fn trace_grid(start: vec3<f32>, dir: vec3<f32>, wide: f32, mover: BodySeen) -> Traced {
+    let there = mover.body.t;
+    let met = walk_grid(start, dir, wide, select(tracing.reach, there, there >= 0.), NO_LAMP);
+    let block = met.end == MET_BLOCK && !met.unsure;
+    if there >= 0. && !(block && dot(met.hit - fract(g.eye_time.xyz) - start, dir) < there) {
+        return Traced(body_light(mover.body, start, dir, mover.shown), 1., 0.);
+    }
     // 前面也许还挡着没写进来的方块，看见什么都不作数。
     if met.unsure { return Traced(vec3(0.), 0., 0.); }
     if met.end != MET_BLOCK { return Traced(vec3(0.), 0., select(0., 1., met.end == MET_NOTHING)); }

@@ -18,6 +18,9 @@ struct Reprojection {
 @group(0) @binding(1) var depths: texture_depth_2d;
 // 云有多远（倒数）、飘多快，见 voxel/shaders/top/clouds.wgsl 的 cloud_pace。没有时是一个 0。
 @group(0) @binding(2) var clouds: texture_2d<f32>;
+// 打完光的画面，只用透明度：1 减去它是反光面对历史的不信任程度，见 top/reflection.wgsl 的 mirror_wary。
+// 没有时也是一个 0。
+@group(0) @binding(3) var painted: texture_2d<f32>;
 @group(1) @binding(0) var<storage, read> origins: array<vec4<f32>>;
 // 区块所在格子的摆放，见 voxel/spaces.rs。静止世界的恒为单位矩阵。
 struct Space { now: mat4x4<f32>, was: mat4x4<f32> }
@@ -93,7 +96,8 @@ fn heavens(pace: vec2<f32>, ndc: vec2<f32>) -> vec4<f32> {
     if d >= 1. || veiled(pace, ndc, d) { back = heavens(pace, ndc); } else { back = r.world * clip; }
     var motion = vec2(0.);
     if back.w > 0. { motion = fraction(back.xy / back.w - (ndc - r.size_jitter.zw)); }
-    return Target(motion, vec4(0.));
+    let kept = textureLoad(painted, min(vec2<u32>(at.xy), textureDimensions(painted) - 1u), 0).a;
+    return Target(motion, vec4(select(0., 1. - kept, kept > 0. && kept < 1.)));
 }
 
 fn moving(p: vec3<f32>, q: vec3<f32>, leap: bool) -> Moving {

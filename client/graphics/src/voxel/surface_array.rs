@@ -42,6 +42,7 @@ impl Surfaces {
         device: &Device,
         queue: &Queue,
         layout: &BindGroupLayout,
+        movers: &Buffer,
     ) -> Result<(), String> {
         if self.group.is_some() {
             return Ok(());
@@ -50,15 +51,15 @@ impl Surfaces {
         let textures = guarded(device, || [(); 2].map(|()| self.store.textures(device)))?;
         let store = &self.store;
         let made = guarded(device, || {
-            store.bind(device, queue, layout, &self.tiles, textures)
+            store.bind(device, queue, layout, (&self.tiles, movers), textures)
         })?;
         self.group = Some(made);
         Ok(())
     }
 
     /// 倒影步进要绑的网格缓冲和颜色数组。
-    pub fn traced(&self, grid: &VoxelGrid) -> Traced {
-        Traced::new(grid, &self.tiles)
+    pub fn traced(&self, grid: &VoxelGrid, movers: &Buffer) -> Traced {
+        Traced::new(grid, &self.tiles, movers)
     }
 
     /// 各种介质的系数，按编号排。
@@ -90,7 +91,8 @@ impl super::VoxelRenderer {
             return Ok(());
         }
         let layout = &self.layouts.surfaced;
-        self.surfaces.load(device, &self.queue, layout)
+        let movers = self.movers.buffer();
+        self.surfaces.load(device, &self.queue, layout, movers)
     }
 }
 
@@ -124,10 +126,11 @@ pub(super) fn tile_entries() -> Vec<BindGroupLayoutEntry> {
     entries
 }
 
-/// 最高档的绑定布局：再加两页材质和两页细节。
+/// 最高档的绑定布局：再加两页材质、两页细节和倒影里会动的模型。
 pub(super) fn layout(device: &Device) -> BindGroupLayout {
     let mut entries = tile_entries();
     entries.extend(MATERIAL.into_iter().chain(DETAIL).map(array_entry));
+    entries.push(super::movers::entry());
     device.create_bind_group_layout(&BindGroupLayoutDescriptor {
         label: Some("tiles with surfaces"),
         entries: &entries,
@@ -184,7 +187,7 @@ impl SurfaceStore {
         device: &Device,
         queue: &Queue,
         layout: &BindGroupLayout,
-        tiles: &TileArray,
+        (tiles, movers): (&TileArray, &Buffer),
         [material, detail]: [[Texture; PAGES]; 2],
     ) -> BindGroup {
         for (n, layers) in pages(&self.layers, self.per_page).into_iter().enumerate() {
@@ -202,6 +205,10 @@ impl SurfaceStore {
         let mut entries = tiles.entries();
         entries.extend(bound(MATERIAL, &material));
         entries.extend(bound(DETAIL, &detail));
+        entries.push(BindGroupEntry {
+            binding: super::movers::BINDING,
+            resource: movers.as_entire_binding(),
+        });
         device.create_bind_group(&BindGroupDescriptor {
             label: Some("tiles with surfaces"),
             layout,

@@ -1,4 +1,4 @@
-//! 打光通道第 1 组的绑定：几何贴图、深度、间接受光，和倒影步进要读的体素网格与贴图。
+//! 打光通道第 1 组的绑定：几何贴图、深度、间接受光，倒影步进要读的体素网格与贴图，和倒影里会动的模型。
 use super::layers::PAGES;
 use super::textures::{array_view, page, TileArray};
 use crate::grid::VoxelGrid;
@@ -49,6 +49,7 @@ pub(super) fn layout(device: &Device) -> BindGroupLayout {
     entries.extend((4..4 + PAGES as u32).map(|i| traced(i, color)));
     let sampler = BindingType::Sampler(SamplerBindingType::Filtering);
     entries.push(traced(4 + PAGES as u32, sampler));
+    entries.push(super::movers::entry());
     device.create_bind_group_layout(&BindGroupLayoutDescriptor {
         label: Some("geometry layers"),
         entries: &entries,
@@ -77,15 +78,17 @@ pub(super) struct Traced {
     buffers: [Buffer; 4],
     pages: [TextureView; PAGES],
     sampler: Sampler,
+    movers: Buffer,
 }
 
 impl Traced {
-    pub fn new(grid: &VoxelGrid, tiles: &TileArray) -> Self {
+    pub fn new(grid: &VoxelGrid, tiles: &TileArray, movers: &Buffer) -> Self {
         let buffers = [grid.tracing(), grid.slots(), grid.cells(), grid.materials()];
         Self {
             buffers: buffers.map(Buffer::clone),
             pages: tiles.views.clone(),
             sampler: tiles.sampler.clone(),
+            movers: movers.clone(),
         }
     }
 
@@ -102,6 +105,7 @@ impl Traced {
             buffers: [(); 4].map(|()| empty.clone()),
             pages: [(); PAGES].map(|()| blank.clone()),
             sampler: device.create_sampler(&SamplerDescriptor::default()),
+            movers: empty,
         }
     }
 }
@@ -125,6 +129,7 @@ pub(super) fn group(
         resources.extend(t.buffers.iter().map(Buffer::as_entire_binding));
         resources.extend(t.pages.iter().map(BindingResource::TextureView));
         resources.push(BindingResource::Sampler(&t.sampler));
+        resources.push(t.movers.as_entire_binding());
     }
     let entries: Vec<_> = (0..)
         .zip(resources)
@@ -147,7 +152,7 @@ impl super::VoxelRenderer {
     ) -> Option<BindGroup> {
         let views = &self.geometry.as_ref()?.views;
         (indirect.is_some() || grid.is_some()).then(|| {
-            let traced = grid.map(|g| self.surfaces.traced(g));
+            let traced = grid.map(|g| self.surfaces.traced(g, self.movers.buffer()));
             group(
                 device,
                 &self.layouts.geometry,

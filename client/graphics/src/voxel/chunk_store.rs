@@ -3,12 +3,14 @@ use super::arena::{Arena, Slice};
 use super::chunk_table::GpuChunk;
 use super::facing::{self, FaceGroups};
 use super::layers::LayerTable;
+use super::movers::Which;
 use super::quads::quads;
 use super::shadow_cache::ShadowCache;
 use super::stats::VoxelStats;
 use super::water::Liquids;
 use super::VoxelRenderer;
 use mw_scene::voxel::{ChunkMesh, Frustum, MeshPart};
+use std::borrow::Cow;
 use std::collections::HashSet;
 use wgpu::*;
 
@@ -154,25 +156,37 @@ impl VoxelRenderer {
     /// Replaces all dynamic models (dropped items and actors) using the 3-slot
     /// dynamic ring buffer; drawn in a single merged call without touching terrain chunks.
     pub fn set_dynamic(&mut self, device: &Device, meshes: &[ChunkMesh]) {
-        let local: Vec<ChunkMesh>;
-        let meshes = if self.origin == Default::default() {
-            meshes
-        } else {
-            let moved = |m: &ChunkMesh| {
-                let key = self.origin.try_chunk(m.key)?.map(i64::from);
-                Some(ChunkMesh { key, ..m.clone() })
-            };
-            local = meshes.iter().filter_map(moved).collect();
-            &local
-        };
+        let meshes = self.near_origin(meshes);
         self.dynamic
-            .upload(device, &self.queue, meshes, &self.layers);
+            .upload(device, &self.queue, &meshes, &self.layers);
+        self.reflect(Which::Seen, &meshes);
     }
 
-    /// 替换主画面里看不见、但要投影子和出现在水面倒影里的模型。
+    /// 替换主画面里看不见、但要投影子和出现在倒影里的模型。
     pub fn set_unseen(&mut self, device: &Device, meshes: &[ChunkMesh]) {
+        let meshes = self.near_origin(meshes);
         self.unseen
-            .upload(device, &self.queue, meshes, &self.layers);
+            .upload(device, &self.queue, &meshes, &self.layers);
+        self.reflect(Which::Unseen, &meshes);
+    }
+
+    /// 只有最高档的反光面会找会动的模型。
+    fn reflect(&mut self, which: Which, meshes: &[ChunkMesh]) {
+        if self.caps().deferred {
+            self.movers.take(which, meshes, &self.layers);
+        }
+    }
+
+    /// 把网格挪到渲染原点附近的坐标里。
+    fn near_origin<'m>(&self, meshes: &'m [ChunkMesh]) -> Cow<'m, [ChunkMesh]> {
+        if self.origin == Default::default() {
+            return Cow::Borrowed(meshes);
+        }
+        let moved = |m: &ChunkMesh| {
+            let key = self.origin.try_chunk(m.key)?.map(i64::from);
+            Some(ChunkMesh { key, ..m.clone() })
+        };
+        meshes.iter().filter_map(moved).collect()
     }
 
     pub fn clear(&mut self) {
@@ -183,6 +197,7 @@ impl VoxelRenderer {
         self.clear_spaces();
         self.dynamic.clear();
         self.unseen.clear();
+        self.movers.clear();
         self.parts.clear();
         self.sky_override = None;
         self.shadow_changed(ChunkChange::Cleared);
