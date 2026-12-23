@@ -185,6 +185,7 @@ fn recipe_split_follows_machine_families() {
     let resolver = "sample_port output_port medium_in medium_out medium_mixer";
     want_mapped.extend(resolver.split(' ').map(|k| format!("resolver_{k}")));
     want_mapped.insert("hot_medium_cooler".into()); // 以上是解析炉的口与配套
+    want_mapped.insert("catalyst_brewer".into());
     assert_eq!(mapped_shell_keys(), want_mapped.into_iter().collect());
 }
 

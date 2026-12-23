@@ -61,7 +61,11 @@
   "resolver_medium_gas",
   "resolver_medium_hot",
   "hot_blast",
-  "solvent"
+  "solvent",
+  "catalyst_fluid_t6",
+  "catalyst_residue_t6",
+  "catalyst_fluid_t7",
+  "catalyst_residue_t7"
  ],
  "generators": [
   {

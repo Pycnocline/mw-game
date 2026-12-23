@@ -209,6 +209,7 @@ pub fn forge_recipes() -> Vec<Value> {
     FORGE_RECIPES
         .iter()
         .chain(crate::endgame_resolver_recipes::RESOLVER_RECIPES)
+        .chain(crate::endgame_catalyst_recipes::CATALYST_RECIPES)
         .map(|&(made, count, inputs)| {
             let inputs: Vec<Value> = inputs
                 .iter()

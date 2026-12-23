@@ -1357,6 +1357,21 @@
    ]
   },
   {
+   "block": "base:catalyst_brewer",
+   "station": "catalyst_brewer",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 0,
+   "tanks_in": [
+    4000
+   ],
+   "tanks_out": [
+    4000
+   ]
+  },
+  {
    "block": "base:hot_medium_cooler",
    "station": "hot_medium_cooler",
    "tier": 4,
@@ -1434,7 +1449,11 @@
   "resolver_medium_gas",
   "resolver_medium_hot",
   "hot_blast",
-  "solvent"
+  "solvent",
+  "catalyst_fluid_t6",
+  "catalyst_residue_t6",
+  "catalyst_fluid_t7",
+  "catalyst_residue_t7"
  ],
  "fluid_recipes": [
   {
@@ -1673,6 +1692,54 @@
    ],
    "time_ms": 1000,
    "energy": 40
+  },
+  {
+   "key": "brew_catalyst_t6",
+   "station": "catalyst_brewer",
+   "inputs": [
+    [
+     "water",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "catalyst_fluid_t6",
+     1000
+    ]
+   ],
+   "items": [
+    [
+     "catalyst_precursor_t6",
+     1
+    ]
+   ],
+   "time_ms": 5000,
+   "energy": 200
+  },
+  {
+   "key": "brew_catalyst_t7",
+   "station": "catalyst_brewer",
+   "inputs": [
+    [
+     "water",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "catalyst_fluid_t7",
+     1000
+    ]
+   ],
+   "items": [
+    [
+     "catalyst_precursor_t7",
+     1
+    ]
+   ],
+   "time_ms": 5000,
+   "energy": 200
   },
   {
    "key": "cool_hot_medium",
