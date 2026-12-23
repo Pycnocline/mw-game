@@ -4,11 +4,11 @@
 // 朝向按细浪的方差抽取，平均亮度与抹匀时相同。格子钉在水面上，镜头移动时闪点不跟着跑。
 
 // 晨雾最浓时，雾把日光散开多少，折合成坡度方差。
-const VEILED = 0.17;
+const VEILED = 0.06;
 // 全阴时隔着薄云看太阳，圆盘散成一片柔光，折合成坡度方差。
-const CLOUDED = 0.009;
+const CLOUDED = 0.0015;
 // 雾里亮起来的不只是太阳那一点，水面多映出的亮光折成日光的几成。
-const SILVERY = 2.;
+const SILVERY = 0.4;
 
 // 日光被晨雾散开几成。傍晚的尘霾和雨天的雾也记在 haze.x 里，但都没有晨雾浓（见 client/src/voxel/mist.rs），
 // 不能算：雨天的水面会多出一片刺眼的亮斑。月光路不受影响。
@@ -17,13 +17,20 @@ fn misty() -> f32 {
 }
 
 // 晨雾里水面（河湖和海都算）映的多半是四面发白的雾，不是金色的太阳：颜色去掉八成，成一片银光。
+// 隔着云的太阳也没那么黄，去掉不到一半。
 fn silvered(light: vec3<f32>) -> vec3<f32> {
     let plain = dot(light, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.02, 1., 1.02);
-    return mix(light, plain, 0.8 * misty());
+    return mix(light, plain, max(0.8 * misty(), 0.45 * veiled_sun()));
 }
 
 // 太阳被薄云遮散几成。
 fn veiled_sun() -> f32 { return day.cloud.w * day.haze.w; }
+
+// 雾和薄云散开的日光来自太阳四周一大片天，水里映着树和灯的地方（盖住 `covered` 成）就映不到它。
+// 隔着云的太阳本来就暗，再收掉大半，不然水面糊成一块白。
+fn unveiled(covered: f32) -> f32 {
+    return (1. - covered * max(misty(), veiled_sun())) * (1. - 0.85 * veiled_sun());
+}
 
 // 主光圆盘折合成的坡度方差：圆盘越大，碎光越散。
 fn light_spread() -> f32 {
@@ -58,6 +65,16 @@ const FACET = 0.9;
 const FACET_SIZE = 0.24;
 const FACET_FILL = 6.2831853 * FACET_SIZE * FACET_SIZE;
 
+// 日出换主光时雾和云从不认月亮变成认太阳，会跳一下，所以多出来的效果等太阳升起来再慢慢加。
+fn risen() -> f32 { return smoothstep(0.02, 0.2, g.sun.y); }
+
+// 晨雾里朝着太阳那边，河面的波成片地亮，一道一道，跟着真的波走，不分格子。背着太阳看没有。
+fn wave_dash(s: Slope, v: vec3<f32>, l: vec3<f32>) -> f32 {
+    let toward = normalize(v.xz + vec2(1e-5, 0.));
+    let sunward = smoothstep(-0.2, 0.6, -dot(toward, normalize(l.xz + vec2(1e-5, 0.))));
+    return 0.4 * smoothstep(0.05, 0.18, dot(s.at, toward)) * pow(1. - clamp(v.y, 0., 1.), 3.) * sunward * risen();
+}
+
 // 边长为 `size` 的一格小波面，闪给眼睛的亮度。
 fn facet(s: Slope, p: vec2<f32>, size: f32, v: vec3<f32>, l: vec3<f32>, spread: f32) -> f32 {
     let q = p / size;
@@ -77,11 +94,11 @@ fn facet(s: Slope, p: vec2<f32>, size: f32, v: vec3<f32>, l: vec3<f32>, spread: 
 }
 
 // 宽 `width` 的一块水面。取相邻两种大小的格子按远近过渡，走近时闪点不会突然换一批。
-fn glints(s: Slope, p: vec2<f32>, width: f32, v: vec3<f32>, l: vec3<f32>, spread: f32) -> f32 {
+fn glints(s: Slope, p: vec2<f32>, width: f32, v: vec3<f32>, l: vec3<f32>, spread: f32, sea: f32) -> f32 {
     // 日光被雾或云散开后哪个小波面都亮，没有单个的闪点，再一格格画就只剩格子的花纹，所以按平均算。
     let mist = max(smoothstep(0., 0.6, misty()), smoothstep(0., 0.5, veiled_sun()));
     var even = 0.;
-    if mist > 0. { even = glitter(s, v, l, spread); }
+    if mist > 0. { even = glitter(s, v, l, spread) + misty() * (1. - sea) * wave_dash(s, v, l); }
     if mist >= 1. { return even; }
     let level = log2(max(width, 0.004) * 1.5);
     let size = exp2(floor(level));

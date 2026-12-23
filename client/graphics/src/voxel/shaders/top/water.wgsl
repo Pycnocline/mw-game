@@ -124,9 +124,9 @@ fn water_place(i: In, inst: u32, wet: u32) -> vec3<f32> {
 }
 
 // 从上面看水面反多少光。河湖比真水反得多：真水斜着看下去大半是暗的，水面和天色就分开了，
-// 不好看。这是画面上的取舍，大海仍按真水算。
+// 不好看。这是画面上的取舍，大海仍按真水算；晨雾里河面映得更多，背着太阳的一边才不发暗。
 fn mirror_share(c: f32, sea: f32) -> f32 {
-    return mix(0.07 + 0.93 * pow(clamp(1. - c, 0., 1.), 3.2), fresnel(c), sea);
+    return mix(0.07 + 0.93 * pow(clamp(1. - c, 0., 1.), 3.2 - 2.2 * misty() * risen()), fresnel(c), sea);
 }
 
 fn grain(at: vec2<f32>) -> f32 {
@@ -204,13 +204,13 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     var level = -1;
     if lively && i.wet == 1u { level = on_planar(i.world.y); }
     var guess = OPEN_SKY;
-    if level >= 0 { guess = planar_reach(level, i.world, reflect(to / far, up), 0.); }
+    if level >= 0 { guess = planar_guess(level, i.world, reflect(to / far, up)); }
     for (var k = 0; k < taps; k++) {
         let at = place + major * ((f32(k) + 0.5) / f32(taps) - 0.5);
         var s = running(at, width, calm, i.flow);
         if rain > 0. { s = pelted(s, i.near.xz + at - place, far, width, rain); }
         leans[k] = s;
-        if sunny { sparkle += glints(s, at, width, v, sun, spread); }
+        if sunny { sparkle += glints(s, at, width, v, sun, spread, sea); }
         // 看不清的起伏也会把倒影抬高：在左右两档坡度上各看一次天。
         for (var e = -1; e <= 1; e += 2) {
             let lean = s.at + away * f32(e) * sqrt(s.rest);
@@ -233,7 +233,7 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
                 open = 1. - seen.color.a;
             }
             // 还差一点云的细节也看不出，用糊一级的环境贴图省得远处闪。
-            sky += sky_mirror(d, 0.03) * open * f * w;
+            sky += gloomy(sky_mirror(d, 0.03)) * open * f * w;
             mean += lean * w;
             bumpy += dot(lean, lean) * w;
             weight += w;
@@ -253,7 +253,7 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
             reach = seen.reach * seen.color.a;
             open = 1. - seen.color.a;
         }
-        sky = sky_mirror(d, 0.03) * open;
+        sky = gloomy(sky_mirror(d, 0.03)) * open;
     }
     sparkle /= f32(max(taps, 1));
     let shine = shone / max(weight, 1e-4);
@@ -293,7 +293,7 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     let foam = select(0., froth(mean, width, i.flow), lively);
     if foam > 0. { c = mix(c, 0.6 * received(i.world, up, vec4(i.light, 0., 0.), 1.), foam); }
     if sparkle > 0. {
-        let open = smoothstep(0.35, 0.95, i.light.x) * sunlit(shadow_place(i.world, up), i.world) * cloud_shade(i.world);
+        let open = unveiled(planar_sum.a) * smoothstep(0.35, 0.95, i.light.x) * sunlit(shadow_place(i.world, up), i.world) * cloud_shade(i.world);
         c += min(silvered(main_light()) * sparkle * open, vec3(60.)) * mix(MOON_GLINT, 1. + SILVERY * misty(), day.haze.w);
     }
     return WaterSeen(vec4(into_sky(c, to), 1.), vec4(i.light, 0., 0.));

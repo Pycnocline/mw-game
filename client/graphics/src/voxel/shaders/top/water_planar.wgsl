@@ -81,9 +81,8 @@ fn sea_at(place: vec3<f32>) -> f32 { return water_at(place).x; }
 const SWELL = vec4(0.45, 0.4, 0.15, 0.);
 fn chop(size: f32, sea: f32) -> vec4<f32> {
     let t = clamp((size - STILL) / (1. - STILL), 0., 1.);
-    // 晨雾里河面的波光全靠几格宽的波显出来，多加一倍多。
-    // 日出那一刻主光从月亮换成太阳，misty 会跳，所以等太阳升起来再慢慢加。
-    let shown = 1. + vec4(0., 0., 1.2, 0.) * misty() * smoothstep(0.02, 0.2, g.sun.y);
+    // 晨雾里河面的波光全靠几格宽的波显出来，多加一两倍。
+    let shown = 1. + vec4(0.4, 1.8, 2.2, 1.2) * misty() * risen();
     let stirred = vec4(0.3, 0.9, 1.4, 1.4) * shown * smoothstep(0., 0.35, t) * (1. - sea);
     return (STILL + (1. - STILL) * pow(vec4(t), vec4(1.2, 0.8, 0.35, 0.3))) * (0.85 + stirred + SWELL * sea);
 }
@@ -105,11 +104,45 @@ fn planar_uv(k: i32, p: vec3<f32>) -> vec3<f32> {
 fn planar_reach(k: i32, start: vec3<f32>, dir: vec3<f32>, guess: f32) -> f32 {
     let uv = clamp(planar_uv(k, start + dir * guess).xy, vec2(0.), vec2(0.9999));
     let depth = textureLoad(planar_depth, vec2<i32>(uv * vec2<f32>(textureDimensions(planar_depth))), k, 0);
+    return planar_depth_reach(k, uv, depth, start, dir);
+}
+fn planar_depth_reach(k: i32, uv: vec2<f32>, depth: f32, start: vec3<f32>, dir: vec3<f32>) -> f32 {
     if depth >= 1. { return OPEN_SKY; }
     let r = planar.views[k].rays;
     let ahead = r.planes.x * r.planes.y / (r.planes.y - depth * (r.planes.y - r.planes.x));
     let hit = planar.views[k].eye.xyz + (r.corner.xyz + r.right.xyz * uv.x + r.down.xyz * uv.y) * ahead;
     return max(dot(hit - start, dir), 0.);
+}
+
+// 平的水面沿 `dir` 大约多远碰上东西，给 planar_seen 当猜测。近处在附近一小片里取最近的：
+// 只看一个像素的话，草叶和叶缝之间一会儿近一会儿是天，倒影会碎成一格一格。
+// 远处的东西不这么做，不然礁石之间透光的缝会被填上。
+fn planar_guess(k: i32, start: vec3<f32>, dir: vec3<f32>) -> f32 {
+    let uv = planar_uv(k, start).xy;
+    let size = vec2<i32>(textureDimensions(planar_depth));
+    let mid = vec2<i32>(clamp(uv, vec2(0.), vec2(0.9999)) * vec2<f32>(size));
+    var depth = 1.;
+    for (var n = 0; n < 9; n++) {
+        let q = clamp(mid + (vec2(n % 3, n / 3) - 1) * GUESS_STEP, vec2(0), size - 1);
+        depth = min(depth, textureLoad(planar_depth, q, k, 0));
+    }
+    let near = planar_depth_reach(k, uv, depth, start, dir);
+    if near < GUESS_NEAR { return near; }
+    return planar_reach(k, start, dir, 0.);
+}
+// 取样点隔几个像素；多近（格）才算近处。
+const GUESS_STEP = 8;
+const GUESS_NEAR = 48.;
+
+// 画面 `uv` 处取颜色用到的四个像素里，最近的那样东西沿 `dir` 离 `start` 多远。
+fn nearest_reach(k: i32, uv: vec2<f32>, start: vec3<f32>, dir: vec3<f32>) -> f32 {
+    let last = vec2<i32>(textureDimensions(planar_depth)) - 1;
+    let corner = vec2<i32>(floor(uv * vec2<f32>(last + 1) - 0.5));
+    var depth = 1.;
+    for (var n = 0; n < 4; n++) {
+        depth = min(depth, textureLoad(planar_depth, clamp(corner + vec2(n & 1, n >> 1u), vec2(0), last), k, 0));
+    }
+    return planar_depth_reach(k, uv, depth, start, dir);
 }
 
 struct Mirrored {
@@ -125,5 +158,10 @@ fn planar_seen(k: i32, start: vec3<f32>, dir: vec3<f32>, guess: f32) -> Mirrored
     if at.z <= 0. { return Mirrored(vec4(0.), 0., 0.); }
     let edge = min(at.xy, 1. - at.xy);
     let inside = smoothstep(0., 0.02, edge.x) * smoothstep(0., 0.02, edge.y);
-    return Mirrored(textureSampleLevel(planar_color, panorama_sampler, at.xy, k, 0.) * inside, inside, reach);
+    let color = textureSampleLevel(planar_color, panorama_sampler, at.xy, k, 0.);
+    // 猜的距离和最后落点看见的可能不是同一样东西，盖雾要按落点的距离算，
+    // 不然草叶缝里映出来的近处的草会当成在天边，蒙上一块灰。
+    var away = reach;
+    if color.a > 0. { away = nearest_reach(k, at.xy, start, dir); }
+    return Mirrored(color * inside, inside, away);
 }
