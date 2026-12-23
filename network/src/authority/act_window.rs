@@ -7,6 +7,14 @@ use mw_world::{body, BlockId, ChunkPos, LocalPos, CHUNK_SIZE};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+/// 粗筛：目标格中心距脚底任一轴是否都在触达距离（含加成与余量）内，用于提前拒绝并限制地形拷贝范围。
+pub(super) fn within_coarse_reach(feet: [f64; 3], cells: &[[i32; 3]], bonus: u32) -> bool {
+    let reach = f64::from(mw_actions::reach::block_reach()) + f64::from(bonus) + 3.0;
+    cells
+        .iter()
+        .all(|c| (0..3).all(|k| (f64::from(c[k]) + 0.5 - feet[k]).abs() <= reach))
+}
+
 /// 截取脚底 `feet`、各目标格 `cells` 和改接的那一格 `joined` 周围的地形。碰到或手里拿着整机时放宽到整机最远的一格，平时只留小件的余量。
 pub(super) fn around(
     snapshot: &TerrainSnapshot,
@@ -41,4 +49,22 @@ pub(super) fn around(
     let mut out = LocalTerrain::gather(snapshot, table, revs, lo, hi);
     out.joined = joined;
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::within_coarse_reach;
+
+    #[test]
+    fn coarse_reach_includes_reach_bonus_and_rejects_non_finite() {
+        let feet = [0.0, 0.0, 0.0];
+        // 无加成时 5.0 + 3.0 = 8.0，y=8 中心 8.5 被拒。
+        assert!(!within_coarse_reach(feet, &[[0, 8, 0]], 0));
+        // 佩戴触达加成饰品（+2）时 5.0 + 2.0 + 3.0 = 10.0，y=8 中心 8.5 放行。
+        assert!(within_coarse_reach(feet, &[[0, 8, 0]], 2));
+        // 超出加成后范围仍拒绝。
+        assert!(!within_coarse_reach(feet, &[[0, 10, 0]], 2));
+        // 非有限坐标必须拒绝，不得放行。
+        assert!(!within_coarse_reach([f64::NAN, 0.0, 0.0], &[[0, 0, 0]], 2));
+    }
 }

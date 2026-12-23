@@ -192,17 +192,15 @@ fn check_and_commit(
             LocalTerrain::gather(snapshot, table, &st.chunk_revs, [0; 3], [-1; 3])
         }
         _ => {
-            // 距脚底过远的目标直接拒绝，限制拷贝范围。
-            let reach = f64::from(mw_actions::reach::block_reach()) + 3.0;
-            let far = cells
-                .iter()
-                .any(|c| (0..3).any(|k| (f64::from(c[k]) + 0.5 - feet[k]).abs() > reach));
-            if far {
+            let core = snap.core(player.0);
+            let bonus = core.map_or(0, |c| c.active().loadout(snap.registry()).reach_bonus());
+            if !super::act_window::within_coarse_reach(feet, &cells, bonus) {
                 bail!("out of reach");
             }
             let feet = feet.map(|v| v.floor() as i32);
-            let held = snap.core(player.0).and_then(|p| p.active().held());
-            let held = held.map(|h| snap.registry().get(h.item).key.as_str());
+            let held = core
+                .and_then(|p| p.active().held())
+                .map(|h| snap.registry().get(h.item).key.as_str());
             let joined = held.and_then(|h| super::line_join::of_use(snapshot, table, &action, h));
             let what = (held, joined);
             super::act_window::around(snapshot, table, &st.chunk_revs, (&cells, feet), what)
