@@ -68,6 +68,8 @@ pub struct Store {
     pub priority: i8,
     pub whitelist: Option<BTreeSet<Key>>,
     pub read_only: bool,
+    /// 装满后继续收下同种资源并销毁多出的部分。默认关。
+    pub void_overflow: bool,
     contents: BTreeMap<Key, u64>,
     /// 各种数量之和，随存取更新。
     used: u64,
@@ -81,6 +83,7 @@ impl Store {
             priority: 0,
             whitelist: None,
             read_only: false,
+            void_overflow: false,
             contents: BTreeMap::new(),
             used: 0,
         }
@@ -117,7 +120,12 @@ impl Store {
         self.contents.iter().map(|(&k, &n)| (k, n))
     }
 
-    /// 能放进多少。不改变内容。
+    /// 还能不能往里送：有空位，或开着超量销毁。没有容量的位置不销毁任何东西。
+    pub fn has_space(&self) -> bool {
+        self.used < self.limits.total || (self.void_overflow && self.limits.total > 0)
+    }
+
+    /// 能收下多少（开着超量销毁时包括要销毁的部分）。不改变内容。
     pub fn room_for(&self, key: Key, n: u64) -> Stored {
         if self.read_only {
             return Stored {
@@ -137,8 +145,11 @@ impl Store {
                 reason: Some(Refusal::KindsFull),
             };
         }
-        let free = self.limits.total.saturating_sub(self.used());
-        let taken = n.min(free);
+        let taken = if self.void_overflow && self.limits.total > 0 {
+            n
+        } else {
+            n.min(self.limits.total.saturating_sub(self.used()))
+        };
         Stored {
             taken,
             reason: (taken < n).then_some(Refusal::TotalFull),
@@ -147,9 +158,11 @@ impl Store {
 
     pub fn insert(&mut self, key: Key, n: u64) -> Stored {
         let out = self.room_for(key, n);
-        if out.taken > 0 {
-            *self.contents.entry(key).or_insert(0) += out.taken;
-            self.used += out.taken;
+        // 超出容量的部分算收下了，但不入账。
+        let kept = out.taken.min(self.limits.total.saturating_sub(self.used));
+        if kept > 0 {
+            *self.contents.entry(key).or_insert(0) += kept;
+            self.used += kept;
         }
         out
     }

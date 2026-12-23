@@ -76,7 +76,6 @@ fn racks_survive_a_server_reopen() {
     after.apply(&world, &events, &events);
     assert_eq!(after.use_rack(pos, None, &items), RackUse::Ejected(stack));
 }
-
 /// 一个有库网的服务端：终端、盘架（里面有 8 块木板）和放着“木棍”卡的装配台。
 fn server() -> (tempfile::TempDir, AuthorityState) {
     let plan = plan();
@@ -292,6 +291,7 @@ fn a_query_can_ask_for_a_plan_without_taking_stock() {
     let back = TerminalView::decode(&factory.vault_view(TERM, Some(ask)).unwrap().encode());
     assert!(back.unwrap().plan.is_some());
 }
+mod bulk_void;
 mod crew;
 mod external;
 mod fluid;

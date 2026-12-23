@@ -46,6 +46,11 @@ impl VoxelUi {
         if let Some(pos) = at {
             if self.is_online() {
                 let held = self.ui.with_survival(|s| s.inv.held());
+                if let Some(toggle) = game.online_bulk_look(pos, held) {
+                    self.online_terminal.bulk_look(pos, toggle);
+                    self.refresh_orders(game);
+                    return;
+                }
                 match game.online_bulk_lock(pos, held) {
                     Some((item, notice)) => {
                         if item.is_some() {

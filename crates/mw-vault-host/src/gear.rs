@@ -45,6 +45,8 @@ pub enum GearOp {
         /// 物品登记键。
         item: Option<String>,
     },
+    /// 切换物品巨库的超量销毁。
+    BulkVoid,
     /// 写一张工艺卡。`blank` 是空白卡所在的背包格，没有则从网络里扣。
     CardWrite {
         /// 要写的摆放。
@@ -143,7 +145,7 @@ impl VaultNet {
     pub fn gear_target(&mut self, pos: BlockPos, op: &GearOp) -> bool {
         match op {
             GearOp::RackInsert { .. } | GearOp::RackEject { .. } => self.is_rack(pos),
-            GearOp::BulkLock { .. } => self.site().bulk_medium(pos) == Some(Medium::Item),
+            GearOp::BulkLock { .. } | GearOp::BulkVoid => self.is_item_bulk(pos),
             GearOp::CabinetClick { .. } => self.cabinet(pos).is_some(),
             GearOp::PortFluid => self.is_port(pos),
             GearOp::PortItem { .. } => self.is_port(pos) || self.is_signal(pos),
@@ -223,7 +225,7 @@ impl VaultNet {
                 let bytes = self.card_at(pos, at(*provider), *card)??.to_vec();
                 out.give.push(Carried::of(items, card_stack(items, bytes)?));
             }
-            GearOp::PortFluid => {}
+            GearOp::BulkVoid | GearOp::PortFluid => {}
             GearOp::PortItem { item } => {
                 items.id(item)?;
             }
@@ -254,6 +256,7 @@ impl VaultNet {
                 let key = item.as_deref().map(|name| items.id(name).map(|i| i.0));
                 key != Some(None) && self.bulk_lock(pos, key.flatten())
             }
+            GearOp::BulkVoid => self.bulk_toggle_void(pos),
             GearOp::CardWrite { blank: Some(_), .. } => true,
             GearOp::CardWrite { blank: None, .. } => items
                 .id(BLANK)

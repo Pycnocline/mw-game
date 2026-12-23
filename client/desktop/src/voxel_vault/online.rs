@@ -49,6 +49,15 @@ impl OnlineTerminal {
         self.asked = asked;
     }
 
+    /// 问一次单品巨库的现状；`toggle` 时先切换超量销毁。
+    pub(super) fn bulk_look(&mut self, pos: BlockPos, toggle: bool) {
+        if toggle {
+            let op = VaultOp::Gear(mw_net::GearOp::BulkVoid);
+            self.ops.push(([pos.x, pos.y, pos.z], op));
+        }
+        self.port = Some(pos);
+    }
+
     pub(super) fn bulk_lock(&mut self, pos: BlockPos, item: Option<String>) {
         let op = VaultOp::Gear(mw_net::GearOp::BulkLock { item });
         self.ops.push(([pos.x, pos.y, pos.z], op));

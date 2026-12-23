@@ -58,7 +58,7 @@ fn write_disk(o: &mut Out, d: &Store, name_of: &dyn Fn(Key) -> Option<String>) {
     o.u32(d.limits.kinds);
     o.u64(d.limits.total);
     o.u8(d.priority as u8);
-    o.u8(u8::from(d.read_only));
+    o.u8(u8::from(d.read_only) | u8::from(d.void_overflow) << 1);
     // 液体的键是工厂的液体编号，原样记；物品记登记名。
     let named = |k: Key| match d.medium {
         Medium::Item => name_of(k).map(|n| (k, n)),
@@ -101,7 +101,9 @@ fn read_disk(
         total: i.u64()?,
     };
     let mut disk = Store::new(medium, limits).with_priority(i.u8()? as i8);
-    disk.read_only = i.u8()? != 0;
+    let flags = i.u8()?;
+    disk.read_only = flags & 1 != 0;
+    let void = flags & 2 != 0;
     let key_of = |n: &str| match medium {
         Medium::Item => key_of(n),
         Medium::Fluid => n.parse().ok(),
@@ -126,6 +128,9 @@ fn read_disk(
             None => *dropped += 1,
         }
     }
+    // 内容读完才打开，否则超过容量的旧内容会在读档时被销毁。
+    // 指定的物品查不到时也保持关闭。
+    disk.void_overflow = void && disk.whitelist.as_ref().is_none_or(|w| !w.is_empty());
     Ok(disk)
 }
 

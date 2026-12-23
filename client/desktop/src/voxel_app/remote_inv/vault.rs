@@ -82,6 +82,21 @@ impl Play {
             self.push_notice(notice);
             return;
         }
+        if let Some(RemotePage::Bulk {
+            layers,
+            item,
+            used,
+            cap,
+            void_overflow,
+        }) = view.as_ref().and_then(|v| v.page.as_ref())
+        {
+            self.remote_inv.vault.awaiting = None;
+            let notice = self
+                .game
+                .bulk_notice(*layers, item, *used, *cap, *void_overflow);
+            self.push_notice(notice);
+            return;
+        }
         if let Some(RemotePage::Signal {
             item,
             target,

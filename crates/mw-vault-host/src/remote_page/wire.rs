@@ -14,6 +14,16 @@ impl RemotePage {
             Self::Port { fluid, item } => {
                 w.u32(4).bytes(fluid.as_bytes()).bytes(item.as_bytes());
             }
+            Self::Bulk {
+                layers,
+                item,
+                used,
+                cap,
+                void_overflow,
+            } => {
+                w.u32(6).u32(*layers).bytes(item.as_bytes());
+                w.u64(*used).u64(*cap).u32(u32::from(*void_overflow));
+            }
             Self::Signal {
                 item,
                 target,
@@ -101,6 +111,13 @@ impl RemotePage {
                 item: text(r)?,
                 target: r.u32()?,
                 level: r.u32()?,
+            },
+            6 => Self::Bulk {
+                layers: r.u32()?,
+                item: text(r)?,
+                used: r.u64()?,
+                cap: r.u64()?,
+                void_overflow: r.u32()? != 0,
             },
             _ => return Err("未知库网窗口".into()),
         })

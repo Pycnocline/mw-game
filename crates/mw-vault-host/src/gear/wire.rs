@@ -141,6 +141,9 @@ impl GearOp {
                 w.u32(8);
                 put_str(w, item);
             }
+            Self::BulkVoid => {
+                w.u32(9);
+            }
         }
     }
 
@@ -200,6 +203,7 @@ impl GearOp {
             },
             7 => Self::PortFluid,
             8 => Self::PortItem { item: get_str(r)? },
+            9 => Self::BulkVoid,
             _ => return Err("未知盘卡操作".into()),
         })
     }

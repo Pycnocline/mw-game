@@ -34,7 +34,7 @@ pub struct Mark {
 impl Mark {
     /// 记下 `key` 的数量和剩余空间。
     pub fn of(store: &Store, key: Key) -> Self {
-        let space = store.used() < store.limits.total;
+        let space = store.has_space();
         Self {
             count: store.count(key),
             space,
@@ -116,7 +116,7 @@ impl Index {
         for (id, store, access) in stores {
             let usable = access == Access::Full && !store.read_only;
             let priority = i16::from(store.priority);
-            let space = store.used() < store.limits.total;
+            let space = store.has_space();
             for (key, n) in store.contents().filter(|_| access != Access::Hidden) {
                 let t = out.tally.entry((store.medium, key)).or_default();
                 t.seen += u128::from(n);
@@ -159,7 +159,7 @@ impl Index {
                 set(&mut self.holding, at, on);
             }
         }
-        if usable && store.used() < store.limits.total {
+        if usable && store.has_space() {
             self.set_room(id, store, on);
             if store.kinds() < store.limits.kinds {
                 self.set_fresh(id, store, on);

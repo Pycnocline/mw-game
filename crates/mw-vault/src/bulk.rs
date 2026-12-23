@@ -50,7 +50,20 @@ pub fn lock(store: &mut Store, key: Option<Key>) -> bool {
     if store.used() > 0 && store.whitelist.as_ref() != Some(&next) {
         return false;
     }
+    // 换了指定就关掉超量销毁，免得误删新的那一种。
+    if store.whitelist.as_ref() != Some(&next) {
+        store.void_overflow = false;
+    }
     store.whitelist = Some(next);
+    true
+}
+
+/// 开关超量销毁。只有已指定物品的物品巨库能开，否则返回 `false`。
+pub fn set_void(store: &mut Store, on: bool) -> bool {
+    if !is_bulk(store) || store.medium != Medium::Item || (on && locked(store).is_none()) {
+        return false;
+    }
+    store.void_overflow = on;
     true
 }
 

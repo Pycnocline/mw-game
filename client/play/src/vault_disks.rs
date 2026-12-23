@@ -73,38 +73,69 @@ fn rack_use(
 
 /// 右键巨库控制器：手持物品时指定物品巨库收哪一种，并说明现状。
 fn bulk_use(vault: &mut VaultNet, s: &crate::survival::Survival<'_>, pos: BlockPos) -> String {
-    let held = s.inv.held().filter(|h| h.data.is_none());
-    let refused = held.is_some_and(|h| {
-        let item = vault
-            .bulk_view(pos)
-            .is_some_and(|v| v.medium == Medium::Item);
-        item && !vault.bulk_lock(pos, Some(h.item.0))
-    });
+    let wrench = s
+        .inv
+        .held()
+        .is_some_and(|h| s.items.get(h.item).key == crate::arrow_use::ARROW_ITEM);
+    let held = s.inv.held().filter(|h| h.data.is_none() && !wrench);
+    let item_vault = vault
+        .bulk_view(pos)
+        .is_some_and(|v| v.medium == Medium::Item);
+    if wrench && item_vault {
+        vault.bulk_toggle_void(pos);
+    }
+    let refused = held.is_some_and(|h| item_vault && !vault.bulk_lock(pos, Some(h.item.0)));
     let Some(view) = vault.bulk_view(pos) else {
         return String::new();
     };
     if refused {
         return crate::i18n::tr("play.vault.bulk_busy");
     }
-    let layers = view.layers.to_string();
-    let used = grouped(view.used);
-    let cap = grouped(view.capacity);
+    if view.medium == Medium::Fluid {
+        let (layers, used) = (view.layers.to_string(), grouped(view.used));
+        let cap = grouped(view.capacity);
+        let args = [("layers", &*layers), ("used", &used), ("cap", &cap)];
+        return crate::i18n::tr_args("play.vault.bulk_fluid", &args);
+    }
     let name = view
         .locked
-        .filter(|_| view.medium == Medium::Item)
         .map(|k| crate::i18n::item_def_name(s.items.get(mw_items::ItemId(k))));
+    item_bulk_notice(
+        view.layers,
+        name.as_deref(),
+        view.used,
+        view.capacity,
+        view.void_overflow,
+    )
+}
+
+/// 物品巨库的现状；`name` 是指定的物品名称。单机和联机共用。
+pub(crate) fn item_bulk_notice(
+    layers: u32,
+    name: Option<&str>,
+    used: u64,
+    cap: u64,
+    void_overflow: bool,
+) -> String {
+    let (layers, used, cap) = (layers.to_string(), grouped(used), grouped(cap));
     let args = [
-        ("layers", layers.as_str()),
-        ("used", used.as_str()),
-        ("cap", cap.as_str()),
-        ("name", name.as_deref().unwrap_or("")),
+        ("layers", &*layers),
+        ("used", &used),
+        ("cap", &cap),
+        ("name", name.unwrap_or("")),
     ];
-    let key = match (view.medium, name.is_some()) {
-        (Medium::Fluid, _) => "play.vault.bulk_fluid",
-        (Medium::Item, true) => "play.vault.bulk_item",
-        (Medium::Item, false) => "play.vault.bulk_unset",
+    let Some(_) = name else {
+        return crate::i18n::tr_args("play.vault.bulk_unset", &args);
     };
-    crate::i18n::tr_args(key, &args)
+    let state = if void_overflow {
+        crate::i18n::tr("play.vault.bulk_void_on")
+    } else {
+        crate::i18n::tr("play.vault.bulk_void_off")
+    };
+    format!(
+        "{}{state}",
+        crate::i18n::tr_args("play.vault.bulk_item", &args)
+    )
 }
 
 /// 带千位分隔的数字。

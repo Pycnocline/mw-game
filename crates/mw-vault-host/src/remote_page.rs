@@ -68,6 +68,19 @@ pub enum RemotePage {
     Providers(Vec<RemoteProvider>),
     /// 机柜。
     Cabinet(RemoteCabinet),
+    /// 单品巨库控制器。
+    Bulk {
+        /// 叠满的储量层数。
+        layers: u32,
+        /// 指定的物品登记键；没指定为空。
+        item: String,
+        /// 现存件数。
+        used: u64,
+        /// 容量。
+        cap: u64,
+        /// 超量销毁是否开着。
+        void_overflow: bool,
+    },
     /// 流体导出口。
     Port {
         /// 正在送的液体登记名；没指定为空。
@@ -135,6 +148,17 @@ impl VaultNet {
         }
         if block.is_some_and(|d| d.name == crate::signal_port::SIGNAL_BLOCK) {
             return Some(self.signal_page(pos, items));
+        }
+        if self.site().bulk_medium(pos) == Some(Medium::Item) {
+            let view = self.bulk_view(pos)?;
+            let item = view.locked.filter(|&k| (k as usize) < items.len());
+            return Some(RemotePage::Bulk {
+                layers: view.layers,
+                item: item.map_or_else(String::new, |k| items.get(ItemId(k)).key.clone()),
+                used: view.used,
+                cap: view.capacity,
+                void_overflow: view.void_overflow,
+            });
         }
         if self.is_rack(pos) {
             let disks = (0..SLOTS)

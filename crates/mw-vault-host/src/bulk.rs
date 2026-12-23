@@ -19,6 +19,8 @@ pub struct BulkView {
     pub used: u64,
     /// 容量。
     pub capacity: u64,
+    /// 超量销毁是否开着。
+    pub void_overflow: bool,
 }
 
 impl VaultNet {
@@ -34,7 +36,27 @@ impl VaultNet {
             locked: bulk::locked(store).or(held),
             used: store.used(),
             capacity: store.limits.total,
+            void_overflow: store.void_overflow,
         })
+    }
+
+    pub(crate) fn is_item_bulk(&mut self, pos: BlockPos) -> bool {
+        self.site().bulk_medium(pos) == Some(Medium::Item)
+    }
+
+    /// 切换物品巨库的超量销毁。还没指定物品时开不了，返回 `false`。
+    pub fn bulk_toggle_void(&mut self, pos: BlockPos) -> bool {
+        if self.site().bulk_medium(pos).is_none() {
+            return false;
+        }
+        let Some(mut store) = self.racks().eject(pos, 0) else {
+            return false;
+        };
+        let on = !store.void_overflow;
+        let done = bulk::set_void(&mut store, on);
+        // 刚取出的位置一定空着。取出再放回让网络索引看到新状态。
+        let _ = self.racks().insert(pos, 0, store);
+        done
     }
 
     /// 指定物品巨库收哪一种。里面还有别的东西时换不了。

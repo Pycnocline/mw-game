@@ -147,3 +147,37 @@ fn a_region_disk_seals_the_cube_above_the_port_and_puts_it_back_elsewhere() {
         "盘又空了"
     );
 }
+
+#[test]
+fn the_wrench_turns_destroying_overflow_on_a_bulk_vault_on_and_off() {
+    let (items, _) = default_items().unwrap();
+    let mut g = VoxelGame::new(7, StreamConfig::default()).unwrap();
+    let mut inv = PlayerInv::new();
+    inv.sync(&items);
+    let mut s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Survival,
+    };
+    let at = aim_down(&mut g, &mut s);
+    let core = g.registry().lookup("base:vault_bulk_core").unwrap();
+    g.set_block(at, core);
+    g.frame_with(&FrameInput::default(), 0.016, &mut s);
+    let wrench = items.id("flow_tool").unwrap();
+    *s.inv.inv.slot_mut(0) = Some(mw_items::ItemStack::new(wrench, 1));
+    let said = use_once(&mut g, &mut s);
+    assert!(
+        said[0].contains("指定"),
+        "没指定物品时只提示先指定：{said:?}"
+    );
+
+    let coal = items.id("vault_disk_1").unwrap();
+    *s.inv.inv.slot_mut(0) = Some(mw_items::ItemStack::new(coal, 1));
+    assert!(use_once(&mut g, &mut s)[0].contains("超量销毁：关"));
+    *s.inv.inv.slot_mut(0) = Some(mw_items::ItemStack::new(wrench, 1));
+    assert!(use_once(&mut g, &mut s)[0].contains("超量销毁：开"));
+    let on = |g: &mut VoxelGame| g.vault().unwrap().bulk_view(at).unwrap().void_overflow;
+    assert!(on(&mut g));
+    assert!(use_once(&mut g, &mut s)[0].contains("超量销毁：关"));
+    assert!(!on(&mut g));
+}
