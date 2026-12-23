@@ -1,5 +1,5 @@
 //! 顺序写入两遍数据，完整成功后才发布清单。中断的目录不会被训练端发现。
-use super::{reference, Settings};
+use super::{reference, Options, Settings};
 use half::f16;
 use mw_graphics::{training::Sample, Renderer};
 use mw_scene::scene::Frame;
@@ -12,6 +12,7 @@ pub(super) struct Clip<'a> {
     pub path: &'a str,
     pub seed: u64,
     pub settings: Settings,
+    pub options: Options,
 }
 
 fn git(args: &[&str]) -> Result<String, String> {
@@ -59,14 +60,22 @@ impl Clip<'_> {
             } else {
                 display.map(|n| n * grid)
             };
-            let mut pass = gpu.capture_sequence(size, temporal, compare && temporal)?;
+            let mut pass =
+                gpu.capture_sequence(size, temporal, (compare || self.options.paired) && temporal)?;
             for (index, frame) in cameras.iter().enumerate() {
                 let folder = dir.join(format!("{index:04}"));
                 animate(pass.renderer(), index as u32)?;
                 let sample = pass.draw(frame)?;
                 if temporal {
                     fs::create_dir(&folder).map_err(|e| e.to_string())?;
-                    records.push(inputs(&folder, index, frame, sample, compare)?);
+                    records.push(inputs(
+                        &folder,
+                        index,
+                        frame,
+                        sample,
+                        compare,
+                        self.options.paired,
+                    )?);
                 } else {
                     let rgb = reference::resolve(&sample.color, display, grid)?;
                     write(&folder.join("reference.rgb32f"), &rgb)?;
@@ -89,13 +98,17 @@ impl Clip<'_> {
                 }
             }
         }
-        let manifest = json!({
+        let mut manifest = json!({
             "version": 1, "engine": engine, "dirty": dirty, "command": args, "env": variables,
             "device": { "name": device.name, "backend": device.backend, "driver": device.driver_info },
             "split": self.split, "scene": self.scene, "path": self.path, "seed": self.seed,
             "display": display, "render": display.map(|n| n / 2), "linear": true,
             "reference_spp": grid * grid, "frames": records,
         });
+        if self.options.paired || self.options.extra {
+            manifest["paired"] = json!(self.options.paired);
+            manifest["extra"] = json!(self.options.extra);
+        }
         let tmp = dir.join("manifest.tmp");
         write(
             &tmp,
@@ -113,6 +126,7 @@ fn inputs(
     frame: &Frame<'_>,
     sample: Sample,
     compare: bool,
+    paired: bool,
 ) -> Result<Value, String> {
     let t = sample.temporal.ok_or("缺少时域样本")?;
     let v = t.view;
@@ -129,9 +143,12 @@ fn inputs(
             &dir.join("own.rgba16f"),
             t.own.as_deref().ok_or("缺少自研基线")?,
         )?;
-        if let Some(general) = t.general {
-            write(&dir.join("general.rgba16f"), &general)?;
-        }
+    }
+    if paired && t.general.is_none() {
+        return Err("缺少同帧通用超分，不能录制配对训练样本".into());
+    }
+    if let Some(general) = t.general {
+        write(&dir.join("general.rgba16f"), &general)?;
     }
     Ok(json!({
         "index": index, "seconds": frame.seconds, "eye": frame.eye.to_array(),

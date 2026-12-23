@@ -11,6 +11,7 @@ use mw_world::environment::{Environment, WeatherRegistry, DEFAULT_DAY_MS, WEATHE
 use std::cell::OnceCell;
 use terrain::{Terrain, GROUND};
 
+mod extra;
 mod palette;
 mod terrain;
 #[cfg(test)]
@@ -81,6 +82,7 @@ pub struct Sequence {
     seed: u64,
     scene: Scene,
     route: Route,
+    pub(super) extra: bool,
     terrain: OnceCell<Result<Terrain, String>>,
 }
 
@@ -96,6 +98,7 @@ impl Sequence {
         Self {
             scene,
             route,
+            extra: false,
             seed: tag | (seed & ((1 << 61) - 1)),
             terrain: OnceCell::new(),
         }
@@ -111,11 +114,20 @@ impl Sequence {
     }
 
     fn hour(&self) -> f32 {
-        let start = match self.scene {
-            Scene::Meadow => 10.,
-            Scene::Rain => 7.,
-            Scene::Workshop => 17.,
-            Scene::Turn => 21.,
+        let start = if self.extra {
+            match self.scene {
+                Scene::Meadow => 16.,
+                Scene::Rain => 18.,
+                Scene::Workshop => 11.,
+                Scene::Turn => 3.,
+            }
+        } else {
+            match self.scene {
+                Scene::Meadow => 10.,
+                Scene::Rain => 7.,
+                Scene::Workshop => 17.,
+                Scene::Turn => 21.,
+            }
         };
         start + self.variant() as f32 + (self.seed % 60) as f32 / 60.
     }
@@ -134,7 +146,11 @@ impl Sequence {
         let (v, device) = gpu.voxels().ok_or("尚未启用体素渲染")?;
         v.fog = if self.scene == Scene::Rain {
             env.set_weather(WEATHER_RAIN, &weather)?;
-            [6., 19.]
+            if self.extra {
+                [9., 25.]
+            } else {
+                [6., 19.]
+            }
         } else {
             [16., 28.]
         };
@@ -172,7 +188,8 @@ impl Sequence {
         } else {
             (0.65 + (1.2 * t).sin(), 8. - 2.4 * t.sin())
         };
-        let eye = Vec3::new(side * x, GROUND as f32 + 1.65 + 0.04 * (12. * t).sin(), z);
+        let height = if self.extra { 2.35 } else { 1.65 };
+        let eye = Vec3::new(side * x, GROUND as f32 + height + 0.04 * (12. * t).sin(), z);
         let yaw = side
             * if self.scene == Scene::Turn {
                 (6. * t).sin()
@@ -181,7 +198,10 @@ impl Sequence {
             } else {
                 0.18 * t.sin() - 0.08
             };
-        let pitch = if self.scene == Scene::Rain {
+        let yaw = if self.extra { -yaw + side * 0.12 } else { yaw };
+        let pitch = if self.extra {
+            -0.24
+        } else if self.scene == Scene::Rain {
             -0.3
         } else {
             -0.13
@@ -202,7 +222,7 @@ impl Sequence {
 
     fn actor(&self, index: u32) -> ActorDraw {
         let phase = index as f32 / 60. + self.variant() as f32;
-        let (s, c) = phase.sin_cos();
+        let (s, c) = (if self.extra { phase * 1.6 + 2. } else { phase }).sin_cos();
         ActorDraw {
             actor: ActorRenderInstance {
                 id: 1,

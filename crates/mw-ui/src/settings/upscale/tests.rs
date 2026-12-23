@@ -71,6 +71,8 @@ fn the_method_is_kept_by_name_but_needs_its_library() {
 
     s.upscale.xess_installed = true;
     s.toggle(Field::UpscaleMethod);
+    assert_eq!(s.upscale.method, UpscaleMethod::Ai);
+    s.toggle(Field::UpscaleMethod);
     s.toggle(Field::UpscaleMethod);
     assert!(s.to_json().contains("xess_sr"));
     let mut back = Settings::from_json(&s.to_json()).unwrap();
@@ -118,4 +120,54 @@ fn generating_frames_brings_upscaling_along() {
     assert!(s.upscale.generating());
     s.toggle(Field::FrameGen);
     assert!(!s.upscale.generating() && s.upscale.temporal());
+}
+
+#[test]
+fn selecting_ai_enables_temporal_without_replacing_other_preferences() {
+    let mut s = Settings::default();
+    s.upscale.temporal = Some(false);
+    s.upscale.scale = None;
+    s.upscale.auto_scale = 70;
+    s.upscale.sharpness = 0.65;
+    s.upscale.generate = true;
+    s.toggle(Field::UpscaleMethod);
+    assert!(!s.upscale.temporal());
+    s.toggle(Field::UpscaleMethod);
+    assert!(s.upscale.temporal() && s.upscale.ai_active());
+    assert_eq!(s.upscale.scale(), 50);
+    assert_eq!(s.value_text(Field::RenderScale), "50%");
+    assert_eq!(s.fraction(Field::RenderScale), 3. / f32::from(STEPS));
+    assert!(!s.upscale.generating());
+    assert_eq!(s.upscale.sharpness(), 0.);
+    assert_eq!(s.fraction(Field::Sharpness), 0.);
+    s.set_fraction(Field::RenderScale, 0.);
+    s.set_fraction(Field::Sharpness, 1.);
+    s.toggle(Field::FrameGen);
+    let mut back = Settings::from_json(&s.to_json()).unwrap();
+    assert_eq!(back.upscale.method(), UpscaleMethod::Ai);
+    assert_eq!(back.upscale.scale(), 50);
+    assert_eq!(back.upscale.scale, None);
+    back.toggle(Field::UpscaleMethod);
+    assert_eq!(back.upscale.method(), UpscaleMethod::Own);
+    assert!(back.upscale.generating());
+    assert_eq!(back.upscale.sharpness(), 0.65);
+    assert_eq!(back.upscale.scale(), 100);
+}
+
+#[test]
+fn turning_ai_off_restores_the_scale_and_keeps_the_method() {
+    let mut s = Settings::from_json(r#"{"upscale":{"method":"ai"}}"#).unwrap();
+    s.upscale.needs_smoothing = true;
+    assert_eq!(s.upscale.method(), UpscaleMethod::Ai);
+    assert!(s.upscale.temporal());
+    s.toggle(Field::Upscale);
+    assert_eq!(s.upscale.scale(), 100);
+    assert!(!s.upscale.ai_active());
+    s.toggle(Field::FrameGen);
+    assert!(!s.upscale.generate && !s.upscale.temporal());
+    s.set_fraction(Field::RenderScale, 0.);
+    assert_eq!(s.upscale.scale(), SCALE.0);
+    s.toggle(Field::Upscale);
+    assert!(s.upscale.ai_active());
+    assert_eq!(s.upscale.scale(), 50);
 }

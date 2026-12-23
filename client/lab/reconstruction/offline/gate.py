@@ -44,18 +44,21 @@ class Gate(nn.Module):
 
 
 @torch.no_grad()
-def _observe(clip, model):
+def _observe(clip, model, seed, prepare):
     """沿同一组显示像素取 32 帧的轨迹，参考图只参与损失计算。"""
     from still import Still
 
     history = Still()
     w, h = clip.meta["display"]
-    rng = np.random.default_rng(2301 + clip.meta["seed"])
+    rng = np.random.default_rng(seed + clip.meta["seed"])
     ids = rng.choice(w * h, size=min(16384, w * h), replace=False)
     records = []
     exposure = []
     for i, meta in enumerate(clip.meta["frames"][:32]):
-        a = history(clip.inputs(i))
+        frame = clip.inputs(i)
+        a = history(frame)
+        if prepare is not None:
+            a = prepare(clip, i, frame, a)
         raw = model(torch.from_numpy(a).permute(2, 0, 1)[None])[0].permute(1, 2, 0).numpy()
         fields = [raw, a[..., 14:16], a[..., 18:20], a[..., :3], clip.target(i)]
         records.append(np.concatenate([v.reshape(w * h, -1)[ids] for v in fields], axis=-1))
@@ -64,7 +67,7 @@ def _observe(clip, model):
     return data[..., :10], data[..., 10:], torch.tensor(exposure, dtype=torch.float32)
 
 
-def fit(clips, model, steps=700):
+def fit(clips, model, steps=700, *, seed=2301, prepare=None):
     """固定已训练的静止滤波器，在八段训练序列上从头学习逐像素门控。"""
     clips = sorted(clips, key=lambda c: c.label)
     if type(steps) is not int or steps < 1:
@@ -85,12 +88,12 @@ def fit(clips, model, steps=700):
     training = model.training
     model.eval()
     try:
-        series = [_observe(c, model) for c in clips]
+        series = [_observe(c, model, seed, prepare) for c in clips]
     finally:
         model.train(training)
 
     with torch.random.fork_rng(devices=[]):
-        torch.random.default_generator.manual_seed(2301)
+        torch.random.default_generator.manual_seed(seed)
         gate = Gate()
         optimizer = torch.optim.AdamW(gate.parameters(), lr=0.018)
         schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, steps, eta_min=0.0005)

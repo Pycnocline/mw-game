@@ -84,6 +84,7 @@ impl SettingsPage {
         let has_view = self.cells().contains(&Cell::Field(Field::RenderDistance));
         let key = match () {
             () if !has_view => return None,
+            () if s.upscale.ai_active() => "settings.view.ai",
             () if s.render_distance > HEAVY_VIEW_CHUNKS => "settings.view.heavy",
             () if s.upscale.blurry() => "settings.view.blurry",
             () => return None,
@@ -248,6 +249,7 @@ impl SettingsPage {
             Some(Entry::Cell(Cell::Keys)) => Outcome::OpenKeys,
             Some(Entry::Cell(Cell::PadBinds)) => Outcome::OpenPadBinds,
             Some(Entry::Cell(Cell::PerfTest)) => Outcome::OpenPerf,
+            Some(Entry::Cell(Cell::Field(f))) if s.upscale.locked(*f) => Outcome::None,
             Some(Entry::Cell(Cell::Field(f))) if Settings::is_toggle(*f) => {
                 apply_toggle(*f, s);
                 Outcome::Changed

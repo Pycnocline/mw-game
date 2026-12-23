@@ -16,11 +16,13 @@ fn half(v: f32) -> u16 {
 }
 
 fn unhalf(h: u16) -> f32 {
-    if h & 0x7c00 == 0 {
-        return 0.;
-    }
-    let exponent = u32::from((h >> 10) & 31) + 112;
-    f32::from_bits((exponent << 23) | (u32::from(h & 0x3ff) << 13))
+    let m = u32::from(h & 0x7fff);
+    let bits = match m >> 10 {
+        0 => (m as f32 / 16_777_216.).to_bits(),
+        31 => 0x7f80_0000 | ((m & 1023) << 13),
+        _ => (m << 13) + (112 << 23),
+    };
+    f32::from_bits(bits | (u32::from(h & 0x8000) << 16))
 }
 
 const RELIEF: &str = "
@@ -34,6 +36,7 @@ const RELIEF: &str = "
 
 pub struct Bench {
     pub screen: Screen,
+    pub moving: bool,
     render: [u32; 2],
     color: Texture,
     exposure: Option<Texture>,
@@ -61,6 +64,7 @@ impl Bench {
         let out = TextureUsages::STORAGE_BINDING | TextureUsages::COPY_SRC;
         Some(Self {
             render,
+            moving: false,
             color: image(WIDE, render, copy),
             exposure: None,
             motion: image(MOTION, render, copy),
@@ -104,9 +108,13 @@ impl Bench {
 
     /// 每个绘制像素的灰度，参数是列和行。
     pub fn paint(&self, shade: impl Fn(u32, u32) -> f32) {
+        self.paint_rgba(|x, y| [shade(x, y); 4]);
+    }
+
+    pub fn paint_rgba(&self, shade: impl Fn(u32, u32) -> [f32; 4]) {
         let [w, h] = self.render;
         let texels: Vec<u16> = (0..w * h)
-            .flat_map(|i| [half(shade(i % w, i / w)); 4])
+            .flat_map(|i| shade(i % w, i / w).map(half))
             .collect();
         self.fill(&self.color, &texels, 8);
     }
@@ -214,7 +222,7 @@ impl Bench {
             motion: &self.motion,
             reactive: &self.reactive,
             result: &self.result,
-            // 镜头不动：只去掉本帧的抖动。
+            // 平移由输入运动表示，深度不变。矩阵只去掉本帧抖动。
             reprojection: glam::Mat4::from_translation(glam::Vec3::new(
                 -2. * jitter[0] / self.render[0] as f32,
                 2. * jitter[1] / self.render[1] as f32,
@@ -222,6 +230,7 @@ impl Bench {
             ))
             .to_cols_array(),
             jitter,
+            moving: self.moving,
             near: crate::view::NEAR,
             far: crate::view::FAR,
             fovy: 1.,
@@ -235,6 +244,14 @@ impl Bench {
 
     /// 读回结果的红色通道，按行排列。
     pub fn read(&self) -> Vec<f32> {
+        self.read_with(|p| unhalf(p[0]))
+    }
+
+    pub fn read_rgba(&self) -> Vec<[f32; 4]> {
+        self.read_with(|p| p.map(unhalf))
+    }
+
+    fn read_with<T>(&self, convert: impl Fn([u16; 4]) -> T) -> Vec<T> {
         let s = &self.screen;
         let to = TexelCopyBufferInfo {
             buffer: &self.readback,
@@ -249,13 +266,13 @@ impl Bench {
         s.queue.submit([encoder.finish()]);
         self.readback.slice(..).map_async(MapMode::Read, |_| {});
         s.device.poll(PollType::wait_indefinitely()).expect("读回");
-        let red = {
+        let pixels = {
             let data = self.readback.slice(..).get_mapped_range();
-            let texels: &[u16] = bytemuck::cast_slice(&data);
-            texels.iter().step_by(4).map(|h| unhalf(*h)).collect()
+            let texels: &[[u16; 4]] = bytemuck::cast_slice(&data);
+            texels.iter().copied().map(convert).collect()
         };
         self.readback.unmap();
-        red
+        pixels
     }
 
     /// 竖直渐变沿水平方向移动，画面其实不变。历史取错位置时会混进画面外的黑色。

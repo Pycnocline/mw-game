@@ -44,7 +44,8 @@ impl SettingsPage {
                     button(out, r, &crate::i18n::tr("settings.perf_btn"), hover, true)
                 }
                 Entry::Cell(Cell::Field(f)) => {
-                    if hover {
+                    let locked = s.upscale.locked(*f);
+                    if hover && !locked {
                         out.fill(r, SLOT_HOVER);
                     }
                     out.text(
@@ -52,7 +53,7 @@ impl SettingsPage {
                         r.y + 3.0,
                         label(*f),
                         TEXT_SIZE,
-                        TEXT,
+                        if locked { TEXT_DIM } else { TEXT },
                         Align::Left,
                     );
                     out.text(
@@ -60,10 +61,10 @@ impl SettingsPage {
                         r.y + 3.0,
                         s.value_text(*f),
                         TEXT_SIZE,
-                        ACCENT,
+                        if locked { TEXT_DIM } else { ACCENT },
                         Align::Right,
                     );
-                    if !Settings::is_toggle(*f) {
+                    if !locked && !Settings::is_toggle(*f) {
                         bar(out, Self::slider(r), s.fraction(*f), ACCENT_DIM);
                     }
                 }

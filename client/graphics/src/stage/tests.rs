@@ -107,3 +107,39 @@ fn own_upscaler_covers_other_backends_and_can_be_switched_to() {
         assert_eq!(run(Method::Own, &s.upscalers), Some(Method::Own));
     }
 }
+
+/// 无需真的等待 45 秒，分别覆盖窗口轮询和离屏等待。
+#[test]
+fn ai_timeout_falls_back_and_does_not_stick_to_the_next_selection() {
+    let size = [512, 512];
+    let Ok(s) = Screen::open(None, size, false, Method::General) else {
+        return;
+    };
+    let p = Passes::new(&s.device);
+    let mut stage = Stage::new(&s.device, size, s.output(), &p.layouts);
+    let recipe = || Recipe {
+        passes: p.layouts.clone(),
+        voxels: None,
+    };
+    for wait in [false, true] {
+        stage.set_quality(Quality {
+            method: Method::Ai,
+            ..ON
+        });
+        let (_send, receive) = std::sync::mpsc::channel();
+        stage.temporal = Temporal::Building(receive, Instant::now() - Duration::from_secs(60));
+        stage.advance(&s.device, &s.queue, &s.upscalers, recipe, wait);
+        assert_eq!(stage.refused(), Some("实验超分准备超时"));
+        assert_eq!(stage.method(), None);
+        stage.advance(&s.device, &s.queue, &s.upscalers, recipe, true);
+        assert!(stage.fit(&s.device, &s.queue, size));
+        assert_eq!(stage.method(), Some(Method::Own));
+        assert_eq!(stage.problem(), None);
+        stage.fail("自研也不可用".into());
+        assert_eq!(stage.problem(), Some("自研也不可用"));
+        assert!(!stage.fit(&s.device, &s.queue, size));
+        stage.set_quality(Quality::default());
+        assert_eq!(stage.refused(), None);
+        assert_eq!(stage.problem(), None);
+    }
+}

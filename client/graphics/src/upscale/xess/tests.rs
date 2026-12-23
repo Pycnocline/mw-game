@@ -44,6 +44,7 @@ fn inputs([color, depth, motion, reactive, result]: [&Texture; 5], reset: bool) 
         motion,
         reactive,
         result,
+        moving: false,
         reprojection: glam::Mat4::IDENTITY.to_cols_array(),
         jitter: [0.25, -0.125],
         near: crate::view::NEAR,

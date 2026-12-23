@@ -1,7 +1,7 @@
 //! 场景画到哪里、怎么放大：画质选择、后台编译和退回。
 //!
 //! 时域超分要另一套输出格式的管线。它们在工作线程里编译，编好之前继续用普通放大，
-//! 所以切换设置不会停住画面。任何一步失败都退回普通放大，并留下原因。
+//! 所以切换设置不会停住画面。首选失败时按算法回退，最后用普通放大并留下原因。
 use crate::blit::Blit;
 use crate::motion::Motion;
 use crate::pipeline::{Encoding, Output, PassLayouts, PassSet};
@@ -27,7 +27,7 @@ pub struct Quality {
     pub temporal: bool,
     /// 时域超分的锐化强度，0 到 1。
     pub sharpness: f32,
-    /// 时域超分用哪种算法；设备没有为它准备好时用通用的。
+    /// 时域超分首选算法。
     pub method: Method,
 }
 
@@ -80,7 +80,7 @@ type Built = Result<(Kit, Option<PipelineSet>), String>;
 /// 时域超分的准备情况。
 enum Temporal {
     Off,
-    Building(Receiver<Built>),
+    Building(Receiver<Built>, Instant),
     Ready(Box<Kit>),
     Failed(String),
 }
@@ -104,7 +104,7 @@ pub struct Stage {
     /// 窗口的格式和采样数。
     window: Output,
     temporal: Temporal,
-    /// 厂商算法中途失败的原因；有值时改用通用算法。
+    /// 首选算法未能启用的原因。
     refused: Option<String>,
     last: Option<Instant>,
 }
@@ -220,7 +220,7 @@ impl Stage {
         }
     }
 
-    /// 厂商算法中途失败、已改用通用算法的原因。
+    /// 首选算法失败后改用其他算法的原因。
     pub fn refused(&self) -> Option<&str> {
         self.refused.as_deref()
     }

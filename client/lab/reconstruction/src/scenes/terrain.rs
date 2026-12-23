@@ -19,7 +19,7 @@ pub(super) struct Terrain {
 
 impl Sequence {
     /// 按坐标取样，调整区块遍历顺序也不会重排植被。
-    fn noise(&self, x: i32, z: i32) -> u32 {
+    pub(super) fn noise(&self, x: i32, z: i32) -> u32 {
         let cell = (x as u32 as u64) << 32 | z as u32 as u64;
         let mut n = self.seed ^ cell.wrapping_mul(0x9e37_79b9_7f4a_7c15);
         n = (n ^ (n >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
@@ -123,7 +123,9 @@ impl Sequence {
                         let id = registry.lookup(name).expect("场景方块已登记");
                         chunk.set(base.offset([0, y, 0]).local(), id);
                     };
-                    if room {
+                    if self.extra {
+                        self.alternate(base.x, base.z, &mut put);
+                    } else if room {
                         self.room(base.x, base.z, &mut put);
                     } else {
                         self.outside(base.x, base.z, &mut put);

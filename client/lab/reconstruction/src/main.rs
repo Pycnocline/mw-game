@@ -2,24 +2,30 @@
 #![warn(missing_docs)]
 
 use mw_lab_reconstruction::{
-    export_route,
+    export_with,
     scenes::{Route, Scene, Split},
-    Settings,
+    Options, Settings,
 };
 use std::{env, path::Path};
 
 const USAGE: &str =
-    "用法：mw-lab-reconstruction 输出目录 train|validation 场景|all 基础种子 宽x高 帧数 4|16 [--motion|--stress]";
+    "用法：mw-lab-reconstruction 输出目录 train|validation 场景|all 基础种子 宽x高 帧数 4|16 [--motion|--stress] [--paired] [--extra]";
 
 fn run(args: &[String]) -> Result<(), String> {
-    let (args, route) = match args {
-        [.., flag] if flag == "--motion" => (&args[..args.len() - 1], Route::Motion),
-        [.., flag] if flag == "--stress" => (&args[..args.len() - 1], Route::Stress),
-        _ => (args, Route::Original),
-    };
-    let [root, split, scene, seed, size, frames, spp] = args else {
+    let [root, split, scene, seed, size, frames, spp, flags @ ..] = args else {
         return Err(USAGE.into());
     };
+    let mut route = Route::Original;
+    let mut options = Options::default();
+    for flag in flags {
+        match flag.as_str() {
+            "--motion" if route == Route::Original => route = Route::Motion,
+            "--stress" if route == Route::Original => route = Route::Stress,
+            "--paired" if !options.paired => options.paired = true,
+            "--extra" if !options.extra => options.extra = true,
+            _ => return Err(USAGE.into()),
+        }
+    }
     let split = match split.as_str() {
         "train" => Split::Train,
         "validation" => Split::Validation,
@@ -44,7 +50,7 @@ fn run(args: &[String]) -> Result<(), String> {
     }
     for s in Scene::ALL {
         if scene == "all" || s.name() == scene {
-            export_route(Path::new(root), settings, split, s, seed, route)?;
+            export_with(Path::new(root), settings, split, s, seed, route, options)?;
         }
     }
     Ok(())

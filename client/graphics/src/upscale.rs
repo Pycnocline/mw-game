@@ -4,6 +4,7 @@ use std::sync::Arc;
 use std::sync::Mutex;
 use wgpu::*;
 
+mod ai;
 #[cfg(test)]
 mod bench;
 mod dilate;
@@ -12,7 +13,9 @@ pub mod shared;
 
 #[cfg(test)]
 pub(crate) fn shader_sources() -> Vec<(String, String)> {
-    own::shader_sources()
+    let mut sources = own::shader_sources();
+    sources.extend(ai::sources());
+    sources
 }
 #[cfg(target_os = "macos")]
 pub(crate) mod system;
@@ -44,6 +47,8 @@ pub struct Inputs<'a> {
     pub sharpness: f32,
     /// 丢掉历史，从这一帧重新累积。
     pub reset: bool,
+    /// 相机的位置或朝向改变。子像素抖动和物体动画不算相机移动。
+    pub moving: bool,
 }
 
 /// 放大时顺带算好的中间结果，供插帧这类功能使用，只读。两张贴图都是绘制尺寸、单采样，
@@ -91,6 +96,8 @@ pub enum Method {
     Own,
     /// 厂商的 XeSS-SR；用不了时自动改用通用的。
     XessSr,
+    /// 实验性的两倍时域重建，使用本作画面训练的内置参数。
+    Ai,
 }
 
 /// 编译线程与渲染线程不能同时直接用图形队列时，靠它错开。
@@ -132,6 +139,7 @@ impl Source {
         match (wanted, self.vendor()) {
             (Method::XessSr, Some(_)) => Method::XessSr,
             (Method::Own, _) => Method::Own,
+            (Method::Ai, _) => Method::Ai,
             _ if self.general_missing(device).is_some() => Method::Own,
             _ => Method::General,
         }
@@ -188,7 +196,7 @@ pub fn open_device(
 /// 这台设备为什么用不了时域放大；`None` 表示有算法可用。
 pub fn missing(device: &Device, source: &Source, method: Method) -> Option<&'static str> {
     match source.method(device, method) {
-        Method::Own => own::Own::missing(source.backend),
+        Method::Ai | Method::Own => own::Own::missing(source.backend),
         Method::General | Method::XessSr => None,
     }
 }
@@ -207,6 +215,9 @@ pub fn create(
     if let (Method::XessSr, Some(library)) = (method, source.vendor()) {
         let made = xess::Xess::new(device, library.clone(), linear);
         return Ok((Box::new(made), Method::XessSr));
+    }
+    if method == Method::Ai {
+        return Ok((Box::new(ai::Ai::new(device, queue, linear)?), Method::Ai));
     }
     if method == Method::Own {
         return Ok((Box::new(own::Own::new(device, queue, linear)?), Method::Own));

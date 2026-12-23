@@ -42,6 +42,7 @@ impl SettingsPage {
             Some(Entry::Cell(Cell::Keys)) => Outcome::OpenKeys,
             Some(Entry::Cell(Cell::PadBinds)) => Outcome::OpenPadBinds,
             Some(Entry::Cell(Cell::PerfTest)) => Outcome::OpenPerf,
+            Some(Entry::Cell(Cell::Field(field))) if s.upscale.locked(*field) => Outcome::None,
             Some(Entry::Cell(Cell::Field(field))) if Settings::is_toggle(*field) => {
                 super::apply_toggle(*field, s);
                 Outcome::Changed
@@ -53,5 +54,37 @@ impl SettingsPage {
             }
             Some(Entry::Cell(Cell::Field(_))) | None => Outcome::None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::settings::Field;
+
+    #[test]
+    fn locked_ai_options_ignore_mouse_and_keyboard() {
+        let mut page = SettingsPage::default();
+        let mut s = Settings::from_json(r#"{"upscale":{"method":"ai"}}"#).unwrap();
+        let before = s.upscale;
+        let g = page.geo((960., 720.), &s);
+        for field in [Field::FrameGen, Field::Sharpness, Field::RenderScale] {
+            let index = page
+                .cells()
+                .iter()
+                .position(|c| *c == Cell::Field(field))
+                .unwrap();
+            let cell = page.cell_rect(&g, index).unwrap();
+            assert_eq!(
+                page.press(&g, (cell.x + 1., cell.y + 1.), &mut s),
+                Outcome::None
+            );
+            assert_eq!(page.dragging, None);
+            let mut focus = GridFocus::new(g.cols, page.cells().len(), true);
+            focus.index = index;
+            page.focus = Some(focus);
+            assert_eq!(page.confirm_focus(&mut s), Outcome::None);
+        }
+        assert_eq!(s.upscale, before);
     }
 }

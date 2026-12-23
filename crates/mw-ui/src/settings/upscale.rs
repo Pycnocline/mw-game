@@ -21,11 +21,14 @@ pub enum UpscaleMethod {
     Own,
     /// XeSS-SR，要玩家自己把库文件放到游戏旁边。
     XessSr,
+    /// 实验性时域模型，每边固定放大两倍。
+    Ai,
 }
 
 impl From<String> for UpscaleMethod {
     fn from(name: String) -> Self {
         match name.as_str() {
+            "ai" => Self::Ai,
             "general" => Self::General,
             "xess_sr" => Self::XessSr,
             _ => Self::Own,
@@ -84,9 +87,40 @@ impl Default for UpscaleSettings {
 }
 
 impl UpscaleSettings {
+    /// AI 只支持每边两倍放大。切走或关掉超分时恢复玩家原来的渲染比例。
+    pub fn ai_active(&self) -> bool {
+        self.method == UpscaleMethod::Ai && self.temporal != Some(false)
+    }
+
+    fn selected_scale(&self) -> Option<u8> {
+        if self.ai_active() {
+            Some(50)
+        } else {
+            self.scale
+        }
+    }
+
+    /// AI 不用旧算法的锐化和插帧。保留存盘值，切回旧算法时再用。
+    pub(crate) fn locked(&self, field: Field) -> bool {
+        match field {
+            Field::RenderScale => self.ai_active(),
+            Field::FrameGen | Field::Sharpness => self.method == UpscaleMethod::Ai,
+            _ => false,
+        }
+    }
+
+    /// 当前算法实际用的锐化强度。
+    pub fn sharpness(&self) -> f32 {
+        if self.locked(Field::Sharpness) {
+            0.
+        } else {
+            self.sharpness
+        }
+    }
+
     /// 实际用的渲染比例，百分比。
     pub fn scale(&self) -> u8 {
-        self.scale.unwrap_or(self.auto_scale)
+        self.selected_scale().unwrap_or(self.auto_scale)
     }
 
     /// 是否用时域超分补细节。玩家没选过时，比例低于 100 就打开；
@@ -100,6 +134,7 @@ impl UpscaleSettings {
     /// 替玩家打开抗锯齿时用自研的，它在哪种显卡上都能用。
     pub fn method(&self) -> UpscaleMethod {
         match self.method {
+            UpscaleMethod::Ai => UpscaleMethod::Ai,
             _ if self.temporal.is_none() && self.needs_smoothing => UpscaleMethod::Own,
             UpscaleMethod::XessSr if !self.xess_installed => UpscaleMethod::Own,
             method => method,
@@ -108,11 +143,14 @@ impl UpscaleSettings {
 
     /// 是否插帧。生成画面要用超分的运动信息，超分关着时不插。
     pub fn generating(&self) -> bool {
-        self.generate && self.temporal()
+        self.generate && self.temporal() && !self.locked(Field::FrameGen)
     }
 
     /// 打开插帧时连超分一起打开。
     pub(super) fn toggle_generate(&mut self) {
+        if self.locked(Field::FrameGen) {
+            return;
+        }
         self.generate = !self.generating();
         if self.generate && !self.temporal() {
             self.temporal = Some(true);
@@ -131,12 +169,13 @@ impl UpscaleSettings {
     pub(super) fn toggle_method(&mut self) {
         // 玩家动手选了算法，开关也跟着定下来，不再替他做主。
         let (on, now) = (self.temporal(), self.method());
-        self.temporal = Some(on);
         self.method = match now {
-            UpscaleMethod::General => UpscaleMethod::Own,
+            UpscaleMethod::General => UpscaleMethod::Ai,
+            UpscaleMethod::Ai => UpscaleMethod::Own,
             UpscaleMethod::Own if self.xess_installed => UpscaleMethod::XessSr,
             UpscaleMethod::Own | UpscaleMethod::XessSr => UpscaleMethod::General,
         };
+        self.temporal = Some(on || self.method == UpscaleMethod::Ai);
     }
 
     pub(super) fn clamped(mut self) -> Self {
@@ -153,19 +192,24 @@ impl UpscaleSettings {
     pub(super) fn fraction(&self, f: Field) -> Option<f32> {
         match f {
             Field::RenderScale => {
-                let step = self.scale.map_or(STEPS, |s| (s - SCALE.0) / SCALE.2);
+                let step = self
+                    .selected_scale()
+                    .map_or(STEPS, |s| (s - SCALE.0) / SCALE.2);
                 Some(f32::from(step) / f32::from(STEPS))
             }
             Field::Upscale => Some(f32::from(self.temporal())),
             Field::FrameGen => Some(f32::from(self.generating())),
             Field::UpscaleMethod => Some(f32::from(self.method() != UpscaleMethod::General)),
-            Field::Sharpness => Some(self.sharpness),
+            Field::Sharpness => Some(self.sharpness()),
             _ => None,
         }
     }
 
     /// 按滑块位置写入，返回字段是否归这里管。
     pub(super) fn set_fraction(&mut self, f: Field, t: f32) -> bool {
+        if self.locked(f) {
+            return true;
+        }
         match f {
             Field::RenderScale => {
                 let step = (t * f32::from(STEPS)).round() as u8;
@@ -180,7 +224,7 @@ impl UpscaleSettings {
 
     pub(super) fn value_text(&self, f: Field) -> Option<String> {
         match f {
-            Field::RenderScale => Some(match self.scale {
+            Field::RenderScale => Some(match self.selected_scale() {
                 Some(scale) => format!("{scale}%"),
                 None => crate::i18n::tr_args(
                     "settings.val.scale_auto",
@@ -198,10 +242,12 @@ impl UpscaleSettings {
                 (true, Some(live)) => live.brief(),
             }),
             Field::UpscaleMethod => Some(crate::i18n::tr(match self.method() {
+                UpscaleMethod::Ai => "settings.val.upscale_ai",
                 UpscaleMethod::General => "settings.val.upscale_general",
                 UpscaleMethod::Own => "settings.val.upscale_own",
                 UpscaleMethod::XessSr => "settings.val.upscale_xess",
             })),
+            Field::Sharpness if self.locked(f) => Some(crate::i18n::tr("settings.val.off")),
             Field::Sharpness => Some(format!("{}%", (self.sharpness * 100.0).round())),
             _ => None,
         }

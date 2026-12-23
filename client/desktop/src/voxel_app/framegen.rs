@@ -9,7 +9,7 @@ use mw_graphics::framegen::{
     Extrapolator, FrameGenerator, MetalFxInterpolator, Mode, Presented, State,
 };
 use mw_graphics::Renderer;
-use mw_ui::settings::FrameGenLive;
+use mw_ui::settings::{FrameGenLive, UpscaleMethod};
 use screen::{Plan, Screen};
 use std::time::{Duration, Instant};
 use sweep::Sweep;
@@ -88,8 +88,8 @@ fn apply(on: bool, gpu: &mut Renderer) -> Result<(), String> {
 impl Play {
     /// 现在要不要插帧：测试时临时改过的优先，否则看设置。
     pub(super) fn wants_generation(&self) -> bool {
-        let setting = self.vui.ui.ui.settings.upscale.generating();
-        self.overlay.gen_test.wants(setting)
+        let u = &self.vui.ui.ui.settings.upscale;
+        u.method() != UpscaleMethod::Ai && self.overlay.gen_test.wants(u.generating())
     }
 
     /// 装上或撤掉插帧。
@@ -103,7 +103,9 @@ impl Play {
     pub(super) fn pace_generation(&mut self) -> u32 {
         let settings = &self.vui.ui.ui.settings;
         let (setting, user) = (settings.upscale.generating(), settings.fps_cap);
-        if self.overlay.gen_test.apply_flip(setting) {
+        if settings.upscale.method() == UpscaleMethod::Ai {
+            self.overlay.gen_test.cancel_flip();
+        } else if self.overlay.gen_test.apply_flip(setting) {
             self.apply_quality();
         }
         if let Some(why) = self.gpu.frame_generation_problem().map(str::to_owned) {
@@ -224,7 +226,13 @@ impl Play {
         if let Some(hz) = self.generation.hz {
             parts.push(tr_args("desk.hud.dbg_screen", &[("hz", &hz.to_string())]));
         }
-        parts.push(tr("desk.hud.dbg_framegen_keys"));
+        parts.push(tr(
+            if self.vui.ui.ui.settings.upscale.method() == UpscaleMethod::Ai {
+                "desk.hud.dbg_framegen_ai"
+            } else {
+                "desk.hud.dbg_framegen_keys"
+            },
+        ));
         parts.join(" · ")
     }
 

@@ -1,5 +1,6 @@
 //! 按机位把一种画质拍完：先走动，再站定。
 
+use super::Shot;
 use glam::Vec3;
 use mw_graphics::framegen::Extrapolator;
 use mw_graphics::Renderer;
@@ -36,30 +37,29 @@ pub fn tagged(path: &Path, tag: &str) -> PathBuf {
 pub fn take(
     gpu: &mut Renderer,
     (at, cubes): (&VistaView, &[Cube]),
-    size: [u32; 2],
+    shot: Shot,
     steps: u32,
-    temporal: bool,
     path: &Path,
 ) -> Result<(), String> {
     if steps > 0 {
         // 不带历史的画法只画要存的那几帧。
-        let first = if temporal { steps } else { KEPT - 1 };
-        let generate = temporal && std::env::var_os("MW_FRAMEGEN").is_some();
+        let first = if shot.temporal { steps } else { KEPT - 1 };
+        let generate = shot.temporal && std::env::var_os("MW_FRAMEGEN").is_some();
         if generate {
             gpu.set_frame_generator(|device| Box::new(Extrapolator::new(device)))?;
         }
-        walk(gpu, (at, cubes), size, (first, 0.), path, "")?;
+        walk(gpu, (at, cubes), shot, (first, 0.), path, "")?;
         if generate {
             gpu.remove_frame_generator();
-            walk(gpu, (at, cubes), size, (first, 0.5), path, "-true")?;
+            walk(gpu, (at, cubes), shot, (first, 0.5), path, "-true")?;
         }
     }
     // 离屏时只有要存图才真的画，所以热身的几帧也存，随后被盖掉。
     // 时域放大要攒够样本，静止多画几帧；别的画法一帧就够。
-    for ahead in (1..=if temporal { SETTLED } else { 0 }).rev() {
-        draw(gpu, (at, cubes), size, (0., ahead as f32), path)?;
+    for ahead in (1..=if shot.temporal { SETTLED } else { 0 }).rev() {
+        draw(gpu, (at, cubes), shot, (0., ahead as f32), path)?;
     }
-    draw(gpu, (at, cubes), size, (0., 0.), path)
+    draw(gpu, (at, cubes), shot, (0., 0.), path)
 }
 
 /// 走最后 `first` 帧，存下末尾几张，文件名后面加 `tag`；整条路往前挪 `shift` 帧。
@@ -67,7 +67,7 @@ pub fn take(
 fn walk(
     gpu: &mut Renderer,
     (at, cubes): (&VistaView, &[Cube]),
-    size: [u32; 2],
+    shot: Shot,
     (first, shift): (u32, f32),
     path: &Path,
     tag: &str,
@@ -77,7 +77,7 @@ fn walk(
         let kept = left < KEPT;
         let ahead = (SETTLED + 1 + left) as f32 - shift;
         let save = if kept { &file } else { path };
-        draw(gpu, (at, cubes), size, (left as f32 - shift, ahead), save)?;
+        draw(gpu, (at, cubes), shot, (left as f32 - shift, ahead), save)?;
         if kept && gpu.generating() {
             gpu.save_generated(&tagged(path, &format!("-{left}-made")))?;
         }
@@ -112,25 +112,9 @@ pub fn camera<'a>(at: &VistaView, cubes: &'a [Cube], (left, ahead): (f32, f32)) 
 fn draw(
     gpu: &mut Renderer,
     (at, cubes): (&VistaView, &[Cube]),
-    size: [u32; 2],
+    shot: Shot,
     moment: (f32, f32),
     save: &Path,
 ) -> Result<(), String> {
-    render(gpu, &camera(at, cubes, moment), size, save)
-}
-
-pub fn render(
-    gpu: &mut Renderer,
-    frame: &Frame<'_>,
-    size: [u32; 2],
-    save: &Path,
-) -> Result<(), String> {
-    let ctx = egui::Context::default();
-    let points = egui::vec2(size[0] as f32, size[1] as f32);
-    let raw = egui::RawInput {
-        screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, points)),
-        ..Default::default()
-    };
-    let full = ctx.run_ui(raw, |_| {});
-    gpu.draw(frame, &ctx, full, Some(save))
+    shot.render(gpu, &camera(at, cubes, moment), save)
 }

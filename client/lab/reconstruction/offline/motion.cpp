@@ -32,7 +32,8 @@ inline float sq(float x) { return x * x; }
 inline float kernel(float d2, float sigma) { return std::exp(-0.5f * d2 / sq(sigma)); }
 
 // 每帧每个输入像素只做一次曝光变换，随后按几何位置聚合原始样本。
-extern "C" int gather(int w, int h, int n, const Pixel **frames, const Pose *pose, float *out) try {
+template<bool sparse>
+static int collect(int w, int h, int n, const Pixel **frames, const Pose *pose, float *out) try {
     std::vector<Pixel> stack(n * w * h);
     for (int i = 0; i < n; i++) {
         const auto &v = pose[i];
@@ -66,6 +67,51 @@ extern "C" int gather(int w, int h, int n, const Pixel **frames, const Pose *pos
                 int bx = (int)std::floor(rx - .5f), by = (int)std::floor(ry - .5f);
                 auto &g = grid[py * w + px];
                 float speed = std::sqrt(sq(g.mx) + sq(g.my));
+                if (sparse && i >= 2) {
+                    // 旧帧只找最接近的子像素，不重复读取其余三个远处样本。
+                    float rel = std::abs(g.depth - depth) / max(.025f, depth);
+                    if ((rel > .4f && (constraint > .3f || sky)) ||
+                        (g.depth < .55f * depth && v.moving > .5f))
+                        break;
+                    float visible = 1.f / (1.f + sq(rel * 2.5f));
+                    float reaction = max(0.f, 1 - g.reaction);
+                    float gate = live * (1 - .82f * g.reaction);
+                    float sx = px + .5f - rx, sy = py + .5f - ry;
+                    float d2 = sx * sx + sy * sy;
+                    float guard = max(constraint, sky ? 1.f : 0.f);
+                    float strict = sky ? float(g.depth > 1.5f * v.far) : 1.f / (1.f + sq(rel / .105f));
+                    float agree = (.2f + .8f * visible) * (1 - guard) + strict * guard;
+                    float broad = std::exp(-5.555556f * d2);
+                    float weight = shortLive * visible * broad;
+                    total[1].total += weight;
+                    float safe[3];
+                    for (int k = 0; k < 3; k++) {
+                        float bounded = clamp(g.c[k], low[k] - .035f, high[k] + .035f);
+                        total[1].rgb[k] += bounded * weight;
+                        safe[k] = bounded;
+                    }
+                    float mass = gate * agree;
+                    float sharp = std::exp(-10.521f * d2);
+                    total[2].add(safe, mass * sharp, sx, sy);
+                    float box = clamp((.34f - std::abs(sx)) * 5.555556f, 0.f, 1.f) *
+                                clamp((.34f - std::abs(sy)) * 5.555556f, 0.f, 1.f);
+                    total[3].add(safe, mass * (box + .035f * broad), sx, sy);
+                    float z = g.depth >= 1.5f * v.far
+                                ? 1.f
+                                : (v.far - v.near * v.far / g.depth) / (v.far - v.near);
+                    float scale = v.zx * (2 * (px + .5f) / w - 1) + v.zy * (1 - 2 * (py + .5f) / h) +
+                                  v.zz * (z - 1) + v.zw;
+                    if (scale <= 0.f)
+                        break;
+                    depth = z >= 1 ? 2 * v.far : g.depth * scale;
+                    shortLive *= .80f * reaction * min(1.f, 4 * visible);
+                    live *= (speed < .002f ? .999f : .927f) * reaction * min(1.f, 12 * visible);
+                    live *= 1 - .42f * constraint;
+                    shortLive *= 1 - .40f * constraint;
+                    ax += g.mx;
+                    ay += g.my;
+                    continue;
+                }
                 if (!i) {
                     move = speed;
                     sky = g.depth >= 1.5f * v.far;
@@ -176,4 +222,13 @@ extern "C" int gather(int w, int h, int n, const Pixel **frames, const Pose *pos
 } catch (const std::exception &) {
     // 临时栈的长度或分配失败由调用方报告，异常不得穿过外部函数边界。
     return -1;
+}
+
+// 保留原有入口。采样方式在编译时确定，完整窗口无需在每个像素内切换模式。
+extern "C" int gather(int w, int h, int n, const Pixel **frames, const Pose *pose, float *out) {
+    return collect<false>(w, h, n, frames, pose, out);
+}
+
+extern "C" int gather_sparse(int w, int h, int n, const Pixel **frames, const Pose *pose, float *out) {
+    return collect<true>(w, h, n, frames, pose, out);
 }

@@ -22,6 +22,11 @@ impl GenTest {
         self.flip = true;
     }
 
+    /// 当前算法没有插帧指引，丢弃这次按键，不影响帧率锁和之前的选择。
+    pub fn cancel_flip(&mut self) {
+        self.flip = false;
+    }
+
     /// 取走请求。`setting` 是设置里的开关。返回真表示刚改过。
     pub fn apply_flip(&mut self, setting: bool) -> bool {
         let asked = std::mem::take(&mut self.flip);
@@ -82,6 +87,9 @@ mod tests {
         assert!(t.apply_flip(true) && !t.wants(true));
         t.flip();
         assert!(t.apply_flip(true) && t.wants(true) && t.active());
+        t.flip();
+        t.cancel_flip();
+        assert!(!t.apply_flip(false) && t.wants(false));
         t.stop();
         assert!(!t.active());
     }

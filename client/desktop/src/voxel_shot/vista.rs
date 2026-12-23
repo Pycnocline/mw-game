@@ -2,6 +2,7 @@
 //!
 //! 存档目录名就是景观标识。`MW_SIZE=宽x高` 改画面大小，默认 1920x1080。
 //! `MW_UPSCALE=own:67` 用自研的时域放大、每边按 67% 绘制，`general` 是通用的，比例 100 只抗锯齿；
+//! `ai` 和 `ai:50` 都是实验性两倍超分；不支持插帧，遇到算法回退时拒绝出图。
 //! 逗号隔开几种就各拍一遍，文件名后面加上算法和比例。
 //! `MW_STEPS=24` 先平移加转头走这么多帧再到机位，最后四帧各存一张（`路径-3.png` 到 `路径-0.png`），看移动时的画质；
 //! 站定后再拍 `路径.png`。`MW_TURN=3` 改成每帧转 3 度。
@@ -17,13 +18,14 @@ use super::view;
 use glam::Vec3;
 use mw_graphics::grid::Tracing;
 use mw_graphics::voxel::pack::Tier;
-use mw_graphics::{Quality, Renderer, UpscaleMethod};
+use mw_graphics::{Quality, Renderer};
 use mw_play::{Vista, VistaView, VoxelGame};
 use mw_player::FrameInput;
 use mw_radiance::Detail;
 use mw_scene::scene::Cube;
 use mw_scene::voxel::{mood::Mood, rain::RainCover};
 use mw_stream::{LodRing, StreamConfig};
+use quality::{quality, Shot};
 use std::path::Path;
 use std::time::{Duration, Instant};
 pub use take::tagged;
@@ -34,6 +36,7 @@ mod film;
 mod pairs;
 #[cfg(feature = "reconstruction")]
 pub(super) use pairs::check_dispatch;
+mod quality;
 mod take;
 
 /// 等区块加载完的上限；视距比平常远得多。
@@ -78,23 +81,6 @@ fn tracing() -> Option<Tracing> {
         rays: parts.next().flatten().unwrap_or(usual.rays),
         lamps: parts.next().flatten().unwrap_or(usual.lamps),
         ..usual
-    })
-}
-
-/// `MW_UPSCALE` 里的一项：算法名加每边的百分比。
-fn quality(text: &str) -> Result<Quality, String> {
-    let (name, scale) = text.split_once(':').unwrap_or((text, "100"));
-    let method = match name {
-        "own" => UpscaleMethod::Own,
-        "general" => UpscaleMethod::General,
-        _ => return Err(format!("MW_UPSCALE 的算法应为 own 或 general：{name}")),
-    };
-    let percent: f32 = scale.parse().map_err(|_| "MW_UPSCALE 的比例要是数字")?;
-    Ok(Quality {
-        scale: percent / 100.,
-        temporal: true,
-        sharpness: 0.,
-        method,
     })
 }
 
@@ -256,9 +242,9 @@ pub fn shoot(
             Ok(text) => quality(&text)?,
             Err(_) => Quality::default(),
         };
-        gpu.set_quality(quality);
+        let shot = Shot::new(&mut gpu, size, quality);
         let parts = (&mut gpu, &mut game, &mut weather);
-        return film.shoot(parts, at, size, quality.temporal, path);
+        return film.shoot(parts, at, shot, path);
     }
     let cubes = carts(&game);
     // 机器造型、掉落物和生物也定格在这一刻。
@@ -269,15 +255,8 @@ pub fn shoot(
         return export.run(&mut gpu, &cubes, size);
     }
     let mut shoot = |quality: Quality, tag: &str| {
-        gpu.set_quality(quality);
-        take(
-            &mut gpu,
-            (at, &cubes),
-            size,
-            steps,
-            quality.temporal,
-            &tagged(path, tag),
-        )
+        let shot = Shot::new(&mut gpu, size, quality);
+        take(&mut gpu, (at, &cubes), shot, steps, &tagged(path, tag))
     };
     match std::env::var("MW_UPSCALE") {
         Ok(list) if list.contains(',') => list

@@ -3,6 +3,8 @@
 //! 光影档位：开局按设置或启动参数选，游戏里改设置当场换。启用不了时临时用低一档
 //! （最高、高、低、标准）并提示；保存的档位不改，下次启动照原样再试。
 
+mod status;
+
 use super::Play;
 use crate::voxel_view as view;
 use mw_graphics::{voxel::pack::Tier, Quality, Renderer, UpscaleMethod};
@@ -20,7 +22,7 @@ pub(super) struct Shaders {
     /// 已经提示过超分用不了，重新打开超分前不再提示。
     warned: bool,
     /// 已经提示过所选的超分方式用不了。
-    refusal_shown: bool,
+    refusal_shown: Option<UpscaleMethod>,
     /// 这次运行里超分用不了，“自动”比例不再降，否则只剩发糊的普通放大。
     unavailable: bool,
     /// “自动”渲染比例的判断。
@@ -85,6 +87,7 @@ fn named(tier: Tier) -> ShaderTier {
 /// 设置里的超分方式对应渲染器的哪种算法。
 pub(super) fn method(settings: &Settings) -> UpscaleMethod {
     match settings.upscale.method() {
+        settings::UpscaleMethod::Ai => UpscaleMethod::Ai,
         settings::UpscaleMethod::General => UpscaleMethod::General,
         settings::UpscaleMethod::Own => UpscaleMethod::Own,
         settings::UpscaleMethod::XessSr => UpscaleMethod::XessSr,
@@ -138,7 +141,7 @@ impl Shaders {
             roomy: 0,
             auto: Default::default(),
             warned: false,
-            refusal_shown: false,
+            refusal_shown: None,
             unavailable: false,
         })
     }
@@ -227,66 +230,10 @@ impl Play {
         self.gpu.set_quality(Quality {
             scale: f32::from(u.scale()) / 100.,
             temporal,
-            sharpness: u.sharpness,
+            sharpness: u.sharpness(),
             method: method(&self.vui.ui.ui.settings),
         });
         self.apply_generation();
-    }
-
-    /// 每帧看一眼超分有没有启用失败。只在玩家自己打开时提示，且只提示一次；
-    /// 设置保留，换台电脑或驱动后仍可用。
-    pub(super) fn watch_quality(&mut self) {
-        let settings = &self.vui.ui.ui.settings;
-        let asked = settings.upscale.temporal == Some(true);
-        let automatic = settings.upscale.scale.is_none();
-        if automatic && !self.shaders.unavailable && self.gpu.render_size().1.is_some() {
-            self.shaders.unavailable = true;
-            self.apply_quality();
-            return;
-        }
-        // 玩家自己选了比例时的耗时说明不了原生分辨率有多慢。
-        let slow = |ms| automatic && self.shaders.auto.observe(ms);
-        if self.gpu.gpu_ms().is_some_and(slow) {
-            self.apply_quality();
-            return;
-        }
-        let vendor = method(settings) == UpscaleMethod::XessSr;
-        if vendor && !self.shaders.refusal_shown && self.gpu.upscale_refused().is_some() {
-            self.shaders.refusal_shown = true;
-            self.set_notice(mw_ui::i18n::tr("desk.upscale.xess_unavailable"));
-        }
-        if !asked || self.shaders.warned || self.gpu.render_size().1.is_none() {
-            return;
-        }
-        self.shaders.warned = true;
-        self.set_notice(mw_ui::i18n::tr("desk.upscale.unavailable"));
-    }
-
-    /// F3 里的一行：场景实际绘制的尺寸，以及超分是否真的在用。
-    pub(super) fn resolution_line(&self) -> String {
-        let ([w, h], problem) = self.gpu.render_size();
-        let used = self.gpu.upscale_method();
-        let state = if used == Some(UpscaleMethod::XessSr) {
-            "xess"
-        } else if used == Some(UpscaleMethod::Own) {
-            "own"
-        } else if self.gpu.upscaling() {
-            "on"
-        } else if problem.is_some() {
-            "failed"
-        } else if self.vui.ui.ui.settings.upscale.temporal() {
-            "waiting"
-        } else {
-            "off"
-        };
-        mw_ui::i18n::tr_args(
-            "desk.hud.dbg_scene",
-            &[
-                ("w", &w.to_string()),
-                ("h", &h.to_string()),
-                ("up", &mw_ui::i18n::tr(&format!("desk.hud.upscale.{state}"))),
-            ],
-        )
     }
 }
 

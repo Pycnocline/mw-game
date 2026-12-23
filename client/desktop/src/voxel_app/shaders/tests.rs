@@ -23,3 +23,12 @@ fn a_failed_tier_steps_down_one_at_a_time() {
     assert_eq!(steps(High), [High, Low, Standard]);
     assert_eq!(steps(Low), [Low, Standard]);
 }
+
+#[test]
+fn ai_is_explicit_and_uses_half_resolution() {
+    let settings = Settings::from_json(r#"{"upscale":{"method":"ai","scale":80}}"#).unwrap();
+    assert_eq!(method(&settings), UpscaleMethod::Ai);
+    assert!(settings.upscale.temporal());
+    assert_eq!(settings.upscale.scale(), 50);
+    assert_eq!(settings.upscale.sharpness(), 0.);
+}

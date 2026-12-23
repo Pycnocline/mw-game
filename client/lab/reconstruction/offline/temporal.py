@@ -12,13 +12,15 @@ from still import Still
 class Reconstruction:
     """每段新建一个实例。首帧只由当前输入重建，收到重置信号立即清空。"""
 
-    def __init__(self, networks):
+    def __init__(self, networks, length=16, sparse=False):
         self.net = networks
+        self._length = length
+        self._sparse = sparse
         self._reset()
 
     def _reset(self):
         self.still = Still()
-        self.motion = History(16)
+        self.motion = History(self._length, self._sparse)
         self.last = self.rgb = self.guides = None
         self.fixed = True
         self.age = 0
@@ -39,14 +41,19 @@ class Reconstruction:
         return rgb
 
     @torch.inference_mode()
-    def __call__(self, frame):
-        """只接收低分输入与引导通道，按顺序调用。"""
+    def __call__(self, frame, base=None):
+        """按顺序提供低分输入与引导通道。仅显式实现 prepare 的模型可以使用额外输入。"""
+        prepare = getattr(self.net, "prepare", None)
+        if prepare is None and base is not None:
+            raise ValueError("重建分支禁止输入通用图")
+        if hasattr(self.net, "validate_base"):
+            self.net.validate_base(frame, base)
         m = frame.info
         if m["reset"] or (
             self.last
             and (
                 frame.display != self.last.display
-                or any(m[k] != self.last.info[k] for k in ("near", "far"))
+                or any(m.get(k) != self.last.info.get(k) for k in ("near", "far", "fovy"))
             )
         ):
             self._reset()
@@ -55,18 +62,18 @@ class Reconstruction:
             self.ratio = m["exposure"] / self.last.info["exposure"]
             if same != self.fixed:
                 self.age = 0
+                self.still = Still()
+                self.motion = History(self._length, self._sparse)
                 if same:
-                    self.still = Still()
                     self.still(self.last)
                     self.age = 1
-                    self.motion = History(16)
                 else:
-                    self.motion = History(16)
-                    # 预热几何采样，切换后不沿用静止滤波器的同屏颜色。
-                    self.motion(self.last)
-                    self.still = Still()
+                    # 仅预热几何采样，不沿用静止滤波器的同屏颜色。
+                    self.motion.prime(self.last)
                 self.fixed = same
         x = (self.still if self.fixed else self.motion)(frame)
+        if prepare is not None:
+            x = prepare(frame, x, base)
         net = self.net.still if self.fixed else self.net.motion
         rgb = net(torch.from_numpy(x).permute(2, 0, 1)[None])[0].permute(1, 2, 0).numpy()
         if self.fixed and self.last:

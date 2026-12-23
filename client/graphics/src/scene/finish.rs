@@ -122,6 +122,8 @@ impl Renderer {
             motion: &images.motion.texture,
             reactive: &images.reactive.texture,
             result: &images.result.texture,
+            moving: step.reprojection.eye[..3] != step.reprojection.eye_was[..3]
+                || step.reprojection.now != step.reprojection.was,
             reprojection: step.reprojection.world,
             jitter: step.jitter.to_array(),
             near: NEAR,
