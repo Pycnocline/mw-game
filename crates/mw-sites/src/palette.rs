@@ -131,6 +131,8 @@ pub struct BlockPalette {
     pub huts: crate::hut_mats::HutMats,
     /// Tier 1B 高塔与纵深地标专用方块表。
     pub towers: crate::tower_mats::TowerMats,
+    /// Tier 1A 五类生态适应村庄专用方块表。
+    pub villages: crate::village_mats::VillageMats,
     /// 18 种生态的材质主题，下标与 `Biome::ALL` 一一对应。
     themes: [BiomeTheme; 18],
     /// 遗迹砖（供地牢/遗迹主题覆写）。
@@ -183,6 +185,13 @@ impl BlockPalette {
         let huts = crate::hut_mats::HutMats::from_lookup(base, cobble, planks, lantern, &lookup);
         let towers =
             crate::tower_mats::TowerMats::from_lookup(base, cobble, planks, lantern, &lookup);
+        let villages = crate::village_mats::VillageMats::from_lookup(
+            base,
+            cobble,
+            huts.bed,
+            huts.cloth_white,
+            &lookup,
+        );
         let themes = build_themes(base, cobble, planks, lantern, torch, campfire);
         Self {
             air: base.air,
@@ -206,6 +215,7 @@ impl BlockPalette {
             env,
             huts,
             towers,
+            villages,
             themes,
             ruin_brick,
             ruin_brick_cracked,

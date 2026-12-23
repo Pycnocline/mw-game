@@ -5,6 +5,7 @@
 use crate::plan::{ExclusionSet, Tier};
 use crate::sieve::{sites_in_padded_rect, PlanCtx, PlannedSite};
 use crate::towers::{TowerArchetype, TowerParams};
+use crate::villages::VillageArchetype;
 use mw_worldgen::climate::ClimateSource;
 use mw_worldgen::terrain::HeightSource;
 
@@ -34,6 +35,45 @@ pub struct SiteSummary {
     pub bounds: [[i64; 3]; 2],
     /// 粗粒度长方体剪影代理（均落在 `bounds` 内）。
     pub silhouette: Vec<CoarseBox>,
+}
+
+fn village_silhouette(
+    site: &PlannedSite,
+    clamp_box: impl Fn([i64; 3], [i64; 3], u8) -> CoarseBox,
+) -> Vec<CoarseBox> {
+    let [ax, ay, az] = site.anchor;
+    match VillageArchetype::from_u16(site.archetype) {
+        Some(VillageArchetype::TerracedHamlet) => vec![
+            clamp_box([ax - 4, ay - 2, az - 4], [ax + 4, ay, az + 4], 0),
+            clamp_box([ax - 2, ay + 1, az - 2], [ax + 2, ay + 4, az + 2], 1),
+            clamp_box([ax - 2, ay + 5, az - 2], [ax + 2, ay + 6, az + 2], 2),
+        ],
+        Some(VillageArchetype::RiverBoardwalk) => vec![
+            clamp_box([ax - 6, ay - 1, az + 2], [ax + 6, ay + 3, az + 4], 1),
+            clamp_box([ax - 3, ay + 1, az - 3], [ax, ay + 8, az], 2),
+            clamp_box([ax - 3, ay + 9, az - 3], [ax, ay + 9, az], 3),
+        ],
+        Some(VillageArchetype::OasisRingwell) => vec![
+            clamp_box([ax - 4, ay - 1, az - 4], [ax + 4, ay, az + 4], 0),
+            clamp_box([ax - 5, ay + 1, az - 5], [ax - 3, ay + 7, az - 3], 2),
+            clamp_box([ax - 5, ay + 8, az - 5], [ax - 3, ay + 8, az - 3], 5),
+        ],
+        Some(VillageArchetype::TundraHearthcamp) => vec![
+            clamp_box([ax - 4, ay - 1, az - 4], [ax + 4, ay, az + 4], 0),
+            clamp_box([ax + 1, ay + 1, az - 3], [ax + 3, ay + 4, az - 1], 1),
+            clamp_box([ax - 2, ay + 1, az - 2], [ax + 2, ay + 2, az + 2], 3),
+        ],
+        Some(VillageArchetype::CliffGallery) => vec![
+            clamp_box([ax - 9, ay - 2, az - 6], [ax + 9, ay + 15, az - 4], 0),
+            clamp_box([ax - 8, ay + 5, az - 3], [ax + 8, ay + 6, az - 1], 1),
+            clamp_box([ax - 2, ay + 1, az - 2], [ax + 2, ay + 5, az + 2], 2),
+        ],
+        None => vec![
+            clamp_box([ax - 4, ay - 1, az - 4], [ax + 4, ay, az + 4], 0),
+            clamp_box([ax - 3, ay + 1, az - 3], [ax + 3, ay + 4, az + 3], 1),
+            clamp_box([ax - 3, ay + 5, az - 3], [ax + 3, ay + 5, az + 3], 2),
+        ],
+    }
 }
 
 fn tower_silhouette(
@@ -174,11 +214,7 @@ fn build_silhouette(site: &PlannedSite) -> Vec<CoarseBox> {
             clamp_box([ax - 5, ay + 1, az - 5], [ax + 5, ay + 7, az + 5], 1),
             clamp_box([ax - 5, ay + 8, az - 5], [ax + 5, ay + 8, az + 5], 2),
         ],
-        Tier::Village => vec![
-            clamp_box([ax - 4, ay - 1, az - 4], [ax + 4, ay, az + 4], 0),
-            clamp_box([ax - 3, ay + 1, az - 3], [ax + 3, ay + 4, az + 3], 1),
-            clamp_box([ax - 3, ay + 5, az - 3], [ax + 3, ay + 5, az + 3], 2),
-        ],
+        Tier::Village => village_silhouette(site, clamp_box),
         Tier::Tower => tower_silhouette(site, clamp_box),
         Tier::Dungeon => vec![
             clamp_box([ax - 4, ay - 6, az - 4], [ax + 4, ay - 1, az + 4], 1),

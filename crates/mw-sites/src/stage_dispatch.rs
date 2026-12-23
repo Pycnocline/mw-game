@@ -1,5 +1,7 @@
 //! `SiteStage` 站点命中分发与空区块路网/微点栅格化辅助。
 
+use crate::cache::SiteCache;
+use crate::compile::{ChunkOp, CompiledSite};
 use crate::foundation::footprint_relief;
 use crate::huts::waymarker::{build_waymarker_ops, waymarker_in_cell, WAYMARKER_CELL};
 use crate::huts::{build_hut_ops, hut_age_profile, HutArchetype};
@@ -7,12 +9,13 @@ use crate::ir::Pass;
 use crate::palette::BlockPalette;
 use crate::plan::{ExclusionSet, Tier};
 use crate::roads::{apply_roads_in_chunk, ConnectorPlan};
-use crate::settlement::build_settlement_ops;
 use crate::sieve::PlannedSite;
 use crate::towers::{build_tower_ops, tower_age_profile, TowerArchetype};
+use crate::villages::{build_village_output, village_age_profile, VillageArchetype};
 use crate::weather::{apply_safety_to_chunk, weather_ops, WeatherCtx};
 use mw_worldgen::access::SIZE;
 use mw_worldgen::{ChunkAccess, GenCtx};
+use std::collections::BTreeMap;
 
 pub(crate) fn apply_empty_chunk(
     ctx: &GenCtx<'_>,
@@ -62,6 +65,7 @@ pub(crate) fn try_apply_special_site(
     ctx: &GenCtx<'_>,
     site: &PlannedSite,
     palette: &BlockPalette,
+    cache: &SiteCache,
     chunk: &mut dyn ChunkAccess,
 ) -> bool {
     let (ox, oy, oz) = chunk.origin();
@@ -73,12 +77,44 @@ pub(crate) fn try_apply_special_site(
     let [bmin, bmax] = site.bounds;
     if site.tier == Tier::Village {
         if bmin[1] < oy + SIZE && bmax[1] >= oy {
-            for op in build_settlement_ops(ctx.seed, site, ctx.height, palette) {
+            let compiled = cache.compiled(ctx.seed, site.id, || {
+                let v = build_village_output(ctx.seed, site, ctx.height, palette);
+                let wctx = WeatherCtx {
+                    seed: ctx.seed,
+                    age: village_age_profile(site.id),
+                    biome: site.metrics.dominant_biome,
+                    underground: false,
+                    protected: &v.protected,
+                    fire_sources: &v.fires,
+                };
+                let mut wops = weather_ops(&wctx, &v.ops, palette);
+                wops.retain(|op| !v.protected.contains(&op.world));
+                let mut buckets: BTreeMap<(i64, i64, i64), Vec<ChunkOp>> = BTreeMap::new();
+                for op in v.ops.into_iter().chain(wops) {
+                    let key = (
+                        op.world[0].div_euclid(SIZE),
+                        op.world[1].div_euclid(SIZE),
+                        op.world[2].div_euclid(SIZE),
+                    );
+                    buckets.entry(key).or_default().push(op);
+                }
+                for ops in buckets.values_mut() {
+                    ops.sort_by_key(|op| (op.pass, op.world[1], op.world[2], op.world[0]));
+                }
+                CompiledSite {
+                    id: site.id,
+                    tier: site.tier,
+                    buckets,
+                }
+            });
+            for op in compiled.bucket(ox, oy, oz) {
                 if in_chunk(op.world) {
                     chunk.set(op.world[0], op.world[1], op.world[2], op.block);
                 }
             }
-            apply_safety_to_chunk(chunk, palette, site.bounds, false, false);
+            let allow_water = VillageArchetype::from_u16(site.archetype)
+                .is_none_or(VillageArchetype::allows_water);
+            apply_safety_to_chunk(chunk, palette, site.bounds, false, allow_water);
         }
         return true;
     }

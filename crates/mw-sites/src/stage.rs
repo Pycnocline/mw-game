@@ -168,7 +168,7 @@ impl Stage for SiteStage {
             }
         }
         for site in hits {
-            if try_apply_special_site(ctx, site, &self.palette, chunk) {
+            if try_apply_special_site(ctx, site, &self.palette, &self.cache, chunk) {
                 continue;
             }
             let [bmin, bmax] = site.bounds;

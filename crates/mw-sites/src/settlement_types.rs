@@ -3,7 +3,6 @@
 pub use crate::ir::{MarkerKind, PlotMeta, PlotZone, Rot4, Tag, VillageBlueprintMeta};
 use crate::metrics::Dir4;
 use crate::sieve::PlannedSite;
-use mw_worldgen::biome::Biome;
 use mw_worldgen::hash::{below, hash3_versioned};
 use mw_worldgen::terrain::HeightSource;
 
@@ -170,12 +169,17 @@ pub(crate) fn pick_base_rot(seed: i64, site: &PlannedSite, height: &dyn HeightSo
 }
 
 pub(crate) fn pick_anchor_kind(site: &PlannedSite) -> SettlementAnchorKind {
-    match site.metrics.dominant_biome {
-        Biome::Tundra | Biome::SnowRidge => SettlementAnchorKind::TundraHearth,
-        Biome::RedSand => SettlementAnchorKind::OasisPool,
-        _ if site.metrics.shoreline_dir.is_some() => SettlementAnchorKind::Dock,
-        _ if site.archetype % 2 == 0 => SettlementAnchorKind::WellSquare,
-        _ => SettlementAnchorKind::BellPavilion,
+    match crate::villages::VillageArchetype::from_u16(site.archetype) {
+        Some(crate::villages::VillageArchetype::TerracedHamlet)
+        | Some(crate::villages::VillageArchetype::CliffGallery) => {
+            SettlementAnchorKind::BellPavilion
+        }
+        Some(crate::villages::VillageArchetype::RiverBoardwalk) => SettlementAnchorKind::Dock,
+        Some(crate::villages::VillageArchetype::OasisRingwell) => SettlementAnchorKind::OasisPool,
+        Some(crate::villages::VillageArchetype::TundraHearthcamp) => {
+            SettlementAnchorKind::TundraHearth
+        }
+        None => SettlementAnchorKind::WellSquare,
     }
 }
 
@@ -208,7 +212,7 @@ pub(crate) fn build_zone_queue(
     site: &PlannedSite,
 ) -> Vec<(PlotZone, i64, i64, Option<Tag>)> {
     let h = hash3_versioned(1, seed, SETTLE_SALT, site.cell[0], 0, site.cell[1]);
-    let home_count = 2 + below(h, 5) as usize;
+    let home_count = 4 + below(h, 2) as usize;
     let mut q = vec![
         (PlotZone::Farmer, 7, 7, Some(Tag::FarmPlot)),
         (PlotZone::Mason, 6, 6, Some(Tag::Workshop)),

@@ -32,6 +32,8 @@ pub mod stage_dispatch;
 pub mod themes;
 pub mod tower_mats;
 pub mod towers;
+pub mod village_mats;
+pub mod villages;
 pub mod vista;
 pub mod water_adapt;
 pub mod weather;
@@ -89,6 +91,11 @@ pub use tower_mats::{TowerMats, TOWER_EXTRA_BLOCKS};
 pub use towers::{
     build_tower_ops, select_tower_archetype, tower_age_profile, tower_bounds, tower_p_eff_permille,
     TowerArchetype, TowerOutput, TowerParams, SKYWATCH_MIN_RADIUS, TOWER_WEIGHTS,
+};
+pub use village_mats::VillageMats;
+pub use villages::{
+    build_village_ops, build_village_output, select_village_archetype, village_age_profile,
+    village_bounds, VillageArchetype, VillageOutput, VILLAGE_WEIGHTS,
 };
 pub use vista::{sites_in_rect, CoarseBox, SiteSummary};
 pub use weather::{apply_safety_to_chunk, weather_ops, AgeProfile, WeatherCtx, WeatherMats};
