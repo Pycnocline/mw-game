@@ -67,7 +67,7 @@ impl TitleScene {
         let mut title = Title::new((0., 0.), settings, !worlds.is_empty())
             .with_worlds(worlds)
             .with_available_packs(packs::AVAILABLE)
-            .with_trials(super::trial::ids());
+            .with_trials(super::trial::groups());
         if let Some((addr, name)) = super::remote::last_login() {
             title = title
                 .with_login(&addr, &name)

@@ -1,8 +1,9 @@
-//! 功能试玩页：每个场景一行，点一下交出它的标识。场景怎么搭由宿主决定。
+//! 功能试玩页：先选类别，再点场景交出它的标识。场景怎么搭、怎么分类由宿主决定。
 //!
-//! 名称和说明按 `ui.trial.<标识>.name`、`.desc` 两个语言包键取。
+//! 场景的名称和说明按 `ui.trial.<标识>.name|desc` 语言包键取，
+//! 类别按 `ui.trial.group.<标识>.name|desc` 取。
 
-use super::{Title, TitleAction};
+use super::{Title, TitleAction, TrialGroup};
 use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
@@ -12,9 +13,9 @@ const ROW: f32 = 40.0;
 const GAP: f32 = 4.0;
 
 impl Title {
-    /// 附带功能试玩场景的标识，左下角随之出现入口。
-    pub fn with_trials(mut self, ids: Vec<&'static str>) -> Self {
-        self.trials.set_ids(ids);
+    /// 附带分好类的功能试玩场景，左下角随之出现入口。
+    pub fn with_trials(mut self, groups: Vec<TrialGroup>) -> Self {
+        self.trials.set_groups(groups);
         self
     }
 }
@@ -22,7 +23,9 @@ impl Title {
 pub(super) struct TrialsPage {
     size: (f32, f32),
     pointer: (f32, f32),
-    ids: Vec<&'static str>,
+    groups: Vec<TrialGroup>,
+    /// 打开着的类别；没有时列出全部类别。
+    open: Option<usize>,
     scroll: usize,
     focus: usize,
 }
@@ -32,19 +35,20 @@ impl TrialsPage {
         Self {
             size,
             pointer: (0.0, 0.0),
-            ids: Vec::new(),
+            groups: Vec::new(),
+            open: None,
             scroll: 0,
             focus: 0,
         }
     }
 
-    pub(super) fn set_ids(&mut self, ids: Vec<&'static str>) {
-        self.ids = ids;
+    pub(super) fn set_groups(&mut self, groups: Vec<TrialGroup>) {
+        self.groups = groups;
         self.reset();
     }
 
     pub(super) fn is_empty(&self) -> bool {
-        self.ids.is_empty()
+        self.groups.is_empty()
     }
 
     pub(super) fn set_size(&mut self, size: (f32, f32)) {
@@ -53,7 +57,17 @@ impl TrialsPage {
     }
 
     pub(super) fn reset(&mut self) {
+        self.open = None;
         (self.scroll, self.focus) = (0, 0);
+    }
+
+    fn opened(&self) -> Option<&TrialGroup> {
+        self.open.map(|i| &self.groups[i])
+    }
+
+    /// 当前这一层的行数。
+    fn len(&self) -> usize {
+        self.opened().map_or(self.groups.len(), |g| g.trials.len())
     }
 
     fn panel_rect(&self) -> Rect {
@@ -87,7 +101,7 @@ impl TrialsPage {
     /// 让焦点行留在可见范围内。
     fn follow(&mut self) {
         let visible = self.visible();
-        let last = self.ids.len().saturating_sub(visible);
+        let last = self.len().saturating_sub(visible);
         self.scroll = self
             .scroll
             .clamp((self.focus + 1).saturating_sub(visible), self.focus);
@@ -98,19 +112,37 @@ impl TrialsPage {
         (0..self.visible())
             .find(|&slot| self.row(slot).contains(self.pointer.0, self.pointer.1))
             .map(|slot| self.scroll + slot)
-            .filter(|&i| i < self.ids.len())
+            .filter(|&i| i < self.len())
     }
 
-    fn open(&self, i: usize) -> Vec<TitleAction> {
-        let id = self.ids.get(i);
+    /// 点中一行：类别层进入该类，场景层交出场景标识。
+    fn choose(&mut self, i: usize) -> Vec<TitleAction> {
+        let Some(group) = self.opened() else {
+            if i < self.groups.len() {
+                self.open = Some(i);
+                (self.scroll, self.focus) = (0, 0);
+            }
+            return vec![];
+        };
+        let id = group.trials.get(i);
         id.map(|id| TitleAction::OpenTrial { id })
             .into_iter()
             .collect()
     }
 
+    /// 返回上一层；已经在类别层时返回真，表示关闭本页。
+    fn back(&mut self) -> bool {
+        let Some(group) = self.open.take() else {
+            return true;
+        };
+        (self.scroll, self.focus) = (0, group);
+        self.follow();
+        false
+    }
+
     /// 返回要交给宿主的动作，以及是否关闭本页。
     pub(super) fn event(&mut self, ev: &UiEvent) -> (Vec<TitleAction>, bool) {
-        let last = self.ids.len().saturating_sub(1);
+        let last = self.len().saturating_sub(1);
         match *ev {
             UiEvent::Move { x, y } => {
                 self.pointer = (x, y);
@@ -119,7 +151,7 @@ impl TrialsPage {
                 }
             }
             UiEvent::Scroll(d) => {
-                let max = self.ids.len().saturating_sub(self.visible()) as i64;
+                let max = self.len().saturating_sub(self.visible()) as i64;
                 self.scroll = (self.scroll as i64 + i64::from(d)).clamp(0, max) as usize;
             }
             UiEvent::Key(Key::Up) => {
@@ -130,17 +162,18 @@ impl TrialsPage {
                 self.focus = (self.focus + 1).min(last);
                 self.follow();
             }
-            UiEvent::Key(Key::Enter) => return (self.open(self.focus), false),
-            UiEvent::Key(Key::Escape) => return (vec![], true),
+            UiEvent::Key(Key::Enter) => return (self.choose(self.focus), false),
+            UiEvent::Key(Key::Escape) => return (vec![], self.back()),
             UiEvent::Press {
                 button: Button::Left,
                 ..
             } => {
                 if let Some(i) = self.hit() {
-                    return (self.open(i), false);
+                    return (self.choose(i), false);
                 }
-                let close = self.back_rect().contains(self.pointer.0, self.pointer.1);
-                return (vec![], close);
+                if self.back_rect().contains(self.pointer.0, self.pointer.1) {
+                    return (vec![], self.back());
+                }
             }
             _ => {}
         }
@@ -150,13 +183,26 @@ impl TrialsPage {
     pub(super) fn draw(&self, out: &mut DrawList) {
         out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
         let p = self.panel_rect();
-        panel(out, p, &crate::i18n::tr("ui.title.trials"));
-        let shown = self.ids.iter().enumerate().skip(self.scroll);
-        for (slot, (i, id)) in shown.take(self.visible()).enumerate() {
+        let mut title = crate::i18n::tr("ui.title.trials").to_string();
+        if let Some(group) = self.opened() {
+            let name = crate::i18n::tr(&format!("ui.trial.group.{}.name", group.id));
+            title = format!("{title} · {name}");
+        }
+        panel(out, p, &title);
+        let shown = (0..self.len()).skip(self.scroll).take(self.visible());
+        for (slot, i) in shown.enumerate() {
             let r = self.row(slot);
             button(out, r, "", i == self.focus, true);
-            let name = crate::i18n::tr(&format!("ui.trial.{id}.name"));
-            let desc = crate::i18n::tr(&format!("ui.trial.{id}.desc"));
+            let (key, count) = match self.opened() {
+                Some(group) => (format!("ui.trial.{}", group.trials[i]), None),
+                None => {
+                    let group = &self.groups[i];
+                    let key = format!("ui.trial.group.{}", group.id);
+                    (key, Some(group.trials.len()))
+                }
+            };
+            let name = crate::i18n::tr(&format!("{key}.name"));
+            let desc = crate::i18n::tr(&format!("{key}.desc"));
             out.text(r.x + PAD, r.y + 6.0, name, TITLE_SIZE, TEXT, Align::Left);
             out.text(
                 r.x + PAD,
@@ -166,6 +212,11 @@ impl TrialsPage {
                 TEXT_DIM,
                 Align::Left,
             );
+            if let Some(count) = count {
+                let at = (r.right() - PAD, r.y + 14.0);
+                let text = format!("{count} ›");
+                out.text(at.0, at.1, text, TITLE_SIZE, TEXT_DIM, Align::Right);
+            }
             if i == self.focus {
                 draw_focus_ring(out, r);
             }

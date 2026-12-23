@@ -2,6 +2,13 @@
 
 use crate::settings::Settings;
 
+/// 试玩页里的一类场景，宿主用 `Title::with_trials` 交给标题菜单。
+pub struct TrialGroup {
+    pub id: &'static str,
+    /// 场景标识，按显示顺序。
+    pub trials: Vec<&'static str>,
+}
+
 /// 新建世界时可选的世界配置类型。与运行时的 `WorldProfile` 解耦。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum WorldProfileKind {

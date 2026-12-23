@@ -9,10 +9,16 @@ use super::Play;
 use mw_graphics::voxel::pack::Tier;
 use winit::event_loop::ActiveEventLoop;
 
-/// 标题菜单里列出的场景。
-pub(super) fn ids() -> Vec<&'static str> {
+/// 标题菜单里按类别列出的场景。
+pub(super) fn groups() -> Vec<mw_ui::TrialGroup> {
     #[cfg(feature = "trials")]
-    return mw_trials::TRIALS.iter().map(|t| t.id).collect();
+    return mw_trials::GROUPS
+        .iter()
+        .map(|g| mw_ui::TrialGroup {
+            id: g.id,
+            trials: g.trials.iter().map(|t| t.id).collect(),
+        })
+        .collect();
     #[cfg(not(feature = "trials"))]
     Vec::new()
 }

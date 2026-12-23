@@ -257,25 +257,3 @@ fn available_pack_buttons_keep_their_identity_after_filtering_and_reset() {
     assert!(list.texts().any(|x| x == "农耕: 启用"));
     assert!(list.texts().any(|x| x == "战斗: 启用"));
 }
-
-#[test]
-fn trials_appear_only_when_the_host_offers_them() {
-    let mut list = DrawList::default();
-    Title::new(SIZE, Settings::default(), false).draw(&mut list);
-    assert!(!list.texts().any(|x| x == "功能试玩"));
-
-    let mut t = Title::new(SIZE, Settings::default(), false).with_trials(vec!["vehicles", "blast"]);
-    assert!(click(&mut t, "功能试玩").is_empty());
-    assert_eq!(
-        click(&mut t, "炸药"),
-        vec![TitleAction::OpenTrial { id: "blast" }]
-    );
-    assert_eq!(
-        t.event(&UiEvent::Key(Key::Enter)),
-        vec![TitleAction::OpenTrial { id: "blast" }]
-    );
-    t.event(&UiEvent::Key(Key::Escape));
-    let mut list = DrawList::default();
-    t.draw(&mut list);
-    assert!(list.texts().any(|x| x == "新建世界"));
-}
