@@ -12,6 +12,7 @@ mod edit;
 mod fleet;
 #[cfg(feature = "factory")]
 mod forge;
+mod frontier_landmarks;
 #[cfg(feature = "factory")]
 mod landmark;
 mod look;
@@ -105,6 +106,8 @@ pub(crate) struct SpaceHost {
     /// 第一座巨型建筑出现时才建。
     #[cfg(feature = "factory")]
     landmarks: Option<mw_landmark::Landmarks>,
+    /// `"frontier"` 预设的高塔与奇观远景轮廓。
+    frontier: frontier_landmarks::FrontierLandmarks,
     looks: look::Looks,
     /// 方块变过、有造型的机器要重数的区块。
     restaged: BTreeSet<(SpaceKey, ChunkPos)>,

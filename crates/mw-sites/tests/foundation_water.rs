@@ -169,18 +169,24 @@ fn site_stage_keeps_deep_piers_below_bounds_min_y() {
         climate: &climate,
         deposits: &*wg.deposits,
     };
-    let cx = site.bounds[0][0].div_euclid(16) as i32;
-    let cz = site.bounds[0][2].div_euclid(16) as i32;
-    let mut lower = Slab::new(ChunkPos::new(cx, 2, cz), bp.air);
-    stage.apply(&ctx, &mut lower);
+    let cx0 = site.bounds[0][0].div_euclid(16) as i32;
+    let cx1 = site.bounds[1][0].div_euclid(16) as i32;
+    let cz0 = site.bounds[0][2].div_euclid(16) as i32;
+    let cz1 = site.bounds[1][2].div_euclid(16) as i32;
     let mut wrote_pier = false;
-    for y in 42..48 {
-        for z in 0..16 {
-            for x in 0..16 {
-                let wx = i64::from(cx) * 16 + x;
-                let wz = i64::from(cz) * 16 + z;
-                if lower.get(wx, y, wz).is_some_and(|id| id != bp.air) {
-                    wrote_pier = true;
+    for cz in cz0..=cz1 {
+        for cx in cx0..=cx1 {
+            let mut lower = Slab::new(ChunkPos::new(cx, 2, cz), bp.air);
+            stage.apply(&ctx, &mut lower);
+            for y in 42..48 {
+                for z in 0..16 {
+                    for x in 0..16 {
+                        let wx = i64::from(cx) * 16 + x;
+                        let wz = i64::from(cz) * 16 + z;
+                        if lower.get(wx, y, wz).is_some_and(|id| id != bp.air) {
+                            wrote_pier = true;
+                        }
+                    }
                 }
             }
         }

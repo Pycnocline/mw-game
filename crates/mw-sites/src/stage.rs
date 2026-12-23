@@ -12,6 +12,7 @@ use crate::ir::{smoke_pieces, Pass};
 use crate::palette::BlockPalette;
 use crate::plan::{ExclusionSet, Tier};
 use crate::sieve::{sites_in_padded_rect, PlanCtx};
+use crate::towers::{build_tower_ops, tower_age_profile, TowerArchetype};
 use crate::weather::{apply_safety_to_chunk, weather_ops, AgeProfile, WeatherCtx};
 use mw_worldgen::access::SIZE;
 use mw_worldgen::{ChunkAccess, GenCtx, Stage};
@@ -153,6 +154,42 @@ impl Stage for SiteStage {
                     wops.retain(|op| !hut.protected.contains(&op.world) && in_chunk(op.world));
                     for pass in Pass::ALL {
                         for op in hut.ops.iter().chain(wops.iter()) {
+                            if op.pass == pass && in_chunk(op.world) {
+                                chunk.set(op.world[0], op.world[1], op.world[2], op.block);
+                            }
+                        }
+                    }
+                    apply_safety_to_chunk(
+                        chunk,
+                        &self.palette,
+                        site.bounds,
+                        false,
+                        arch.allows_water(),
+                    );
+                    continue;
+                }
+            }
+            if site.tier == Tier::Tower {
+                if let Some(arch) = TowerArchetype::from_u16(site.archetype) {
+                    let (min_h, _, _, _) =
+                        footprint_relief(ctx.seed, ctx.height, bmin[0], bmin[2], bmax[0], bmax[2]);
+                    let eff_min_y = min_h.saturating_sub(2).max(1).min(bmin[1]);
+                    if eff_min_y > oy + SIZE - 1 || bmax[1] < oy {
+                        continue;
+                    }
+                    let tw = build_tower_ops(ctx.seed, site, arch, ctx.height, &self.palette);
+                    let wctx = WeatherCtx {
+                        seed: ctx.seed,
+                        age: tower_age_profile(site.id),
+                        biome: site.metrics.dominant_biome,
+                        underground: false,
+                        protected: &tw.protected,
+                        fire_sources: &tw.fires,
+                    };
+                    let mut wops = weather_ops(&wctx, &tw.ops, &self.palette);
+                    wops.retain(|op| !tw.protected.contains(&op.world) && in_chunk(op.world));
+                    for pass in Pass::ALL {
+                        for op in tw.ops.iter().chain(wops.iter()) {
                             if op.pass == pass && in_chunk(op.world) {
                                 chunk.set(op.world[0], op.world[1], op.world[2], op.block);
                             }

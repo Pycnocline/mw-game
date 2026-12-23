@@ -129,6 +129,8 @@ pub struct BlockPalette {
     pub env: WeatherMats,
     /// 小屋与微型道路叙事点专用方块表。
     pub huts: crate::hut_mats::HutMats,
+    /// Tier 1B 高塔与纵深地标专用方块表。
+    pub towers: crate::tower_mats::TowerMats,
     /// 18 种生态的材质主题，下标与 `Biome::ALL` 一一对应。
     themes: [BiomeTheme; 18],
     /// 遗迹砖（供地牢/遗迹主题覆写）。
@@ -179,6 +181,8 @@ impl BlockPalette {
         let snow_layer = opt("base:snow_layer", base.snow);
         let env = WeatherMats::from_lookup(base, &lookup);
         let huts = crate::hut_mats::HutMats::from_lookup(base, cobble, planks, lantern, &lookup);
+        let towers =
+            crate::tower_mats::TowerMats::from_lookup(base, cobble, planks, lantern, &lookup);
         let themes = build_themes(base, cobble, planks, lantern, torch, campfire);
         Self {
             air: base.air,
@@ -201,6 +205,7 @@ impl BlockPalette {
             late_cave: None,
             env,
             huts,
+            towers,
             themes,
             ruin_brick,
             ruin_brick_cracked,

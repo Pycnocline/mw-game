@@ -61,7 +61,6 @@ pub(super) struct Painter {
 }
 
 impl Painter {
-    #[cfg(feature = "factory")]
     pub fn slots(&self) -> Option<&SlotMap> {
         self.slots.as_ref()
     }
@@ -91,6 +90,7 @@ impl SpaceHost {
         gone.extend(self.rotors.withdraw());
         #[cfg(feature = "factory")]
         gone.extend(self.landmarks.iter_mut().flat_map(|l| l.withdraw()));
+        gone.extend(self.frontier.withdraw());
         gone
     }
 
@@ -267,6 +267,10 @@ impl VoxelGame {
             self.dim.spaces.paint_rotors(&mut out);
             (self.dim.spaces).paint_landmarks(&self.dim.streamer, &mut out);
         }
+        let seed = self.seed();
+        self.dim
+            .spaces
+            .paint_frontier(&self.generator.preset, seed, &self.dim.streamer, &mut out);
         out
     }
 }

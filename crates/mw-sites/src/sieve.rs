@@ -8,6 +8,7 @@ use crate::plan::{
     candidate_in_cell, sample_metrics, ExclusionSet, SiteCandidate, SiteMetrics, Tier,
     TOWER_VILLAGE_MIN_DIST,
 };
+use crate::towers::{select_tower_archetype, tower_bounds, TowerArchetype};
 use mw_worldgen::climate::ClimateSource;
 use mw_worldgen::terrain::{HeightSource, SEA_LEVEL};
 use std::cmp::Reverse;
@@ -104,7 +105,7 @@ pub fn dist_sq_i128(a: [i64; 2], b: [i64; 2]) -> i128 {
 }
 
 /// 各层级的紧凑原型三维半宽/上下高度（实际几何始终落在 `bounds` 内且不超过 `R_max`）。
-fn proto_bounds(tier: Tier, archetype: u16, anchor: [i64; 3]) -> [[i64; 3]; 2] {
+fn proto_bounds(site_id: u64, tier: Tier, archetype: u16, anchor: [i64; 3]) -> [[i64; 3]; 2] {
     if tier == Tier::Outpost {
         if let Some(arch) = HutArchetype::from_u16(archetype) {
             let (hx, hz, below_y, above_y) = arch.extents();
@@ -116,6 +117,11 @@ fn proto_bounds(tier: Tier, archetype: u16, anchor: [i64; 3]) -> [[i64; 3]; 2] {
                     anchor[2] + hz,
                 ],
             ];
+        }
+    }
+    if tier == Tier::Tower {
+        if let Some(arch) = TowerArchetype::from_u16(archetype) {
+            return tower_bounds(site_id, arch, anchor);
         }
     }
     let (hw, below_y, above_y) = match tier {
@@ -190,6 +196,8 @@ fn round1_admit(ctx: &PlanCtx<'_>, c: &SiteCandidate) -> Option<(SiteMetrics, u1
     }
     let arch = if c.tier == Tier::Outpost {
         select_hut_archetype(ctx.seed, c.id, &metrics)? as u16
+    } else if c.tier == Tier::Tower {
+        select_tower_archetype(ctx.seed, c.id, c.center, &metrics)? as u16
     } else {
         c.archetype
     };
@@ -237,7 +245,7 @@ pub fn site_in_cell(ctx: &PlanCtx<'_>, tier: Tier, cx: i64, cz: i64) -> Option<P
 
     let ay = metrics.mean_h.clamp(16, 210);
     let anchor = [cand.center[0], ay, cand.center[1]];
-    let bounds = proto_bounds(tier, archetype, anchor);
+    let bounds = proto_bounds(cand.id, tier, archetype, anchor);
     Some(PlannedSite {
         id: cand.id,
         tier,

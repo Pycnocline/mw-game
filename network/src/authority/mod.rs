@@ -127,6 +127,7 @@ mod factory_step;
 mod farm;
 mod fishing;
 mod forces;
+mod frontier_loot;
 mod gate;
 mod grants;
 mod grants_policy;

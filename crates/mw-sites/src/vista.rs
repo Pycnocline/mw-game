@@ -4,6 +4,7 @@
 
 use crate::plan::{ExclusionSet, Tier};
 use crate::sieve::{sites_in_padded_rect, PlanCtx, PlannedSite};
+use crate::towers::{TowerArchetype, TowerParams};
 use mw_worldgen::climate::ClimateSource;
 use mw_worldgen::terrain::HeightSource;
 
@@ -35,6 +36,122 @@ pub struct SiteSummary {
     pub silhouette: Vec<CoarseBox>,
 }
 
+fn tower_silhouette(
+    site: &PlannedSite,
+    clamp_box: impl Fn([i64; 3], [i64; 3], u8) -> CoarseBox,
+) -> Vec<CoarseBox> {
+    let [ax, ay, az] = site.anchor;
+    let max_y = site.bounds[1][1];
+    let arch = TowerArchetype::from_u16(site.archetype);
+    let Some(arch) = arch else {
+        return vec![
+            clamp_box([ax - 3, ay - 1, az - 3], [ax + 3, ay, az + 3], 0),
+            clamp_box([ax - 2, ay + 1, az - 2], [ax + 2, ay + 10, az + 2], 1),
+            clamp_box([ax - 3, ay + 11, az - 3], [ax + 3, ay + 11, az + 3], 2),
+        ];
+    };
+    let p = TowerParams::from_site_id(site.id, arch);
+    let h = i64::from(p.main_h).min(max_y - ay - 1).max(16);
+    match arch {
+        TowerArchetype::CantileverBeacon => vec![
+            clamp_box([ax - 4, ay - 2, az - 4], [ax + 4, ay, az + 4], 0),
+            clamp_box([ax - 3, ay + 1, az - 3], [ax + 3, ay + h / 3, az + 3], 1),
+            clamp_box(
+                [ax - 4, ay + h / 3 + 1, az - 4],
+                [ax + 4, ay + h - 2, az + 4],
+                2,
+            ),
+            clamp_box(
+                [ax - 6, ay + h / 2, az - 2],
+                [ax + 6, ay + h / 2 + 2, az + 2],
+                2,
+            ),
+            clamp_box(
+                [ax - 4, ay + h - 1, az - 4],
+                [ax + 4, ay + h + 1, az + 4],
+                3,
+            ),
+        ],
+        TowerArchetype::SpiralObservatory => vec![
+            clamp_box([ax - 6, ay - 2, az - 6], [ax + 6, ay, az + 6], 0),
+            clamp_box(
+                [ax - 5, ay + 1, az - 5],
+                [ax + 5, ay + (h * 5) / 8, az + 5],
+                1,
+            ),
+            clamp_box(
+                [ax - 4, ay + (h * 5) / 8 + 1, az - 4],
+                [ax + 4, ay + h - 5, az + 4],
+                1,
+            ),
+            clamp_box(
+                [ax - 4, ay + h - 4, az - 4],
+                [ax + 4, ay + h - 2, az + 4],
+                4,
+            ),
+            clamp_box(
+                [ax - 2, ay + h - 1, az - 2],
+                [ax + 2, ay + h + 1, az + 2],
+                4,
+            ),
+        ],
+        TowerArchetype::CanyonViaduct => {
+            let hs = i64::from(p.half_span);
+            let deck_y = ay + h / 2;
+            let bx = |u0: i64, y0: i64, v0: i64, u1: i64, y1: i64, v1: i64, sh: u8| {
+                if p.along_z {
+                    clamp_box([ax + v0, y0, az + u0], [ax + v1, y1, az + u1], sh)
+                } else {
+                    clamp_box([ax + u0, y0, az + v0], [ax + u1, y1, az + v1], sh)
+                }
+            };
+            vec![
+                bx(-hs - 3, ay - 4, -3, -hs + 3, ay + h - 1, 3, 0),
+                bx(hs - 3, ay - 4, -3, hs + 3, ay + h - 1, 3, 0),
+                bx(-hs + 3, ay + 3, -2, hs - 3, ay + 5, 2, 2),
+                bx(-hs + 3, deck_y - 1, -3, hs - 3, deck_y + 1, 3, 1),
+                bx(-hs - 3, ay + h, -3, -hs + 3, ay + h + 1, 3, 3),
+                bx(hs - 3, ay + h, -3, hs + 3, ay + h + 1, 3, 3),
+            ]
+        }
+        TowerArchetype::GeothermalSpire => vec![
+            clamp_box([ax - 5, ay - 2, az - 5], [ax + 5, ay, az + 5], 7),
+            clamp_box([ax - 5, ay + 1, az - 5], [ax + 5, ay + h / 3, az + 5], 7),
+            clamp_box(
+                [ax - 4, ay + h / 3 + 1, az - 4],
+                [ax + 4, ay + (2 * h) / 3, az + 4],
+                7,
+            ),
+            clamp_box(
+                [ax - 3, ay + (2 * h) / 3 + 1, az - 3],
+                [ax + 3, ay + h - 2, az + 3],
+                3,
+            ),
+            clamp_box(
+                [ax - 2, ay + h - 1, az - 2],
+                [ax + 2, ay + h + 1, az + 2],
+                4,
+            ),
+        ],
+        TowerArchetype::ChainSkywatch => {
+            let max_hover = (246 - ay - 20).max(16);
+            let hover = i64::from(p.main_h).clamp(16, max_hover);
+            let bb = ay + hover;
+            vec![
+                clamp_box([ax - 15, ay - 2, az - 15], [ax - 9, ay + 4, az - 9], 0),
+                clamp_box([ax + 9, ay - 2, az - 15], [ax + 15, ay + 4, az - 9], 0),
+                clamp_box([ax - 15, ay - 2, az + 9], [ax - 9, ay + 4, az + 15], 0),
+                clamp_box([ax + 9, ay - 2, az + 9], [ax + 15, ay + 4, az + 15], 0),
+                clamp_box([ax - 1, ay, az - 1], [ax + 1, bb + 2, az + 1], 3),
+                clamp_box([ax - 3, bb, az - 3], [ax + 3, bb + 9, az + 3], 1),
+                clamp_box([ax - 6, bb + 10, az - 6], [ax + 6, bb + 19, az + 6], 1),
+                clamp_box([ax - 9, bb + 12, az], [ax - 7, bb + 17, az], 5),
+                clamp_box([ax + 7, bb + 12, az], [ax + 9, bb + 17, az], 6),
+            ]
+        }
+    }
+}
+
 fn build_silhouette(site: &PlannedSite) -> Vec<CoarseBox> {
     let [bmin, bmax] = site.bounds;
     let [ax, ay, az] = site.anchor;
@@ -62,11 +179,7 @@ fn build_silhouette(site: &PlannedSite) -> Vec<CoarseBox> {
             clamp_box([ax - 3, ay + 1, az - 3], [ax + 3, ay + 4, az + 3], 1),
             clamp_box([ax - 3, ay + 5, az - 3], [ax + 3, ay + 5, az + 3], 2),
         ],
-        Tier::Tower => vec![
-            clamp_box([ax - 3, ay - 1, az - 3], [ax + 3, ay, az + 3], 0),
-            clamp_box([ax - 2, ay + 1, az - 2], [ax + 2, ay + 10, az + 2], 1),
-            clamp_box([ax - 3, ay + 11, az - 3], [ax + 3, ay + 11, az + 3], 2),
-        ],
+        Tier::Tower => tower_silhouette(site, clamp_box),
         Tier::Dungeon => vec![
             clamp_box([ax - 4, ay - 6, az - 4], [ax + 4, ay - 1, az + 4], 1),
             clamp_box([ax - 1, ay, az - 1], [ax + 1, ay + 2, az + 1], 0),
