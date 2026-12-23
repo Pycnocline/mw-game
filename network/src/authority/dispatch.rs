@@ -99,6 +99,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
         }
         SimRequest::Tick(reply) => {
             st.expire_players();
+            st.tick_load_tickets();
             let res = st
                 .step_world()
                 .and_then(|_| st.step_forces())

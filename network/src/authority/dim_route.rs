@@ -22,6 +22,7 @@ pub(super) fn issuer_dim(
 pub(super) fn tick_extra(st: &mut AuthorityState) -> Result<()> {
     for dim in st.extra_dims() {
         st.in_dim(&dim, |st| {
+            st.tick_load_tickets();
             st.step_world()
                 .map(|_| st.reconcile_residency())
                 .and_then(|_| st.wildlife.tick(st.world.tick_ms().into()))

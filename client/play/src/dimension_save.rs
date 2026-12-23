@@ -104,6 +104,9 @@ impl DimensionInstance {
         if let Err(e) = self.physics.save(store) {
             problems.push(format!("{}：{e}", crate::physics_host::PHYSICS_DOMAIN));
         }
+        if let Err(e) = crate::load_tickets::save(&self.tickets, store) {
+            problems.push(format!("{}：{e}", mw_world::LOAD_TICKETS_DOMAIN));
+        }
         problems
     }
 }

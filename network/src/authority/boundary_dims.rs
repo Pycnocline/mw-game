@@ -29,6 +29,7 @@ pub(super) fn save_extra_dims(
                     }
                 }
                 st.wildlife.save(s)?;
+                st.load_tickets.save(s)?;
                 st.circuit.save(s)?;
                 st.decks.save(s, blocks)?;
                 if let Some(f) = st.factory.as_mut() {

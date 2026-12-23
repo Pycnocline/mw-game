@@ -125,6 +125,8 @@ pub enum Command {
     Vehicle(Option<String>),
     /// 区域体素编辑命令（`//...` 或 `/edit ...`）。
     Edit(crate::edit::EditCmd),
+    /// 强制加载票据管理命令（`/forceload add|remove|list|query`）。
+    Forceload(crate::forceload::ForceloadOp),
 }
 
 /// `/ring` 要做什么。
@@ -174,6 +176,7 @@ impl Command {
             Self::Ring(_) => "ring",
             Self::Vehicle(_) => "vehicle",
             Self::Edit(_) => "edit",
+            Self::Forceload(_) => "forceload",
         }
     }
 

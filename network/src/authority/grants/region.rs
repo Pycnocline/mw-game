@@ -211,11 +211,11 @@ impl AuthorityGrants {
             }
         }
     }
-    /// 是否属于精确授权块（含出生区块），常驻淘汰兜底路径不得移除此类区块。
-    pub(in crate::authority) fn is_exact_grant(&self, pos: ChunkPos) -> bool {
+    /// 授权表里逐条显式登记给玩家的区块（不含账号开放模式的出生区集合）。
+    pub(in crate::authority) fn is_explicit_visible(&self, pos: ChunkPos) -> bool {
         self.visible.iter().any(|&(_, p)| p == pos)
-            || self.open.as_ref().is_some_and(|o| o.spawn.contains(&pos))
     }
+
     pub(in crate::authority) fn can_edit(
         &self,
         ticket: &TicketDigest,

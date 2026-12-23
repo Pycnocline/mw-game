@@ -25,6 +25,7 @@ mod exec_dim;
 mod exec_edit;
 pub(crate) use exec_edit::sculpt_request;
 mod exec_env;
+mod exec_forceload;
 mod exec_ring;
 mod exec_vehicle;
 mod gen_test;

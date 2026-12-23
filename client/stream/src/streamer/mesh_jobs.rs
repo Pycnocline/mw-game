@@ -169,6 +169,7 @@ impl ChunkStreamer {
 
     pub(super) fn request_meshes(&mut self, out: &mut StreamUpdate) {
         self.wanting_mesh.ensure_center(self.focus());
+        self.queue_visible_ticketed();
         self.wanting_mesh.extend(self.world.take_dirty());
         self.interactive_dirty
             .retain(|p| self.wanting_mesh.contains(p));
@@ -187,6 +188,11 @@ impl ChunkStreamer {
                 self.interactive_dirty.remove(&pos);
                 continue;
             };
+            if !self.needs_mesh(pos) {
+                self.interactive_dirty.remove(&pos);
+                self.note_stale_ticket_mesh(pos);
+                continue;
+            }
             if chunk.is_empty() {
                 self.interactive_dirty.remove(&pos);
                 self.serial += 1;

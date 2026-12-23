@@ -615,6 +615,7 @@ chat.cmd.spawnpoint.usage = /spawnpoint
 chat.cmd.spawnpoint.help = 把当前位置设为重生点
 chat.cmd.edit.usage = /edit <子命令> ...（或 //<子命令> ...）
 chat.cmd.edit.help = 区域体素编辑命令（需创造模式或开启作弊），//help 查看子命令
+chat.cmd.forceload.help = 管理强制加载票（add/remove/list/query，需创造模式或开启作弊）
 chat.err.edit_usage = 编辑命令格式有误，输入 //help 查看用法
 play.sculpt.pos1 = 已将选区起点设为 ({x}, {y}, {z})
 play.sculpt.pos2 = 已将选区终点设为 ({x}, {y}, {z})

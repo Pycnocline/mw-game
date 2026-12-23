@@ -126,6 +126,7 @@ fn run_inner(
         ServerCommand::Sculpt { args } => {
             super::sculpt::execute_sculpt(st, player, ticket, who, args)
         }
+        ServerCommand::Forceload(op) => super::srv_cmd_forceload::execute_forceload(st, player, op),
         ServerCommand::Tp { pos } => {
             let rev = st
                 .srv_world

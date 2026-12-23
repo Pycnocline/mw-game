@@ -79,6 +79,7 @@ pub struct ChunkStreamer {
     plan_gate: budget::PlanGate,
     depth: depth::Depth,
     watch: watch::Watch,
+    tickets: tickets::Tickets,
     groups: group::Groups,
     timings: StreamTimings,
     metrics: metrics::StreamMetrics,
@@ -139,6 +140,7 @@ impl ChunkStreamer {
             plan_gate: budget::PlanGate::default(),
             depth: depth::Depth::default(),
             watch: watch::Watch::default(),
+            tickets: tickets::Tickets::default(),
             groups: group::Groups::default(),
             timings: StreamTimings::default(),
             metrics: metrics::StreamMetrics::default(),
@@ -290,4 +292,5 @@ mod mesh_queue;
 mod metrics;
 mod motion;
 mod report;
+mod tickets;
 mod watch;

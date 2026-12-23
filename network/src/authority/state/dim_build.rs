@@ -21,6 +21,7 @@ pub(super) struct Host<'a> {
     pub seed: i64,
     pub wildlife: crate::authority::WildlifeLimits,
     pub policy: mw_runtime::MissingPackPolicy,
+    pub spawn_load_radius: u8,
 }
 
 /// 给 `st` 装上清单里每个额外维度的实例。非区域模式没有按需加载，所以把授权名单里的区块
@@ -61,8 +62,12 @@ pub(super) fn attach(
     if regional {
         // 区域模式的区块按需载入，崩溃或重启后要先把有工厂的区块登记回来。
         st.resume_factory_chunks()?;
+        st.resume_ticket_chunks()?;
         for dim in st.extra_dims() {
-            st.in_dim(&dim, |st| st.resume_factory_chunks())??;
+            st.in_dim(&dim, |st| {
+                st.resume_factory_chunks()?;
+                st.resume_ticket_chunks()
+            })??;
         }
     }
     Ok(handles)
@@ -126,6 +131,9 @@ fn build_slot(
         crate::authority::circuit::CircuitHost::open(s, &st.block_names)
     })?;
     let decks = store.in_dimension(&slug, |s| crate::authority::decks::Decks::open(s, &reg))?;
+    let load_tickets = store.in_dimension(&slug, |s| {
+        crate::authority::load_tickets::TicketHost::open(s, def.spawn, host.spawn_load_radius, [])
+    })?;
     // 容器在该维度的命名空间里读写；新维度没有旧版记录，不需要迁移元数据。
     let chests = store
         .in_dimension(&slug, |s| {
@@ -158,7 +166,7 @@ fn build_slot(
         Arc::new(RwLock::new(BTreeMap::new())),
         chests,
         wildlife,
-        (circuit, decks),
+        (circuit, decks, load_tickets),
         factory,
         (drop_field, space_drops),
     ))

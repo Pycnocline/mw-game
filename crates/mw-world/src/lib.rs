@@ -42,6 +42,8 @@ pub mod greedy;
 pub mod light;
 mod light_rows;
 mod links;
+pub mod load_tickets;
+mod load_tickets_codec;
 pub mod loader;
 pub mod lod;
 mod lod_face;
@@ -113,6 +115,11 @@ pub use light::{
 };
 pub use light_rows::LightRows;
 pub use links::ChunkCuts;
+pub use load_tickets::{
+    LoadTicket, LoadTickets, TicketBudget, TicketError, TicketSource, DEFAULT_PLAYER_TICKET_LIMIT,
+    DEFAULT_SPAWN_LOAD_RADIUS, DEFAULT_TICKET_VERTICAL_RADIUS, DEFAULT_WORLD_TICKET_LIMIT,
+    LOAD_TICKETS_DOMAIN, LOAD_TICKETS_VERSION, MAX_TICKET_RADIUS,
+};
 pub use loader::{ChunkLoader, ChunkSource, LoadPlan};
 pub use lod::LodMesher;
 pub use lod_view::CoarseView;

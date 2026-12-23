@@ -38,6 +38,9 @@ fn make_state_with_regional_players(players: &[(u64, [u8; 32])]) -> Result<Autho
         Default::default(),
     );
     st.grants = grants;
+    for pos in st.grants.positions() {
+        st.load_tickets.protect_spawn_chunk(pos);
+    }
     // 出生块预驻留一次，与真实开服一致。
     st.install_with_limit(ChunkPos::new(0, 0, 0), Chunk::default(), 4096, &[])?;
     Ok(st)
@@ -129,7 +132,10 @@ fn one_player_can_fill_the_whole_default_view() -> Result<()> {
     let centers = st.grants.active_centers();
     let [h, v] = st.grants.view_radius().map(usize::from);
     let window = (2 * h + 1) * (2 * h + 1) * (2 * v + 1);
-    assert_eq!(st.resident_limit_for_test(&centers), window);
+    assert_eq!(
+        st.resident_limit_for_test(&centers),
+        window + st.load_tickets.world_chunk_count()
+    );
     // 开服者收窄范围时不低于原来的底数。
     st.grants.set_view_radius([4, 2]);
     assert_eq!(st.resident_limit_for_test(&centers), 4096);

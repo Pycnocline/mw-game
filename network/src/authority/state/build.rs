@@ -150,6 +150,12 @@ pub(in crate::authority) fn build_state(
         &order,
         &mut store,
     )?;
+    let load_tickets = crate::authority::load_tickets::TicketHost::open(
+        &mut store,
+        save.meta.spawn,
+        cfg.spawn_load_radius,
+        cfg.grants.positions(),
+    )?;
     let (items, explicit_items) =
         build_items_with_catalog(&save.item_names, Some(&save.drops), &item_reg);
     let items = Arc::new(items);
@@ -231,6 +237,7 @@ pub(in crate::authority) fn build_state(
             voyage,
             loaders: BTreeMap::new(),
             dirty_chunks: BTreeSet::new(),
+            load_tickets,
             dwell: mw_world::DwellTracker::new(cfg.dwell_retain_ms),
             circuit,
             decks,
@@ -261,6 +268,7 @@ pub(in crate::authority) fn build_state(
             seed: save.meta.seed,
             wildlife: cfg.wildlife,
             policy: packs.runtime_policy,
+            spawn_load_radius: cfg.spawn_load_radius,
         },
     )?;
     // 先重放交接日志，再开放入场。

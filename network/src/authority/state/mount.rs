@@ -50,6 +50,11 @@ impl AuthorityState {
         self.install(pos, loader.load(pos)?)
     }
 
+    /// 当前维度是否配置了按需加载的区块来源（区域模式）。
+    pub(in crate::authority) fn has_chunk_loader(&self) -> bool {
+        self.loaders.contains_key(&self.cur_dim)
+    }
+
     /// 区块此刻是否常驻。
     pub(in crate::authority) fn is_resident(&self, pos: ChunkPos) -> bool {
         self.publications.read().unwrap().contains_key(&pos)
@@ -95,7 +100,11 @@ impl AuthorityState {
         // 每人一整个开放范围：少于这个数时范围内的块全在用，走满后远处只会回“忙”。
         let [h, v] = self.grants.view_radius().map(|r| 2 * usize::from(r) + 1);
         BASE_RESIDENT
-            .max(active.saturating_mul(h * h * v))
+            .max(
+                active
+                    .saturating_mul(h * h * v)
+                    .saturating_add(self.load_tickets.world_chunk_count()),
+            )
             .min(MAX_RESIDENT_HARD)
     }
 
@@ -121,6 +130,7 @@ impl AuthorityState {
         // 未落盘脏块、精确授权/出生块与强制加载块在两条路径中均绝不淘汰。
         let dim = &self.cur_dim;
         let force_loaded = &self.force_loaded;
+        let load_tickets = &self.load_tickets;
         let dims = &self.dims;
         self.grants.with_active_windows(
             |id| dims.current(id).dim == *dim,
@@ -129,8 +139,9 @@ impl AuthorityState {
                 let mut fallback = None;
                 for (i, &p) in self.resident.iter().enumerate() {
                     if self.dirty_chunks.contains(&p)
-                        || self.grants.is_exact_grant(p)
+                        || self.grants.is_explicit_visible(p)
                         || force_loaded.contains(&p)
+                        || load_tickets.is_protected(p)
                     {
                         continue;
                     }
@@ -160,7 +171,7 @@ impl AuthorityState {
         self.install_with_limit(pos, chunk, limit, &centers)
     }
 
-    pub(super) fn install_with_limit(
+    pub(in crate::authority) fn install_with_limit(
         &mut self,
         pos: ChunkPos,
         chunk: Chunk,

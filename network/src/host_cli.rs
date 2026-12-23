@@ -47,16 +47,21 @@ impl Open {
             .context("this world has no spawn point")?;
         let narrow = |v: i64| i32::try_from(v).context("spawn out of range");
         let floor = BlockPos::new(narrow(x)?, narrow(y)?, narrow(z)?);
-        // 出生点四周和头顶先挂载好，其余地形走到哪里加载到哪里。
-        let mut spawn = BTreeSet::new();
-        for dy in [-1, 0, 2] {
-            let c = floor.offset([0, dy, 0]).chunk();
-            for dx in -1..=1 {
-                for dz in -1..=1 {
-                    spawn.insert(ChunkPos::new(c.x + dx, c.y, c.z + dz));
-                }
-            }
+        // 出生区按统一加载票规则展开（默认水平半径 1、垂直半径 1，设 0 时关闭）。
+        let center = floor.chunk();
+        let spawn: BTreeSet<ChunkPos> = mw_world::LoadTicket {
+            id: 0,
+            source: mw_world::TicketSource::Spawn,
+            owner: 0,
+            center,
+            radius_h: mw_world::DEFAULT_SPAWN_LOAD_RADIUS,
+            radius_v: mw_world::DEFAULT_TICKET_VERTICAL_RADIUS,
+            expires_at_ms: None,
         }
+        .try_chunks()
+        .context("expand spawn ticket")?
+        .into_iter()
+        .collect();
         let mut grants = AuthorityGrants::new();
         grants.set_view_radius(self.view);
         grants.open_to(Arc::new(accounts), spawn, self.admins)?;

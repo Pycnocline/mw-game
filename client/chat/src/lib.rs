@@ -12,11 +12,13 @@ pub mod complete;
 pub mod edit;
 mod edit_parse;
 mod edit_suggest;
+pub mod forceload;
 pub mod i18n;
 pub mod input;
 pub mod log;
 pub mod parse;
 pub mod spec;
+mod suggest;
 
 pub use chat::{Chat, ChatKey, Submitted};
 pub use command::{
@@ -24,6 +26,7 @@ pub use command::{
 };
 pub use complete::{Hint, Names};
 pub use edit::{EditBrushCmd, EditCmd};
+pub use forceload::{ForceloadOp, ForceloadRemove};
 pub use input::InputLine;
 pub use log::{ChatLog, Kind, Line};
 pub use mw_core::names;

@@ -36,6 +36,7 @@ pub use crate::fx_events::FxEvent;
 pub use crate::game::{FrameOutput, LoadingReadiness, OpenRequest, OpenStage, VoxelGame};
 pub use crate::hunger::{level_key, level_of, HungerView, EAT_MS};
 pub use crate::life::{Death, VitalsView};
+pub use crate::load_tickets::LOCAL_TICKET_OWNER;
 pub use crate::look_extra::{LookLine, LookProvider, LookTarget};
 pub use crate::look_info::LookInfo;
 pub use crate::models::conduit_group;
@@ -70,6 +71,10 @@ pub use mw_runtime::{
 pub use mw_space_walk::Footing;
 pub use mw_vitals::DamageSource;
 pub use mw_world::environment::{EnvironmentView, TimeOfDay, WeatherRegistry};
+pub use mw_world::{
+    LoadTicket, TicketBudget, TicketError, TicketSource, DEFAULT_PLAYER_TICKET_LIMIT,
+    DEFAULT_SPAWN_LOAD_RADIUS, DEFAULT_TICKET_VERTICAL_RADIUS, DEFAULT_WORLD_TICKET_LIMIT,
+};
 pub use mw_worldgen::seed_from_text;
 pub use mw_worldgen::vista::{View as VistaView, Vista};
 pub use mw_worldgen::FLAT_PRESET;

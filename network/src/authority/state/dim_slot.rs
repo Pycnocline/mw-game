@@ -23,6 +23,7 @@ pub(in crate::authority) struct DimSlot {
     pub(super) last_in_window: BTreeMap<ChunkPos, u64>,
     pub(super) force_loaded: BTreeSet<ChunkPos>,
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,
+    pub(super) load_tickets: crate::authority::load_tickets::TicketHost,
     pub(super) publish_dirty: BTreeSet<ChunkPos>,
     pub(super) published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
     pub(super) published_beams: super::beams::Beams,
@@ -53,9 +54,10 @@ impl DimSlot {
         publications: Pubs,
         chests: crate::authority::chests::ChestHost,
         wildlife: crate::authority::wildlife::Wildlife,
-        (circuit, decks): (
+        (circuit, decks, load_tickets): (
             crate::authority::circuit::CircuitHost,
             crate::authority::decks::Decks,
+            crate::authority::load_tickets::TicketHost,
         ),
         factory: Option<crate::authority::factory::FactoryHost>,
         (drop_field, space_drops): (
@@ -71,6 +73,7 @@ impl DimSlot {
             last_in_window: BTreeMap::new(),
             force_loaded: BTreeSet::new(),
             dirty_chunks: BTreeSet::new(),
+            load_tickets,
             publish_dirty: BTreeSet::new(),
             published_drops: BTreeMap::new(),
             published_beams: BTreeMap::new(),
@@ -96,6 +99,7 @@ impl AuthorityState {
         swap(&mut self.last_in_window, &mut slot.last_in_window);
         swap(&mut self.force_loaded, &mut slot.force_loaded);
         swap(&mut self.dirty_chunks, &mut slot.dirty_chunks);
+        swap(&mut self.load_tickets, &mut slot.load_tickets);
         swap(&mut self.publish_dirty, &mut slot.publish_dirty);
         swap(&mut self.published_drops, &mut slot.published_drops);
         swap(&mut self.published_beams, &mut slot.published_beams);

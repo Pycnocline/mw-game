@@ -279,6 +279,7 @@ pub fn parse(line: &str) -> Result<Command, String> {
         },
         "spawnpoint" => no_args(Command::Spawnpoint),
         "edit" => crate::edit::parse_edit_args(&args),
+        "forceload" => crate::forceload::parse_forceload(&args).ok_or_else(bad),
         "heal" => match args.as_slice() {
             [] => Ok(Command::Heal(None)),
             [n] => match n.parse::<u32>() {

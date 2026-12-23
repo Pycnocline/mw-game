@@ -52,6 +52,7 @@ pub struct DimensionInstance {
     pub(crate) rigs: crate::rig_stands::RigStands,
     /// 载具和大环上的，位置记成口袋坐标。
     pub(crate) deck_rigs: crate::rig_stands::RigStands,
+    pub(crate) tickets: crate::load_tickets::PlayTickets,
     /// 指挥视角的切面。
     pub(crate) cut: crate::cutaway::Cut,
 }
@@ -79,6 +80,7 @@ impl DimensionInstance {
             simulation.now_ms(),
         )?;
         let physics = Physics::open(saving.as_deref(), simulation.now_ms());
+        let tickets = crate::load_tickets::open(saving.as_deref())?;
         #[cfg(feature = "factory")]
         let mesher = crate::plates::mesher(simulation.state().models.as_ref());
         #[cfg(not(feature = "factory"))]
@@ -108,53 +110,13 @@ impl DimensionInstance {
                 simulation.now_ms(),
             )?,
             works: crate::works::Works::open(registry, saving.as_deref()),
+            tickets,
             rigs: Default::default(),
             deck_rigs: Default::default(),
             streamer,
             precipitation,
             simulation: Host::Local(Box::new(simulation)),
             physics,
-            actors,
-        })
-    }
-}
-
-impl DimensionInstance {
-    /// 远程局的实例：玩法规则在服务端，本地只有界面可读的目录，不建本地模拟循环。
-    pub(crate) fn remote(
-        registry: &Arc<Registry>,
-        simulation: Host,
-        source: Arc<dyn ChunkSource + Send + Sync>,
-        mut cfg: StreamConfig,
-        slot_of: mw_stream::SlotMap,
-    ) -> Result<Self, String> {
-        cfg.clean_cache_bytes = 0;
-        let actors = ActorsState::open(0, None, &simulation.state().packs, simulation.now_ms())?;
-        #[cfg(feature = "factory")]
-        let mesher = crate::plates::mesher(simulation.state().models.as_ref());
-        #[cfg(not(feature = "factory"))]
-        let mesher: Arc<dyn mw_world::ChunkMesher + Send + Sync> = Arc::new(mw_world::GreedyMesher);
-        let spaces = crate::spaces::SpaceHost::remote(registry, slot_of.clone())?;
-        let precipitation = crate::precipitation::remote(source.clone());
-        let streamer =
-            ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of);
-        Ok(Self {
-            dim_id: DimensionId::main().as_str().to_owned(),
-            chest_pages: Default::default(),
-            area: Default::default(),
-            casting: Default::default(),
-            village: Default::default(),
-            voyage: Default::default(),
-            circuit: Default::default(),
-            spaces,
-            works: Default::default(),
-            rigs: Default::default(),
-            deck_rigs: Default::default(),
-            cut: Default::default(),
-            streamer,
-            precipitation,
-            physics: Physics::fresh(simulation.now_ms()),
-            simulation,
             actors,
         })
     }

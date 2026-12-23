@@ -88,6 +88,7 @@ impl AuthorityState {
             items,
             grants: AuthorityGrants::new(),
             dirty_chunks: BTreeSet::new(),
+            load_tickets: Default::default(),
             dwell: mw_world::DwellTracker::new(mw_world::DEFAULT_DWELL_MS),
             publish_dirty: BTreeSet::new(),
             published_drops,
@@ -102,5 +103,37 @@ impl AuthorityState {
             started: Instant::now(),
             publications,
         }
+    }
+
+    pub(in crate::authority) fn add_extra_dim_for_test(
+        &mut self,
+        id: mw_worldgen::dimension::DimensionId,
+        world: World,
+        load_tickets: crate::authority::load_tickets::TicketHost,
+    ) {
+        let wildlife = Wildlife::open(
+            &mut mw_runtime::MemoryStore::default(),
+            0,
+            world.now_ms(),
+            &BTreeSet::new(),
+            Default::default(),
+        )
+        .unwrap();
+        let circuit = super::super::circuit::CircuitHost::open(
+            &mut mw_runtime::MemoryStore::default(),
+            &self.block_names,
+        )
+        .unwrap();
+        let chests = super::super::chests::ChestHost::new(Arc::clone(self.chests.items()));
+        let slot = dim_slot::DimSlot::new(
+            world,
+            Arc::new(RwLock::new(BTreeMap::new())),
+            chests,
+            wildlife,
+            (circuit, Default::default(), load_tickets),
+            None,
+            (Default::default(), Default::default()),
+        );
+        self.parked.insert(id, slot);
     }
 }

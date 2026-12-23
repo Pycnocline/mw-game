@@ -105,7 +105,7 @@ impl ChunkStreamer {
         }
         let slack = self.loader.hysteresis;
         let mut list = self.loader.plan_unload(&self.world, self.center_block());
-        list.retain(|p| !self.watched(*p, slack));
+        list.retain(|p| !self.watched(*p, slack) && !self.is_ticketed(*p));
         list
     }
 

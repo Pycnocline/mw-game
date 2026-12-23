@@ -615,6 +615,7 @@ chat.cmd.spawnpoint.usage = /spawnpoint
 chat.cmd.spawnpoint.help = Set current position as respawn point
 chat.cmd.edit.usage = /edit <subcmd> ... (or //<subcmd> ...)
 chat.cmd.edit.help = Region voxel editing commands (requires creative mode or cheats); //help lists subcommands
+chat.cmd.forceload.help = Manage chunk load tickets (add/remove/list/query; requires creative mode or cheats)
 chat.err.edit_usage = Invalid edit command syntax; use //help for usage
 play.sculpt.pos1 = First corner set to ({x}, {y}, {z})
 play.sculpt.pos2 = Second corner set to ({x}, {y}, {z})

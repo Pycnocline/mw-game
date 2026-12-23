@@ -165,6 +165,9 @@ pub use mw_wire::{
 };
 pub use presence::MoveRejectCounts;
 pub(crate) use presence::PRESENCE_REQUEST;
+mod load_tickets;
+#[cfg(test)]
+mod load_tickets_tests;
 mod queue;
 mod recovery;
 mod respond;
@@ -173,6 +176,7 @@ mod service;
 mod spawn;
 mod srv_cmd;
 mod srv_cmd_admin;
+mod srv_cmd_forceload;
 mod srv_cmd_parse;
 mod state;
 mod terrain;
@@ -252,6 +256,7 @@ pub use srv_cmd::{
     ServerCommand, ServerCommandOutcome, ServerCommandReceipt, ServerTimeOp, MAX_SERVER_CMD_LEN,
 };
 pub use srv_cmd_admin::WhitelistOp;
+pub use srv_cmd_forceload::{ForceloadCmd, ForceloadRemove};
 pub use terrain::{TerrainModule, TerrainSnapshot, TerrainSystem, TERRAIN_ID};
 pub use vault_query::VaultSnapshot;
 pub(crate) use vault_query::VAULT_REQUEST;

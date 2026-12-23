@@ -41,6 +41,8 @@ pub struct AuthorityConfig {
     pub diet_level: mw_mod_diet::Intensity,
     /// 网页控制台设置；`None`（默认）不开任何端口。
     pub web: Option<crate::web::WebSetup>,
+    /// 出生区常驻加载票的水平半径（区块，默认 `1`；设为 `0` 关闭出生区强制加载）。
+    pub spawn_load_radius: u8,
 }
 
 impl AuthorityConfig {
@@ -73,6 +75,7 @@ impl AuthorityConfig {
             items: None,
             diet_level: mw_mod_diet::Intensity::Standard,
             web: None,
+            spawn_load_radius: mw_world::DEFAULT_SPAWN_LOAD_RADIUS,
         }
     }
 }

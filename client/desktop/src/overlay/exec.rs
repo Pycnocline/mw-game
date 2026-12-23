@@ -38,11 +38,11 @@ impl Overlay {
         self.fail(text);
     }
 
-    fn ok(&mut self, text: impl Into<String>) {
+    pub(super) fn ok(&mut self, text: impl Into<String>) {
         self.chat.say(Kind::System, text, self.now);
     }
 
-    fn fail(&mut self, text: impl Into<String>) {
+    pub(super) fn fail(&mut self, text: impl Into<String>) {
         self.chat.say(Kind::Error, text, self.now);
     }
 
@@ -254,6 +254,7 @@ impl Overlay {
             Command::Vehicle(kind) => self.vehicle_command(kind, game),
             Command::Dim(name) => self.dim_command(name, game),
             Command::Edit(op) => self.edit_command(op, game, ui),
+            Command::Forceload(op) => self.forceload_command(op, here, game),
             Command::Spawnpoint => {
                 game.set_respawn(Some(here));
                 self.ok(tr_args(

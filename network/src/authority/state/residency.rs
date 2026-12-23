@@ -11,9 +11,9 @@ impl AuthorityState {
             .active_centers_in(|id| self.dims.current(id).dim == *dim)
     }
 
-    /// 区块在当前维度是否处于强制加载集合（为 #2774 预留，默认空）。
+    /// 区块在当前维度是否处于强制加载集合（含 #2774 加载票）。
     pub(in crate::authority) fn is_force_loaded(&self, pos: ChunkPos) -> bool {
-        self.force_loaded.contains(&pos)
+        self.force_loaded.contains(&pos) || self.load_tickets.is_protected(pos)
     }
 
     /// 设置或取消当前维度的强制加载标记（为 #2774 与测试预留），并立即对账停放/唤醒。
@@ -53,11 +53,16 @@ impl AuthorityState {
             .unwrap_or_default();
         let loaded = self.wildlife.loaded_chunks();
         let force_loaded = &self.force_loaded;
+        let load_tickets = &self.load_tickets;
         let dims = &self.dims;
         let (to_park, to_wake) = self.grants.with_active_windows(
             |id| dims.current(id).dim == dim,
             |is_in_window| {
-                let active = |pos: ChunkPos| force_loaded.contains(&pos) || is_in_window(pos);
+                let active = |pos: ChunkPos| {
+                    force_loaded.contains(&pos)
+                        || load_tickets.is_protected(pos)
+                        || is_in_window(pos)
+                };
                 let mut to_park = Vec::new();
                 for pos in loaded {
                     if !active(pos) {
