@@ -7,6 +7,7 @@
 
 pub mod access;
 pub mod biome;
+pub mod cave_basalt;
 mod cave_corridor;
 pub mod cave_flora;
 pub mod cave_graph;
@@ -39,6 +40,7 @@ pub mod late_landmarks;
 pub mod late_terrain;
 pub mod lattice;
 pub mod lava;
+pub mod lava_v2;
 pub mod newworld;
 pub mod ores;
 pub mod outcrop;
