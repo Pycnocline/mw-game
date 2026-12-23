@@ -67,6 +67,11 @@ impl Build {
         mw_construct::encode(&self.queue, &*self.blocks)
     }
 
+    /// 还没放好的格子。
+    pub(super) fn upcoming(&self) -> impl Iterator<Item = mw_world::BlockPos> + '_ {
+        self.queue.upcoming(self.job)
+    }
+
     /// 还没放好的格数，0 就是搭完了。
     pub(super) fn remaining(&self) -> usize {
         let status = self.queue.status(self.job);

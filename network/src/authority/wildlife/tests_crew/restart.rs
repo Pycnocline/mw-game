@@ -96,3 +96,20 @@ fn a_crash_replays_to_the_same_ground_and_stock() {
     );
     assert_eq!(back.crew_remaining(P), 0, "没存过盘就没有任务");
 }
+
+#[test]
+fn a_site_with_work_left_keeps_its_chunks() {
+    let mut st = host(3);
+    assert!(!st.crew_holds(ChunkPos::new(2, 0, 0)));
+    let far = Area {
+        min: [40, 2],
+        max: [41, 3],
+    };
+    let order = Order::Work(vec![(far, Job::Dig(1))]);
+    send(&mut st, P, 1, order).unwrap();
+    run(&mut st, 1);
+    assert!(st.crew_holds(ChunkPos::new(2, 0, 0)), "工地没被留住");
+    send(&mut st, P, 2, Order::Cancel).unwrap();
+    run(&mut st, 20);
+    assert_eq!(st.crew_held_count(), 0);
+}

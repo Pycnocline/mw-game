@@ -10,6 +10,7 @@
 //! - 存档：每个维度各一份，重启后接着干，见 `crew/save.rs`。
 
 mod build;
+mod hold;
 pub(super) mod save;
 mod site;
 mod sources;
@@ -51,6 +52,7 @@ struct Work {
 #[derive(Default)]
 pub(super) struct CrewHost {
     works: BTreeMap<PlayerId, Work>,
+    held: hold::Held,
 }
 
 /// 哪些方块能挖、能拿来填、能被填掉。
@@ -181,6 +183,7 @@ impl AuthorityState {
 
     /// 把各队推进一个世界步长。
     pub(super) fn step_crews(&mut self) -> Result<()> {
+        self.hold_crew_sites()?;
         if self.wildlife.crews.works.is_empty() {
             return Ok(());
         }

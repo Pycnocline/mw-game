@@ -3,6 +3,7 @@
 
 mod crew;
 mod ground;
+mod hold;
 mod order;
 mod plan;
 mod site;
@@ -11,6 +12,7 @@ mod unit;
 
 pub use crew::{Crew, DRONES};
 pub use ground::TRUCKS;
+pub use hold::{depot_cells, pick_held, MAX_HELD};
 pub use order::Order;
 pub use plan::{plan, Job, Task, MAX_LAYERS, MAX_TASKS};
 pub use site::{Haul, Outcome, Site, Stall};

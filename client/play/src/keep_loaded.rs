@@ -1,13 +1,10 @@
 //! 人走开后工地照常施工：把还有活的区块留在内存里，有数量上限，可以关掉。
 
 use crate::game::VoxelGame;
+use mw_crew::{depot_cells, pick_held};
 use mw_world::{BlockPos, ChunkPos};
 use std::collections::HashSet;
 
-/// 最多为工地留住的区块数。超出的部分等前面的做完再轮到。
-pub const MAX_SITE_CHUNKS: usize = 96;
-/// 工程仓周围取料的范围，格：附近的箱子和库网终端都在里面。
-const DEPOT_SPAN: i32 = 8;
 /// 多久重新挑一次，毫秒游戏时间。
 const EVERY_MS: u32 = 500;
 
@@ -57,30 +54,7 @@ impl VoxelGame {
             depots.extend(mega.depot);
             sites.extend(mega.queue.upcoming(mega.job).map(BlockPos::chunk));
         }
-        if sites.is_empty() {
-            return HashSet::new();
-        }
-        let mut near = Vec::new();
-        for [x, y, z] in depots {
-            for dx in [-DEPOT_SPAN, 0, DEPOT_SPAN] {
-                for dy in [-DEPOT_SPAN, 0, DEPOT_SPAN] {
-                    for dz in [-DEPOT_SPAN, 0, DEPOT_SPAN] {
-                        near.push(at([x + dx, y + dy, z + dz]));
-                    }
-                }
-            }
-        }
-        // 先工程仓周围，再保住上次已经留下且还有活的，最后按任务顺序补满：
-        // 免得任务轮换时区块反复装卸。
-        let wanted: HashSet<ChunkPos> = sites.iter().copied().collect();
-        let kept = works.held.iter().filter(|c| wanted.contains(c));
-        let mut held = HashSet::new();
-        for &chunk in near.iter().chain(kept).chain(&sites) {
-            if held.len() >= MAX_SITE_CHUNKS {
-                break;
-            }
-            held.insert(chunk);
-        }
-        held
+        let near: Vec<ChunkPos> = depots.into_iter().flat_map(depot_cells).map(at).collect();
+        pick_held(&near, &sites, &works.held)
     }
 }

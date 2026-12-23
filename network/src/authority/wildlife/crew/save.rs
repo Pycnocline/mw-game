@@ -25,7 +25,10 @@ impl CrewHost {
             }
             None => BTreeMap::new(),
         };
-        Ok(Self { works })
+        Ok(Self {
+            works,
+            ..Self::default()
+        })
     }
 
     pub(in crate::authority::wildlife) fn save(&self, store: &mut dyn StateStore) -> Result<()> {
