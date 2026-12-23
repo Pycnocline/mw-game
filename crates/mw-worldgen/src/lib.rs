@@ -7,8 +7,11 @@
 
 pub mod access;
 pub mod biome;
+mod cave_corridor;
 pub mod cave_flora;
+pub mod cave_graph;
 pub mod cave_mask;
+pub mod cave_pipeline;
 pub mod cave_zones;
 pub mod caves;
 pub mod climate;
