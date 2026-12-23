@@ -709,6 +709,60 @@
   },
   {
    "file": "content-plants",
+   "section": "19",
+   "listed_as": "base:plant_furnace",
+   "ids": [
+    "base:plant_furnace"
+   ],
+   "name": "加热炉",
+   "kind": "block",
+   "class": "structure",
+   "tier": "—",
+   "role": "设备的配套组件，挨着工位放，每台带四个工位",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:plant_furnace"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "19",
+   "listed_as": "base:plant_cooler",
+   "ids": [
+    "base:plant_cooler"
+   ],
+   "name": "冷凝器",
+   "kind": "block",
+   "class": "structure",
+   "tier": "—",
+   "role": "设备的配套组件，挨着工位放，每台带四个工位",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:plant_cooler"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "19",
+   "listed_as": "base:plant_pump",
+   "ids": [
+    "base:plant_pump"
+   ],
+   "name": "泵组",
+   "kind": "block",
+   "class": "structure",
+   "tier": "—",
+   "role": "设备的配套组件，挨着工位放，每台带四个工位",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:plant_pump"
+   ]
+  },
+  {
+   "file": "content-plants",
    "section": "20",
    "listed_as": "base:furnace_burden",
    "ids": [

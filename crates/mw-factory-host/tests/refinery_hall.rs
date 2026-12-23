@@ -5,7 +5,7 @@ mod hall_kit;
 
 use hall_kit::Hall;
 use mw_machine::Machine;
-use mw_mod_plant::Stall;
+use mw_mod_plant::{Module, Stall};
 use mw_world::BlockPos;
 
 const TERMINAL: BlockPos = BlockPos::new(40, 2, 2);
@@ -18,13 +18,27 @@ const TANKS: [BlockPos; 3] = [
     BlockPos::new(45, 2, 7),
     BlockPos::new(45, 2, 9),
 ];
+/// 要加热的塔和炉旁边摆的一套配套。
+macro_rules! heated {
+    ($block:literal) => {
+        concat!(
+            $block,
+            "+plant_control+plant_power+plant_furnace+plant_cooler+plant_pump"
+        )
+    };
+}
+/// 五台主装置各带自己的配套；重整不另配加热炉，聚合釜多一座上下料台。
 const DEVICES: [&str; 5] = [
-    "refinery_atmos_tower_t4",
-    "refinery_vacuum_tower_t4",
-    "refinery_cracker_t4",
-    "refinery_reformer_t4",
-    "refinery_polymerizer_t4",
+    heated!("refinery_atmos_tower_t4"),
+    heated!("refinery_vacuum_tower_t4"),
+    heated!("refinery_cracker_t4"),
+    "refinery_reformer_t4+plant_control+plant_power+plant_cooler+plant_pump",
+    "refinery_polymerizer_t4+plant_control+plant_power+plant_cooler+plant_pump+plant_loader",
 ];
+const FLARE: &str = "refinery_flare_t4+plant_control+plant_pump";
+const RUBBER: &str = "refinery_rubber_reactor_t4+plant_control+plant_power+plant_pump+plant_loader";
+const EXTRACTOR: &str = "refinery_extractor_t4+plant_control+plant_power+plant_cooler+plant_pump";
+const PAINT: &str = "refinery_paint_mixer_t4+plant_control+plant_power+plant_pump+plant_loader";
 
 /// 排好设备，按占到的大小围厂房；返回屋顶高度。排风扇另装。
 fn build(hall: &mut Hall, devices: &[&str]) -> i32 {
@@ -84,7 +98,7 @@ fn fluids(hall: &Hall, key: &str) -> u32 {
 fn crude_becomes_fuels_bitumen_and_plastic() {
     let mut hall = Hall::open(None);
     let roof = build(&mut hall, &DEVICES);
-    hall.run(100);
+    hall.run(2000);
     stock(&mut hall, 4000);
     hall.run(20_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
@@ -110,13 +124,32 @@ fn crude_becomes_fuels_bitumen_and_plastic() {
     assert_eq!((made("plate_plastic"), made("powder_plastic")), (5, 5));
 }
 
+/// 常压塔旁边缺一样配套就不开工，窗口写明缺哪样；补上才走料。
+#[test]
+fn a_tower_waits_for_its_pumps() {
+    let mut hall = Hall::open(None);
+    let line = "refinery_atmos_tower_t4+plant_control+plant_power+plant_furnace+plant_cooler";
+    let roof = build(&mut hall, &[line]);
+    fans(&mut hall, roof);
+    hall.run(2000);
+    stock(&mut hall, 1000);
+    hall.run(30_000);
+    let view = hall.state.plant_view(TERMINAL).unwrap();
+    assert_eq!(view.stall, Some(Stall::Module(Module::Pump)), "{view:?}");
+    assert_eq!(fluids(&hall, "light_oil"), 0);
+    // 冷凝器占到 x=20，泵组贴着它东面放。
+    hall.put(BlockPos::new(22, 2, 3), "plant_pump");
+    hall.run(30_000);
+    assert_eq!(fluids(&hall, "light_oil"), 250);
+}
+
 /// 不给催化剂时轻气越攒越多；装上火炬后，攒够 2000 毫升就烧掉。
 #[test]
 fn flare_burns_spare_gas() {
     let mut hall = Hall::open(None);
-    let roof = build(&mut hall, &[&DEVICES[..], &["refinery_flare_t4"]].concat());
+    let roof = build(&mut hall, &[&DEVICES[..], &[FLARE]].concat());
     fans(&mut hall, roof);
-    hall.run(100);
+    hall.run(2000);
     let fluid = hall.state.industry.shop.fluid_id("crude_oil").unwrap();
     let fill = |m: &mut Machine| m.tanks_in[0].write().unwrap().fill(fluid, 8000);
     assert_eq!(
@@ -132,10 +165,10 @@ fn flare_burns_spare_gas() {
 /// 只装常压塔和几台支线设备，料口放 `goods`，进 4000 毫升原油（石脑油 1200）后跑完。
 fn branch(devices: &[&str], goods: &str) -> Hall {
     let mut hall = Hall::open(None);
-    let names = [&["refinery_atmos_tower_t4"][..], devices].concat();
+    let names = [&DEVICES[..1], devices].concat();
     let roof = build(&mut hall, &names);
     fans(&mut hall, roof);
-    hall.run(100);
+    hall.run(2000);
     let item = hall.item(goods);
     let load = |m: &mut Machine| m.input.insert(item, 10);
     assert_eq!(hall.state.industry.with_machine(CATALYST, load), Some(10));
@@ -152,7 +185,7 @@ fn branch(devices: &[&str], goods: &str) -> Hall {
 /// 石脑油 1200 毫升够橡胶反应釜做 3 批，每批 4 块橡胶板。
 #[test]
 fn naphtha_and_sulfur_become_rubber() {
-    let hall = branch(&["refinery_rubber_reactor_t4"], "powder_sulfur");
+    let hall = branch(&[RUBBER], "powder_sulfur");
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert_eq!(hall.output(PLASTIC, "plate_rubber"), 12, "{view:?}");
 }
@@ -160,8 +193,7 @@ fn naphtha_and_sulfur_become_rubber() {
 /// 同样的石脑油抽出 3 批共 900 毫升溶剂，调漆机配石英粉做 3 批共 24 份白色涂料。
 #[test]
 fn solvent_becomes_white_paint_inside_the_hall() {
-    let devices = ["refinery_extractor_t4", "refinery_paint_mixer_t4"];
-    let hall = branch(&devices, "powder_quartz");
+    let hall = branch(&[EXTRACTOR, PAINT], "powder_quartz");
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert_eq!(hall.output(PLASTIC, "paint_white"), 24, "{view:?}");
     assert_eq!(fluids(&hall, "solvent"), 0);
@@ -182,7 +214,7 @@ fn pump_rig_draws_crude_on_an_oil_field() {
     let generator = BlockPos::new(at.x, 2, 2);
     hall.put(BlockPos::new(at.x, 2, 1), "cable");
     hall.put(generator, "generator");
-    hall.run(100);
+    hall.run(2000);
     assert!(hall.state.industry.add_fuel(generator, "coal", 8) > 0);
     hall.run(20_000);
     let tank = |m: &Machine| {

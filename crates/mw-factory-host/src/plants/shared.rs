@@ -23,10 +23,13 @@ const WALLS: [&str; 12] = [
 ];
 
 /// 设备的配套组件，哪种厂房都能用。
-pub(crate) const MODULES: [(&str, Module); 3] = [
+pub(crate) const MODULES: [(&str, Module); 6] = [
     ("plant_control", Module::Control),
     ("plant_power", Module::Power),
     ("plant_loader", Module::Loader),
+    ("plant_furnace", Module::Furnace),
+    ("plant_cooler", Module::Cooler),
+    ("plant_pump", Module::Pump),
 ];
 
 /// 同样不漏的管线与设备外壳，方块名加 `_t0` 至 `_t7`，没有的档位跳过。

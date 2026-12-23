@@ -485,6 +485,9 @@
   {"id": "base:plant_control", "kind": "block", "fields": {"role": "rig_control"}},
   {"id": "base:plant_power", "kind": "block", "fields": {"role": "rig_power"}},
   {"id": "base:plant_loader", "kind": "block", "fields": {"role": "rig_loader"}},
+  {"id": "base:plant_furnace", "kind": "block", "fields": {"role": "rig_furnace"}},
+  {"id": "base:plant_cooler", "kind": "block", "fields": {"role": "rig_cooler"}},
+  {"id": "base:plant_pump", "kind": "block", "fields": {"role": "rig_pump"}},
   {
    "id": "base:steel_coke_oven_t3",
    "kind": "block",

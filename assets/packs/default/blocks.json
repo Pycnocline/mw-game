@@ -22129,6 +22129,17 @@
       "model": "faces",
       "rig": "plant_control"
     },
+    "base:plant_cooler": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_wind_steel",
+        "side": "tech_hull_port_wind_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "plant_cooler"
+    },
     "base:plant_exhaust": {
       "emission": 0.35,
       "faces": {
@@ -22169,6 +22180,17 @@
       },
       "model": "faces"
     },
+    "base:plant_furnace": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_heat_copper",
+        "side": "tech_hull_machine_heat_copper",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "plant_furnace"
+    },
     "base:plant_glass": {
       "faces": {
         "all": "factory_plant_glass"
@@ -22206,6 +22228,17 @@
       },
       "model": "faces",
       "rig": "plant_power"
+    },
+    "base:plant_pump": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_drop_teal",
+        "side": "tech_hull_port_drop_teal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "plant_pump"
     },
     "base:plant_roof": {
       "faces": {

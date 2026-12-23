@@ -71,6 +71,9 @@ pub fn piece_page(view: &PieceView, name: impl Fn(Res) -> Option<(String, bool)>
                 Module::Control => "piece_controls",
                 Module::Power => "piece_powers",
                 Module::Loader => "piece_loaders",
+                Module::Furnace => "piece_furnaces",
+                Module::Cooler => "piece_coolers",
+                Module::Pump => "piece_pumps",
             };
             row(label, text(n.to_string()));
         }

@@ -34,6 +34,9 @@ pub(super) fn lacking(m: Module) -> &'static str {
         Module::Control => "piece_no_control",
         Module::Power => "piece_no_power",
         Module::Loader => "piece_no_loader",
+        Module::Furnace => "piece_no_furnace",
+        Module::Cooler => "piece_no_cooler",
+        Module::Pump => "piece_no_pump",
     }
 }
 

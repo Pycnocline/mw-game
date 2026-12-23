@@ -1,7 +1,7 @@
 """The refinery's side branches (rubber reactor, extraction column, paint mixer) and the three
 pump jacks: a bronze hand pump, an iron one with a flywheel and a steam-era walking beam."""
 from pack_rig_kit import box, curve, drum, group, lamp, puffs, rig, spin, swing, wheel
-from pack_rigs_chip import RUN, cabinet, console
+from pack_rigs_chip import RUN
 from pack_rigs_refinery import base, column, deck, ladder
 
 
@@ -9,8 +9,7 @@ def rubber_reactor():
     """A squat stirred autoclave dropping slabs of rubber onto a table. 6 x 7 x 6."""
     solids = [*base(6, 6), *column(40, 52, 30, 24, 84, "steel_rivet"), *[box(x, 4.6, z, x + 7, 26, z + 7, "gray") for x in (18, 56) for z in (30, 68)],
               *deck(40, 52, 30, 70), *ladder(34, 6, 4.6, 70), box(66, 4.6, 16, 94, 20, 60, "gray"), box(68, 20, 18, 92, 22, 58, "steel"),
-              box(68, 36, 46, 92, 44, 58, "graphite"), drum("y", (80, 0, 80), 10, (4.6, 70), "bright", sides=14), box(40, 66, 78, 82, 72, 84, "copper"),
-              *cabinet(4, 4.6, 82, 40, 40, 94), *console(76, 26, 4), box(74, 4.6, 4, 92, 22, 10, "gray")]
+              box(68, 36, 46, 92, 44, 58, "graphite"), drum("y", (80, 0, 80), 10, (4.6, 70), "bright", sides=14), box(40, 66, 78, 82, 72, 84, "copper")]
     stir = group([drum("y", (40, 0, 52), 4, (91, 104), "steel", sides=12), box(24, 98, 49, 56, 102, 55, "lamp_amber")], spin("y", (40, 0, 52), 3), when=RUN)
     motor = group([drum("y", (40, 0, 52), 9, (104, 112), "graphite", "cyan", sides=14)])
     slabs = group([box(70, 22, 22 + 12 * k, 90, 25, 30 + 12 * k, "graphite") for k in range(3)])
@@ -18,19 +17,16 @@ def rubber_reactor():
 
 
 def extractor():
-    """Two slim packed columns joined at head and foot, with a circulating pump. 4 x 12 x 4."""
+    """Two slim packed columns joined at head and foot. 4 x 12 x 4."""
     solids = [*base(4, 4), *column(20, 36, 12, 16, 180), *column(48, 36, 9, 16, 150, "copper"),
               *[box(x - 3, 4.6, 33, x + 3, 16, 39, "gray") for x in (20, 48)], *deck(20, 36, 12, 96), *ladder(14, 8, 4.6, 96),
-              box(20, 184, 34, 52, 192, 38, "steel"), box(48, 150, 34, 52, 192, 38, "steel"), box(20, 24, 46, 52, 30, 52, "copper"),
-              *cabinet(40, 4.6, 46, 62, 30, 62), *console(44, 24, 4), box(42, 4.6, 4, 58, 20, 10, "gray")]
-    pump = group([drum("x", (0, 14, 20), 7, (30, 42), "green_rivet", "steel", sides=12)])
-    fan = group([box(42.4, 6, 18.8, 43.8, 22, 21.2, "bright")], spin("x", (43, 14, 20), .8), when=RUN)
-    return rig((4, 12, 4), group(solids), pump, fan, lamp(56, 30, 54))
+              box(20, 184, 34, 52, 192, 38, "steel"), box(48, 150, 34, 52, 192, 38, "steel"), box(20, 24, 46, 52, 30, 52, "copper")]
+    return rig((4, 12, 4), group(solids), lamp(56, 30, 54))
 
 
 def paint_mixer():
     """Three open vats with turning paddles and a filling spout over the cans. 6 x 6 x 6."""
-    solids = [*base(6, 6), *cabinet(78, 4.6, 60, 94, 40, 92), *console(4, 28, 4), box(2, 4.6, 4, 18, 24, 10, "gray"),
+    solids = [*base(6, 6),
               box(4, 90, 62, 92, 96, 70, "white"), *[box(x, 4.6, 62, x + 5, 90, 70, "white") for x in (4, 87)],
               box(20, 4.6, 6, 80, 14, 26, "graphite"), *[drum("y", (26 + 12 * k, 0, 16), 4.6, (14, 26), "bright", "steel", sides=12) for k in range(5)],
               box(10, 40, 34, 86, 44, 40, "copper"), box(46, 28, 15, 50, 44, 40, "copper")]
