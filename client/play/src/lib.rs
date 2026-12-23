@@ -37,6 +37,7 @@ mod chests_stack;
 mod chip;
 mod chunk_cells;
 mod circuit;
+mod combat_motion;
 #[cfg(feature = "factory")]
 mod conduits;
 mod conduits_api;

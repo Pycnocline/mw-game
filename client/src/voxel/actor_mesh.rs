@@ -9,6 +9,7 @@
 use crate::voxel::actor_anim::ActorAnim;
 use crate::voxel::actor_humanoid::{push_humanoid, ActorSkin};
 use crate::voxel::actor_legs::{push_legs, LEG_SHARE};
+use crate::voxel::actor_tip::{tip, Tip};
 use crate::voxel::actors::ActorRenderInstance;
 use crate::voxel::creature::{push_creature, CreatureSkin};
 use crate::voxel::drops::push_box;
@@ -32,6 +33,8 @@ pub struct ActorDraw {
     pub skin: Option<ActorSkin>,
     /// 有专门造型的生物；优先于 `skin`。
     pub creature: Option<CreatureSkin>,
+    /// 整只歪多少；默认站直。
+    pub tip: Tip,
     /// This frame's pose; the default stands still.
     pub anim: ActorAnim,
     /// Block light at the actor, 0..=255.
@@ -59,30 +62,39 @@ pub fn actor_meshes(actors: &[ActorDraw], revision: u64) -> Vec<ChunkMesh> {
             a.pos[1] - origin[1],
             a.pos[2] - origin[2],
         ];
-        let light = [d.block_light, d.sky_light];
-        if let Some(creature) = &d.creature {
-            push_creature(&mut mesh.opaque, feet, a.yaw, &d.anim, creature, light);
-            continue;
-        }
-        if a.kind_name == BOAT_KIND {
-            push_boat(&mut mesh.opaque, feet, a, d.tile, light);
-            continue;
-        }
-        if a.kind_name == CART_KIND {
-            push_cart(&mut mesh.opaque, feet, a, d.tile, light);
-            continue;
-        }
-        if a.kind_name == MOUNT_KIND {
-            push_mount(&mut mesh.opaque, feet, a, d.tile, light);
-            continue;
-        }
-        if let Some(skin) = &d.skin {
-            push_humanoid(&mut mesh.opaque, feet, a, &d.anim, skin, light);
-            continue;
-        }
-        push_boxy(&mut mesh.opaque, feet, d);
+        let first = mesh.opaque.vertices.len();
+        push_actor(&mut mesh.opaque, feet, d);
+        let yaw = d.anim.yaw.unwrap_or(a.yaw);
+        tip(&mut mesh.opaque.vertices[first..], feet, yaw, d.tip);
     }
     by_chunk.into_values().collect()
+}
+
+/// One actor in whichever shape it has, standing upright.
+fn push_actor(out: &mut MeshPart, feet: [f32; 3], d: &ActorDraw) {
+    let a = &d.actor;
+    let light = [d.block_light, d.sky_light];
+    if let Some(creature) = &d.creature {
+        push_creature(out, feet, a.yaw, &d.anim, creature, light);
+        return;
+    }
+    if a.kind_name == BOAT_KIND {
+        push_boat(out, feet, a, d.tile, light);
+        return;
+    }
+    if a.kind_name == CART_KIND {
+        push_cart(out, feet, a, d.tile, light);
+        return;
+    }
+    if a.kind_name == MOUNT_KIND {
+        push_mount(out, feet, a, d.tile, light);
+        return;
+    }
+    if let Some(skin) = &d.skin {
+        push_humanoid(out, feet, a, &d.anim, skin, light);
+        return;
+    }
+    push_boxy(out, feet, d);
 }
 
 /// The plain animal: legs, a body, a head that turns and two eyes.
@@ -167,6 +179,7 @@ mod tests {
             eye_tile: 4,
             skin: None,
             creature: None,
+            tip: Tip::default(),
             anim: ActorAnim::default(),
             block_light: 0,
             sky_light: 255,

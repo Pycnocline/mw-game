@@ -12,7 +12,6 @@ use mw_runtime::local::Interval;
 use mw_vitals::DamageSource;
 use mw_world::environment::EnvironmentView;
 use mw_world::{BlockId, BlockPos, WorldEvent};
-use std::time::{Duration, Instant};
 
 pub(crate) const MELEE_COOLDOWN_MS: u64 = 400;
 
@@ -25,9 +24,6 @@ pub(crate) struct PackStepIO<'a, 'b> {
     pub player_pos: Vec3,
     pub player_eye: Vec3,
 }
-
-/// 挨打后闪红多久，游戏时间毫秒。
-const FLASH_MS: u64 = 200;
 
 impl VoxelGame {
     fn with_pack_ctx<R>(
@@ -191,14 +187,8 @@ impl VoxelGame {
     }
 
     pub(crate) fn flash_actor(&mut self, actor_id: u64) {
-        // 只管画面，按墙钟走：联机没有本地模拟时钟。
-        let until = Instant::now() + Duration::from_millis(FLASH_MS);
-        self.dim.actors.flashes.insert(actor_id, until);
-    }
-
-    pub(crate) fn actor_is_flashing(&self, actor_id: u64) -> bool {
-        let until = self.dim.actors.flashes.get(&actor_id);
-        until.is_some_and(|&t| Instant::now() < t)
+        let seen = self.seen_actor(actor_id);
+        self.hit_feedback(actor_id, seen);
     }
 
     pub(crate) fn actor_is_down(&self, actor_id: u64) -> bool {

@@ -23,6 +23,11 @@ impl<'a> ActorHost<'a> {
         self.state.spawn_kind(kind, pos_mm, residency)
     }
 
+    /// 生物 `id` 打了人，画面上前扑一下。
+    pub fn strike(&mut self, id: u64) {
+        self.state.motions.strike(id);
+    }
+
     /// 移除指定编号的活跃生物，返回被移除的记录。
     pub fn remove(&mut self, id: u64) -> Option<ActorRecord> {
         self.state.remove_actor(id)

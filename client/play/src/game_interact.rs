@@ -77,6 +77,7 @@ impl VoxelGame {
         if creative && input.attack_held {
             let fresh = self.attack_cooldown_ms == 0;
             if fresh {
+                self.flash_actor(hit.id);
                 self.dim.actors.remove_actor(hit.id);
                 self.attack_cooldown_ms = MELEE_COOLDOWN_MS;
             }
@@ -87,11 +88,12 @@ impl VoxelGame {
         }
         let mut attacked = false;
         if input.attack_held && self.attack_cooldown_ms == 0 {
+            let seen = self.seen_actor(hit.id);
             let mut io = fx.io(s.as_deref_mut());
             if self.dispatch_attack_actor(hit.id, &mut io) {
                 self.attack_cooldown_ms = MELEE_COOLDOWN_MS;
                 attacked = true;
-                self.flash_actor(hit.id);
+                self.hit_feedback(hit.id, seen);
             }
         }
         let mut used = false;

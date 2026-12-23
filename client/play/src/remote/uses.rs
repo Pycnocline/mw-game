@@ -128,7 +128,11 @@ impl VoxelGame {
     pub fn apply_remote_status(&mut self, text: &str) {
         let (vitals, diet) = text.split_once('\n').unwrap_or((text, ""));
         let now = self.dim.simulation.now_ms();
+        let before = self.vitals_view().health;
         self.life.dom.restore_vitals(vitals, now);
+        if self.vitals_view().health < before {
+            self.nearest_mob_strikes();
+        }
         self.life.dom.restore_diet(diet);
     }
 

@@ -24,9 +24,11 @@ impl VoxelGame {
             .get_or_init(|| self.tile_blocks().into_iter().collect());
         let default_tile = blocks.get(ACTOR_BLOCK).map_or(0, |t| t[0]);
         let world = self.dim.streamer.world();
-        actors
-            .iter()
-            .map(|a| {
+        let standing = actors.iter().map(|a| (a.clone(), self.strike_tip(a.id)));
+        standing
+            .chain(self.falling_actors())
+            .map(|(a, tip)| {
+                let a = &a;
                 let hurt = self.actor_is_flashing(a.id);
                 let tile = self
                     .dim
@@ -46,6 +48,7 @@ impl VoxelGame {
                     skin: self.actor_skin(&a.kind_name),
                     anim: Default::default(),
                     creature: self.creature_skin(a),
+                    tip,
                     tile,
                     eye_tile,
                     block_light: light.block * 17,

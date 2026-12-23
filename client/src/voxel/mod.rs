@@ -7,6 +7,7 @@ pub mod actor_anim;
 pub mod actor_humanoid;
 mod actor_legs;
 pub mod actor_mesh;
+pub mod actor_tip;
 pub mod actors;
 pub mod atmosphere;
 pub mod convert;

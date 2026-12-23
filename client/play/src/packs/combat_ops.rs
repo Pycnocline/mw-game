@@ -230,6 +230,7 @@ pub(crate) fn step_mob_ai(host: &mut CombatHost, dt_ms: u64, ctx: &mut PackConte
     }
     for hit in out.hits {
         ctx.damage_player(DamageSource::Mob(hit.mob as u32), hit.damage);
+        ctx.actors.strike(hit.mob);
     }
     // 自爆的震荡者从台账里拿掉；被震开的生物位姿已在 poses 里。
     for burst in out.bursts {
