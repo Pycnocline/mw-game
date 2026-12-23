@@ -18,8 +18,10 @@ pub enum CommandPerm {
     Dim,
     /// `/webpair` 为自己生成网页控制台配对码。
     Web,
-    /// 管理员命令（`/kick`、`/ban`、`/unban`、`/whitelist`）。
+    /// 管理员命令（`/kick`、`/ban`、`/unban`、`/whitelist`、`/explosives`）。
     Admin,
+    /// `/forceload` 强制加载区块；单列出来，开了作弊的房主不必当管理员也能用。
+    Forceload,
     /// `/waypoint` 个人路标，只改发令玩家自己的路标，所有玩家默认可用。
     Waypoint,
     /// `/claim`、`/unclaim` 与 `/team` 领地与队伍命令，所有玩家默认可用（仍受授权文件区块权限约束）。
@@ -44,6 +46,7 @@ impl CommandPerm {
             "dim" => Some(Self::Dim),
             "web" => Some(Self::Web),
             "admin" => Some(Self::Admin),
+            "forceload" => Some(Self::Forceload),
             "waypoint" => Some(Self::Waypoint),
             "claim" => Some(Self::Claim),
             "sculpt" => Some(Self::Sculpt),
@@ -64,6 +67,7 @@ impl CommandPerm {
             Self::Dim => "dim",
             Self::Web => "web",
             Self::Admin => "admin",
+            Self::Forceload => "forceload",
             Self::Waypoint => "waypoint",
             Self::Claim => "claim",
             Self::Sculpt => "sculpt",
@@ -120,6 +124,9 @@ impl AuthorityGrants {
     pub fn has_command(&self, player: PlayerId, perm: CommandPerm) -> bool {
         if perm == CommandPerm::Admin {
             return self.policy.is_admin(player);
+        }
+        if perm == CommandPerm::Forceload && self.policy.is_admin(player) {
+            return true;
         }
         // 开服时用 `--admin` 指名的账号拥有全部命令。
         if matches!(

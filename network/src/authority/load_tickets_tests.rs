@@ -43,7 +43,7 @@ fn forceload_requires_admin_and_replays_idempotently() {
     let (mut st, ticket) = make_state(false);
     let line = "/forceload add 5 0 5 1 1";
     let cmd = ServerCommand::parse(line).unwrap();
-    assert_eq!(cmd.required_perm(), CommandPerm::Admin);
+    assert_eq!(cmd.required_perm(), CommandPerm::Forceload);
     let err = execute_server_command(&mut st, &ticket, OpId(1), line, &cmd).unwrap_err();
     assert!(err.to_string().contains("permission denied"));
 
@@ -200,4 +200,17 @@ fn extra_dimension_temp_ticket_expires_during_tick_extra() {
         !still_protected,
         "额外维度临时票应在 tick_extra 中按游戏时间到期"
     );
+}
+
+#[test]
+fn a_host_with_cheats_may_forceload_without_being_admin() {
+    let mut grants = AuthorityGrants::new();
+    let host = PlayerId(1);
+    grants.set_host(host, true);
+    assert!(grants.has_command(host, CommandPerm::Forceload));
+    assert!(!grants.has_command(host, CommandPerm::Admin));
+    grants.set_host(host, false);
+    assert!(!grants.has_command(host, CommandPerm::Forceload));
+    grants.grant_command(host, CommandPerm::Admin);
+    assert!(grants.has_command(host, CommandPerm::Forceload));
 }

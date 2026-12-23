@@ -183,8 +183,8 @@ impl ServerCommand {
             | Self::Ban { .. }
             | Self::Unban { .. }
             | Self::Whitelist(_)
-            | Self::Explosives(_)
-            | Self::Forceload(_) => CommandPerm::Admin,
+            | Self::Explosives(_) => CommandPerm::Admin,
+            Self::Forceload(_) => CommandPerm::Forceload,
         }
     }
 
