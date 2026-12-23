@@ -14,6 +14,7 @@ mod content_fluid_gen;
 mod content_lines;
 mod content_recipes;
 mod content_shell;
+mod content_unmade;
 mod copperworks_items;
 mod data;
 mod defaults;

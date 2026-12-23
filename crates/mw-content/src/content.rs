@@ -58,6 +58,7 @@ pub struct Content {
     pub(crate) recipes: BTreeMap<BlockId, Vec<Recipe>>,
     fluids: Vec<String>,
     pub(crate) skipped: Vec<String>,
+    pub(crate) unmade: Vec<String>,
 }
 
 impl Content {
@@ -139,6 +140,7 @@ impl Content {
             recipes: BTreeMap::new(),
             fluids: d.fluids.clone(),
             skipped: vec![],
+            unmade: vec![],
         };
         let fluid = |key: &str| {
             d.fluids
@@ -230,7 +232,9 @@ impl Content {
                 list.extend(machine_recipes(recipes, extra, m.tier)?);
             }
             for (n, r) in d.fluid_recipes.iter().enumerate() {
-                if r.station != m.station {
+                if r.station != m.station
+                    || !crate::content_unmade::known(r, items, &mut out.unmade)
+                {
                     continue;
                 }
                 if r.time_ms == 0 || u64::from(r.energy) * MILLI % u64::from(r.time_ms) != 0 {

@@ -20,6 +20,11 @@ SLOW = ["players::deck_live::", "campus::tests::every_campus_builds_and_reopens"
         "nuclear_tests::nuclear_zone_generates_power_and_keeps_running_after_reopen",
         "running_hall::tests::every_sample_runs_and_carts_are_on_the_move",
         "vista::tests::every_vista_builds_and_reopens"]
+# 内容和装配经由中间包传到服务端，“改到的包和直接依赖者”盖不住它：改到这些包时，让服务端真的装配几次
+# 工厂线（#3040 曾因一张配方缺物品让联机服务端装不起整条线，PR 检查全绿）。
+SERVER_FACTORY = ("mw-content", "mw-factory-host", "mw-mod-machine", "mw-packs")
+SERVER_SMOKE = ["cargo", "test", "--locked", "-p", "mw-network", "--lib", "--", "authority::factory::clock_tests"]
+
 # 单元测试的时间主要花在生成地形上。只给这两个包开优化：全部开优化时 CI 编译慢好几分钟，得不偿失。
 HOT = [arg for name in ("mw-world", "mw-worldgen")
        for arg in ("--config", f"profile.dev.package.{name}.opt-level=2")]
@@ -74,6 +79,12 @@ def affected(changed, known, workspace):
     return sorted(n for n in wanted if workspace_of(known[n][0]) == workspace)
 
 
+def server_smoke(changed, known, names):
+    """要不要另跑服务端装配工厂线：改到了工厂内容或装配，而 mw-network 本来不在要查的包里。"""
+    touched = any(path.startswith(known[n][0] + "/") for path in changed for n in SERVER_FACTORY if n in known)
+    return touched and "mw-network" not in names
+
+
 def commands(step, names, known, root=ROOT):
     """一步要执行的命令。没有对应目标时不能传 --lib 或 --bins。"""
     select = [arg for name in names for arg in ("-p", name)]
@@ -118,11 +129,14 @@ def main(argv=None):
         if args.list:
             print(" ".join(names))
             return 0
-        if not names:
+        smoke = args.workspace == "network" and args.step == "test" and server_smoke(diff, known, names)
+        if not names and not smoke:
             print("没有要查的包")
             return 0
         print("要查的包：" + " ".join(names), flush=True)
-        todo = commands(args.step, names, known)
+        todo = commands(args.step, names, known) if names else []
+        if smoke:
+            todo.append([*SERVER_SMOKE[:3], *HOT, *SERVER_SMOKE[3:]])
         if args.step == "test" and args.workspace == "client" and any(f.endswith(".wgsl") for f in diff):
             todo.append(["cargo", "test", "--locked", "-p", "mw-graphics", "--test", "builtin_shaders"])
     for command in todo:
