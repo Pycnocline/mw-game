@@ -215,7 +215,6 @@ DOC_DEBT = {
     "mw-claims",
     "mw-combat",
     "mw-content",
-    "mw-core",
     "mw-crops",
     "mw-culture",
     "mw-diet",
