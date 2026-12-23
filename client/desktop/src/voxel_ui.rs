@@ -29,6 +29,8 @@ mod script;
 #[cfg(feature = "factory")]
 mod site;
 #[cfg(feature = "factory")]
+mod site_gaps;
+#[cfg(feature = "factory")]
 mod site_research;
 #[cfg(feature = "factory")]
 mod site_rig;

@@ -4,17 +4,13 @@
 //! 联机按按钮发 `Configure` 命令，设置文本是 `site:<按钮键>`。
 
 use super::machine::{KIND_CONFIGURE, KIND_INSERT, KIND_TAKE};
+use super::site_gaps::{self, gaps};
 use super::site_tone::tone;
 use super::{site_research, site_rig, site_station, MachineCmd, VoxelUi};
 use mw_play::{SitePage, SiteValue, VoxelGame};
 use mw_ui::i18n::{tr, tr_args};
 use mw_ui::UiAction;
 use mw_world::BlockPos;
-
-fn gaps(page: &SitePage) -> Vec<BlockPos> {
-    let rows = page.rows.iter();
-    rows.filter_map(|(k, v)| mw_play::gap_cell(k, v)).collect()
-}
 
 /// 搬东西的按钮：文案键、物品名、件数。
 fn transfer(key: &str) -> Option<(&'static str, &str, u32)> {
@@ -37,7 +33,9 @@ pub(super) struct OpenSite {
     /// 内容来自服务端时，按钮也要发给服务端。
     remote: bool,
     /// 页面列出的厂房缺口，关窗后仍在世界里高亮，补好或换看别的站点时更新。
-    gaps: Vec<BlockPos>,
+    pub(super) gaps: Vec<BlockPos>,
+    /// 玩家收起了缺口描边。
+    pub(super) hidden: bool,
     /// 单机重读页面的倒计时（秒）。
     refresh: f32,
 }
@@ -64,6 +62,7 @@ impl OpenSite {
             actions: keys.into_iter().map(action).collect(),
             remote: false,
             gaps: Vec::new(),
+            hidden: false,
             // 清单不是站点页面，不重读，免得被同一格的站点页面顶掉。
             refresh: f32::INFINITY,
         }
@@ -104,11 +103,6 @@ impl VoxelUi {
         (self.ui.ui.site_open() || !site.gaps.is_empty()).then_some(site.pos)
     }
 
-    /// 要在世界里高亮的厂房缺口。
-    pub(crate) fn site_gaps(&self) -> &[BlockPos] {
-        self.site_at.as_ref().map_or(&[], |s| &s.gaps)
-    }
-
     /// 单机：开着页面，或还有缺口在高亮时，定时重读。终端拆掉后不再高亮。
     pub(super) fn tick_site(&mut self, game: &VoxelGame, dt: f32) {
         let open = self.ui.ui.site_open();
@@ -130,7 +124,13 @@ impl VoxelUi {
         }
     }
 
-    fn show_site(&mut self, game: &VoxelGame, pos: BlockPos, page: &SitePage, remote: bool) {
+    pub(crate) fn show_site(
+        &mut self,
+        game: &VoxelGame,
+        pos: BlockPos,
+        page: &SitePage,
+        remote: bool,
+    ) {
         let rows = page
             .rows
             .iter()
@@ -140,9 +140,14 @@ impl VoxelUi {
                 site_station::row(key, value).unwrap_or_else(|| site_research::row(key, value))
             })
             .collect();
+        // 同一座厂房刷新页面时，描边收着的还收着。
+        let before = self.site_at.as_ref().filter(|s| s.pos == pos);
+        let hidden = before.is_some_and(|s| s.hidden);
+        let gaps = gaps(page);
+        let local = site_gaps::buttons(&gaps, hidden);
+        let actions = [page.actions.clone(), local].concat();
         let items = self.ui.items();
-        let buttons = page
-            .actions
+        let buttons = actions
             .iter()
             .map(|a| match transfer(&a.key) {
                 _ if cell_face(&a.key).is_some() => cell_face(&a.key).unwrap_or_default(),
@@ -154,16 +159,19 @@ impl VoxelUi {
                     tr_args(label, &[("item", &name), ("n", &n.to_string())])
                 }
                 None => {
-                    let own = site_station::label(&a.key).or_else(|| site_rig::label(&a.key));
+                    let own = site_station::label(&a.key)
+                        .or_else(|| site_rig::label(&a.key))
+                        .or_else(|| site_gaps::label(&a.key));
                     own.unwrap_or_else(|| site_research::button(&a.key))
                 }
             })
             .collect();
         self.site_at = Some(OpenSite {
             pos,
-            actions: page.actions.clone(),
+            actions,
             remote,
-            gaps: gaps(page),
+            gaps,
+            hidden,
             refresh: REFRESH,
         });
         // 厂房设备的每一块用自己的名字，别的站点用这类页面的名字。
@@ -200,6 +208,9 @@ impl VoxelUi {
         if let Some(id) = mw_play::parse_print(&action.key) {
             self.open_print(game, pos, id);
             return None;
+        }
+        if let Some(said) = self.press_gaps(game, &action.key) {
+            return said;
         }
         if let Some(said) = self.press_raise(game, pos, &action.key) {
             return said;

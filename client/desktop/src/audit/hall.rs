@@ -58,5 +58,31 @@ pub(super) fn scene(a: &mut Audit) -> Result<(), String> {
     let far = [20, 1, 9].map(|v| v as f32);
     a.aim(Vec3::from(middle) + Vec3::from(far));
     a.idle(5);
-    a.shot("13-hall-built")
+    a.shot("13-hall-built")?;
+    gap(a, terminal)
+}
+
+/// 在墙上拆掉一格：窗口给出看缺口的按钮，按下去视线正对那一格。
+fn gap(a: &mut Audit, terminal: BlockPos) -> Result<(), String> {
+    let hole = BlockPos::new(terminal.x + 3, terminal.y + 1, terminal.z - 1);
+    a.game.set_block(hole, mw_world::BlockId(0));
+    a.settle();
+    a.idle(30);
+    let page = a.game.site_page_at(terminal).ok_or("终端没有页面")?;
+    a.vui.show_site(&a.game, terminal, &page, false);
+    a.idle(2);
+    a.shot("14-hall-gap-window")?;
+    let button = a.vui.site_button("gap_look");
+    a.check(button.is_some(), "墙上缺一格，窗口里有看缺口的按钮");
+    let said = button.and_then(|b| a.vui.press_site(&mut a.game, b));
+    a.lines
+        .push(format!("  - 提示：{}", said.unwrap_or_default()));
+    let look = a.game.player().look;
+    let (yaw, pitch) = (look.yaw, look.pitch);
+    a.aim(Vec3::new(hole.x as f32, hole.y as f32, hole.z as f32) + 0.5);
+    let want = a.game.player().look;
+    let near = (want.yaw - yaw).abs() < 0.01 && (want.pitch - pitch).abs() < 0.01;
+    a.check(near, "视线转到缺口正中");
+    a.idle(2);
+    a.shot("15-hall-gap")
 }
