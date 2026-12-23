@@ -177,8 +177,8 @@ pub(super) fn column(vista: Vista, u: i64, v: i64) -> Column {
         Vista::RainValley => {
             let land = rain_slope(u, v);
             // 湖在右前方谷底，从草坡边上看得到一整片水面。
-            let (du, dv) = ((u - 130) / 2, v - 180 + bumps(26, 40, 8, u, 0));
-            let lake = du * du + dv * dv < 40 * 40;
+            let (du, dv) = ((u - 110) / 2, v - 165 + bumps(26, 40, 8, u, 0));
+            let lake = du * du + dv * dv < 55 * 55;
             let far = ridge(u, v, 330, 98, 27).max(ridge(u, v, 450, 122, 30));
             let mut c = grass(if lake { SEA - 5 } else { land.max(far) });
             // 朝镜头的坎上断断续续露出泥土，不是一道道暗绿的墙。

@@ -27,6 +27,8 @@ struct Wood {
     spire: bool,
     /// 每棵树的大小各不相同，从灌木到高出一头的老树。
     mixed: bool,
+    /// 树冠由几团小的凑成，伸出去的枝叶之间有缺口。
+    ragged: bool,
 }
 
 /// 单独摆的一棵树：`(u, v, 树干高, 树冠半径与半高, 尖塔形)`。
@@ -45,10 +47,10 @@ const GROVE: [Lone; 7] = [
 
 /// 雾河对岸水边的树，倒影落在河里。
 const WATERSIDE: [Lone; 4] = [
-    (-24, 102, 15, (5, 5), false),
-    (-5, 100, 9, (4, 3), false),
-    (17, 97, 17, (5, 6), false),
-    (45, 94, 11, (4, 4), false),
+    (-24, 102, 13, (5, 4), false),
+    (-6, 100, 6, (4, 3), false),
+    (17, 97, 19, (5, 5), false),
+    (45, 94, 9, (5, 3), false),
 ];
 
 fn wood(vista: Vista, u: i64, v: i64) -> Option<Wood> {
@@ -61,6 +63,7 @@ fn wood(vista: Vista, u: i64, v: i64) -> Option<Wood> {
             crown,
             spire: false,
             mixed: false,
+            ragged: false,
         })
     };
     // 远处的林子：大小不一，一片密一片空。
@@ -79,7 +82,7 @@ fn wood(vista: Vista, u: i64, v: i64) -> Option<Wood> {
         // 远山上是矮而密的树冠，山的轮廓毛茸茸的，不是方块台阶上插着一根根树。
         Vista::GoldenVillage if v > 90 => make(6, 900, Species::Oak, (1, 2), (3, 2)),
         // 湖和朝着镜头的岸留空；林子一片一片的，阔叶与松树相间，高低不一。
-        Vista::RainValley if ((u - 130) / 2).pow(2) + (v - 165).pow(2) < 60 * 60 => None,
+        Vista::RainValley if ((u - 110) / 2).pow(2) + (v - 155).pow(2) < 74 * 74 => None,
         // 山脊上是一片密密的尖顶松树，天际线上看得出一个个树尖。
         Vista::RainValley if v > 270 => {
             let pine = make(6, 850, Species::Pine, (3, 4), (3, 6));
@@ -95,7 +98,9 @@ fn wood(vista: Vista, u: i64, v: i64) -> Option<Wood> {
         Vista::RainValley if u < -16 && v > 20 => make(26, 350, Species::Oak, (5, 2), (4, 2)),
         // 左边几棵大树一棵一棵地摆，高矮错落，树与树之间漏得下阳光。
         Vista::DawnMeadow => placed(&GROVE),
-        Vista::MistyRiver if v < 112 && v > 90 => placed(&WATERSIDE),
+        Vista::MistyRiver if v < 112 && v > 90 => {
+            placed(&WATERSIDE).map(|w| Wood { ragged: true, ..w })
+        }
         Vista::MistyRiver if (24..45).contains(&v) && u < -4 => {
             make(15, 520, Species::Oak, (6, 6), (3, 4))
         }
@@ -156,7 +161,7 @@ fn plant(p: &Palette, chunk: &mut dyn ChunkAccess, w: &Wood, at: (i64, i64, i64)
     let high = scaled(w.crown.1).max(2);
     // 主冠之外再歪着叠一小团。
     let lean = |turn: u32| below(h.rotate_left(turn), 3) as i64 - 1;
-    let blobs = [
+    let mut blobs = vec![
         ((0, 0, 0), wide, high),
         (
             (lean(3) * 2, -high / 2, lean(6) * 2),
@@ -164,6 +169,20 @@ fn plant(p: &Palette, chunk: &mut dyn ChunkAccess, w: &Wood, at: (i64, i64, i64)
             high / 2 + 1,
         ),
     ];
+    if w.ragged {
+        // 主冠缩小，四面各伸一团，高低和远近都不同。
+        blobs[0].1 = wide - 2;
+        for (k, (x, z)) in [(1, 0), (0, 1), (-1, 0), (0, -1)].into_iter().enumerate() {
+            let pick = |turn: u32, n: u64| below(h.rotate_left(turn + k as u32 * 11), n) as i64;
+            let (out, side) = (wide - 2 + pick(5, 2), pick(17, 3) - 1);
+            let low = pick(23, high as u64 + 2) - high + 1;
+            blobs.push((
+                (x * out + z * side, low, z * out + x * side),
+                2,
+                1 + pick(31, 2),
+            ));
+        }
+    }
     for ((bx, by, bz), r, tall) in blobs {
         for dy in -tall..=tall {
             for dz in -r..=r {
