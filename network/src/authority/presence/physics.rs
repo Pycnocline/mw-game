@@ -28,6 +28,9 @@ pub(super) fn sample_frame(st: &AuthorityState, space: Option<u32>, ms: u64) -> 
     if let Some((_, sample)) = st.decks.ring_sample(key, ms) {
         return sample;
     }
+    if let Some(sample) = st.decks.craft_sample(key) {
+        return sample;
+    }
     if let Some(deck) = st.decks.at(key, ms) {
         return frame_sample_for_placed(ms, &deck.placed, g_outer, [0.0; 3], [0.0; 3]);
     }

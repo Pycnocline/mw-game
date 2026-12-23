@@ -252,6 +252,16 @@ impl Decks {
         self.rings.get(&SpaceKey(key))?.frame_sample(now, [0.0; 3])
     }
 
+    /// 大环的摆放与解析驱动定义（供掉落物等按子步采样解析加速度）。
+    pub(in crate::authority) fn ring_def(&self, key: u32) -> Option<Ring> {
+        self.rings.get(&SpaceKey(key)).copied()
+    }
+
+    /// 非环载具最近一次真实物理步的参考系样本（严禁使用插值姿态 `shown`）。
+    pub(in crate::authority) fn craft_sample(&self, key: u32) -> Option<mw_physics::FrameSample> {
+        self.yard.as_ref()?.fleet.frame_sample(SpaceKey(key))
+    }
+
     /// 载具驾驶位是否已被其他玩家占用。
     pub(in crate::authority) fn seat_taken_by_other(&self, key: u32, me: PlayerId) -> bool {
         self.yard

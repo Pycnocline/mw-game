@@ -6,11 +6,12 @@ use super::decks::{DeckCell, Decks};
 use super::state::AuthorityState;
 use anyhow::{anyhow, bail, Result};
 use mw_mod_drops::{DropEnv, DropLocation, DropsSnapshot, Field, SpaceResolver, DROPS_ID};
-use mw_physics::{frame_sample_for_placed, DEFAULT_BASE_GRAVITY};
+use mw_motion::Time;
+use mw_physics::{frame_sample_for_placed, FrameSample, DEFAULT_BASE_GRAVITY};
 use mw_runtime::action::{Pin, Scope};
 use mw_session::PlayerId;
-use mw_space::Placed;
 use mw_space_store::SpaceKey;
+use mw_space_walk::Ring;
 use mw_world::{BlockId, BlockPos};
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
@@ -42,10 +43,15 @@ impl Field for SpaceCellField {
     }
 }
 
+enum CachedMotion {
+    Ring(Ring),
+    Craft(FrameSample),
+}
+
 struct CachedSpace {
-    placed: Placed,
     field: Arc<SpaceCellField>,
     gravity_outer: [f64; 3],
+    motion: CachedMotion,
 }
 
 /// 按维度与空间编号解析舱内碰撞面与参考系加速度。
@@ -93,19 +99,24 @@ impl ServerSpaceDrops {
                     }
                 }
             }
-            let gravity_outer = match deck.placed.grid {
-                mw_space::Grid::Ring(_) => [0.0; 3],
-                mw_space::Grid::Straight => [0.0, -DEFAULT_BASE_GRAVITY, 0.0],
+            let (gravity_outer, motion) = if let Some(ring) = decks.ring_def(id) {
+                ([0.0; 3], CachedMotion::Ring(ring))
+            } else {
+                let g = [0.0, -DEFAULT_BASE_GRAVITY, 0.0];
+                let sample = decks.craft_sample(id).unwrap_or_else(|| {
+                    frame_sample_for_placed(now_ms, &deck.placed, g, [0.0; 3], [0.0; 3])
+                });
+                (g, CachedMotion::Craft(sample))
             };
             map.insert(
                 (dim.to_owned(), id),
                 CachedSpace {
-                    placed: deck.placed,
                     field: Arc::new(SpaceCellField {
                         cells,
                         table: Arc::clone(table),
                     }),
                     gravity_outer,
+                    motion,
                 },
             );
         }
@@ -117,13 +128,13 @@ impl SpaceResolver for ServerSpaceDrops {
         let space_id = loc.space?;
         let map = self.0.read().ok()?;
         let cached = map.get(&(loc.dim.clone(), space_id))?;
-        let sample = frame_sample_for_placed(
-            now_ms,
-            &cached.placed,
-            cached.gravity_outer,
-            [0.0; 3],
-            [0.0; 3],
-        );
+        let sample = match cached.motion {
+            CachedMotion::Ring(ring) => {
+                let time = Time::from_ms(i64::try_from(now_ms).ok()?);
+                ring.frame_sample(time, cached.gravity_outer)?.1
+            }
+            CachedMotion::Craft(sample) => sample,
+        };
         Some((
             Arc::clone(&cached.field) as Arc<dyn Field>,
             DropEnv::vacuum(sample),

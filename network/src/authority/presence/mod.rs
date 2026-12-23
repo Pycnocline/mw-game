@@ -179,6 +179,8 @@ mod tests_connected;
 #[cfg(test)]
 mod tests_deck;
 #[cfg(test)]
+mod tests_frame_accel;
+#[cfg(test)]
 mod tests_limit;
 #[cfg(test)]
 mod tests_path;
@@ -207,6 +209,10 @@ impl AuthorityState {
         player.pose.feet = feet;
         player.pose.aboard = None;
         player.budget = player.budget.restart(self.world.now_ms());
+        player.rel_vel = [0.0; 3];
+        player.mode = MotionMode::Passive;
+        player.last_time_ms = self.world.now_ms();
+        player.version = player.version.saturating_add(1);
         player.walk.turn_away();
         self.grants.track_position(id, feet);
         true

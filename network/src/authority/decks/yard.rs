@@ -66,7 +66,7 @@ fn catalog(names: &[String]) -> Result<Catalog> {
 }
 
 impl Yard {
-    fn open(names: &[String]) -> Result<Self> {
+    pub(in crate::authority) fn open(names: &[String]) -> Result<Self> {
         Ok(Self {
             fleet: Fleet::new(Tune::default()),
             catalog: catalog(names)?,
