@@ -133,7 +133,8 @@ fn balance_view_counts_only_buyable_entries() {
     let mut acc = Account::new(50);
     ex.buy(&mut acc, "wire", 1, 2, 1).unwrap();
     let v = balance_view(&ex, &acc, acc.coins, 2, 1, 1);
-    assert_eq!((v.coins, v.used_today, v.quota_today), (47, 1, 2));
+    // 阶段 2 可买铜线和铜锭两条，各限 2 次。
+    assert_eq!((v.coins, v.used_today, v.quota_today), (47, 1, 4));
     // 玩家阶段 1 时材料条目 stage 1 只是下一阶段，不计入额度。
     let v = balance_view(&ex, &acc, acc.coins, 1, 1, 1);
     assert_eq!((v.used_today, v.quota_today), (0, 0));

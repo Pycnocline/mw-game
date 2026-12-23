@@ -36,7 +36,7 @@ fn listing_is_stage_specific() {
     use EntryKind::*;
     use Visibility::*;
     let mut m = Exchange::from_json(EXCHANGE_JSON).unwrap();
-    assert_eq!(m.entries.len(), 1);
+    assert_eq!(m.entries.len(), 3);
     for (id, kind) in [
         ("older", Material { stage: 0 }),
         ("now", Material { stage: 2 }),
@@ -58,15 +58,32 @@ fn listing_is_stage_specific() {
     };
     assert_eq!(
         visible(2),
-        [("wire", Buyable), ("now", NextStage), ("light", NextStage)]
+        [
+            ("wire", Buyable),
+            ("copper_ingot", Buyable),
+            ("torch", NextStage),
+            ("now", NextStage),
+            ("light", NextStage)
+        ]
     );
-    assert_eq!(visible(255), [("light", Buyable)]);
+    assert_eq!(visible(255), [("torch", Buyable), ("light", Buyable)]);
     let mut acc = Account::new(12);
     for id in ["older", "now", "light", "later"] {
         assert_eq!(m.buy(&mut acc, id, 1, 2, 0), Err(BuyError::NotUnlocked));
     }
-    assert_eq!(m.buy(&mut acc, "torch", 1, 2, 0), Err(BuyError::Unknown));
+    assert_eq!(
+        m.buy(&mut acc, "torch", 1, 2, 0),
+        Err(BuyError::NotUnlocked)
+    );
     assert_eq!(acc.coins, 12);
+}
+
+#[test]
+fn pending_rows_stay_out_of_the_market() {
+    let row = r#"{"id":"later","kind":{"material":{"stage":1}},"pending":"待定价"}"#;
+    let text = format!(r#"{{"entries":[{row}]}}"#);
+    assert!(Exchange::from_json(&text).unwrap().entries.is_empty());
+    assert!(Exchange::from_json(&text.replace("待定价", " ")).is_err());
 }
 
 #[test]
@@ -75,7 +92,7 @@ fn malformed_pricing_cannot_enter_market() {
         EXCHANGE_JSON.replace("torch", "wire"),
         EXCHANGE_JSON.replace("32", "4294967295"),
         EXCHANGE_JSON.replace("3,", "0,"),
-        EXCHANGE_JSON.replace("pending", "cost"),
+        EXCHANGE_JSON.replace("price", "cost"),
     ] {
         assert!(Exchange::from_json(&text).is_err());
     }
