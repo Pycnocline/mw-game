@@ -53,6 +53,11 @@ impl VoxelGame {
             RemoteCmd::ToolUse {
                 pos: [at.x, at.y, at.z],
             }
+        } else if self.registry.lookup(mw_ruins::ARCHIVE_BLOCK) == Some(id) {
+            // 种子只在服务端，档案内容由它读给本人。
+            RemoteCmd::ToolUse {
+                pos: [at.x, at.y, at.z],
+            }
         } else if crate::beds::is_bed(&*self.registry, id) {
             RemoteCmd::Sleep {
                 bed: [at.x, at.y, at.z],
@@ -85,6 +90,25 @@ impl VoxelGame {
             return false;
         };
         self.push_remote_use(cmd);
+        true
+    }
+
+    /// 手持遗迹指南针右键、点着的不是可交互方块：问服务端最近遗迹的方位。
+    pub(crate) fn pick_remote_compass(
+        &mut self,
+        use_pressed: bool,
+        action: Option<UseAction>,
+        survival: Option<&Survival<'_>>,
+    ) -> bool {
+        let held = survival.and_then(|s| Some(s.items.get(s.inv.held()?.item)));
+        if !use_pressed
+            || matches!(action, Some(UseAction::Use(_)))
+            || held.is_none_or(|d| d.key != "ruin_compass")
+        {
+            return false;
+        }
+        let feet = self.player.body.pos.floor().as_ivec3().to_array();
+        self.push_remote_use(RemoteCmd::ToolUse { pos: feet });
         true
     }
 

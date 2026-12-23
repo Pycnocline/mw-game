@@ -24,13 +24,16 @@ struct Cast {
 /// 抛出的线，外加世界种子（渔获时机和遗迹宝箱内容都从它推出）。
 pub(super) struct Angling {
     seed: i64,
+    /// 主世界钉的是默认地形时才有遗迹。
+    ruins: bool,
     casts: BTreeMap<u64, Cast>,
 }
 
 impl Angling {
-    pub(super) fn new(seed: i64) -> Self {
+    pub(super) fn new(seed: i64, ruins: bool) -> Self {
         Self {
             seed,
+            ruins,
             casts: BTreeMap::new(),
         }
     }
@@ -42,6 +45,10 @@ impl Angling {
         } else {
             derive_seed(self.seed, dim)
         }
+    }
+
+    pub(super) fn has_home_ruins(&self, dim: &DimensionId) -> bool {
+        self.ruins && *dim == DimensionId::main()
     }
 
     fn cast(&mut self, player: PlayerId, now: u64) {
@@ -71,7 +78,7 @@ impl Used {
     }
 }
 
-/// 封存宝箱、取芯和钓鱼三种右键；其余返回 `None`。
+/// 档案柜与指南针、封存宝箱、取芯和钓鱼这几种右键；其余返回 `None`。
 pub(super) fn hook(
     st: &mut AuthorityState,
     views: &BaseViews<'_>,
@@ -79,6 +86,9 @@ pub(super) fn hook(
     pos: [i32; 3],
     expect_rev: u64,
 ) -> Result<Option<Used>> {
+    if let Some(used) = super::ruin_sense::plan_use(st, views, player, pos)? {
+        return Ok(Some(used));
+    }
     if let Some(p) = super::treasure::plan_use(st, views, player, pos, expect_rev)? {
         return Ok(Some(Used::Commit(Box::new(p))));
     }

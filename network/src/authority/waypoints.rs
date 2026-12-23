@@ -99,6 +99,25 @@ impl WaypointsServer {
         }
     }
 
+    /// 档案柜标出的矿床记成本人的路标；同名的已经记过就不重复记，路标已满不影响读档案。
+    pub(in crate::authority) fn record_ore(
+        &mut self,
+        player: u64,
+        dim: &str,
+        name: &str,
+        [x, y, z]: [i64; 3],
+    ) {
+        let known = self
+            .state
+            .entries(player, dim)
+            .iter()
+            .any(|e| e.wp.name == name);
+        let line = format!("@{dim} add {x} {y} {z} {name}");
+        if !known && self.state.apply(player, &line).is_ok() {
+            self.rev += 1;
+        }
+    }
+
     /// 执行一条 `/waypoint` 子命令，返回回执消息与是否改了状态。
     fn run(
         &mut self,

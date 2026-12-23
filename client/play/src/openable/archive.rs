@@ -1,6 +1,6 @@
 //! 遗迹档案柜与遗迹罗盘在单机里的接线。挑矿床与方位的规则在 `mw-ruins`。
 //!
-//! 联机局本机没有世界种子，两样都不处理。
+//! 联机局本机没有世界种子，这里不处理，由服务端读给本人（`network` 的 `ruin_sense`）。
 
 use crate::game::VoxelGame;
 use crate::host::Host;

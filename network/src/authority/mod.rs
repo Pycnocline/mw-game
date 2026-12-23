@@ -172,6 +172,7 @@ mod queue;
 mod recovery;
 mod respond;
 mod roster;
+mod ruin_sense;
 mod service;
 mod spawn;
 mod srv_cmd;

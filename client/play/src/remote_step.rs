@@ -128,6 +128,8 @@ impl VoxelGame {
         let used = used || self.pick_remote_card(out.action, survival.as_deref());
         let used =
             used || self.pick_remote_tool(input.use_pressed, out.target, survival.as_deref());
+        let used =
+            used || self.pick_remote_compass(input.use_pressed, out.action, survival.as_deref());
         // 农活认手持物和方块，做了就不再放置或开窗；按住扫过的格和潜行的周围八格一并做。
         #[cfg(feature = "farm")]
         let used = used || self.pick_remote_farm(&input, &mut out, survival.as_deref());

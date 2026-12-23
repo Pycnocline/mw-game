@@ -17,7 +17,7 @@ impl AuthorityState {
             bells: Default::default(),
             area: Default::default(),
             sculpt: Default::default(),
-            angling: super::super::fishing::Angling::new(0),
+            angling: super::super::fishing::Angling::new(0, true),
             dims: Default::default(),
             cur_dim: mw_worldgen::dimension::DimensionId::main(),
             parked: Default::default(),
