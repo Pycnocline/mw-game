@@ -206,3 +206,24 @@ fn a_teleport_discards_paths_already_on_the_way() -> Result<()> {
     assert_eq!((seen.turn, seen.pose.feet), (1, [9.5, 1., 9.5]));
     Ok(())
 }
+
+#[test]
+fn standing_still_keeps_the_player_online() -> Result<()> {
+    let mut rig = rig(&[])?;
+    let still = PlayerMove {
+        lease: rig.lease,
+        sequence: 1,
+        pose: Some(PlayerPose {
+            feet: [1.5, 1., 1.5],
+            ..Default::default()
+        }),
+    };
+    // 每次都是同一份上报，合起来远超过租约时长。
+    for _ in 0..4 {
+        rig.st.update_presence(&TICKET, &DimScope::main(), still)?;
+        rig.st.started -= Duration::from_millis(LEASE_MS - 500);
+    }
+    rig.st.expire_players();
+    assert!(rig.st.presence.has_lease(ME));
+    Ok(())
+}
