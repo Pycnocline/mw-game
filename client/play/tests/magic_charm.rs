@@ -85,7 +85,7 @@ fn a_worn_nourish_charm_eats_for_a_hungry_player() {
         items: &items,
         mode: Mode::Survival,
     };
-    assert!(game.set_diet(mw_play::Intensity::Standard, true));
+    assert_eq!(game.diet(), mw_play::Intensity::Standard);
     game.restore_hunger("standard 3");
     assert_eq!(game.hunger_view().bar, 3);
     for _ in 0..2 {

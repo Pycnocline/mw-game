@@ -6,7 +6,7 @@ mod life_kit;
 use glam::Vec3;
 use life_kit::{bag, sandbox, settle, temp_dir};
 use mw_items::ItemStack;
-use mw_play::{DamageSource, Intensity, Mode, PlayerRecord, Survival, VoxelGame};
+use mw_play::{DamageSource, Mode, PlayerRecord, Survival, VoxelGame};
 use mw_player::{FrameInput, MoveInput};
 use mw_world::{BlockPos, BlockRegistry, AIR};
 
@@ -14,7 +14,7 @@ use mw_world::{BlockPos, BlockRegistry, AIR};
 fn eating_consumes_one_and_fills_the_bar_by_the_foods_satiety() {
     let mut g = sandbox(None, 7);
     settle(&mut g);
-    assert!(g.set_diet(Intensity::Standard, true));
+    assert_eq!(g.diet(), mw_play::Intensity::Standard);
     g.restore_hunger("standard 3");
     let (items, mut inv) = bag();
     let berry = items.id("berry").unwrap();
@@ -148,7 +148,7 @@ fn vitals_and_diet_survive_a_save_and_reload_byte_for_byte() {
     let dir = temp_dir("save");
     let (vitals, diet) = {
         let mut g = sandbox(Some(dir.clone()), 7);
-        assert!(g.set_diet(Intensity::Standard, true));
+        assert_eq!(g.diet(), mw_play::Intensity::Standard);
         g.restore_hunger("standard 7");
         g.restore_vitals("13 4000");
         assert_eq!(g.vitals_text(), "13 4000");

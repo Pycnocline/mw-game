@@ -3,8 +3,8 @@
 
 use mw_items::{Grid, ItemStack, PlayerInv};
 use mw_play::{
-    DamageSource, FurnaceStack, Intensity, Mode, PackConfig, SharedFurnace, Survival, TimeOfDay,
-    VoxelGame, EAT_MS, FURNACE_FUEL_SLOT,
+    DamageSource, FurnaceStack, Mode, PackConfig, SharedFurnace, Survival, TimeOfDay, VoxelGame,
+    EAT_MS, FURNACE_FUEL_SLOT,
 };
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
@@ -166,7 +166,7 @@ fn end_to_end_g3_base_building_loop_survives_save_and_reload() {
         assert_eq!(g.items().get(bed.item).key, "bed");
 
         // 3. 吃浆果恢复饱腹。
-        assert!(g.set_diet(Intensity::Standard, true));
+        assert_eq!(g.diet(), mw_play::Intensity::Standard);
         g.restore_hunger("standard 5");
         s.inv
             .inv

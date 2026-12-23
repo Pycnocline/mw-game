@@ -147,7 +147,7 @@ fn bed_respawn_persists_across_reload_refills_hunger_and_falls_back_when_broken(
         std::thread::sleep(std::time::Duration::from_millis(2));
     }
     // 开启标准饮食强度并耗尽饱腹，验证重生补满饱腹且回到床上方。
-    assert!(reopened.set_diet(mw_play::Intensity::Standard, true));
+    assert_eq!(reopened.diet(), mw_play::Intensity::Standard);
     let mut inv = PlayerInv::new();
     let (items, _) = mw_play::default_items().unwrap();
     inv.sync(&items);

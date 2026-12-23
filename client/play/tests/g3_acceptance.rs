@@ -5,8 +5,8 @@ mod kit;
 use kit::{cfg, settle_above as settle};
 use mw_items::PlayerInv;
 use mw_play::{
-    DamageSource, FurnaceStack, Intensity, Mode, PackConfig, SharedFurnace, Survival, TimeOfDay,
-    VoxelGame, FURNACE_FUEL_SLOT,
+    DamageSource, FurnaceStack, Mode, PackConfig, SharedFurnace, Survival, TimeOfDay, VoxelGame,
+    FURNACE_FUEL_SLOT,
 };
 use mw_player::FrameInput;
 use mw_world::BlockRegistry;
@@ -152,7 +152,7 @@ fn creative_mode_blocks_damage_and_hunger_loss_and_controls_flight() {
     let (items, _) = mw_play::default_items().unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
-    assert!(g.set_diet(Intensity::Standard, true));
+    assert_eq!(g.diet(), mw_play::Intensity::Standard);
     g.restore_hunger("standard 4");
     g.allow_flight(true);
     assert!(g.set_flying(true) && g.flying());
