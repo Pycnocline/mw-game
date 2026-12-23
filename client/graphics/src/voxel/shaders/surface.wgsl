@@ -256,6 +256,13 @@ fn hazy(to: vec3<f32>) -> vec3<f32> {
     return vec4(shown.rgb * select(1., 2.5, glows), 1.);
 }
 
+// 半透明方块里完全不透明的像素（玻璃的边框）先当实心的画，写了深度，前后次序才对。
+@fragment fn rims(i: Out) -> @location(0) vec4<f32> {
+    let tex = tile_color(i.uv, i.tile);
+    if tex.a < 0.9 || (i.flags & LIQUID) != 0u { discard; }
+    return vec4(encode(haze(tone(shade(i, tex)), hazy(i.world - g.eye_time.xyz))).rgb, 1.);
+}
+
 @fragment fn translucent(i: Out, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
     // 冰和玻璃的背面不画：同一个区块里底面叠在顶面之上，隔着区块边界却是顶面叠在底面之上，
     // 交界处就多一条浅带。水面从水下也要看得见。

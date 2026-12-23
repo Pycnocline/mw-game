@@ -1,0 +1,44 @@
+// 玻璃的边框：贴着格边的不透明像素，当成实心的画进几何贴图，和墙一样挡住后面、受光、映在水里。
+// 透亮的部分见 clear_glass.wgsl。
+const FRAME_WIDE = 0.0625; // 一格的十六分之一，16 像素的贴图正好一个像素
+
+// 细节图里记着是不是玻璃，见 voxel/surface.rs 的 thin_and_level。
+fn is_glass(tile: u32) -> bool {
+    return (u32(detail_load(vec2(0), tile, 0).z * 255. + 0.5) & 15u) == 15u;
+}
+
+fn on_rim(uv: vec2<f32>) -> bool {
+    let f = fract(uv);
+    return min(min(f.x, 1. - f.x), min(f.y, 1. - f.y)) < FRAME_WIDE;
+}
+
+// 总是取最清楚的一级：缩小后边框和透明处混在一起，远处的框会整个消失。
+fn glass_texel(uv: vec2<f32>, tile: u32) -> vec4<f32> { return tile_grad(uv, tile, vec2(0.), vec2(0.)); }
+
+fn is_frame(uv: vec2<f32>, tile: u32) -> bool { return on_rim(uv) && tile_alpha(uv, tile) > 0.9; }
+
+fn frame_layers(i: Solid) -> Layers {
+    if !is_glass(i.tile) || !is_frame(i.uv, i.tile) { discard; }
+    var o: Layers;
+    o.albedo = vec4(glass_texel(i.uv, i.tile).rgb, f32(i.face) / 255.);
+    o.shape = vec4(fold(i.normal), i.light.z, 1.);
+    o.light = vec4(i.light.xy, 0., 0.);
+    o.material = vec4(0.6, 0., 0., 0.);
+    return o;
+}
+@fragment fn frame_fs(i: Solid) -> Layers { return frame_layers(i); }
+
+// 边框的影子，透亮的部分不挡太阳。这里读不到细节图，只看贴图：冰的贴图没有不透明的边，不会投影。
+@vertex fn frame_shadow_vs(i: In, @builtin(instance_index) inst: u32) -> Plant {
+    let flags = i.a.w >> 2u;
+    var o: Plant;
+    o.clip = select(g.light_vp * vec4(settled(i.pos + origins[inst].xyz), 1.), vec4(2., 2., 2., 1.), (flags & LIQUID) != 0u);
+    o.uv = vec2(f32(i.a.y), f32(i.a.z));
+    if (flags & FINE_UV) != 0u { o.uv /= 32.; }
+    o.tile = i.l.x | (i.l.y << 8u);
+    return o;
+}
+
+@fragment fn frame_shadow_fs(i: Plant) {
+    if !is_frame(i.uv, i.tile) { discard; }
+}

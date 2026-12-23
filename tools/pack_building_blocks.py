@@ -64,6 +64,11 @@ def _panes():
     return out
 
 
+# Display colour of white light after one block of glass; no "cloudy", so nothing is scattered on the way.
+CLEAR = "#eaf6f2"
+STAINED = {"glass_pigmented": "#ef8496", "deco_glass": "#c9b2f2", "deco_void_glass_block": "#7a62c8"}
+
+
 # Upright blocks: (side tile, end tile).
 def _columns():
     def shaft(r, seed):
@@ -105,7 +110,8 @@ def _base_blocks():
 
 def building_blocks():
     b = {name: {"model": "faces", "faces": {"all": name}} for name in _cubes()}
-    b.update({name: {"model": "faces", "render": "translucent", "faces": {"all": name}} for name in _panes()})
+    b.update({name: {"model": "faces", "render": "translucent", "faces": {"all": name},
+                     "inside": {"tint": STAINED.get(name, CLEAR)}} for name in _panes()})
     for name in _columns():
         b[name] = {"model": "faces", "faces": {"side": name + "_side", "up": name + "_end", "down": name + "_end"}}
     b.update(_base_blocks())

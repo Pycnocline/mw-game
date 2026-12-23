@@ -10190,6 +10190,9 @@
       "faces": {
         "all": "deco_glass"
       },
+      "inside": {
+        "tint": "#c9b2f2"
+      },
       "model": "faces",
       "render": "translucent"
     },
@@ -10875,6 +10878,9 @@
     "base:deco_void_glass_block": {
       "faces": {
         "all": "deco_void_glass_block"
+      },
+      "inside": {
+        "tint": "#7a62c8"
       },
       "model": "faces",
       "render": "translucent"
@@ -15777,12 +15783,18 @@
       "faces": {
         "all": "glass"
       },
+      "inside": {
+        "tint": "#eaf6f2"
+      },
       "model": "faces",
-      "render": "cutout"
+      "render": "translucent"
     },
     "base:glass_pigmented": {
       "faces": {
         "all": "glass_pigmented"
+      },
+      "inside": {
+        "tint": "#ef8496"
       },
       "model": "faces",
       "render": "translucent"
@@ -21415,8 +21427,11 @@
       "faces": {
         "all": "factory_plant_glass"
       },
+      "inside": {
+        "tint": "#eaf6f2"
+      },
       "model": "faces",
-      "render": "cutout"
+      "render": "translucent"
     },
     "base:plant_housing": {
       "faces": {
@@ -23438,12 +23453,18 @@
       "faces": {
         "all": "reinforced_glass_t1"
       },
+      "inside": {
+        "tint": "#eaf6f2"
+      },
       "model": "faces",
       "render": "translucent"
     },
     "base:reinforced_glass_t2": {
       "faces": {
         "all": "reinforced_glass_t2"
+      },
+      "inside": {
+        "tint": "#eaf6f2"
       },
       "model": "faces",
       "render": "translucent"
@@ -23452,12 +23473,18 @@
       "faces": {
         "all": "reinforced_glass_t3"
       },
+      "inside": {
+        "tint": "#eaf6f2"
+      },
       "model": "faces",
       "render": "translucent"
     },
     "base:reinforced_glass_t4": {
       "faces": {
         "all": "reinforced_glass_t4"
+      },
+      "inside": {
+        "tint": "#eaf6f2"
       },
       "model": "faces",
       "render": "translucent"
@@ -44397,8 +44424,11 @@
       "faces": {
         "all": "vault_glass"
       },
+      "inside": {
+        "tint": "#dceff6"
+      },
       "model": "faces",
-      "render": "cutout"
+      "render": "translucent"
     },
     "base:vault_glass_lit": {
       "faces": {

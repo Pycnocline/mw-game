@@ -79,6 +79,8 @@ pub const BUILTIN_TOP: &str = shared_with!(
     "shaders/top/clear_marks.wgsl",
     "shaders/top/clear_cracks.wgsl",
     "shaders/top/clear_body.wgsl",
+    "shaders/top/glass_frame.wgsl",
+    "shaders/top/clear_glass.wgsl",
     "shaders/top/clear_thick.wgsl",
     "shaders/top/air.wgsl",
     "shaders/top/water_caustic.wgsl",

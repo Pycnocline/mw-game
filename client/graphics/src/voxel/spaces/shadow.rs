@@ -195,11 +195,23 @@ impl VoxelRenderer {
         });
         pass.set_bind_group(0, &self.groups[0], &[]);
         pass.set_bind_group(1, &self.groups[1], &[]);
-        for pipeline in pipelines.into_iter().flatten() {
+        for pipeline in pipelines.iter().copied().flatten() {
             pass.set_pipeline(pipeline);
             for space in drawn.iter().filter_map(|d| self.spaces.all.get(&d.0)) {
                 pass.set_bind_group(2, &space.group, &[]);
                 space.casters[i].record(&mut pass, &self.arena);
+            }
+        }
+        if let Some(frames) = self
+            .pipelines
+            .frame_shadow
+            .as_ref()
+            .filter(|_| pipelines[1].is_some())
+        {
+            pass.set_pipeline(frames);
+            for space in drawn.iter().filter_map(|d| self.spaces.all.get(&d.0)) {
+                pass.set_bind_group(2, &space.group, &[]);
+                space.casters[i].record_frames(&mut pass, &self.translucent_arena);
             }
         }
     }

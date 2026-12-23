@@ -12,17 +12,22 @@ pub(super) const MEDIA_BINDING: u32 = 13;
 
 /// 着色器里带这个记号的行只在显卡支持双源混合时留下。
 const DUAL: &str = "// 双源";
+/// 带这个记号的行只在不支持时留下。
+const SINGLE: &str = "// 单源";
 
 pub(crate) struct ClearPipelines {
     /// 记下最近的冰背面和水面有多远。
     pub marks: RenderPipeline,
     /// 水后面、水前面各两条：先画后面那块冰，再画最近的那块。
     pub drawn: [[RenderPipeline; 2]; 2],
+    /// 透过去的光能不能按颜色各留几成。
+    pub dual: bool,
     /// 补写冰表面的深度和受光。
     pub settle: RenderPipeline,
 }
 
-/// 透过冰和玻璃的光按颜色各留几成，要双源混合才能一次画完。不支持的显卡上只按亮度留。
+/// 透过冰和玻璃的光按颜色各留几成，要双源混合才能一次画完。不支持的显卡上最近的一层
+/// 自己读后面的颜色来乘，更远的只按亮度留。
 pub(in crate::voxel) fn source(device: &Device, source: &str) -> String {
     prepare(
         device.features().contains(Features::DUAL_SOURCE_BLENDING),
@@ -32,14 +37,14 @@ pub(in crate::voxel) fn source(device: &Device, source: &str) -> String {
 
 /// `dual` 是显卡支不支持双源混合。
 fn prepare(dual: bool, source: &str) -> String {
+    let unwanted = if dual { SINGLE } else { DUAL };
+    let lines = source.lines().filter(|l| !l.ends_with(unwanted));
+    let kept: String = lines.flat_map(|l| [l, "\n"]).collect();
     if dual {
-        return format!("enable dual_source_blending;\n{source}");
+        format!("enable dual_source_blending;\n{kept}")
+    } else {
+        kept.replace("@blend_src(0) ", "")
     }
-    let lines = source.lines().filter(|l| !l.ends_with(DUAL));
-    lines
-        .flat_map(|l| [l, "\n"])
-        .collect::<String>()
-        .replace("@blend_src(0) ", "")
 }
 
 impl ShaderPack {
@@ -149,6 +154,7 @@ pub(in crate::voxel) fn pipelines(
     let nearest = Some((BlendFactor::One, BlendOperation::Min));
     let drawn = |fs| make(("thick_vs", fs), output.format, over, false);
     ClearPipelines {
+        dual,
         marks: make(("marks_vs", "marks_fs"), MARKS, nearest, false),
         drawn: [
             ["thick_beyond_far", "thick_beyond_near"].map(drawn),

@@ -90,7 +90,8 @@ def blocks():
     for i in (*range(5), 7, 8):
         b[f"ore_root_{i}"] = {**cube(f"ore_root_{i}"), "light": {"level": 3, "color": "#ffb25a"}}
     b.update({"bedrock": cube("bedrock"), "red_sand": cube("red_sand") | {"soaks": True}, "panel": cube("plate"),
-              "glass": {"model": "faces", "render": "cutout", "faces": {"all": "glass"}}})
+              "glass": {"model": "faces", "render": "translucent", "faces": {"all": "glass"},
+                        "inside": {"tint": "#eaf6f2"}}})
     for n in ("red_crystal", "resin_vine", "frost_moss"):
         b["specialty_" + n] = {"model": "cross", "render": "cutout", "texture": "specialty_" + n}
     b["specialty_red_crystal"]["light"] = {"level": 4, "color": "#ff6070"}

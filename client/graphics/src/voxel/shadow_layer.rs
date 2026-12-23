@@ -21,6 +21,8 @@ pub(super) const REACH: f32 = 14.;
 pub(super) struct Casters {
     order: NearFar,
     plan: BatchPlan,
+    /// 有玻璃的区块，只画边框的影子。
+    frames: BatchPlan,
     scratch: select::Scratch,
     args: Option<GrowBuffer>,
 }
@@ -31,6 +33,7 @@ impl Casters {
         Self {
             order: NearFar::default(),
             plan: BatchPlan::default(),
+            frames: BatchPlan::default(),
             scratch: select::Scratch::default(),
             args,
         }
@@ -48,7 +51,9 @@ impl Casters {
     ) {
         let reach = (radius + REACH) * (radius + REACH);
         let near = (0..table.len() as u32).filter(|&slot| {
-            table.chunk(slot).opaque.is_some() && select::distance_sq(table, slot, eye) <= reach
+            let chunk = table.chunk(slot);
+            (chunk.opaque.is_some() || chunk.sheets.clear)
+                && select::distance_sq(table, slot, eye) <= reach
         });
         self.order.sort(table, eye, near);
         self.order.truncate(limit);
@@ -59,6 +64,7 @@ impl Casters {
             &mut self.scratch,
             &mut self.plan,
         );
+        select::plan_translucent(table, &self.order, &mut self.frames, |s| s.clear);
         if let Some(args) = &mut self.args {
             args.write_bytes(device, queue, bytemuck::cast_slice(&self.plan.cmds));
         }
@@ -68,6 +74,11 @@ impl Casters {
     pub fn record(&self, pass: &mut RenderPass<'_>, arena: &super::Arena) {
         let args = self.args.as_ref().map(|args| args.buffer());
         super::batch::record_plan(pass, arena, &self.plan, args);
+    }
+
+    /// 同上，画半透明方块里实心的部分。
+    pub fn record_frames(&self, pass: &mut RenderPass<'_>, arena: &super::Arena) {
+        super::batch::record_plan(pass, arena, &self.frames, None);
     }
 }
 
@@ -255,9 +266,21 @@ impl VoxelRenderer {
         timer: Option<&GpuTimer>,
     ) {
         let mut pass = self.shadow_pass(encoder, view, LoadOp::Clear(1.), timer);
-        for pipeline in pipelines.into_iter().flatten() {
+        for pipeline in pipelines.iter().copied().flatten() {
             pass.set_pipeline(pipeline);
             layer.casters.record(&mut pass, &self.arena);
+        }
+        // 镂空的影子只有近处那张有。
+        if let Some(frames) = self
+            .pipelines
+            .frame_shadow
+            .as_ref()
+            .filter(|_| pipelines[1].is_some())
+        {
+            pass.set_pipeline(frames);
+            layer
+                .casters
+                .record_frames(&mut pass, &self.translucent_arena);
         }
         if let Some(t) = timer {
             t.close(&mut pass);

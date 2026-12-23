@@ -196,7 +196,8 @@ impl VoxelRenderer {
         };
         clear.behind.copy(encoder, color, depth);
         clear.soften.run(encoder, &clear.steps);
-        let [color, depth] = [color, depth].map(|t| t.create_view(&Default::default()));
+        let from = [color, depth];
+        let [color, depth] = from.map(|t| t.create_view(&Default::default()));
         if matches!(side, Side::BehindWater) {
             let far = Color {
                 r: NOTHING,
@@ -206,18 +207,21 @@ impl VoxelRenderer {
             let mut pass = begin(encoder, &clear.marks, LoadOp::Clear(far), &depth, false);
             self.draw_thick(&mut pass, &p.marks, clear, 0);
         }
-        let mut pass = begin(encoder, &color, LoadOp::Load, &depth, false);
-        if let Some(t) = timer {
-            t.open(&mut pass);
-        }
-        // 一块冰后面还有一块时，后面的先画。
-        for pipeline in &p.drawn[side as usize] {
+        // 一块冰后面还有一块时，后面的先画。不能按颜色留光时，最近的那块要读到后面那块，再复制一次。
+        for (k, pipeline) in p.drawn[side as usize].iter().enumerate() {
+            if k > 0 && !p.dual {
+                clear.behind.copy(encoder, from[0], from[1]);
+                clear.soften.run(encoder, &clear.steps);
+            }
+            let mut pass = begin(encoder, &color, LoadOp::Load, &depth, false);
+            if let Some(t) = timer {
+                t.open(&mut pass);
+            }
             self.draw_thick(&mut pass, pipeline, clear, 1);
+            if let Some(t) = timer {
+                t.close(&mut pass);
+            }
         }
-        if let Some(t) = timer {
-            t.close(&mut pass);
-        }
-        drop(pass);
         if let Some(t) = timer {
             t.mark(encoder, "glass");
         }

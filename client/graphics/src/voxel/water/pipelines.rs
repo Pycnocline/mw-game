@@ -16,7 +16,7 @@ pub(crate) struct WaterPipelines {
     /// 镜头在水里时全屏加上水的颜色。
     pub sunk: RenderPipeline,
     /// 平面倒影里的不透明方块和会动的部件，写几何贴图。
-    pub planar: [RenderPipeline; 2],
+    pub planar: [RenderPipeline; 3],
 }
 
 /// 第 2 组：区块原点，加上水要读的贴图。
@@ -115,11 +115,16 @@ pub(in crate::voxel) fn pipelines(
         far: far::pipeline(device, module, layout, output),
         sunk: sunk::pipeline(device, module, layout, output),
         planar: [
-            ("solid_vs", &[pipeline_set::VERTICES][..]),
-            ("part_solid_vs", &[pipeline_set::VERTICES, INSTANCES]),
+            ("solid_vs", "planar_fs", &[pipeline_set::VERTICES][..]),
+            (
+                "part_solid_vs",
+                "planar_fs",
+                &[pipeline_set::VERTICES, INSTANCES],
+            ),
+            ("solid_vs", "planar_frame_fs", &[pipeline_set::VERTICES]),
         ]
-        .map(|(vs, buffers)| {
-            deferred::solid_pipeline(device, module, solid, (vs, "planar_fs"), buffers)
+        .map(|(vs, fs, buffers)| {
+            deferred::solid_pipeline(device, module, solid, (vs, fs), buffers)
         }),
     }
 }

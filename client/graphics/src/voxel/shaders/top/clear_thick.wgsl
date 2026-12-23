@@ -1,5 +1,5 @@
 // 冰和玻璃上色的入口。次序见 voxel/clear.rs：水后面的一遍、水前面的一遍，每遍先远后近。
-// 透过去的光按颜色各留几成，要用双源混合；带记号的行在不支持的显卡上由 clear/pipelines.rs 去掉。
+// 透过去的光按颜色各留几成，要用双源混合；带记号的行由 clear/pipelines.rs 按显卡取舍。
 struct Seen {
     @location(0) @blend_src(0) add: vec4<f32>,
     @location(0) @blend_src(1) left: vec4<f32>, // 双源
@@ -39,14 +39,21 @@ fn thick_seen(i: Thick, front: bool, before_water: bool, nearest: bool) -> Seen 
     if (mark.g < 50000. && ahead < mark.g - slack) != before_water { discard; }
     if (ahead < mark.r) != nearest { discard; }
     let medium = medium_of(i.tile);
+    let glass = medium > 0u && is_glass(i.tile);
     if medium > 0u && !front { discard; }
+    // 边框已经当实心的画过了。
+    if glass && is_frame(i.uv, i.tile) { discard; }
 
     var s: Slab;
-    if medium > 0u {
+    if glass {
+        s = glass_body(i, media.items[medium].rgb, mark.x, nearest);
+    } else if medium > 0u {
         s = ice_body(i, shown, media.items[medium], mark, vec4(x, far_x), vec4(y, far_y));
     } else {
         s = pane(i, shown, i.normal);
     }
+    // 不能按颜色留光时，最近的一层把后面读出来自己乘，有色玻璃照样染色；再远的几层只按亮度留。 // 单源
+    if nearest { s = Slab(s.add + s.left * textureLoad(behind_color, vec2<i32>(i.clip.xy), 0).rgb, vec3(0.)); } // 单源
     // 加载范围的边缘融进天空；后面的东西自己已经融过了。大环比地形融得晚，见 spaces.rs 的 CLEAR。
     let hazy = i.near / max(space.ring.z, 1.);
     let veil = into_sky(vec3(0.), hazy);
@@ -65,6 +72,9 @@ fn thick_seen(i: Thick, front: bool, before_water: bool, nearest: bool) -> Seen 
 
 // 冰面的天光和方块光，雾要用；深度由管线一起写。
 @fragment fn settle_fs(i: Thick, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
-    if !front || medium_of(i.tile) == 0u { discard; }
+    let medium = medium_of(i.tile);
+    if !front || medium == 0u { discard; }
+    // 玻璃透亮的地方看到的是后面，雾和景深也按后面算。边框早已写过深度。
+    if is_glass(i.tile) { discard; }
     return vec4(i.light.xy, 0., 0.);
 }

@@ -207,7 +207,7 @@ impl VoxelRenderer {
         batch::record_plan(pass, &self.arena, &self.selection.opaque, indirect);
     }
 
-    /// 会动的格子，掉落物、生物等动态模型，以及成批的机器部件。
+    /// 会动的格子，掉落物、生物等动态模型，成批的机器部件，以及玻璃的边框。
     pub(crate) fn draw_models(&self, pass: &mut RenderPass<'_>) {
         if !self.spaces.all.is_empty() {
             self.bind_solid(pass, &self.active().opaque);
@@ -219,6 +219,21 @@ impl VoxelRenderer {
             self.dynamic.draw(pass);
         }
         self.draw_parts(pass);
+        if let Some(frames) = self
+            .active()
+            .frames
+            .as_ref()
+            .filter(|_| self.sheets().clear)
+        {
+            self.bind_solid(pass, frames);
+            self.record_frames(pass, &self.selection.frames);
+        }
+    }
+
+    /// 半透明方块里实心的部分：玻璃的边框。管线和绑定组已经设好。
+    pub(super) fn record_frames(&self, pass: &mut RenderPass<'_>, plan: &batch::BatchPlan) {
+        batch::record_plan(pass, &self.translucent_arena, plan, None);
+        self.record_clear_spaces(pass, 2);
     }
 
     /// 不透明区块之后的部分：动态网格、`far` 画的远处景物、天空、半透明区块。

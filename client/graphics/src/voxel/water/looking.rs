@@ -139,12 +139,12 @@ impl Looking {
         Seen::new(eye_proj, rays, lens.eye, height)
     }
 
-    /// `solid` 和 `parts` 写几何，`light` 打光，`cubes` 最后把不走几何贴图的物体画上去。
+    /// `solid`、`parts` 和 `frames`（玻璃边框）写几何，`light` 打光，`cubes` 最后把不走几何贴图的物体画上去。
     pub fn paint(
         &self,
         v: &VoxelRenderer,
         encoder: &mut CommandEncoder,
-        [solid, parts, light]: [&RenderPipeline; 3],
+        [solid, parts, frames, light]: [&RenderPipeline; 4],
         shadow: &Shadow,
         cubes: Option<&dyn Fn(&mut RenderPass<'_>)>,
     ) {
@@ -181,6 +181,11 @@ impl Looking {
         v.bind_solid(&mut pass, parts);
         pass.set_bind_group(0, &self.group, &[]);
         v.draw_posed(&mut pass);
+        if (self.selection.sheets(&v.chunks).or(v.spaces.sheets())).clear {
+            v.bind_solid(&mut pass, frames);
+            pass.set_bind_group(0, &self.group, &[]);
+            v.record_frames(&mut pass, &self.selection.frames);
+        }
         drop(pass);
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
             label: Some("planar light"),

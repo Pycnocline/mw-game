@@ -124,6 +124,8 @@ impl VoxelRenderer {
             if space.was.is_some() && space.was != space.place {
                 pass.set_bind_group(1, &space.group, &[]);
                 space.record(pass, &self.arena, 0);
+                // 玻璃的边框也写了深度；透亮处深度对不上，着色器会跳过。
+                space.record(pass, &self.translucent_arena, 1);
             }
         }
     }

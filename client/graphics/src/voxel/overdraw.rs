@@ -202,7 +202,7 @@ impl VoxelRenderer {
         Some((&counter.count, Show::Count))
     }
 
-    /// 次序和 [`VoxelRenderer::draw_opaque`]、[`VoxelRenderer::draw_models`] 相同。
+    /// 次序和 [`VoxelRenderer::draw_opaque`]、[`VoxelRenderer::draw_models`] 相同，玻璃的边框很细，不计。
     fn count_solid(
         &self,
         pass: &mut RenderPass<'_>,

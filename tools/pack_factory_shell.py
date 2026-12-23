@@ -116,7 +116,7 @@ def billet(tones):
 FACTORY_SHELL = {"plant_wall": (wall, None), "plant_roof": (roof, None),
                  "plant_window_band": (ribbon, None), "plant_column": (column, None),
                  "plant_truss": (truss, "cutout"), "plant_siding": (siding, None),
-                 "plant_glass": (curtain, "cutout"), "plant_housing": (housing, None),
+                 "plant_glass": (curtain, "translucent"), "plant_housing": (housing, None),
                  "hot_steel": (billet(HOT), None), "cooling_steel": (billet(DULL), None)}
 # Light the pack table shows for the glowing billets; mirrors `mw_content::shard_blocks`.
 FACTORY_LIGHT = {"hot_steel": {"level": 13, "color": "#ff8a2c"}, "cooling_steel": {"level": 5, "color": "#e0522a"}}
@@ -134,6 +134,8 @@ def factory_entry(key):
     entry = {"model": "faces", "faces": {"all": f"factory_{key}"}}
     if FACTORY_SHELL[key][1]:
         entry["render"] = FACTORY_SHELL[key][1]
+    if entry.get("render") == "translucent":
+        entry["inside"] = {"tint": "#eaf6f2"}
     if key in FACTORY_LIGHT:
         entry["light"] = dict(FACTORY_LIGHT[key])
     return entry

@@ -237,7 +237,8 @@ fn material(t: &Texel) -> [u8; 4] {
     ]
 }
 
-/// 透光留高 4 位，有介质的半透明方块改记介质编号，并把第 3 位置上；第 3 位平时记渗不渗水，低 3 位记画上去的一个像素在第几级正好是一个像素。
+/// 透光留高 4 位，有介质的半透明方块改记介质编号，并把第 3 位置上；第 3 位平时记渗不渗水，低 3 位记画上去的一个像素在第几级正好是一个像素，
+/// 不散光的介质（玻璃）固定记 7。
 fn thin_and_level(surface: &Surface) -> u8 {
     let thin = (u32::from(surface.translucency) * 15 + 127) / 255;
     let thin = if surface.medium > 0 {
@@ -245,7 +246,9 @@ fn thin_and_level(surface: &Surface) -> u8 {
     } else {
         thin
     };
-    let level = surface.texel.max(1).trailing_zeros().min(7);
+    let level = surface.texel.max(1).trailing_zeros().min(6);
+    let glass = surface.medium > 0 && surface.inside.is_some_and(|i| i.cloudy == 0);
+    let level = if glass { 7 } else { level };
     let soaks = surface.soaks || surface.medium > 0;
     (thin << 4 | u32::from(soaks) << 3 | level) as u8
 }

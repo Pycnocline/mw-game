@@ -46,6 +46,10 @@ pub(crate) struct PipelineSet {
     pub far_shadow: Option<RenderPipeline>,
     /// 往近处阴影图里补画草、花和叶簇，按贴图镂空，最高档才有。
     pub plant_shadow: Option<RenderPipeline>,
+    /// 玻璃的边框当实心的画，目标与 `opaque` 相同。着色器包没有这个入口时不画。
+    pub frames: Option<RenderPipeline>,
+    /// 边框在近处阴影图里的影子，最高档才有。
+    pub frame_shadow: Option<RenderPipeline>,
     /// 画灯影，最高档才有。
     pub lamp_shadow: Option<RenderPipeline>,
     /// 画云图，内置高档才有。
@@ -222,9 +226,9 @@ impl Layouts {
                 multiview_mask: None,
             })
         };
-        let solid = |vs, buffers| {
-            deferred::solid_pipeline(device, &module, &self.solid, (vs, "solid_fs"), buffers)
-        };
+        let layers =
+            |entry, buffers| deferred::solid_pipeline(device, &module, &self.solid, entry, buffers);
+        let solid = |vs, buffers| layers((vs, "solid_fs"), buffers);
         let set = PipelineSet {
             opaque: if caps.deferred {
                 solid("solid_vs", mesh)
@@ -266,6 +270,14 @@ impl Layouts {
             far_shadow: caps
                 .far_shadow
                 .then(|| depth_only("far_shadow_vs", None, mesh)),
+            frames: if caps.deferred {
+                Some(layers(("solid_vs", "frame_fs"), mesh))
+            } else {
+                has("rims").then(|| make("voxel rims", world, ("vs", "rims"), mesh, false))
+            },
+            frame_shadow: caps
+                .deferred
+                .then(|| depth_only("frame_shadow_vs", Some("frame_shadow_fs"), mesh)),
             lamp_shadow: caps.deferred.then(|| {
                 let layout = &self.lamps.cast;
                 let entry = ("lamp_shadow_vs", Some("lamp_shadow_fs"));

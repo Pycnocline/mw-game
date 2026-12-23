@@ -48,6 +48,13 @@ fn kind(def: &BlockDef) -> Option<u32> {
     }
 }
 
+/// 里面不散光的整方块。边框按镂空的贴图进网格，倒影里才有玻璃；冰看着是一整块，不进。
+fn is_glass(def: &BlockDef, tiles: &TileSet, tile: u16) -> bool {
+    let inside = tiles.surfaces.get(usize::from(tile)).and_then(|s| s.inside);
+    let whole = def.visible && matches!(def.shape, Shape::Full) && !def.liquid;
+    whole && def.translucent && inside.is_some_and(|i| i.cloudy == 0)
+}
+
 /// 每种方块在网格里的格编码，按方块编号排列。
 pub struct Table {
     cells: Vec<u32>,
@@ -81,7 +88,10 @@ pub fn build(game: &VoxelGame) -> (Table, Vec<Material>, Vec<Vec<ShapeBox>>) {
         let Some(id) = registry.lookup(name) else {
             continue;
         };
-        let Some((def, flags)) = registry.def(id).and_then(|d| Some((d, kind(d)?))) else {
+        let Some((def, flags)) = registry.def(id).and_then(|d| {
+            let glass = || is_glass(d, &tiles, faces[2]).then_some(LEAFY);
+            Some((d, kind(d).or_else(glass)?))
+        }) else {
             continue;
         };
         let (Ok(number), Ok(next)) = (u16::try_from(id.0 + 1), u16::try_from(shapes.len())) else {

@@ -176,5 +176,5 @@ def vault_blocks():
         light = {"light": {"level": level, "color": "#a8e4ff"}} if level else {}
         b["vault_" + key] = cube(key, **light)
     for key, _, _ in GLASS:
-        b["vault_" + key] = cube(key, render="cutout")
+        b["vault_" + key] = cube(key, render="translucent", inside={"tint": "#dceff6"})
     return b

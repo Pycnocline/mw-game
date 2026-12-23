@@ -36,6 +36,8 @@ fn every_shader_the_renderer_builds_is_valid() {
     let mut sources: Vec<String> = all.into_iter().map(|(_, source)| source).collect();
     // 这一份要先换掉里面的占位词，上面校验的是换过的版本。
     sources.push(include_str!("voxel/shaders/count.wgsl").to_owned());
+    // 最高档按显卡去掉一部分行，两种写法上面都校验过，这里拿没去掉之前的来找文件。
+    sources.push(crate::voxel::pack::BUILTIN_TOP.to_owned());
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
     let missing = unlisted(&src, &sources).expect("读源码目录");
     assert!(
