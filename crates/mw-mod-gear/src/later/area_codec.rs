@@ -4,6 +4,7 @@ use super::area_state::{tier_key, AreaLater, Clip, MAX_CELLS, UPGRADES};
 use crate::host::MachineSettings;
 use mw_gear::tools_area_builder_later::undo::{Change, UndoLog, UNDO_DEPTH};
 use mw_gear::tools_area_builder_later::{Builder, Cell, Tier};
+use mw_runtime::coord;
 use mw_runtime::{Reader, Writer};
 
 fn put_cell(w: &mut Writer, c: Cell) {
@@ -11,7 +12,11 @@ fn put_cell(w: &mut Writer, c: Cell) {
 }
 
 fn get_cell(r: &mut Reader<'_>) -> Result<Cell, String> {
-    Ok([r.u32()? as i32, r.u32()? as i32, r.u32()? as i32])
+    Ok([
+        coord(r.u32()? as i32),
+        coord(r.u32()? as i32),
+        coord(r.u32()? as i32),
+    ])
 }
 
 pub(crate) fn write(a: &AreaLater, w: &mut Writer) {

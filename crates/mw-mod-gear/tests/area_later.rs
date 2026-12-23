@@ -7,6 +7,7 @@ mod support;
 
 use mw_mod_gear::host::{AreaHost, AreaOp, AreaReport, AreaRun, AreaStop};
 use mw_mod_gear::GearSystem;
+use mw_runtime::Coord;
 use mw_runtime::System;
 use support::MemArea;
 
@@ -15,7 +16,7 @@ fn cmd(s: &mut GearSystem, t: u64, c: &str) -> Vec<u8> {
         .unwrap_or_else(|e| panic!("{c}: {e}"))
 }
 
-fn req(op: AreaOp, c: [[i32; 3]; 2], block: u32, ms: u64) -> AreaRun {
+fn req(op: AreaOp, c: [[Coord; 3]; 2], block: u32, ms: u64) -> AreaRun {
     AreaRun {
         id: 1,
         op,
@@ -26,7 +27,7 @@ fn req(op: AreaOp, c: [[i32; 3]; 2], block: u32, ms: u64) -> AreaRun {
 }
 
 /// 5x5x1 区域，共 25 格。
-const R5: [[i32; 3]; 2] = [[0, 0, 0], [4, 4, 0]];
+const R5: [[Coord; 3]; 2] = [[0, 0, 0], [4, 4, 0]];
 
 fn setup() -> GearSystem {
     let mut s = GearSystem::empty();
@@ -107,11 +108,11 @@ fn resource_stops_report_the_gap() {
     assert_eq!((w.count(7), w.bag[&7]), (13, 12));
 }
 
-const R5_CELLS: [[i32; 3]; 25] = {
+const R5_CELLS: [[Coord; 3]; 25] = {
     let mut out = [[0; 3]; 25];
     let mut i = 0;
     while i < 25 {
-        out[i] = [(i / 5) as i32, (i % 5) as i32, 0];
+        out[i] = [(i / 5) as Coord, (i % 5) as Coord, 0];
         i += 1;
     }
     out

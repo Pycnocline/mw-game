@@ -1,5 +1,6 @@
 //! 地图图层、死亡点、区块缓存与小地图。
 
+use mw_coord::{coord, Coord};
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::{Bearing, Pos, WaypointBook};
@@ -36,7 +37,7 @@ pub fn layer_device(devices: &[(Pos, bool)]) -> Vec<(Pos, bool)> {
 
 /// 洞穴层：按高度切片，只显示已走过的洞道格。
 pub fn layer_cave(walked: &BTreeSet<Pos>, y: i32) -> Vec<Pos> {
-    walked.iter().copied().filter(|p| p.1 == y).collect()
+    walked.iter().copied().filter(|p| p.1 == coord(y)).collect()
 }
 
 /// 一名队友。
@@ -63,7 +64,7 @@ pub fn layer_team(mates: &[Mate]) -> Vec<(Pos, Bearing)> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChunkCache {
     edge: i32,
-    cells: BTreeMap<(i32, i32), (u32, i32)>,
+    cells: BTreeMap<(Coord, Coord), (u32, i32)>,
 }
 
 impl ChunkCache {
@@ -76,17 +77,20 @@ impl ChunkCache {
     }
 
     /// 坐标所属的区块。
-    pub fn chunk_of(&self, pos: Pos) -> (i32, i32) {
-        (pos.0.div_euclid(self.edge), pos.2.div_euclid(self.edge))
+    pub fn chunk_of(&self, pos: Pos) -> (Coord, Coord) {
+        (
+            pos.0.div_euclid(coord(self.edge)),
+            pos.2.div_euclid(coord(self.edge)),
+        )
     }
 
     /// 写入区块的颜色（0xRRGGBB）与高度。
-    pub fn store(&mut self, chunk: (i32, i32), color: u32, height: i32) {
+    pub fn store(&mut self, chunk: (Coord, Coord), color: u32, height: i32) {
         self.cells.insert(chunk, (color, height));
     }
 
     /// 读取区块缓存。
-    pub fn get(&self, chunk: (i32, i32)) -> Option<(u32, i32)> {
+    pub fn get(&self, chunk: (Coord, Coord)) -> Option<(u32, i32)> {
         self.cells.get(&chunk).copied()
     }
 }
@@ -127,7 +131,7 @@ impl Minimap {
     /// 路标与死亡点。生物与他人不在输入里，也就不会出现。关闭时什么都不画。
     pub fn view(
         &self,
-        explored: &BTreeSet<(i32, i32)>,
+        explored: &BTreeSet<(Coord, Coord)>,
         center: Pos,
         half: i32,
         book: &WaypointBook,
@@ -136,7 +140,9 @@ impl Minimap {
         if !self.on {
             return MinimapView::default();
         }
-        let near = |x: i32, z: i32| (x - center.0).abs() <= half && (z - center.2).abs() <= half;
+        let near = |x: Coord, z: Coord| {
+            (x - center.0).abs() <= coord(half) && (z - center.2).abs() <= coord(half)
+        };
         MinimapView {
             cells: explored
                 .iter()
@@ -163,7 +169,7 @@ impl Minimap {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct MinimapView {
     /// 已探索的地表格 (x, z)。
-    pub cells: Vec<(i32, i32)>,
+    pub cells: Vec<(Coord, Coord)>,
     /// 范围内的路标编号。
     pub waypoints: Vec<u32>,
     /// 范围内的死亡点。

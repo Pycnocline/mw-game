@@ -8,6 +8,7 @@ use crate::system::GearSystem;
 use mw_gear::tools_area_builder_later::modes::stake_selection;
 use mw_gear::tools_area_builder_later::undo::{Change, UndoError, UndoLog};
 use mw_gear::tools_area_builder_later::{Builder, Region};
+use mw_runtime::coord;
 use std::collections::BTreeMap;
 
 /// 区域里的全部格，按 x、y、z 顺序。
@@ -156,7 +157,11 @@ impl GearSystem {
             let d = clip.dims.map(|v| v as i32 - 1);
             r = Region {
                 min: r.min,
-                max: [r.min[0] + d[0], r.min[1] + d[1], r.min[2] + d[2]],
+                max: [
+                    r.min[0] + coord(d[0]),
+                    r.min[1] + coord(d[1]),
+                    r.min[2] + coord(d[2]),
+                ],
             };
         }
         if !r.fits(b.tier) {

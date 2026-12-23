@@ -120,9 +120,7 @@ impl Channel {
         w.u32(rows.len() as u32);
         for r in rows {
             w.u64(r.at_ms)
-                .i32(r.x)
-                .i32(r.y)
-                .i32(r.z)
+                .coords([r.x, r.y, r.z])
                 .str(&self.blocks[r.block as usize]);
         }
         w.finish()

@@ -1,5 +1,6 @@
 //! 告示板、地毯、桌子与椅子。
 
+use mw_coord::Coord;
 use std::collections::BTreeMap;
 
 /// 地毯的 8 种颜色，按登记册顺序。
@@ -63,11 +64,14 @@ pub const CARPET_SOLID: bool = false;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Seat {
     /// 坐下后玩家所在格。
-    pub cell: (i32, i32, i32),
+    pub cell: (Coord, Coord, Coord),
 }
 
 /// 坐在椅子上：返回坐姿，不改变传入的重生点。
-pub fn sit(chair: (i32, i32, i32), spawn: (i32, i32, i32)) -> (Seat, (i32, i32, i32)) {
+pub fn sit(
+    chair: (Coord, Coord, Coord),
+    spawn: (Coord, Coord, Coord),
+) -> (Seat, (Coord, Coord, Coord)) {
     (Seat { cell: chair }, spawn)
 }
 

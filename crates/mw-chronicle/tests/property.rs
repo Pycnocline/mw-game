@@ -1,4 +1,5 @@
 use mw_chronicle::*;
+use mw_coord::coord;
 
 #[test]
 fn random_histories_match_retained_reference() {
@@ -29,7 +30,7 @@ fn random_histories_match_retained_reference() {
             let change = Change {
                 at_ms: now,
                 base: 8,
-                x: (next() % 7) as i32,
+                x: coord((next() % 7) as i32),
                 y: 0,
                 z: 0,
                 block: (next() % 9) as u32,

@@ -2,7 +2,7 @@
 
 use super::{wire_name, BOARD, CROSS, LAMP, LAMP_LIT, SOURCE, WIRES};
 use mw_items::tools_puzzle_vaults_later::circuit::{Board, Piece, SIZE};
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, World};
+use mw_world::{coord, BlockAccess, BlockPos, BlockRegistry, Coord, World};
 
 /// 转一下导线之后的板面情况。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,9 +49,9 @@ fn classify(name: &str) -> (Piece, u8) {
 
 fn cell(anchor: BlockPos, r: usize, c: usize) -> BlockPos {
     BlockPos {
-        x: anchor.x + 1 + c as i32,
+        x: anchor.x + 1 + c as Coord,
         y: anchor.y,
-        z: anchor.z + 1 + r as i32,
+        z: anchor.z + 1 + r as Coord,
     }
 }
 
@@ -61,9 +61,9 @@ fn find_anchor(name_at: NameAt<'_>, at: BlockPos) -> Option<BlockPos> {
     (1..=SIZE as i32).rev().find_map(|dx| {
         (1..=SIZE as i32).rev().find_map(|dz| {
             let a = BlockPos {
-                x: at.x - dx,
+                x: at.x - coord(dx),
                 y: at.y,
-                z: at.z - dz,
+                z: at.z - coord(dz),
             };
             (name_at(a).as_deref() == Some(want.as_str())).then_some(a)
         })

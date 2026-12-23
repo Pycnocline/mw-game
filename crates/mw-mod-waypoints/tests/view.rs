@@ -1,5 +1,6 @@
 //! 单机个人视图：按名字读写、维度隔离、家的外部来源与存档往返。
 use mw_mod_waypoints::{PlayerView, Point, STATE_DOMAIN};
+use mw_runtime::Coord;
 
 const MAIN: &str = "base-overworld";
 const NETHER: &str = "base-nether";
@@ -88,4 +89,17 @@ fn saves_only_when_dirty_and_round_trips() {
 #[test]
 fn the_save_domain_name_is_a_legal_store_domain() {
     assert!(!STATE_DOMAIN.contains(':'));
+}
+
+#[test]
+fn waypoints_at_the_ends_of_the_coordinate_range_survive_save_and_load() {
+    let at = [Coord::MAX, 64, Coord::MIN];
+    let mut v = view();
+    v.add("far", at).unwrap();
+    v.set_home(at).unwrap();
+    let bytes = v.take_save().unwrap();
+    let mut back = view();
+    back.load(Some(&bytes)).unwrap();
+    assert_eq!(back.find("far").unwrap().pos, at);
+    assert_eq!(back.home, Some(at));
 }

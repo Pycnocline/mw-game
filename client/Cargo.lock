@@ -2170,6 +2170,7 @@ version = "0.2.0"
 name = "mw-gear"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "serde",
  "serde_json",
 ]
@@ -2271,6 +2272,7 @@ dependencies = [
 name = "mw-items"
 version = "0.2.0"
 dependencies = [
+ "mw-coord",
  "mw-enchant",
  "mw-gear",
  "mw-payload",

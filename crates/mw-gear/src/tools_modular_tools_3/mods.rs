@@ -1,5 +1,6 @@
 //! 加速、加固与伐木改装件。
 
+use mw_coord::Coord;
 use std::collections::{BTreeSet, VecDeque};
 
 use crate::tool::{Shape, Stats, ToolState};
@@ -12,7 +13,7 @@ pub const HASTE_PERCENT: [u32; 3] = [10, 20, 30];
 pub const REINFORCE_PERCENT: [u32; 3] = [20, 35, 50];
 
 /// 方块坐标。
-pub type Pos = (i32, i32, i32);
+pub type Pos = (Coord, Coord, Coord);
 
 /// 一件改装件。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

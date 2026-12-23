@@ -23,9 +23,7 @@ pub(crate) fn save(state: &WaypointsSnapshot) -> Vec<u8> {
                 | (u8::from(m.death) << 3);
             w.u32(p.id)
                 .str(&p.name)
-                .i32(p.pos.0)
-                .i32(p.pos.1)
-                .i32(p.pos.2)
+                .coords([p.pos.0, p.pos.1, p.pos.2])
                 .u8(flags)
                 .str(&m.dim)
                 .u8(m.color.index())
@@ -34,7 +32,7 @@ pub(crate) fn save(state: &WaypointsSnapshot) -> Vec<u8> {
     }
     w.u32(state.homes.len() as u32);
     for ((player, dim), h) in &state.homes {
-        w.u64(*player).str(dim).i32(h.0).i32(h.1).i32(h.2);
+        w.u64(*player).str(dim).coords([h.0, h.1, h.2]);
     }
     w.finish()
 }
@@ -62,7 +60,8 @@ pub(crate) fn load(bytes: &[u8]) -> Result<WaypointsSnapshot, String> {
         for _ in 0..count {
             let id = r.u32()?;
             let name = r.str()?.to_string();
-            let pos = (r.i32()?, r.i32()?, r.i32()?);
+            let [x, y, z] = r.coords()?;
+            let pos = (x, y, z);
             let flags = r.u8()?;
             let dim = r.str()?.to_string();
             let (color, icon) = (WpColor::from_index(r.u8()?), r.u32()?);
@@ -104,7 +103,8 @@ pub(crate) fn load(bytes: &[u8]) -> Result<WaypointsSnapshot, String> {
         if !dim_ok(&key.1) || last_key.as_ref().is_some_and(|k| *k >= key) {
             return Err("家记录无效".into());
         }
-        let pos = (r.i32()?, r.i32()?, r.i32()?);
+        let [x, y, z] = r.coords()?;
+        let pos = (x, y, z);
         last_key = Some(key.clone());
         out.homes.insert(key, pos);
     }

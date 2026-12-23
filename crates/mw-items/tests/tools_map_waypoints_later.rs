@@ -1,6 +1,7 @@
 //! 地图与路标后期组玩法验收：读分片，驱动 `tools_map_waypoints_later` 公开接口。
 //! 期望值由说明列手工推导。
 
+use mw_coord::Coord;
 use mw_items::tools_map_waypoints_later::*;
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -253,8 +254,8 @@ fn death_compass_points_at_latest_relic_else_home_without_distance() {
 
 #[test]
 fn relief_table_shows_only_explored_cells() {
-    let explored: BTreeSet<(i32, i32)> = [(0, 0), (2, 0), (1, 1), (4, 4)].into_iter().collect();
-    let h = |x: i32, z: i32| 60 + x * 2 + z;
+    let explored: BTreeSet<(Coord, Coord)> = [(0, 0), (2, 0), (1, 1), (4, 4)].into_iter().collect();
+    let h = |x: Coord, z: Coord| 60 + x * 2 + z;
     let all = relief_samples(&explored, h, (0, 0, 4, 4), 1);
     assert_eq!(all, [(0, 0, 60), (2, 0, 64), (1, 1, 63), (4, 4, 72)]);
     // 缩小到每 2 格采一点：只剩 (0,0)、(2,0)、(4,4)。

@@ -1,6 +1,7 @@
 //! 地图与路标玩法验收：读分片，驱动 `tools_map_waypoints` 公开接口。
 //! 期望值取自说明列，方位等数值手工推导。
 
+use mw_coord::Coord;
 use mw_items::tools_map_waypoints::Bearing::*;
 use mw_items::tools_map_waypoints::*;
 use serde_json::Value;
@@ -164,7 +165,7 @@ fn chunk_cache_keeps_color_and_height() {
 
 #[test]
 fn minimap_shows_only_explored_nearby_and_can_close() {
-    let explored: BTreeSet<(i32, i32)> = [(0, 0), (3, 3), (50, 50)].into();
+    let explored: BTreeSet<(Coord, Coord)> = [(0, 0), (3, 3), (50, 50)].into();
     let mut book = WaypointBook::default();
     let near = book.add("near", (2, 0, 2));
     book.add("far", (80, 0, 0));
@@ -210,7 +211,7 @@ fn restore_keeps_ids_and_refuses_unordered_or_out_of_range_lists() {
     let wp = |id| Waypoint {
         id,
         name: format!("p{id}"),
-        pos: (id as i32, 0, 0),
+        pos: (id as Coord, 0, 0),
         beam: true,
         team: false,
     };

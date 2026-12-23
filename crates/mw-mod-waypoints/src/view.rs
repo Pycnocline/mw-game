@@ -5,6 +5,7 @@
 //! 交出新字节，由宿主写进存档域。个人家的主维度可以由领地域外部给出（见 [`PlayerView::set_main_home`]）。
 
 use crate::WaypointsSnapshot;
+use mw_runtime::Coord;
 
 /// 一个路标：名字与方块坐标。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -12,7 +13,7 @@ pub struct Point {
     /// 名称。
     pub name: String,
     /// 方块坐标。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
 }
 
 /// 一名玩家在当前维度的路标视图。
@@ -23,17 +24,17 @@ pub struct PlayerView {
     main: String,
     dim: String,
     external_home: bool,
-    main_home: Option<[i32; 3]>,
+    main_home: Option<[Coord; 3]>,
     dirty: bool,
     /// 当前维度的家。
-    pub home: Option<[i32; 3]>,
+    pub home: Option<[Coord; 3]>,
 }
 
 fn norm(name: &str) -> String {
     name.split_ascii_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-fn arr(p: (i32, i32, i32)) -> [i32; 3] {
+fn arr(p: (Coord, Coord, Coord)) -> [Coord; 3] {
     [p.0, p.1, p.2]
 }
 
@@ -92,7 +93,7 @@ impl PlayerView {
     }
 
     /// 领地域给出的主维度的家（只在 `external_home` 时有意义）。
-    pub fn set_main_home(&mut self, home: Option<[i32; 3]>) {
+    pub fn set_main_home(&mut self, home: Option<[Coord; 3]>) {
         self.main_home = home;
         self.refresh_home();
     }
@@ -128,7 +129,7 @@ impl PlayerView {
     }
 
     /// 新增或覆盖同名路标。
-    pub fn add(&mut self, name: &str, at: [i32; 3]) -> Result<(), String> {
+    pub fn add(&mut self, name: &str, at: [Coord; 3]) -> Result<(), String> {
         let [x, y, z] = at;
         self.run(&format!("add {x} {y} {z} {}", norm(name)))
             .map(drop)
@@ -140,7 +141,7 @@ impl PlayerView {
     }
 
     /// 记当前维度的家。主维度的家归外部时只改内存里的视图，由调用方交给领地域。
-    pub fn set_home(&mut self, at: [i32; 3]) -> Result<(), String> {
+    pub fn set_home(&mut self, at: [Coord; 3]) -> Result<(), String> {
         if self.external_home && self.dim == self.main {
             self.main_home = Some(at);
         } else {
@@ -152,7 +153,7 @@ impl PlayerView {
     }
 
     /// 在当前维度记一个死亡点（只保留最近几个）。
-    pub fn record_death(&mut self, at: [i32; 3]) -> Result<(), String> {
+    pub fn record_death(&mut self, at: [Coord; 3]) -> Result<(), String> {
         let [x, y, z] = at;
         self.run(&format!("death {x} {y} {z}")).map(drop)
     }

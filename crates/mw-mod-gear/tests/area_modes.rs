@@ -5,6 +5,7 @@ mod support;
 
 use mw_mod_gear::host::{AreaHost, AreaStop, MachineSettings, RouteShape};
 use mw_mod_gear::GearSystem;
+use mw_runtime::Coord;
 use mw_runtime::System;
 use support::MemArea;
 
@@ -14,7 +15,7 @@ fn setup() -> GearSystem {
     s
 }
 
-const PAIR: Option<[[i32; 3]; 2]> = Some([[0, 0, 0], [1, 0, 0]]);
+const PAIR: Option<[[Coord; 3]; 2]> = Some([[0, 0, 0], [1, 0, 0]]);
 
 fn world() -> MemArea {
     let mut w = MemArea::with(10, 9999);

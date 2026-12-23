@@ -74,7 +74,7 @@ class PackageTests(unittest.TestCase):
                 self.assertTrue(checks.dependency_error(owner, client, self.root))
 
     def test_steward_and_chronicle_dependencies(self):
-        expected = {"mw-steward": {"serde", "serde_json"}, "mw-chronicle": {"serde"}}
+        expected = {"mw-steward": {"serde", "serde_json"}, "mw-chronicle": {"mw-coord", "serde"}}
         for name, deps in expected.items():
             with self.subTest(name=name):
                 self.assertEqual(checks.PACKAGES[name][0], f"crates/{name}")

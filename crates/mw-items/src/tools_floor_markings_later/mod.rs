@@ -9,9 +9,10 @@ mod decal;
 
 pub use canvas::Canvas;
 pub use decal::{shape_for, Decal};
+use mw_coord::Coord;
 
 /// 方块坐标。
-pub type Pos = (i32, i32, i32);
+pub type Pos = (Coord, Coord, Coord);
 
 /// 粉笔标记存留的游戏时间：两分钟。
 pub const CHALK_LIFETIME_MS: u64 = 120_000;

@@ -2,6 +2,7 @@
 
 use super::entry;
 use super::world::wall;
+use mw_coord::Coord;
 use mw_items::tools_misc_later_1::bridge::*;
 use mw_items::tools_misc_later_1::wand::*;
 use mw_items::tools_misc_later_1::wand_edit::*;
@@ -10,8 +11,8 @@ fn plan(
     limit: u32,
     lock: AxisLock,
     mode: FluidMode,
-    w: &dyn Fn((i32, i32, i32)) -> Cell,
-) -> Vec<(i32, i32, i32)> {
+    w: &dyn Fn((Coord, Coord, Coord)) -> Cell,
+) -> Vec<(Coord, Coord, Coord)> {
     wand_plan(limit, (0, 0, 1), Axis::Z, 1, lock, mode, w)
 }
 

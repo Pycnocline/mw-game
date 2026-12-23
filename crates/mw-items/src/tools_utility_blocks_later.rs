@@ -4,6 +4,8 @@
 //! 纯逻辑、整数运算、只依赖游戏时间（刻数由调用方传入）。说明列没有给出的数值（脉冲长度、
 //! 疗养速率、海绵吸水量等）一律由调用方传入，缺口见分片 README 的“待设计”。
 
+use mw_coord::{coord, Coord};
+
 /// 保险箱的格数。
 pub const SAFE_SLOTS: usize = 27;
 /// 升降台两块之间允许的最大相隔格数。
@@ -176,7 +178,7 @@ pub enum Lift {
 
 /// 同一纵列里升降台的高度 `pads` 中，从 `from` 高度出发按方向到达哪一块：
 /// 取该方向上最近的一块，相隔不超过 [`LIFT_MAX_SPAN`] 格，瞬间到达；没有则 `None`。
-pub fn lift_target(pads: &[i32], from: i32, dir: Lift) -> Option<i32> {
+pub fn lift_target(pads: &[Coord], from: Coord, dir: Lift) -> Option<Coord> {
     let near = pads.iter().copied().filter(|&y| match dir {
         Lift::Up => y > from,
         Lift::Down => y < from,
@@ -185,7 +187,7 @@ pub fn lift_target(pads: &[i32], from: i32, dir: Lift) -> Option<i32> {
         Lift::Up => near.min(),
         Lift::Down => near.max(),
     }?;
-    ((best - from).abs() <= LIFT_MAX_SPAN).then_some(best)
+    ((best - from).abs() <= coord(LIFT_MAX_SPAN)).then_some(best)
 }
 
 /// 滑翔翼是否展开：手持且离地（在空中）。
@@ -206,22 +208,23 @@ pub fn glider_travel(ticks: u64, ticks_per_second: u64) -> (u64, u64) {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Soak {
     /// 被吸走的水源块位置，由近到远，同距按 (y, x, z) 排序。
-    pub taken: Vec<(i32, i32, i32)>,
+    pub taken: Vec<(Coord, Coord, Coord)>,
     /// 是否吸满，变成湿海绵。
     pub wet: bool,
 }
 
 /// 海绵在 `at` 放下：吸走半径 [`SPONGE_RADIUS`] 格（欧氏距离）内的水源块，最多 `capacity` 块
 /// （吸满量说明列没给，由调用方传入）；吸满即变湿海绵，需在熔炉里烘干复用。
-pub fn sponge_soak(at: (i32, i32, i32), water: &[(i32, i32, i32)], capacity: usize) -> Soak {
-    let dist = |p: &(i32, i32, i32)| {
-        let (dx, dy, dz) = (p.0 - at.0, p.1 - at.1, p.2 - at.2);
-        dx * dx + dy * dy + dz * dz
-    };
+pub fn sponge_soak(
+    at: (Coord, Coord, Coord),
+    water: &[(Coord, Coord, Coord)],
+    capacity: usize,
+) -> Soak {
+    let dist = |p: &(Coord, Coord, Coord)| mw_coord::dist_sq([p.0, p.1, p.2], [at.0, at.1, at.2]);
     let mut near: Vec<_> = water
         .iter()
         .copied()
-        .filter(|p| dist(p) <= SPONGE_RADIUS * SPONGE_RADIUS)
+        .filter(|p| dist(p) <= i64::from(SPONGE_RADIUS * SPONGE_RADIUS))
         .collect();
     near.sort_by_key(|p| (dist(p), p.1, p.0, p.2));
     near.dedup();

@@ -97,12 +97,12 @@ python3 -B -m unittest discover -s tools
 | `mw-survey` | `mw-coord`、`mw-save` |
 | `mw-husbandry` | `mw-genome` |
 | `mw-console-series` | 无 |
-| `mw-items` | `mw-enchant`、`mw-payload` |
+| `mw-items` | `mw-coord`、`mw-enchant`、`mw-payload` |
 | `mw-sandbox` | `mw-items`、`mw-world` |
 | `mw-board` | 无 |
 | `mw-diet` | 无 |
 | `mw-enchant` | 无 |
-| `mw-gear` | 无 |
+| `mw-gear` | `mw-coord` |
 | `mw-research` | 无 |
 | `mw-keymap` | 无 |
 | `mw-lab` | 无 |
@@ -114,7 +114,7 @@ python3 -B -m unittest discover -s tools
 | `mw-ui` | `mw-filter`、`mw-core`、`mw-items`、`mw-keymap`，仅测试可引用 `mw-sandbox` |
 | `mw-rites` | 无 |
 | `mw-world` | 无 |
-| `mw-chronicle` | 无 |
+| `mw-chronicle` | `mw-coord` |
 | `mw-wire` | `mw-world` |
 | `mw-fluidfield` | `mw-save` |
 | `mw-gridstore` | `mw-coord` |

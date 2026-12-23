@@ -136,7 +136,7 @@ fn external_rights_and_host_history_do_not_cross_channels() {
     assert_eq!(r.u64(), Ok(91));
     assert_eq!(r.u32(), Ok(1));
     assert_eq!(r.u64(), Ok(20));
-    assert_eq!((r.i32(), r.i32(), r.i32()), (Ok(1), Ok(2), Ok(3)));
+    assert_eq!(r.coords(), Ok([1, 2, 3]));
     assert_eq!(r.str().unwrap(), "base:glass");
     assert!(r.is_empty());
 }

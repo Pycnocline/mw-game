@@ -2,7 +2,7 @@
 
 use mw_mod_blocks::puzzles::{chisel, rotate, state_blocks, wire_name, Rotated, CRACKED, WIRES};
 use mw_world::{
-    BlockAccess, BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR,
+    coord, BlockAccess, BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR,
 };
 
 fn fixture() -> (Registry, World) {
@@ -29,7 +29,7 @@ fn fixture() -> (Registry, World) {
 }
 
 fn put(world: &mut World, reg: &Registry, name: &str, x: i32, z: i32) -> BlockPos {
-    let at = BlockPos::new(x, 1, z);
+    let at = BlockPos::new(coord(x), 1, coord(z));
     world.set_block_with(at, reg.lookup(name).unwrap(), reg);
     at
 }

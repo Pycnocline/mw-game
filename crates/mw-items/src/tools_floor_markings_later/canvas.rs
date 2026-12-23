@@ -2,6 +2,7 @@
 
 use super::decal::{shape_for, Decal};
 use super::{Color, Face, Mark, Pos, SprayError, CHALK_LIFETIME_MS, PAINT_PER_SPRAY};
+use mw_coord::coord;
 use std::collections::BTreeMap;
 
 const DIRS: [(i32, i32); 4] = [(0, -1), (1, 0), (0, 1), (-1, 0)];
@@ -102,7 +103,7 @@ impl Canvas {
     fn mask_at(&self, at: Pos) -> u8 {
         (0..4u8).fold(0, |acc, d| {
             let (dx, dz) = DIRS[d as usize];
-            let n = (at.0 + dx, at.1, at.2 + dz);
+            let n = (at.0 + coord(dx), at.1, at.2 + coord(dz));
             acc | (u8::from(self.route_index(n).is_some()) << d)
         })
     }
@@ -130,7 +131,7 @@ impl Canvas {
             },
         )?;
         for (dx, dz) in DIRS.iter() {
-            let n = (at.0 + dx, at.1, at.2 + dz);
+            let n = (at.0 + coord(*dx), at.1, at.2 + coord(*dz));
             if let Some(i) = self.route_index(n) {
                 let (decal, rot) = shape_for(self.mask_at(n));
                 let m = &mut self.marks.get_mut(&(n, Face::Floor)).expect("存在")[i];

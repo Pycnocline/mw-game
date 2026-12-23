@@ -1,5 +1,6 @@
 //! 路标分享：把路标编成一段可复制的短码，对方可保存或临时作为光柱。
 
+use mw_coord::coord;
 use std::fmt::Write;
 
 use crate::tools_map_waypoints_later::waypoints::{Waypoint, WaypointManager, WpColor};
@@ -92,7 +93,7 @@ pub fn decode(code: &str) -> Result<Waypoint, ShareError> {
     Ok(Waypoint {
         id: 0,
         name: name.to_owned(),
-        pos: (x, y, z),
+        pos: (coord(x), coord(y), coord(z)),
         dim: dim.to_owned(),
         enabled: true,
         color,

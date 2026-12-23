@@ -1,19 +1,21 @@
 //! 地图册、遗物罗盘与地貌沙盘。
 
+use mw_coord::{coord, Coord};
 use std::collections::BTreeSet;
 
 /// 地图册里的一页：以 `center` 为中心、半边长 `half` 的方形范围。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MapPage {
     /// 中心 `(x, z)`。
-    pub center: (i32, i32),
+    pub center: (Coord, Coord),
     /// 半边长。
     pub half: i32,
 }
 
 impl MapPage {
-    fn contains(&self, x: i32, z: i32) -> bool {
-        (x - self.center.0).abs() <= self.half && (z - self.center.1).abs() <= self.half
+    fn contains(&self, x: Coord, z: Coord) -> bool {
+        (x - self.center.0).abs() <= coord(self.half)
+            && (z - self.center.1).abs() <= coord(self.half)
     }
 }
 
@@ -42,11 +44,8 @@ impl Atlas {
 
     /// 打开：翻到包含玩家位置的页，多页包含时取中心离玩家最近的（平局取靠前的）；
     /// 没有页包含则停在原页。返回当前页下标。
-    pub fn open_at(&mut self, x: i32, z: i32) -> usize {
-        let d = |p: &MapPage| {
-            let (dx, dz) = (i64::from(p.center.0 - x), i64::from(p.center.1 - z));
-            dx * dx + dz * dz
-        };
+    pub fn open_at(&mut self, x: Coord, z: Coord) -> usize {
+        let d = |p: &MapPage| mw_coord::gap_sq(p.center.0, x) + mw_coord::gap_sq(p.center.1, z);
         let best = (0..self.pages.len())
             .filter(|&i| self.pages[i].contains(x, z))
             .min_by_key(|&i| (d(&self.pages[i]), i));
@@ -60,7 +59,7 @@ impl Atlas {
     }
 
     /// 居中：返回当前页应居中的坐标；没有页返回 `None`。
-    pub fn recenter(&self) -> Option<(i32, i32)> {
+    pub fn recenter(&self) -> Option<(Coord, Coord)> {
         self.pages.get(self.page).map(|p| p.center)
     }
 
@@ -74,9 +73,9 @@ impl Atlas {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CompassTarget {
     /// 最近一次遗物箱。
-    Relic((i32, i32)),
+    Relic((Coord, Coord)),
     /// 家标记。
-    Home((i32, i32)),
+    Home((Coord, Coord)),
 }
 
 /// 罗盘读数：目标种类与八向方位，故意不含距离。
@@ -91,9 +90,9 @@ pub struct CompassReading {
 /// 遗物罗盘读数。`relics` 为（死亡时刻，遗物箱坐标），取时刻最大的；
 /// 没有遗物箱时指向家标记，都没有返回 `None`。
 pub fn death_compass(
-    from: (i32, i32),
-    relics: &[(u64, (i32, i32))],
-    home: Option<(i32, i32)>,
+    from: (Coord, Coord),
+    relics: &[(u64, (Coord, Coord))],
+    home: Option<(Coord, Coord)>,
 ) -> Option<CompassReading> {
     let target = match relics.iter().max_by_key(|(t, _)| *t) {
         Some((_, p)) => CompassTarget::Relic(*p),
@@ -102,24 +101,24 @@ pub fn death_compass(
     let (CompassTarget::Relic(p) | CompassTarget::Home(p)) = target;
     Some(CompassReading {
         target,
-        octant: octant(p.0 - from.0, p.1 - from.1),
+        octant: octant(i64::from(p.0 - from.0), i64::from(p.1 - from.1)),
     })
 }
 
 /// 八向方位：偏角用 tan22.5° 的整数近似 5/12 分界。
-fn octant(dx: i32, dz: i32) -> Option<u8> {
+fn octant(dx: i64, dz: i64) -> Option<u8> {
     if dx == 0 && dz == 0 {
         return None;
     }
-    let (ax, az) = (i64::from(dx).abs(), i64::from(dz).abs());
+    let (ax, az) = (dx.saturating_abs(), dz.saturating_abs());
     let (north, east) = (dz < 0, dx > 0);
-    Some(if az * 5 >= ax * 12 {
+    Some(if az.saturating_mul(5) >= ax.saturating_mul(12) {
         if north {
             0
         } else {
             4
         }
-    } else if ax * 5 >= az * 12 {
+    } else if ax.saturating_mul(5) >= az.saturating_mul(12) {
         if east {
             2
         } else {
@@ -138,11 +137,11 @@ fn octant(dx: i32, dz: i32) -> Option<u8> {
 /// 地貌沙盘：在 `area = (x0, z0, x1, z1)` 内每隔 `step` 格采样一点，
 /// 只返回已探索的点 `(x, z, 高度)`；`step` 越大缩得越小，0 按 1 处理。
 pub fn relief_samples(
-    explored: &BTreeSet<(i32, i32)>,
-    height: impl Fn(i32, i32) -> i32,
-    area: (i32, i32, i32, i32),
+    explored: &BTreeSet<(Coord, Coord)>,
+    height: impl Fn(Coord, Coord) -> Coord,
+    area: (Coord, Coord, Coord, Coord),
     step: i32,
-) -> Vec<(i32, i32, i32)> {
+) -> Vec<(Coord, Coord, Coord)> {
     let (x0, z0, x1, z1) = area;
     let s = step.max(1) as usize;
     let mut out = Vec::new();

@@ -1,6 +1,7 @@
 //! 延展杖：木/铜/钢三档一次最多放 9 / 25 / 64 块，沿点击面所在平面四向相连、同种方块；
 //! 消耗手中方块，不耗耐久。支持轴向锁定与流体模式。
 
+use mw_coord::coord;
 use std::collections::{BTreeSet, VecDeque};
 
 use super::Pos;
@@ -91,9 +92,9 @@ fn placeable(cell: Cell, mode: FluidMode) -> bool {
 
 fn step(p: Pos, axis: Axis, d: i32) -> Pos {
     match axis {
-        Axis::X => (p.0 + d, p.1, p.2),
-        Axis::Y => (p.0, p.1 + d, p.2),
-        Axis::Z => (p.0, p.1, p.2 + d),
+        Axis::X => (p.0 + coord(d), p.1, p.2),
+        Axis::Y => (p.0, p.1 + coord(d), p.2),
+        Axis::Z => (p.0, p.1, p.2 + coord(d)),
     }
 }
 

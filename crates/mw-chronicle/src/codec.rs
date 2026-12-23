@@ -1,5 +1,6 @@
 //! 小端记录按基地编号分组。只存有序的变更，重建时按顺序恢复同刻序号和分钟索引。
 use crate::{Change, ChronError, Chronicle, History, Snapshot};
+use mw_coord::Coord;
 use ChronError::Corrupt;
 
 const VERSION: u8 = 1;
@@ -43,9 +44,9 @@ impl Reader<'_> {
             let c = Change {
                 base,
                 at_ms: self.wide()?,
-                x: i32::from_le_bytes(self.take()?),
-                y: i32::from_le_bytes(self.take()?),
-                z: i32::from_le_bytes(self.take()?),
+                x: Coord::from_le_bytes(self.take()?),
+                y: Coord::from_le_bytes(self.take()?),
+                z: Coord::from_le_bytes(self.take()?),
                 block: u32::from_le_bytes(self.take()?),
             };
             h.insert(c).map_err(|_| Corrupt)?;

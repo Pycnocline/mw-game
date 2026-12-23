@@ -1,6 +1,7 @@
 //! 材料清单与缺料汇总。
 
 use super::transform::Placed;
+use mw_coord::Coord;
 use std::collections::BTreeMap;
 
 /// 一格相对世界的状态。
@@ -46,7 +47,7 @@ pub fn material_rows<F>(
     warehouse: &BTreeMap<String, u32>,
 ) -> Vec<MaterialRow>
 where
-    F: Fn([i32; 3]) -> Option<String>,
+    F: Fn([Coord; 3]) -> Option<String>,
 {
     let mut rows: BTreeMap<&str, (u32, u32)> = BTreeMap::new();
     for p in plan {
@@ -82,7 +83,7 @@ pub fn purchase_list(rows: &[MaterialRow]) -> Vec<(String, u32)> {
 /// 缺料汇总：每种方块在世界里的缺口（缺失与放错的格数）。
 pub fn shortfall<F>(plan: &[Placed], world: F) -> BTreeMap<String, u32>
 where
-    F: Fn([i32; 3]) -> Option<String>,
+    F: Fn([Coord; 3]) -> Option<String>,
 {
     let mut out = BTreeMap::new();
     for p in plan {

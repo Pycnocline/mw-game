@@ -2,6 +2,7 @@
 //! 快速存放、槽位锁定与背包搜索。纯逻辑、整数运算，同样输入得到同样结果；
 //! 所有“一键”操作都不动已锁槽位（`locked` 为被锁的格下标）。
 
+use mw_coord::Coord;
 use std::ops::Range;
 
 use crate::inventory::Inventory;
@@ -139,7 +140,7 @@ pub fn use_in_inventory(
 #[derive(Clone, Debug)]
 pub struct Nearby {
     /// 容器所在格坐标。
-    pub pos: (i32, i32, i32),
+    pub pos: (Coord, Coord, Coord),
     /// 容器内容。
     pub inv: Inventory,
 }
@@ -152,14 +153,11 @@ pub fn quick_stack(
     inv: &mut Inventory,
     range: Range<usize>,
     locked: &[usize],
-    origin: (i32, i32, i32),
+    origin: (Coord, Coord, Coord),
     nearby: &mut [Nearby],
 ) -> u32 {
-    let d2 = |p: (i32, i32, i32)| {
-        let (dx, dy, dz) = (p.0 - origin.0, p.1 - origin.1, p.2 - origin.2);
-        i64::from(dx) * i64::from(dx)
-            + i64::from(dy) * i64::from(dy)
-            + i64::from(dz) * i64::from(dz)
+    let d2 = |p: (Coord, Coord, Coord)| {
+        mw_coord::dist_sq([p.0, p.1, p.2], [origin.0, origin.1, origin.2])
     };
     let limit = i64::from(QUICK_STACK_RADIUS) * i64::from(QUICK_STACK_RADIUS);
     let mut order: Vec<usize> = (0..nearby.len())

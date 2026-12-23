@@ -1,5 +1,6 @@
 //! 文本蓝图与选区扫描。
 
+use mw_coord::{coord, Coord};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -80,14 +81,14 @@ impl Blueprint {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Selection {
     /// 最小角。
-    pub min: [i32; 3],
+    pub min: [Coord; 3],
     /// 最大角。
-    pub max: [i32; 3],
+    pub max: [Coord; 3],
 }
 
 impl Selection {
     /// 由两个标记点得到选区，顺序无关。
-    pub fn from_markers(a: [i32; 3], b: [i32; 3]) -> Selection {
+    pub fn from_markers(a: [Coord; 3], b: [Coord; 3]) -> Selection {
         Selection {
             min: [a[0].min(b[0]), a[1].min(b[1]), a[2].min(b[2])],
             max: [a[0].max(b[0]), a[1].max(b[1]), a[2].max(b[2])],
@@ -102,7 +103,7 @@ impl Selection {
     /// 扫描选区保存成蓝图；`world` 给出某位置的（方块 id，朝向），空气返回 `None`。
     pub fn scan<F>(&self, name: &str, author: &str, world: F) -> Blueprint
     where
-        F: Fn([i32; 3]) -> Option<(String, u8)>,
+        F: Fn([Coord; 3]) -> Option<(String, u8)>,
     {
         let [sx, sy, sz] = self.size();
         let mut palette: Vec<String> = Vec::new();
@@ -110,7 +111,11 @@ impl Selection {
         for y in 0..sy as i32 {
             for z in 0..sz as i32 {
                 for x in 0..sx as i32 {
-                    let at = [self.min[0] + x, self.min[1] + y, self.min[2] + z];
+                    let at = [
+                        self.min[0] + coord(x),
+                        self.min[1] + coord(y),
+                        self.min[2] + coord(z),
+                    ];
                     match world(at) {
                         Some((id, f)) => {
                             let i = palette.iter().position(|p| *p == id).unwrap_or_else(|| {

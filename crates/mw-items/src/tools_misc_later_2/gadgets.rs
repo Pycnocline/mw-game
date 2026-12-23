@@ -3,6 +3,7 @@
 use super::{Axis, Pos};
 use crate::inventory::Inventory;
 use crate::item::{ItemRegistry, ItemStack};
+use mw_coord::coord;
 
 /// 靶块：被击中输出信号并显示命中次数。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -93,9 +94,9 @@ impl DropCollector {
     /// 位置 `p` 是否在收集范围内。
     pub fn in_range(&self, p: Pos) -> bool {
         let (sx, sy, sz) = COLLECTOR_SIZE;
-        (p.0 - self.pos.0).abs() <= sx / 2
-            && (p.1 - self.pos.1).abs() <= sy / 2
-            && (p.2 - self.pos.2).abs() <= sz / 2
+        (p.0 - self.pos.0).abs() <= coord(sx / 2)
+            && (p.1 - self.pos.1).abs() <= coord(sy / 2)
+            && (p.2 - self.pos.2).abs() <= coord(sz / 2)
     }
 
     /// 吸入位于 `at` 的掉落物；范围外原样返回，仓库放不下的部分也作为余量返回。

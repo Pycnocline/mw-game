@@ -5,9 +5,10 @@
 mod layers;
 
 pub use layers::*;
+use mw_coord::Coord;
 
 /// 整数格坐标。
-pub type Pos = (i32, i32, i32);
+pub type Pos = (Coord, Coord, Coord);
 
 /// 八向方位，自北起顺时针（北为 -z，东为 +x）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -152,8 +153,7 @@ impl WaypointBook {
 }
 
 fn d2(a: Pos, b: Pos) -> i64 {
-    let (dx, dz) = (i64::from(a.0 - b.0), i64::from(a.2 - b.2));
-    dx * dx + dz * dz
+    mw_coord::gap_sq(a.0, b.0) + mw_coord::gap_sq(a.2, b.2)
 }
 
 /// 路牌箭头：固定方向，或指向某个路标。

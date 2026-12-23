@@ -4,8 +4,10 @@
 //! 纯逻辑、整数运算，只依赖调用方传入的游戏时间（毫秒）和坐标：
 //! 耗能按“累计开灯毫秒”计算，与更新频率无关。说明列没有给出的数值一律返回 `None`，不编造。
 
+use mw_coord::{coord, Coord};
+
 /// 方块坐标。
-pub type Pos = (i32, i32, i32);
+pub type Pos = (Coord, Coord, Coord);
 
 /// 吸顶灯亮度（点光源）。
 pub const CEILING_BRIGHTNESS: u8 = 15;
@@ -209,9 +211,9 @@ impl Beam {
                         (a, b, 0)
                     };
                     out.push((
-                        origin.0 + dx * step + off.0,
-                        origin.1 + dy * step + off.1,
-                        origin.2 + dz * step + off.2,
+                        origin.0 + dx * coord(step) + off.0,
+                        origin.1 + dy * coord(step) + off.1,
+                        origin.2 + dz * coord(step) + off.2,
                     ));
                 }
             }

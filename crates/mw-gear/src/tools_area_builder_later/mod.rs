@@ -3,11 +3,13 @@
 //! 全部为整数运算，只依赖游戏时间（毫秒）；同样输入得到同样结果。数值取自登记册说明列，
 //! 升级件的叠放细则为提议值，见分片 README“待设计”。撤销在 [`undo`]，移动、铺线、机器配置在 [`modes`]。
 
+use mw_coord::Coord;
+
 pub mod modes;
 pub mod undo;
 
 /// 方块格坐标。
-pub type Cell = [i32; 3];
+pub type Cell = [Coord; 3];
 
 /// 每放置或清除一块的基础耗能。
 pub const ENERGY_PER_BLOCK: u64 = 10;

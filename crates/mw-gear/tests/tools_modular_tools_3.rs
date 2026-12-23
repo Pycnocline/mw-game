@@ -217,7 +217,7 @@ fn mods_take_max_of_kind_and_timber_is_axe_only() {
 }
 
 fn column(height: i32) -> impl Fn(Pos) -> bool {
-    move |p| p.0 == 0 && p.2 == 0 && (0..height).contains(&p.1)
+    move |p| p.0 == 0 && p.2 == 0 && (0..mw_coord::coord(height)).contains(&p.1)
 }
 
 #[test]

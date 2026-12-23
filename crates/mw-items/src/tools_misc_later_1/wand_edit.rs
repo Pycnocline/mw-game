@@ -2,6 +2,7 @@
 
 use super::wand::Axis;
 use super::Pos;
+use mw_coord::Coord;
 
 /// 一次放置记录。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -52,8 +53,8 @@ impl WandHistory {
 }
 
 /// 镜像一个位置：沿 `axis` 轴相对镜像面（坐标为 `plane`）取对称，`c → 2 * plane - c`。
-pub fn mirror_pos(p: Pos, axis: Axis, plane: i32) -> Pos {
-    let flip = |c: i32| 2 * plane - c;
+pub fn mirror_pos(p: Pos, axis: Axis, plane: Coord) -> Pos {
+    let flip = |c: Coord| 2 * plane - c;
     match axis {
         Axis::X => (flip(p.0), p.1, p.2),
         Axis::Y => (p.0, flip(p.1), p.2),
@@ -62,7 +63,7 @@ pub fn mirror_pos(p: Pos, axis: Axis, plane: i32) -> Pos {
 }
 
 /// 对称放置：每个位置后紧跟它的镜像（已在列表中的不重复），总数不超过 `limit`，数量上限不变。
-pub fn mirrored_plan(cells: &[Pos], axis: Axis, plane: i32, limit: u32) -> Vec<Pos> {
+pub fn mirrored_plan(cells: &[Pos], axis: Axis, plane: Coord, limit: u32) -> Vec<Pos> {
     let mut out: Vec<Pos> = Vec::new();
     for &c in cells {
         for p in [c, mirror_pos(c, axis, plane)] {

@@ -2,10 +2,11 @@
 //! 护栏单边切换、支索拉线。只处理整数格坐标与集合，不碰渲染与世界存取；
 //! 同样输入得到同样结果，与帧率无关。方块登记与世界读写由接线方负责。
 
+use mw_coord::Coord;
 use std::collections::BTreeSet;
 
 /// 整数格坐标（x 东、y 上、z 南）。
-pub type Pos = (i32, i32, i32);
+pub type Pos = (Coord, Coord, Coord);
 
 /// 栅栏高度，单位千分之一格：1.5 格。
 pub const FENCE_HEIGHT_MILLI: u32 = 1500;

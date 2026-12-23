@@ -1,7 +1,9 @@
 //! 路标管理：排序、启停、改色改图标、死亡点自动生成与清除。
 
+use mw_coord::Coord;
+
 /// 方块坐标 `(x, y, z)`。
-pub type Pos = (i32, i32, i32);
+pub type Pos = (Coord, Coord, Coord);
 
 /// 路标可选的 8 种颜色。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -90,8 +92,7 @@ pub struct WaypointManager {
 }
 
 fn dist2(a: Pos, b: Pos) -> i64 {
-    let d = |p: i32, q: i32| i64::from(p) - i64::from(q);
-    d(a.0, b.0).pow(2) + d(a.1, b.1).pow(2) + d(a.2, b.2).pow(2)
+    mw_coord::dist_sq([a.0, a.1, a.2], [b.0, b.1, b.2])
 }
 
 impl WaypointManager {

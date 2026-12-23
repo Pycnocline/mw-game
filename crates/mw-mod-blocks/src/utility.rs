@@ -7,7 +7,8 @@
 use mw_items::tools_utility_blocks_later::{
     lift_target, sponge_soak, Lift, LIFT_MAX_SPAN, SPONGE_RADIUS,
 };
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, World};
+use mw_world::Coord;
+use mw_world::{coord, BlockAccess, BlockPos, BlockRegistry, World};
 
 /// 升降台。
 pub const LIFT_PAD: &str = "lift_pad";
@@ -35,9 +36,9 @@ pub fn soak(
         return None;
     }
     let mut water = Vec::new();
-    for x in at.x - SPONGE_RADIUS..=at.x + SPONGE_RADIUS {
-        for y in at.y - SPONGE_RADIUS..=at.y + SPONGE_RADIUS {
-            for z in at.z - SPONGE_RADIUS..=at.z + SPONGE_RADIUS {
+    for x in at.x - coord(SPONGE_RADIUS)..=at.x + coord(SPONGE_RADIUS) {
+        for y in at.y - coord(SPONGE_RADIUS)..=at.y + coord(SPONGE_RADIUS) {
+            for z in at.z - coord(SPONGE_RADIUS)..=at.z + coord(SPONGE_RADIUS) {
                 let source = name_at(BlockPos::new(x, y, z)).is_some_and(|n| n == "base:water");
                 if source {
                     water.push((x, y, z));
@@ -81,8 +82,8 @@ pub fn pad_under(
 
 /// 从升降台 `pad` 出发按方向到达的另一块升降台的高度：同一纵列里最近的一块，相隔不超过
 /// [`LIFT_MAX_SPAN`] 格；没有则 `None`。
-pub fn lift_to(world: &World, reg: &dyn BlockRegistry, pad: BlockPos, dir: Lift) -> Option<i32> {
-    let ys: Vec<i32> = (pad.y - LIFT_MAX_SPAN..=pad.y + LIFT_MAX_SPAN)
+pub fn lift_to(world: &World, reg: &dyn BlockRegistry, pad: BlockPos, dir: Lift) -> Option<Coord> {
+    let ys: Vec<Coord> = (pad.y - coord(LIFT_MAX_SPAN)..=pad.y + coord(LIFT_MAX_SPAN))
         .filter(|&y| is_block(world, reg, BlockPos::new(pad.x, y, pad.z), LIFT_PAD))
         .collect();
     lift_target(&ys, pad.y, dir)

@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 mod codec;
+use mw_coord::Coord;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -14,9 +15,9 @@ const MINUTE: u64 = 60_000;
 pub struct Change {
     pub at_ms: u64,
     pub base: u32,
-    pub x: i32,
-    pub y: i32,
-    pub z: i32,
+    pub x: Coord,
+    pub y: Coord,
+    pub z: Coord,
     pub block: u32,
 }
 impl Change {
@@ -38,7 +39,7 @@ pub enum ChronError {
     Version,
 }
 
-type Position = (i32, i32, i32);
+type Position = (Coord, Coord, Coord);
 type Stamp = (u64, u64);
 
 #[derive(Clone, Debug, Default)]

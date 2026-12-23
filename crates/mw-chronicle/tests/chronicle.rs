@@ -1,4 +1,5 @@
 use mw_chronicle::*;
+use mw_coord::coord;
 const M: u64 = 60_000;
 const H: u64 = 60 * M;
 
@@ -6,7 +7,7 @@ fn change(at_ms: u64, x: i32, block: u32) -> Change {
     Change {
         base: 1,
         at_ms,
-        x,
+        x: coord(x),
         y: 64,
         z: 5,
         block,
@@ -188,4 +189,15 @@ fn codec_and_corruption() {
             }
         );
     }
+}
+
+#[test]
+fn positions_at_the_ends_of_the_coordinate_range_survive_encoding() {
+    let mut c = Chronicle::default();
+    let mut far = change(10_000, 0, 7);
+    far.x = mw_coord::Coord::MAX;
+    far.z = mw_coord::Coord::MIN;
+    c.record(far).unwrap();
+    let back = Chronicle::decode(&c.encode()).unwrap();
+    assert_eq!(back.query(1, 0, 100_000), [far]);
 }

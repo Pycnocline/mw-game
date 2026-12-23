@@ -1,6 +1,7 @@
 //! 蓝图玩法验收：读分片，驱动 `tools_blueprint_later` 公开接口。
 //! 期望值取自登记册说明列（16 张、90 度、四列），其余由手工推导。
 
+use mw_coord::Coord;
 use mw_gear::tools_blueprint_later::*;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -23,8 +24,8 @@ fn entry(id: &str) -> Value {
 }
 
 /// 世界：一个小表，没有的位置是空气。
-fn world(items: &[([i32; 3], &str, u8)]) -> impl Fn([i32; 3]) -> Option<(String, u8)> {
-    let m: BTreeMap<[i32; 3], (String, u8)> = items
+fn world(items: &[([Coord; 3], &str, u8)]) -> impl Fn([Coord; 3]) -> Option<(String, u8)> {
+    let m: BTreeMap<[Coord; 3], (String, u8)> = items
         .iter()
         .map(|(p, b, f)| (*p, (b.to_string(), *f)))
         .collect();

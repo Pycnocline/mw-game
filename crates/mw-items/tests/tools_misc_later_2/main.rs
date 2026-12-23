@@ -4,6 +4,7 @@
 mod gear;
 mod ui;
 
+use mw_coord::Coord;
 use mw_items::tools_misc_later_2::frame_tool::*;
 use mw_items::tools_misc_later_2::gadgets::*;
 use mw_items::tools_misc_later_2::sensors::*;
@@ -155,7 +156,7 @@ fn drop_collector_5x5x3_and_9_slots() {
 
 #[test]
 fn machete_clears_only_plants_in_3x3() {
-    let world = |p: (i32, i32, i32)| match p {
+    let world = |p: (Coord, Coord, Coord)| match p {
         (0, 0, 0) => Some(Growth::Grass),
         (1, 1, 0) => Some(Growth::Leaf),
         (-1, 0, 0) => Some(Growth::Vine),

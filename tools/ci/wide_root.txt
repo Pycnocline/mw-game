@@ -1,6 +1,7 @@
 mw-behavior
 mw-camera
 mw-casting
+mw-chronicle
 mw-claims
 mw-combat
 mw-command
@@ -13,8 +14,10 @@ mw-endgame
 mw-endgame-grid
 mw-expedition
 mw-fluidfield
+mw-gear
 mw-gridstore
 mw-hamlet
+mw-items
 mw-logistics
 mw-machine
 mw-map
@@ -22,8 +25,11 @@ mw-map-world
 mw-mod-actors
 mw-mod-automation
 mw-mod-blast
+mw-mod-blocks
+mw-mod-chronicle
 mw-mod-claims
 mw-mod-factory
+mw-mod-gear
 mw-mod-husbandry
 mw-mod-magic
 mw-mod-physics
@@ -31,6 +37,7 @@ mw-mod-player
 mw-mod-research
 mw-mod-terrain
 mw-mod-thermal
+mw-mod-waypoints
 mw-oredist
 mw-pathfind
 mw-plant-parts

@@ -1,6 +1,7 @@
 //! 蓝图变换：90 度旋转、左右翻转、整体平移，机器朝向同步换算。
 
 use super::model::Blueprint;
+use mw_coord::Coord;
 
 /// 变换：先左右翻转，再绕竖轴顺时针旋转，最后平移。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -10,14 +11,14 @@ pub struct Transform {
     /// 是否沿 x 轴左右翻转。
     pub mirror: bool,
     /// 整体平移（放置原点）。
-    pub offset: [i32; 3],
+    pub offset: [Coord; 3],
 }
 
 /// 落到世界里的一格。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Placed {
     /// 世界位置。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// 方块 id。
     pub block: String,
     /// 换算后的朝向。
@@ -70,9 +71,9 @@ impl Transform {
                     let (l, facing) = self.map_local(bp.size, [x, y, z], bp.facings[i]);
                     out.push(Placed {
                         pos: [
-                            self.offset[0] + l[0] as i32,
-                            self.offset[1] + l[1] as i32,
-                            self.offset[2] + l[2] as i32,
+                            self.offset[0] + l[0] as Coord,
+                            self.offset[1] + l[1] as Coord,
+                            self.offset[2] + l[2] as Coord,
                         ],
                         block: block.to_owned(),
                         facing,

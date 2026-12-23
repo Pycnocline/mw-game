@@ -2,6 +2,7 @@
 //!
 //! 全部为整数运算，不依赖时间；同样输入得到同样结果。槽位数量为提案值，见分片 README。
 
+use mw_coord::Coord;
 use std::collections::BTreeMap;
 
 /// 槽类。扩展内容只能声明使用这 5 种。
@@ -263,13 +264,16 @@ impl Loadout {
     }
 
     /// 在吸取半径内（含边界、球形）的掉落物下标，按输入顺序。
-    pub fn pulled(&self, player: (i32, i32, i32), drops: &[(i32, i32, i32)]) -> Vec<usize> {
+    pub fn pulled(
+        &self,
+        player: (Coord, Coord, Coord),
+        drops: &[(Coord, Coord, Coord)],
+    ) -> Vec<usize> {
         let r = i64::from(self.pull_radius());
-        let d2 = |p: &(i32, i32, i32)| {
-            let (dx, dy, dz) = (p.0 - player.0, p.1 - player.1, p.2 - player.2);
-            i64::from(dx).pow(2) + i64::from(dy).pow(2) + i64::from(dz).pow(2)
+        let d2 = |p: &(Coord, Coord, Coord)| {
+            mw_coord::dist_sq([p.0, p.1, p.2], [player.0, player.1, player.2])
         };
-        let hit = |p: &(i32, i32, i32)| r > 0 && d2(p) <= r * r;
+        let hit = |p: &(Coord, Coord, Coord)| r > 0 && d2(p) <= r * r;
         (0..drops.len()).filter(|&i| hit(&drops[i])).collect()
     }
 }

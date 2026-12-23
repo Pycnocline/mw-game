@@ -1,5 +1,6 @@
 //! 工匠戒指返料、遗物箱与装饰奖励袋。
 
+use mw_coord::Coord;
 use std::collections::BTreeSet;
 
 use crate::inventory::Inventory;
@@ -44,7 +45,7 @@ impl CrafterRing {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RelicChest {
     /// 死亡位置。
-    pub pos: (i32, i32, i32),
+    pub pos: (Coord, Coord, Coord),
     owner: u64,
     team: BTreeSet<u64>,
     items: Vec<ItemStack>,
@@ -52,7 +53,12 @@ pub struct RelicChest {
 
 impl RelicChest {
     /// 取走死者背包里的全部物品存入新箱，背包被清空。
-    pub fn collect(pos: (i32, i32, i32), owner: u64, team: &[u64], inv: &mut Inventory) -> Self {
+    pub fn collect(
+        pos: (Coord, Coord, Coord),
+        owner: u64,
+        team: &[u64],
+        inv: &mut Inventory,
+    ) -> Self {
         let mut items = Vec::new();
         for i in 0..inv.len() {
             if let Some(s) = inv.get(i) {

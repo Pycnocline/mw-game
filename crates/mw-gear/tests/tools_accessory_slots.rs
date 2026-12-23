@@ -1,6 +1,7 @@
 //! 饰品栏玩法验收：读分片，驱动 `tools_accessory_slots`。
 //! 期望值取自 Issue 说明列（半径 5/8/12、移速 +10/15/20%、亮度 8、效率 +10/20/30%、坠落减半）。
 
+use mw_coord::Coord;
 use mw_gear::tools_accessory_slots::*;
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -68,7 +69,11 @@ fn magnet_radius_pulls_drops_inside_only() {
             r
         );
         // 正好在半径上被吸，多 1 格不吸；斜向 3-4-0 距离 5。
-        let drops = [(r as i32, 0, 0), (r as i32 + 1, 0, 0), (0, 0, -(r as i32))];
+        let drops = [
+            (r as Coord, 0, 0),
+            (r as Coord + 1, 0, 0),
+            (0, 0, -(r as Coord)),
+        ];
         assert_eq!(l.pulled((0, 0, 0), &drops), vec![0, 2]);
     }
     assert_eq!(

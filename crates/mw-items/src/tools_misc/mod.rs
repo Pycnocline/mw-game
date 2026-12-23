@@ -4,16 +4,17 @@
 //!
 //! 全部为整数运算，只依赖调用方传入的游戏时间（毫秒）和坐标，同样输入得到同样结果。
 
+use mw_coord::Coord;
+
 pub mod combat;
 pub mod light;
 pub mod stash;
 pub mod ui;
 
 /// 方块坐标。
-pub type Pos = (i32, i32, i32);
+pub type Pos = (Coord, Coord, Coord);
 
 /// 两点距离的平方，用来做球形范围判定而不引入开方。
 pub fn dist2(a: Pos, b: Pos) -> u64 {
-    let d = |p: i32, q: i32| i64::from(p - q).pow(2) as u64;
-    d(a.0, b.0) + d(a.1, b.1) + d(a.2, b.2)
+    mw_coord::dist_sq([a.0, a.1, a.2], [b.0, b.1, b.2]) as u64
 }
