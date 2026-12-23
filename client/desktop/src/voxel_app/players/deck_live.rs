@@ -1,5 +1,6 @@
 //! 两个真实客户端连一台真实服务端：两边都看到熔星炉的环，一人走上去，另一人看着他跟着环转；
 //! 他在环上挖一格、补上、再挖开，另一人看得到，服务端没存盘就重开也还在。
+mod plant;
 mod rig;
 mod trunk;
 
@@ -49,7 +50,7 @@ struct Host {
 
 impl Host {
     fn open(home: &Path) -> Self {
-        let mut access = String::from("revision 1\nallow 1 give\n");
+        let mut access = String::from("revision 1\nallow 1 give\nallow 1 tp\n");
         for me in [1, 2] {
             let ticket = hash_ticket(&[me; 32]).map(|b| format!("{b:02x}")).concat();
             for ChunkPos { x, y, z } in area() {
@@ -143,20 +144,22 @@ fn two_players_walk_and_build_on_the_turning_ring() {
     assert!(rode > 8.0, "十秒只被带走 {rode} 格");
     eprintln!("被带走 {rode} 格，两边差 {worst} 格，{frames} 帧里看到 {seen} 帧");
 
-    let (space, at) = dig_and_fill(&mut pair);
+    let (space, at, mill) = dig_and_fill(&mut pair);
     // 不存盘就关服：改动靠日志留下来。
     drop(pair);
     host.rt.shutdown_timeout(Duration::from_secs(10));
     drop(host.auth);
     let host = Host::open(home.path());
-    let pair = host.join();
+    let mut pair = host.join();
     for c in &pair {
         assert_eq!(c.cell(space, at), Some(AIR), "重开后改动没了");
     }
+    plant::still_runs(&mut pair, space, &mill);
 }
 
-/// 低头挖开身前一格，另一人看到缺口；把挖下的补上，再挖开。返回哪座环、哪一格。
-fn dig_and_fill(pair: &mut [Client; 2]) -> (u32, BlockPos) {
+/// 低头挖开身前一格，另一人看到缺口；把挖下的补上，再挖开。返回哪座环、哪一格，
+/// 和留在旁边接着转的粉碎机。
+fn dig_and_fill(pair: &mut [Client; 2]) -> (u32, BlockPos, plant::Mill) {
     let space = pair[0].game.deck_pose().unwrap().space;
     // 登上来的地方是圆边，不能改，先走到甲板上。
     // 护栏每 32 格里占第 4 到 15 格，登上来正对着哪一段看环转到了哪，先横着挪到缺口前。
@@ -226,6 +229,7 @@ fn dig_and_fill(pair: &mut [Client; 2]) -> (u32, BlockPos) {
     assert!(pair.iter().all(|c| c.cell(space, at) == Some(old)));
     assert!(pair[0].bag.held().is_none(), "没扣东西");
     trunk::store_and_dig(pair, space, at);
+    let open = plant::place_and_dig(pair, space, at);
     // 再挖开，留着缺口等重开。
     run(
         pair,
@@ -236,7 +240,9 @@ fn dig_and_fill(pair: &mut [Client; 2]) -> (u32, BlockPos) {
     );
     wait(pair, 3);
     assert!(pair.iter().all(|c| c.cell(space, at) == Some(AIR)));
-    (space, at)
+    plant::wide(pair, space);
+    let mill = plant::power_up(pair, space, at, open);
+    (space, at, mill)
 }
 
 /// 走到 `at` 那一格的正中，捡到 `got` 为止，再退回原处。那一格是坑就掉进去捡，再跳出来。

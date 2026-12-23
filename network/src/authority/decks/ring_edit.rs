@@ -125,6 +125,8 @@ impl Decks {
             if self.logged.insert(key) {
                 out.push(Delta::Ring(key, space.note().to_vec()));
             }
+            let spots = changes.iter().map(|change| change.pos);
+            self.running.touch_cells(key, spots);
             let log = self.ring_logs.entry(key).or_default();
             log.revision += 1;
             let revision = log.revision;
@@ -140,6 +142,7 @@ impl Decks {
     /// 忘掉一座环。
     pub(super) fn forget_ring(&mut self, key: SpaceKey) {
         self.spaces.remove(key);
+        self.running.touch(key);
         self.rings.remove(&key);
         self.owners.remove(&key);
         self.packed.remove(&key);

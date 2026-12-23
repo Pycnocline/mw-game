@@ -103,6 +103,7 @@ mod exec_craft_xp_tests;
 mod exec_crew;
 mod exec_deck;
 mod exec_deck_drops;
+mod exec_deck_ring;
 mod exec_deck_sight;
 mod exec_enchant;
 mod exec_factory;

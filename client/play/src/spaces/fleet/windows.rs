@@ -66,8 +66,8 @@ impl VoxelGame {
     fn machine_opens(&self, key: SpaceKey, cell: BlockPos, at: BlockPos) -> bool {
         let block = self.space_block(key, cell);
         let usable = block.is_some_and(|b| self.registry.is_usable(b));
-        let core = yard_core(self, key);
-        let asks = self.remote_life.is_some() && core.is_some_and(|c| c != cell);
+        let core = yard_core(self, key) == Some(cell);
+        let asks = self.remote_life.is_some() && !core;
         usable && (self.works_at(at) || asks)
     }
 

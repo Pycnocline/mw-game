@@ -166,7 +166,7 @@ impl AuthorityState {
         at: BlockPos,
         spilt: Vec<Spilt>,
     ) -> Result<()> {
-        if self.decks.craft(key).is_none() {
+        if self.decks.craft(key).is_none() && self.decks.ring(key).is_none() {
             return self.spill_cargo(spilt);
         }
         for s in spilt {

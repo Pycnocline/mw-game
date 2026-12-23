@@ -37,10 +37,9 @@ impl Decks {
             None => 0,
         };
         let saved_players = crate::authority::presence::load_saved(store)?;
-        // 车上的设备要重新报给工厂，内容在工厂自己的存档里停放着。
+        // 载具和环上的设备要重新报给工厂，内容在工厂自己的存档里停放着。
         let mut running = running::Running::default();
-        let crafts = spaces.iter().filter(|(_, s)| s.wrap().is_none());
-        crafts.for_each(|(key, _)| running.touch(key));
+        spaces.iter().for_each(|(key, _)| running.touch(key));
         Ok(Self {
             running,
             spaces,

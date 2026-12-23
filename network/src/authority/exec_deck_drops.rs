@@ -103,8 +103,7 @@ pub(super) fn commit_with_drops(
     mut extra: Vec<Part>,
     drops_payload: Option<Vec<u8>>,
     key: SpaceKey,
-    at: BlockPos,
-    old_block: Option<BlockId>,
+    old: &[(BlockPos, BlockId)],
     ring: bool,
 ) -> Result<()> {
     let ((player, op, _), _) = cause;
@@ -124,26 +123,19 @@ pub(super) fn commit_with_drops(
         }) {
             let now = st.world.now_ms();
             st.void_logged(logged, player, op, now);
-            if let Some(old) = old_block {
-                revert_cell(st, key, at, old, ring, prev_rev);
-            } else {
-                st.rollback_space_edit(key, prev_rev);
-            }
+            revert(st, key, old, ring);
+            st.rollback_space_edit(key, prev_rev);
             bail!("submit failed: {e:?}");
         }
     }
     Ok(())
 }
 
-fn revert_cell(
-    st: &mut AuthorityState,
-    key: SpaceKey,
-    at: BlockPos,
-    old: BlockId,
-    ring: bool,
-    prev_rev: u64,
-) {
-    if let Ok(blocks) = st.deck_blocks() {
+fn revert(st: &mut AuthorityState, key: SpaceKey, old: &[(BlockPos, BlockId)], ring: bool) {
+    let Ok(blocks) = st.deck_blocks() else {
+        return;
+    };
+    for &(at, old) in old {
         if ring {
             let _ = st.decks.set_on_ring(key, at, old, &*blocks);
         } else if let Some((yard, spaces)) = st.decks.parts() {
@@ -153,20 +145,21 @@ fn revert_cell(
             }
         }
     }
-    st.rollback_space_edit(key, prev_rev);
 }
 
-/// 若要提交掉落，先读取目标格原方块以便掉落提交失败时精确恢复。
-pub(super) fn read_old_block(
+/// 先记下要改的各格原来的方块，掉落提交失败时照着恢复。
+pub(super) fn read_old(
     st: &AuthorityState,
     key: SpaceKey,
-    at: BlockPos,
+    spots: &[BlockPos],
     ring: bool,
-) -> Option<BlockId> {
+) -> Vec<(BlockPos, BlockId)> {
     let space = if ring {
-        st.decks.ring(key)?.1
+        st.decks.ring(key).map(|r| r.1)
     } else {
-        st.decks.craft(key)?.1
+        st.decks.craft(key).map(|c| c.1)
     };
-    Some(space.get(at))
+    let all = space.into_iter();
+    all.flat_map(|s| spots.iter().map(|p| (*p, s.get(*p))))
+        .collect()
 }

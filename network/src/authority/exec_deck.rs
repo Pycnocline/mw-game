@@ -5,8 +5,9 @@
 
 use super::act_terrain::LocalTerrain;
 use super::command::{AuthorityCommand, CommandReceipt};
-use super::decks::{carries, editable_in, ensure_placeable, near_in};
+use super::decks::near_in;
 use super::exec_blocks::inside;
+use super::exec_deck_ring as rings;
 use super::exec_deck_sight::{beside, explain, ground, in_sight};
 use super::state::AuthorityState;
 use anyhow::{bail, ensure, Context, Result};
@@ -22,7 +23,7 @@ use mw_world::{can_stand, BlockId, BlockPos, BlockRegistry, AIR};
 const FAR: i32 = 12;
 /// 抄方块时在人和目标四周多留几格。
 const MARGIN: i32 = 2;
-/// 点的是占好几格的整机时多留几格，整台都要抄进来。
+/// 点的是占好几格的整机，或往环上放东西时多留几格，整台都要抄进来。
 const BODY: i32 = 12;
 
 pub(super) fn run_deck(
@@ -94,7 +95,7 @@ fn apply(
         None => st.decks.craft(key).context("没有这辆载具")?.1,
     };
     let block = cells.get(BlockPos::new(pos[0], pos[1], pos[2]));
-    let margin = if solids.body(block).is_some() {
+    let margin = if solids.body(block).is_some() || ring && put.is_some() {
         BODY
     } else {
         MARGIN
@@ -154,34 +155,28 @@ fn apply(
         bail!("这种方块还不能在这上面改");
     };
     ensure!(
-        sets.len() == 1 || put.is_none() && !ring,
+        sets.len() == 1 || put.is_none() || ring,
         "占好几格的整机要先停车再放"
     );
-    ensure!(
-        !ring || st.decks.ring(key).is_some_and(|(_, s)| editable_in(s, at)),
-        "环的边缘和骨架不能改"
-    );
+    if ring {
+        rings::check(st, key, &sets, put.is_some())?;
+    }
     if put.is_some() {
         st.gate_charges(player, &sets)?;
-        if ring {
-            check_ring_put(st, key, at, block)?;
-        } else {
+        if !ring {
             check_put(st, key, at, block, (player, feet))?;
         }
-        let new = [(pouch([at.x, at.y, at.z]), block)];
+        let new: Vec<_> = sets.iter().map(|&(p, b)| (pouch(p), b)).collect();
         st.chests.create_placed(&st.block_table, &new, &mut boxes)?;
     }
-    let (old_block, pre_poses) = (
-        super::exec_deck_drops::read_old_block(st, key, at, ring),
-        if ring {
-            Vec::new()
-        } else {
-            st.space_drop_poses()
-        },
-    );
+    let old = super::exec_deck_drops::read_old(st, key, &spots, ring);
+    let pre_poses = if ring {
+        Vec::new()
+    } else {
+        st.space_drop_poses()
+    };
     let out = if ring {
-        let blocks = st.deck_blocks()?;
-        st.decks.set_on_ring(key, at, block, &*blocks)?;
+        rings::change(st, key, &sets)?;
         Outcome::default()
     } else {
         let mut out = Outcome::default();
@@ -199,11 +194,11 @@ fn apply(
     };
     let drops_payload =
         super::exec_deck_drops::merge_evacuate(st, drops_payload, &out.gone, &pre_poses);
-    let held = if put.is_none() && !ring {
-        st.works_dug(key, spots.iter().copied(), world)?
-    } else {
-        Vec::new()
-    };
+    let mut held = Vec::new();
+    if put.is_none() {
+        let cells = spots.iter().map(|p| wrap.map_or(*p, |w| w.fold(*p)));
+        held = st.works_dug(key, cells, world)?;
+    }
     let broken = st.works_after(&out)?;
     let (rest, mut spilt) = st.cargo_after(&out);
     spilt.extend(broken);
@@ -218,8 +213,7 @@ fn apply(
         parts,
         drops_payload,
         key,
-        at,
-        old_block,
+        &old,
         ring,
     )?;
     let now_ms = st.world.now_ms();
@@ -232,28 +226,6 @@ fn apply(
     }
     st.spill_cargo(spilt)?;
     Ok(receipt)
-}
-
-/// 能不能把 `block` 放在大环的 `at`：不收要后台运转的方块，不能压着人，下面要站得住。
-fn check_ring_put(
-    st: &mut AuthorityState,
-    key: SpaceKey,
-    at: BlockPos,
-    block: BlockId,
-) -> Result<()> {
-    let blocks = st.deck_blocks()?;
-    let (_, space) = st.decks.ring(key).context("没有这座环")?;
-    ensure_placeable(space, at)?;
-    let cargo = st.block_table.spec(block).is_some_and(|s| carries(&s));
-    let fits = cargo || st.block_table.ring_takes(block);
-    ensure!(fits, "这种方块还不能放在环上");
-    ensure!(can_stand(space, &*blocks, at, block), "这里放不稳");
-    let crowded = st.riders(key.0).into_iter().any(|(who, feet)| {
-        let [x, y, z] = near_in(space, [at.x, at.y, at.z], feet);
-        inside(&[(who, feet)], BlockPos::new(x, y, z)) > 0
-    });
-    ensure!(!blocks.is_solid(block) || !crowded, "有人站在这里");
-    Ok(())
 }
 
 /// 能不能把 `block` 放在载具的 `at`：占好几格的整机不行，不能压着人，下面要站得住。

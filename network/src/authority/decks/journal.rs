@@ -227,13 +227,15 @@ pub(in crate::authority) fn current_rev(st: &mut AuthorityState, name: &str) -> 
 impl Decks {
     pub(super) fn apply(&mut self, deltas: Vec<Delta>, blocks: &dyn BlockRegistry) -> Result<()> {
         for d in deltas {
-            if let Delta::Put(key, ..) | Delta::Set(key, _) | Delta::Remove(key) = &d {
+            if let Delta::Put(key, ..) | Delta::Remove(key) = &d {
                 self.running.touch(*key);
             }
             match d {
                 Delta::Put(key, note, cells) => self.spaces.restore(key, &cells, note),
                 Delta::Set(key, cells) => {
                     if let Some(space) = self.spaces.get_mut(key) {
+                        let spots = cells.iter().map(|(at, _)| space.normalize(*at));
+                        self.running.touch_cells(key, spots);
                         for (at, block) in cells {
                             space.set(at, block);
                         }

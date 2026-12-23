@@ -7,7 +7,7 @@ use mw_player::FrameInput;
 use mw_world::{BlockPos, BlockRegistry, AIR};
 
 /// 按一下右键。
-fn click(c: &mut Client) {
+pub(super) fn click(c: &mut Client) {
     c.frame(&FrameInput {
         use_pressed: true,
         use_held: true,
