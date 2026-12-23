@@ -7,10 +7,10 @@ mod ports;
 mod probe;
 use super::FactoryHost;
 use crate::authority::handoff_hook::Part;
+use crate::authority::pack_wire::Tables;
 use crate::authority::state::{qualify, split_qualified, AuthorityState};
 use anyhow::{anyhow, Result};
-use mw_items::ItemRegistry;
-use mw_items::RecipeRegistry;
+use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_runtime::PackPlan;
 use mw_save::{DirStore, StateStore};
 use mw_vault_host::{BagMove, GearEnv, GearOp, PlanAsk, RemotePage, TerminalView};
@@ -18,6 +18,7 @@ use mw_vault_host::{VaultNet, VaultOp};
 use mw_world::{BlockId, BlockRegistry};
 use mw_world::{BlockPos, ChunkPos, Registry, WorldEvent};
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 mod blocks;
 mod web;
@@ -25,7 +26,7 @@ mod web;
 pub(super) struct ServerVault {
     net: VaultNet,
     items: ItemRegistry,
-    recipes: RecipeRegistry,
+    recipes: Arc<RecipeRegistry>,
     /// 装配台与供料口的方块编号。
     providers: [Option<BlockId>; 2],
     /// 查询供料终端时认方块名用。
@@ -44,20 +45,14 @@ impl FactoryHost {
         &mut self,
         plan: &PackPlan,
         registry: &Registry,
-        order: &[String],
+        tables: &Tables,
         store: &mut DirStore,
     ) {
         if !plan.contains("vault") {
             return;
         }
-        // 与工厂同一张装配表另建一份，编号一致。
-        let (items, recipes) = match crate::authority::pack_wire::build_ordered(plan, order) {
-            Ok(built) => built,
-            Err(e) => {
-                eprintln!("mw-network: 库网未装配：{e}");
-                return;
-            }
-        };
+        // 与工厂同一张物品表另取一份，编号一致。
+        let items = tables.items.fresh();
         let mut net = VaultNet::new(registry);
         let mut failed = net.load_state(store, &items);
         let rev = match store.read_state(REV_STATE) {
@@ -80,7 +75,7 @@ impl FactoryHost {
             self.vault = Some(ServerVault {
                 net,
                 items,
-                recipes,
+                recipes: Arc::clone(&tables.recipes),
                 providers,
                 blocks: blocks::Defs::copy(registry),
                 rev,

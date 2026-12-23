@@ -8,8 +8,10 @@
 //! 主格是 [`StateKind::Facing4`] 状态族，朝向变了，占的格子跟着转。
 //! 世界里两边对不上时（爆炸炸掉一角、命令改了主格）由 [`mend`] 收拾。
 
+mod link;
+
+use link::{linked, steps};
 use mw_coord::{coord, delta3, Coord};
-use std::collections::{BTreeSet, VecDeque};
 use std::sync::Arc;
 
 use crate::block::{BlockDef, BlockId, BlockRegistry, Registry, AIR};
@@ -58,36 +60,6 @@ fn in_reach([x, y, z]: [i32; 3]) -> bool {
     x.abs() <= REACH && z.abs() <= REACH && (0..HEIGHT).contains(&y) && [x, y, z] != [0; 3]
 }
 
-/// 一步能退的全部格数。
-fn steps() -> impl Iterator<Item = [i32; 3]> {
-    let across = || -REACH..=REACH;
-    (0..HEIGHT)
-        .flat_map(move |y| across().flat_map(move |z| across().map(move |x| [x, y, z])))
-        .filter(|s| *s != [0; 3])
-}
-
-/// 给每一格找好退回主格的路：离主格近的直接退到主格，远的退到已经通了的那一格。
-fn linked(cells: &[[i32; 3]]) -> Result<Vec<Cell>, [i32; 3]> {
-    let mut left: BTreeSet<_> = cells.iter().copied().collect();
-    left.remove(&[0; 3]);
-    let mut out = Vec::with_capacity(left.len());
-    let mut open = VecDeque::from([[0; 3]]);
-    while let Some(from) = open.pop_front() {
-        for link in steps() {
-            let at = std::array::from_fn(|i| from[i] + link[i]);
-            if left.remove(&at) {
-                open.push_back(at);
-                out.push(Cell { at, link });
-            }
-        }
-    }
-    out.sort_unstable();
-    match left.first() {
-        Some(bad) => Err(*bad),
-        None => Ok(out),
-    }
-}
-
 /// 占位方块的登记名。
 pub fn fill_name([x, y, z]: [i32; 3]) -> String {
     format!("base:body_{}_{y}_{}", x + REACH, z + REACH)
@@ -96,6 +68,13 @@ pub fn fill_name([x, y, z]: [i32; 3]) -> String {
 impl Registry {
     /// 登记共用的占位方块。重复调用不再登记。
     pub fn register_fills(&mut self) -> Result<(), String> {
+        // 逐个登记，最后一个在就是全都在。每台整机都要来问一次，不必次次查遍。
+        if steps()
+            .last()
+            .is_some_and(|l| self.lookup(&fill_name(l)).is_some())
+        {
+            return Ok(());
+        }
         for link in steps() {
             let name = fill_name(link);
             if self.lookup(&name).is_some() {

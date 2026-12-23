@@ -1,6 +1,7 @@
 //! 工厂宿主的开服装配：按玩法包计划决定是否启用，并从存档恢复。
 
 use super::{chunks, clock, domain, rehearsal, sites, FactoryHost};
+use crate::authority::pack_wire::Tables;
 use anyhow::{anyhow, Result};
 use mw_factory_host::FactoryState;
 use mw_items::{ItemRegistry, RecipeRegistry};
@@ -20,29 +21,36 @@ impl FactoryHost {
         time: (i64, u64),
         store: &mut DirStore,
     ) -> Result<Option<Self>> {
-        Self::for_plan_ordered(plan, registry, time, &[], store)
+        let tables = Tables::build(plan, &[])?;
+        Self::for_plan_ordered(plan, registry, time, &tables, store)
     }
 
-    /// 按装配计划开服：计划里没有机器包时为 `None`。物品与配方表按计划另建一份，
-    /// `order` 是存档的物品键表，编号与玩家背包用的一致。
+    /// 按装配计划开服：计划里没有机器包时为 `None`。`tables` 是这次开服建好的
+    /// 物品与配方表，编号与玩家背包用的一致。
     pub(in crate::authority) fn for_plan_ordered(
         plan: &mw_runtime::PackPlan,
         registry: &Registry,
         (seed, now_ms): (i64, u64),
-        order: &[String],
+        tables: &Tables,
         store: &mut DirStore,
     ) -> Result<Option<Self>> {
         if !plan.contains("machine") {
             return Ok(None);
         }
-        let (items, recipes) = crate::authority::pack_wire::build_ordered(plan, order)?;
         let rev = domain::load_rev(store)?;
         let saved_chunks = chunks::load(store)?;
         let clock = clock::load(store)?.unwrap_or(now_ms);
-        let mut host = Self::open_checked(registry, items, &recipes, seed, Some(store), clock)?;
+        let mut host = Self::open_checked(
+            registry,
+            tables.items.fresh(),
+            &tables.recipes,
+            seed,
+            Some(store),
+            clock,
+        )?;
         if let Some(h) = host.as_mut() {
             h.origin.plan = plan.clone();
-            h.open_vault(plan, registry, order, store);
+            h.open_vault(plan, registry, tables, store);
             h.rev = rev;
             h.resume = match saved_chunks {
                 Some(list) => list,

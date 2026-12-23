@@ -22,6 +22,8 @@ pub(super) struct Host<'a> {
     pub wildlife: crate::authority::WildlifeLimits,
     pub policy: mw_runtime::MissingPackPolicy,
     pub spawn_load_radius: u8,
+    /// 这次开服建好的物品与配方表，和主维度用同一份。
+    pub tables: &'a crate::authority::pack_wire::Tables,
 }
 
 /// 给 `st` 装上清单里每个额外维度的实例。非区域模式没有按需加载，所以把授权名单里的区块
@@ -143,11 +145,6 @@ fn build_slot(
         })?
         .with_sim(st.players.recipes.clone(), world.now_ms());
     // 工厂线在该维度的命名空间里读写，种子与生物同一派生；计划里没有机器包则没有。
-    let reg_items = st.players.registry();
-    let order: Vec<String> = reg_items
-        .ids()
-        .map(|id| reg_items.get(id).key.clone())
-        .collect();
     let factory = match &plan {
         Some(plan) => store.in_dimension(&slug, |s| {
             crate::authority::factory::FactoryHost::for_plan_ordered(
@@ -157,7 +154,7 @@ fn build_slot(
                     mw_worldgen::dimension::derive_seed(host.seed, &def.id),
                     world.now_ms(),
                 ),
-                &order,
+                host.tables,
                 s,
             )
         })?,

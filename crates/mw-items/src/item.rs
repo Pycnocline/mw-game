@@ -150,6 +150,15 @@ pub struct ItemRegistry {
 }
 
 impl ItemRegistry {
+    /// 同一张物品表的另一份：编号、定义和别名都一样，堆叠倍数与附加数据从头开始，互不相通。
+    pub fn fresh(&self) -> Self {
+        Self {
+            defs: self.defs.clone(),
+            by_key: self.by_key.clone(),
+            ..Self::default()
+        }
+    }
+
     pub(crate) fn data_table(&self) -> &crate::data::SharedTable {
         &self.data
     }

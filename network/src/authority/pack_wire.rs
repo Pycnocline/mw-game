@@ -23,6 +23,26 @@ pub(super) fn catalog(
     Ok((Arc::new(items), Arc::new(recipes)))
 }
 
+/// 一次开服建好的物品与配方表。建一份要解析全部内容分片，各维度的工厂和库网都从这里取：
+/// 配方只读，直接共用；物品表带各自的堆叠倍数和附加数据，用 [`ItemRegistry::fresh`] 另取一份。
+pub(super) struct Tables {
+    pub(super) items: Arc<ItemRegistry>,
+    pub(super) recipes: Arc<RecipeRegistry>,
+}
+
+impl Tables {
+    pub(super) fn build(plan: &PackPlan, order: &[String]) -> Result<Self> {
+        let (items, recipes) = catalog(plan, None, order)?;
+        Ok(Self { items, recipes })
+    }
+
+    /// 编号与 `given` 一致的完整一套：`given` 里的物品保留原编号，其余接在后面。
+    pub(super) fn matching(plan: &PackPlan, given: &ItemRegistry) -> Result<Self> {
+        let keys: Vec<String> = given.ids().map(|id| given.get(id).key.clone()).collect();
+        Self::build(plan, &keys)
+    }
+}
+
 fn fill(plan: &PackPlan, catalog: &mut Catalog) -> Result<()> {
     mw_sandbox::append_items(catalog).map_err(|e| anyhow::anyhow!("sandbox items {e:?}"))?;
     mw_packs::builtin()
@@ -198,4 +218,32 @@ pub(super) fn add_drops_with_field(
             .with_space_resolver(resolver)
             .with_sim_gate(sim_gate),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tables_beside_a_given_list_keep_its_ids() {
+        let ordered = mw_packs::builtin().manifests().into_iter().collect();
+        let plan = PackPlan { ordered };
+        // 和装配计划自己的顺序不同、只有一部分物品的表。
+        let sandbox = |order: &[String]| {
+            let mut some = Catalog::default();
+            mw_sandbox::append_items(&mut some).unwrap();
+            some.build_ordered(order).unwrap().0
+        };
+        let items = sandbox(&[]);
+        let keys = items.ids().map(|id| items.get(id).key.clone());
+        let mut order: Vec<String> = keys.collect();
+        order.reverse();
+        let given = sandbox(&order);
+
+        let tables = Tables::matching(&plan, &given).unwrap();
+        for id in given.ids() {
+            assert_eq!(tables.items.get(id).key, given.get(id).key);
+        }
+        assert!(tables.items.ids().count() > given.ids().count());
+    }
 }
