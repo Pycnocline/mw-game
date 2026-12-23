@@ -4,12 +4,14 @@
 mod export;
 mod reference;
 pub mod scenes;
+mod worlds;
 
 use export::Clip;
 use mw_graphics::{voxel::pack::ShaderPack, Renderer};
 use mw_scene::scene::Frame;
 use scenes::{Route, Scene, Sequence, Split};
 use std::path::Path;
+pub use worlds::{export_world, WorldClip};
 
 /// 同一批样本的输出画幅、每段帧数和每边参考采样数。
 #[derive(Debug, Clone, Copy)]
@@ -100,6 +102,7 @@ pub fn export_with(
         seed: sequence.seed(),
         options,
         settings,
+        compare: split != Split::Train,
     };
     let mut gpu = Renderer::offscreen(settings.display, false)?;
     gpu.set_glow(true)?;
@@ -141,6 +144,7 @@ pub fn export_vista<'a>(
             seed: 1,
             options: Options::default(),
             settings,
+            compare: true,
         };
         clip.write(out, gpu, |i| camera(i, walking), |_, _| Ok(()))?;
     }

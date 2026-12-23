@@ -19,6 +19,8 @@ mod afar;
 mod campus;
 mod circuit;
 mod climb;
+#[cfg(feature = "reconstruction")]
+mod dataset;
 mod demos;
 mod figures;
 mod fly;
@@ -151,6 +153,10 @@ pub fn run(
         .ok()
         .and_then(|v| v.parse::<f32>().ok());
     let time_of_day = hours.map_or(time_of_day, |h| h / 24.);
+    #[cfg(feature = "reconstruction")]
+    if let Some(out) = env::var_os("MW_DATASET") {
+        return dataset::run(Path::new(&out), tier);
+    }
     if let Some(scene) = env::var_os("MW_RIGS") {
         return rigs::run(path, Path::new(&scene), compat, tier);
     }

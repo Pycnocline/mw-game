@@ -12,6 +12,8 @@ pub(super) struct Clip<'a> {
     pub path: &'a str,
     pub seed: u64,
     pub settings: Settings,
+    /// 训练集默认不写对照；要把现有算法的输出当网络输入时打开。
+    pub compare: bool,
     pub options: Options,
 }
 
@@ -52,7 +54,7 @@ impl Clip<'_> {
         fs::create_dir(&dir).map_err(|e| format!("{}：{e}", dir.display()))?;
         let cameras: Vec<_> = (0..frames).map(camera).collect();
         let mut records = Vec::new();
-        let compare = self.split != "train";
+        let compare = self.compare;
         // 先录真实时域序列，之后完全关闭时域并在同一时刻做均匀超采样。
         for temporal in [true, false] {
             let size = if temporal {
