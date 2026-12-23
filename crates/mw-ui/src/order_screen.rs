@@ -4,11 +4,13 @@
 //! “开始”交出 [`UiAction::OrderStart`]，之后外壳用 [`OrderScreen::show_jobs`] 换成订单列表。
 
 mod draw;
+mod events;
 
 use crate::action::UiAction;
 use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
+use crate::ui_audio::UiSound;
 
 /// 计划里一种物品的账。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -60,6 +62,7 @@ pub struct OrderScreen {
     rect: Rect,
     size: (f32, f32),
     pointer: (f32, f32),
+    sounds: Vec<UiSound>,
 }
 
 impl OrderScreen {
@@ -79,7 +82,13 @@ impl OrderScreen {
             rect,
             size,
             pointer: (0.0, 0.0),
+            sounds: Vec::new(),
         }
+    }
+
+    /// 取出并清空本页待播放的界面音效事件。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     pub fn item(&self) -> u32 {
@@ -182,90 +191,6 @@ impl OrderScreen {
             item: self.item,
             qty: self.amount,
         }]
-    }
-
-    fn click(&mut self) -> Vec<UiAction> {
-        let (x, y) = self.pointer;
-        let confirm = self.confirm_rect().contains(x, y);
-        let back = self.back_rect().contains(x, y);
-        match &self.page {
-            OrderPage::Amount => {
-                if let Some(i) = (0..8).find(|&i| self.step_rect(i).contains(x, y)) {
-                    let step = STEPS[i % 4];
-                    let n = if i < 4 {
-                        self.amount.saturating_sub(step)
-                    } else if self.fresh && step > 1 {
-                        // 从默认的 1 加 10 得 10，不得 11。
-                        step
-                    } else {
-                        self.amount + step
-                    };
-                    self.fresh = false;
-                    self.set_amount(n);
-                }
-                if confirm {
-                    return self.plan_action();
-                }
-                if self.keep_rect().contains(x, y) {
-                    return vec![UiAction::OrderKeep {
-                        item: self.item,
-                        qty: self.amount,
-                    }];
-                }
-                if back {
-                    return vec![UiAction::Closed];
-                }
-            }
-            OrderPage::Plan { ready, .. } => {
-                if confirm && *ready {
-                    return vec![UiAction::OrderStart {
-                        item: self.item,
-                        qty: self.amount,
-                    }];
-                }
-                if back {
-                    self.page = OrderPage::Amount;
-                }
-            }
-            OrderPage::Jobs(lines) => {
-                let row = (0..VISIBLE).find(|&r| self.cancel_rect(r).contains(x, y));
-                if let Some(line) = row.and_then(|r| lines.get(self.first + r)) {
-                    return vec![UiAction::OrderCancel { id: line.id }];
-                }
-                if back {
-                    return vec![UiAction::Closed];
-                }
-            }
-        }
-        vec![]
-    }
-
-    pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
-        match *ev {
-            UiEvent::Key(Key::Escape) => return vec![UiAction::Closed],
-            UiEvent::Move { x, y } => self.pointer = (x, y),
-            UiEvent::Scroll(d) => {
-                let max = self.max_first() as i64;
-                self.first = (self.first as i64 + i64::from(d)).clamp(0, max) as usize;
-            }
-            UiEvent::Char(c) if self.page == OrderPage::Amount => {
-                if let Some(d) = c.to_digit(10) {
-                    let kept = if self.fresh { 0 } else { self.amount };
-                    self.fresh = false;
-                    self.set_amount(kept * 10 + u64::from(d));
-                }
-            }
-            UiEvent::Key(Key::Backspace) if self.page == OrderPage::Amount => {
-                self.amount = (self.amount / 10).max(1);
-                self.fresh = self.amount == 1;
-            }
-            UiEvent::Press {
-                button: Button::Left,
-                ..
-            } => return self.click(),
-            _ => {}
-        }
-        vec![]
     }
 }
 

@@ -3,12 +3,14 @@
 //! 只认格子和文字，不认识浇铸规则：外壳给出 [`CastingView`]，窗口回报 [`CastingCmd`]，
 //! 外壳执行后再给新的一份。铜水流动按外壳给的先后次序和已过时间画。
 
+mod draw;
+
 use crate::action::UiAction;
-use crate::draw::{Align, Color, DrawList, Rect};
+use crate::draw::{Color, DrawList, Rect};
 use crate::i18n::tr;
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
-use crate::widgets::{button, panel};
+use crate::ui_audio::UiSound;
 
 /// 砂床上一格的样子。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,33 +66,10 @@ pub const FLOW_SPEED: f32 = 13.0;
 /// 流完后多少格的时间算冷透。
 const COOL_TAIL: f32 = 26.0;
 
-const SAND: [Color; 2] = [Color::rgb(0xa67c4e), Color::rgb(0x9c7346)];
-const MOLD: Color = Color::rgb(0x5d3f26);
-const CHANNEL: Color = Color::rgb(0x3d2817);
-/// 铜水从最烫到冷透。
-const METAL: [Color; 4] = [
-    Color::rgb(0xfff2c0),
-    Color::rgb(0xffb034),
-    Color::rgb(0xdd5a1c),
-    Color::rgb(0xcf9150),
-];
-
 /// 流动总共要播多少秒。
 pub fn flow_seconds(flow: &[(u16, u32)]) -> f32 {
     let far = flow.iter().map(|f| f.1).max().unwrap_or(0);
     (far as f32 + COOL_TAIL) / FLOW_SPEED
-}
-
-fn mix(a: Color, b: Color, t: f32) -> Color {
-    let m = |a: u8, b: u8| (f32::from(a) + (f32::from(b) - f32::from(a)) * t) as u8;
-    Color(m(a.0, b.0), m(a.1, b.1), m(a.2, b.2), 255)
-}
-
-/// 到达后又过了 `age` 格时间的铜水颜色。
-fn metal(age: f32) -> Color {
-    let t = (age / COOL_TAIL).clamp(0.0, 1.0) * (METAL.len() - 1) as f32;
-    let i = (t as usize).min(METAL.len() - 2);
-    mix(METAL[i], METAL[i + 1], t - i as f32)
 }
 
 pub struct CastingScreen {
@@ -105,6 +84,7 @@ pub struct CastingScreen {
     view: CastingView,
     /// 开炉后过了几秒。
     seconds: f32,
+    sounds: Vec<UiSound>,
 }
 
 impl CastingScreen {
@@ -129,7 +109,13 @@ impl CastingScreen {
             last: None,
             view,
             seconds: 0.0,
+            sounds: Vec::new(),
         }
+    }
+
+    /// 取出并清空本页待播放的界面音效事件。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     /// 换上新内容，鼠标状态不变。
@@ -210,7 +196,10 @@ impl CastingScreen {
 
     pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
         match *ev {
-            UiEvent::Key(Key::Escape | Key::Inventory) => return vec![UiAction::Closed],
+            UiEvent::Key(Key::Escape | Key::Inventory) => {
+                self.sounds.push(UiSound::Back);
+                return vec![UiAction::Closed];
+            }
             UiEvent::Move { x, y } => {
                 self.pointer = (x, y);
                 if let (Some(open), Some(to)) = (self.brush, self.cell_at((x, y))) {
@@ -231,7 +220,19 @@ impl CastingScreen {
                 }
                 let (px, py) = self.pointer;
                 for (r, on, _, cmd) in self.controls() {
-                    if on && button == Button::Left && r.contains(px, py) {
+                    if button == Button::Left && r.contains(px, py) {
+                        if !on {
+                            if !matches!(cmd, Some(CastingCmd::Tab(i)) if i == self.view.tab) {
+                                self.sounds.push(UiSound::Denied);
+                            }
+                            return Vec::new();
+                        }
+                        let sound = match cmd {
+                            None => UiSound::Back,
+                            Some(CastingCmd::Tab(_)) => UiSound::Tab,
+                            Some(_) => UiSound::Click,
+                        };
+                        self.sounds.push(sound);
                         return vec![cmd.map_or(UiAction::Closed, UiAction::Casting)];
                     }
                 }
@@ -239,59 +240,6 @@ impl CastingScreen {
             _ => {}
         }
         Vec::new()
-    }
-
-    pub fn draw(&self, out: &mut DrawList) {
-        out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
-        panel(out, self.rect, &tr("ui.casting.title"));
-        self.draw_bed(out);
-        let v = &self.view;
-        let (x, y) = (self.rect.x + PAD, self.bed().bottom() + 12.0);
-        out.text(x, y, v.tin.as_str(), TEXT_SIZE, TEXT, Align::Left);
-        for (i, line) in v.lines.iter().enumerate() {
-            let last = i + 1 == v.lines.len();
-            let color = if last && v.warn { WARN } else { TEXT_DIM };
-            let at = y + 22.0 + 17.0 * i as f32;
-            out.text(x, at, line.as_str(), TEXT_SIZE, color, Align::Left);
-        }
-        for (i, (r, on, label, _)) in self.controls().into_iter().enumerate() {
-            let hover = r.contains(self.pointer.0, self.pointer.1);
-            button(out, r, &label, hover, on || i == v.tab);
-            if i == v.tab {
-                out.frame(r, ACCENT, 2.0);
-            }
-        }
-    }
-
-    fn draw_bed(&self, out: &mut DrawList) {
-        let (bed, c) = (self.bed(), self.cell);
-        let cols = usize::from(self.view.width).max(1);
-        let square = |i: usize| {
-            let (x, y) = ((i % cols) as f32, (i / cols) as f32);
-            Rect::new(bed.x + x * c, bed.y + y * c, c, c)
-        };
-        for (i, kind) in self.view.cells.iter().enumerate() {
-            let r = square(i);
-            let sand = SAND[(i % cols * 7 + i / cols * 5) % 3 % 2];
-            out.fill(r, [sand, CHANNEL, MOLD][*kind as usize]);
-            let above = i.checked_sub(cols).map(|a| self.view.cells[a]);
-            // 上沿一道暗边，看得出是凹下去的。
-            if *kind != CastCell::Sand && above == Some(CastCell::Sand) {
-                out.fill(Rect::new(r.x, r.y, c, 2.0), Color(0, 0, 0, 90));
-            }
-        }
-        let front = self.seconds * FLOW_SPEED;
-        for (i, steps) in &self.view.flow {
-            let age = front - *steps as f32;
-            if age >= 0.0 {
-                out.fill(square(usize::from(*i)), metal(age));
-            }
-        }
-        if let Some((x, y)) = self.cell_at(self.pointer) {
-            let i = usize::from(y) * cols + usize::from(x);
-            out.frame(square(i), Color(255, 255, 255, 150), 1.0);
-        }
-        out.frame(bed, PANEL_EDGE, 2.0);
     }
 }
 

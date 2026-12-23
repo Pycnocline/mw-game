@@ -4,6 +4,7 @@ use crate::draw::{Align, DrawList, Rect};
 use crate::i18n::{tr, tr_args};
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
+use crate::ui_audio::UiSound;
 use crate::widgets::{button, panel};
 
 pub struct Screen {
@@ -13,6 +14,7 @@ pub struct Screen {
     held: Option<String>,
     stacks: u8,
     lost: Option<[u64; 2]>,
+    sounds: Vec<UiSound>,
 }
 
 impl Screen {
@@ -31,7 +33,13 @@ impl Screen {
             held,
             stacks,
             lost: None,
+            sounds: Vec::new(),
         }
+    }
+
+    /// 取出并清空本页待播放的界面音效事件。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     pub fn sink(size: (f32, f32), held: Option<String>, buckets: u8, lost: [u64; 2]) -> Self {
@@ -63,17 +71,26 @@ impl Screen {
 
     pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
         match *ev {
-            UiEvent::Key(Key::Escape) => return vec![UiAction::Closed],
+            UiEvent::Key(Key::Escape) => {
+                self.sounds.push(UiSound::Back);
+                return vec![UiAction::Closed];
+            }
             UiEvent::Move { x, y } => self.pointer = (x, y),
             UiEvent::Press {
                 button: Button::Left,
                 ..
             } => {
                 for (i, (rect, active, _)) in self.controls().iter().enumerate() {
-                    if *active && rect.contains(self.pointer.0, self.pointer.1) {
+                    if rect.contains(self.pointer.0, self.pointer.1) {
+                        if !*active {
+                            self.sounds.push(UiSound::Denied);
+                            return vec![];
+                        }
                         if i == 2 {
+                            self.sounds.push(UiSound::Back);
                             return vec![UiAction::Closed];
                         }
+                        self.sounds.push(UiSound::Click);
                         return vec![UiAction::Dispose { recover: i == 1 }, UiAction::Closed];
                     }
                 }
@@ -187,6 +204,10 @@ mod tests {
     fn no_held_item_and_no_records_disable_both_buttons() {
         let mut s = Screen::new((392., 162.), None, 0);
         assert!(click(&mut s, 90., 99.).is_empty());
+        assert_eq!(s.take_sounds(), [UiSound::Denied]);
         assert!(click(&mut s, 300., 99.).is_empty());
+        assert_eq!(s.take_sounds(), [UiSound::Denied]);
+        assert_eq!(click(&mut s, 90., 129.), [UiAction::Closed]);
+        assert_eq!(s.take_sounds(), [UiSound::Back]);
     }
 }

@@ -72,3 +72,42 @@ fn many_buttons_take_two_columns_and_stay_on_screen() {
     assert_eq!(click(&mut s, last), [UiAction::SitePress(24)]);
     assert_eq!(click(&mut s, close), [UiAction::Closed]);
 }
+
+#[test]
+fn scrollbar_geometry_focus_ring_and_sounds_work() {
+    use crate::draw::DrawCmd;
+    let rows: Vec<String> = (0..40).map(|i| i.to_string()).collect();
+    let mut s = SiteScreen::new(
+        (800.0, 600.0),
+        "t".into(),
+        rows,
+        vec!["a".into(), "b".into()],
+    );
+    let track = s.scrollbar_track();
+    assert!(track.w > 0.0 && track.h > 0.0 && track.right() <= s.rect.right());
+    s.event(&UiEvent::Move {
+        x: track.x + 1.0,
+        y: track.bottom() - 1.0,
+    });
+    s.event(&UiEvent::Press {
+        button: Button::Left,
+        shift: false,
+    });
+    assert_eq!(s.first, 40 - s.shown);
+    s.event(&UiEvent::Release {
+        button: Button::Left,
+    });
+    s.event(&UiEvent::Key(Key::Tab));
+    assert_eq!(s.focus, Some(0));
+    let mut out = DrawList::default();
+    s.draw(&mut out);
+    assert!(s.take_sounds().is_empty());
+    let btn0 = s.button_rect(0);
+    assert!(out.cmds.iter().any(
+        |c| matches!(c, DrawCmd::Frame { rect, color, .. } if *rect == btn0 && *color == ACCENT)
+    ));
+    assert_eq!(s.event(&UiEvent::Key(Key::Enter)), [UiAction::SitePress(0)]);
+    assert_eq!(s.take_sounds(), [UiSound::Click]);
+    assert_eq!(s.event(&UiEvent::Key(Key::Escape)), [UiAction::Closed]);
+    assert_eq!(s.take_sounds(), [UiSound::Back]);
+}

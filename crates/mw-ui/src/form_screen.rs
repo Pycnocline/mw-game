@@ -7,6 +7,7 @@ use crate::action::UiAction;
 use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
+use crate::ui_audio::UiSound;
 use crate::widgets::{grid_rects, grid_width};
 use mw_items::ItemId;
 
@@ -71,6 +72,7 @@ pub struct FormScreen {
     rect: Rect,
     size: (f32, f32),
     pointer: (f32, f32),
+    sounds: Vec<UiSound>,
 }
 
 impl FormScreen {
@@ -95,6 +97,7 @@ impl FormScreen {
             rect: Rect::new(0.0, 0.0, 0.0, 0.0),
             size,
             pointer: (0.0, 0.0),
+            sounds: Vec::new(),
         };
         let w = grid_width(COLS) + LABEL_W + 2.0 * PAD;
         let mut h = 28.0 + screen.fields.len() as f32 * ROW_H + 8.0 + 30.0 + PAD;
@@ -109,6 +112,11 @@ impl FormScreen {
             h,
         );
         screen
+    }
+
+    /// 取出并清空本页待播放的界面音效事件。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     fn has_items(&self) -> bool {
@@ -180,7 +188,8 @@ impl FormScreen {
         (at(0.0), self.removable.then(|| at(1.0)), at(n - 1.0))
     }
 
-    fn submit(&self, remove: bool) -> Vec<UiAction> {
+    fn submit(&mut self, remove: bool) -> Vec<UiAction> {
+        self.sounds.push(UiSound::Click);
         let values = self
             .fields
             .iter()
@@ -201,7 +210,10 @@ impl FormScreen {
 
     pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
         match *ev {
-            UiEvent::Key(Key::Escape) => return vec![UiAction::Closed],
+            UiEvent::Key(Key::Escape) => {
+                self.sounds.push(UiSound::Back);
+                return vec![UiAction::Closed];
+            }
             UiEvent::Key(Key::Enter) => return self.submit(false),
             UiEvent::Move { x, y } => self.pointer = (x, y),
             UiEvent::Press {
@@ -226,21 +238,31 @@ impl FormScreen {
             match &mut self.fields[row] {
                 FormField::Choice { options, at, .. } if choice && !options.is_empty() => {
                     *at = (*at + 1) % options.len();
+                    self.sounds.push(UiSound::Click);
                 }
                 FormField::Number {
                     value, min, max, ..
                 } => {
                     if let Some(i) = steps.iter().position(|r| r.contains(x, y)) {
-                        let next = i64::from(*value) + STEPS[i].0;
-                        *value = next.clamp(i64::from(*min), i64::from(*max)) as u32;
+                        let next = (i64::from(*value) + STEPS[i].0)
+                            .clamp(i64::from(*min), i64::from(*max))
+                            as u32;
+                        self.sounds.push(if next == *value {
+                            UiSound::Denied
+                        } else {
+                            UiSound::Click
+                        });
+                        *value = next;
                     }
                 }
                 FormField::Items { items, .. } => {
                     if let Some(i) = chips.iter().position(|r| r.contains(x, y)) {
                         items.remove(i);
                         self.selected = row;
+                        self.sounds.push(UiSound::Click);
                     } else if on_label {
                         self.selected = row;
+                        self.sounds.push(UiSound::Click);
                     }
                 }
                 FormField::Choice { .. } => {}
@@ -251,6 +273,9 @@ impl FormScreen {
             if let Some(FormField::Items { items, cap, .. }) = self.fields.get_mut(self.selected) {
                 if !items.contains(&item) && items.len() < *cap {
                     items.push(item);
+                    self.sounds.push(UiSound::Click);
+                } else {
+                    self.sounds.push(UiSound::Denied);
                 }
             }
         }
@@ -262,6 +287,7 @@ impl FormScreen {
             return self.submit(true);
         }
         if cancel.contains(x, y) {
+            self.sounds.push(UiSound::Back);
             return vec![UiAction::Closed];
         }
         vec![]

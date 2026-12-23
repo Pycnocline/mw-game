@@ -6,13 +6,15 @@
 //!
 //! 每一行也可以改用规则卡片（见 `rules`）：这时行里不放物品，应用时返回规则文本。
 
+mod draw;
 mod rules;
 
 use crate::action::UiAction;
 use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
-use crate::widgets::{button, grid_rects, grid_width, panel, slot};
+use crate::ui_audio::UiSound;
+use crate::widgets::{grid_rects, grid_width};
 use mw_items::{ItemId, ItemRegistry, ItemStack};
 
 /// 一行名单：左边的名字和已选物品。
@@ -53,6 +55,7 @@ pub struct ListScreen {
     editor: Option<rules::Editor>,
     /// 这一页的规则能不能改用代码写；只有管线页能。
     code: bool,
+    sounds: Vec<UiSound>,
 }
 
 impl ListScreen {
@@ -89,11 +92,17 @@ impl ListScreen {
             pointer: (0.0, 0.0),
             editor: None,
             code: false,
+            sounds: Vec::new(),
         };
         for r in &mut screen.rows {
             r.items.truncate(cap);
         }
         screen
+    }
+
+    /// 取出并清空本页待播放的界面音效事件。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     fn row_y(&self, row: usize) -> f32 {
@@ -159,7 +168,8 @@ impl ListScreen {
         )
     }
 
-    fn apply(&self) -> Vec<UiAction> {
+    fn apply(&mut self) -> Vec<UiAction> {
+        self.sounds.push(UiSound::Click);
         let rows = self.rows.iter().map(|r| r.items.clone()).collect();
         let rules = self.rows.iter().map(|r| r.rule.clone()).collect();
         let choice = ListChoice {
@@ -178,7 +188,10 @@ impl ListScreen {
             };
         }
         match *ev {
-            UiEvent::Key(Key::Escape) => return vec![UiAction::Closed],
+            UiEvent::Key(Key::Escape) => {
+                self.sounds.push(UiSound::Back);
+                return vec![UiAction::Closed];
+            }
             UiEvent::Key(Key::Enter) => return self.apply(),
             UiEvent::Move { x, y } => self.pointer = (x, y),
             UiEvent::Press {
@@ -196,6 +209,7 @@ impl ListScreen {
             let ruled = self.rows[row].rule.is_some();
             if self.rule_button(row).contains(x, y) || (ruled && self.summary(row).contains(x, y)) {
                 self.selected = row;
+                self.sounds.push(UiSound::Click);
                 // 脚本规则在卡片页里显示不了，直接去代码编辑。
                 let rule = self.rows[row].rule.as_deref();
                 if rule.is_some_and(|r| r.starts_with(mw_filter::SCRIPT_PREFIX)) {
@@ -205,11 +219,13 @@ impl ListScreen {
                 return vec![];
             } else if self.row_label(row).contains(x, y) {
                 self.selected = row;
+                self.sounds.push(UiSound::Click);
             } else if ruled {
                 continue;
             } else if let Some(i) = self.chips(row).iter().position(|r| r.contains(x, y)) {
                 self.rows[row].items.remove(i);
                 self.selected = row;
+                self.sounds.push(UiSound::Click);
             }
         }
         if let Some(i) = self.candidate_cells().iter().position(|r| r.contains(x, y)) {
@@ -219,77 +235,16 @@ impl ListScreen {
             let row = &mut target.items;
             if !ruled && !row.contains(&item) && row.len() < self.cap {
                 row.push(item);
+                self.sounds.push(UiSound::Click);
+            } else {
+                self.sounds.push(UiSound::Denied);
             }
         } else if self.buttons().0.contains(x, y) {
             return self.apply();
         } else if self.buttons().1.contains(x, y) {
+            self.sounds.push(UiSound::Back);
             return vec![UiAction::Closed];
         }
         vec![]
-    }
-
-    pub fn draw(&self, reg: &ItemRegistry, out: &mut DrawList) {
-        out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
-        if let Some(editor) = &self.editor {
-            return self.draw_editor(editor, reg, out);
-        }
-        panel(out, self.rect, &self.title);
-        let hover = |r: Rect| r.contains(self.pointer.0, self.pointer.1);
-        let stack = |id: ItemId| Some(ItemStack::new(id, 1));
-        for (n, row) in self.rows.iter().enumerate() {
-            let label = self.row_label(n);
-            let on = n == self.selected;
-            out.fill(label, if hover(label) { SLOT_HOVER } else { SLOT });
-            out.frame(
-                label,
-                if on { ACCENT } else { PANEL_EDGE },
-                if on { 2.0 } else { 1.0 },
-            );
-            out.text(
-                label.x + 6.0,
-                label.y + 11.0,
-                &row.label,
-                TEXT_SIZE,
-                TEXT,
-                Align::Left,
-            );
-            let rb = self.rule_button(n);
-            button(out, rb, &crate::i18n::tr("ui.rule.button"), hover(rb), true);
-            if let Some(text) = &row.rule {
-                let r = self.summary(n);
-                button(out, r, &rules::summary(text, reg), hover(r), true);
-                continue;
-            }
-            for (r, &id) in self.chips(n).into_iter().zip(&row.items) {
-                slot(out, reg, r, stack(id), hover(r), false);
-            }
-        }
-        out.text(
-            self.rect.x + PAD,
-            self.row_y(self.rows.len()) + 4.0,
-            crate::i18n::tr("ui.list.candidates"),
-            TEXT_SIZE,
-            TEXT_DIM,
-            Align::Left,
-        );
-        for (r, &id) in self.candidate_cells().into_iter().zip(&self.candidates) {
-            let taken = self.rows[self.selected].items.contains(&id);
-            slot(out, reg, r, stack(id), hover(r), taken);
-        }
-        let (apply, cancel) = self.buttons();
-        button(
-            out,
-            apply,
-            &crate::i18n::tr("ui.label.apply"),
-            hover(apply),
-            true,
-        );
-        button(
-            out,
-            cancel,
-            &crate::i18n::tr("ui.label.cancel"),
-            hover(cancel),
-            true,
-        );
     }
 }

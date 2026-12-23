@@ -11,22 +11,30 @@ use crate::machine_status::{self, BAR_SPACE};
 use crate::slot_view::{draw_locks, draw_pointer, draw_slots};
 use crate::slots::{Region, Target};
 use crate::theme::*;
-use crate::widgets::{bar, button, panel, tooltip, vbar};
+use crate::ui_audio::UiSound;
+use crate::widgets::{bar, button, draw_focus_ring, panel, tooltip, vbar};
 use crate::Data;
 
 impl MachineScreen {
     /// 配方列表开着时只认选行、翻页和关闭。
-    pub(super) fn picker_event(&mut self, ev: &UiEvent, machine: &mut dyn MachineModel) {
+    pub(super) fn picker_event(
+        &mut self,
+        ev: &UiEvent,
+        machine: &mut dyn MachineModel,
+    ) -> Option<UiSound> {
         let (Some(page), Some(pick)) = (self.picker, machine.recipes()) else {
             self.picker = None;
-            return;
+            return None;
         };
         match *ev {
             UiEvent::Move { x, y } => self.panel.pointer = (x, y),
             UiEvent::Scroll(d) => {
                 self.picker = Some(machine_recipe::scroll(&pick, self.rect, page, d));
             }
-            UiEvent::Key(Key::Inventory | Key::Escape) => self.picker = None,
+            UiEvent::Key(Key::Inventory | Key::Escape) => {
+                self.picker = None;
+                return Some(UiSound::Back);
+            }
             UiEvent::Press {
                 button: Button::Left,
                 ..
@@ -35,14 +43,19 @@ impl MachineScreen {
                 if let Some(choice) = machine_recipe::row_at(&pick, self.rect, page, at) {
                     machine.choose_recipe(choice);
                     self.picker = None;
+                    return Some(UiSound::Click);
                 }
             }
             UiEvent::Press {
                 button: Button::Right,
                 ..
-            } => self.picker = None,
+            } => {
+                self.picker = None;
+                return Some(UiSound::Back);
+            }
             _ => {}
         }
+        None
     }
 
     pub fn draw(
@@ -74,6 +87,16 @@ impl MachineScreen {
             t.region == Region::Player && t.index == player.selected
         });
         draw_locks(out, &self.panel, &player.locked);
+        for &(rect, t) in &self.panel.slots {
+            if t.region == Region::Player && player.locked.contains(&t.index) {
+                out.frame(rect.inset(1.0), ENERGY, 1.0);
+            }
+        }
+        if let Some(target) = self.panel.hit() {
+            if let Some(&(rect, _)) = self.panel.slots.iter().find(|&&(_, t)| t == target) {
+                draw_focus_ring(out, rect);
+            }
+        }
         let (px, py) = self.panel.pointer;
         if let Some(text) = machine.readout() {
             let y = self.origin.1 + machine.spec().height;
@@ -100,7 +123,7 @@ impl MachineScreen {
             if matches!(g.kind, GaugeKind::Progress) {
                 out.text(
                     r.x + r.w / 2.0,
-                    r.bottom() + 2.0,
+                    r.bottom() + 4.0,
                     format!("{}%", (f * 100.0) as u32),
                     TEXT_SIZE,
                     TEXT_DIM,

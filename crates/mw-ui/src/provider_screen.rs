@@ -12,6 +12,7 @@ use crate::input::{Button, Key, UiEvent};
 use crate::metal::{metal_panel, scrollbar, well};
 use crate::pattern_screen::draw::icon;
 use crate::theme::*;
+use crate::ui_audio::UiSound;
 use crate::widgets::tooltip_lines;
 
 /// 一张卡：各项是（物品编号，数量），产物第一项是主产物。
@@ -42,6 +43,7 @@ pub struct ProviderScreen {
     rect: Rect,
     size: (f32, f32),
     pointer: (f32, f32),
+    sounds: Vec<UiSound>,
 }
 
 impl ProviderScreen {
@@ -60,7 +62,13 @@ impl ProviderScreen {
             rect,
             size,
             pointer: (0.0, 0.0),
+            sounds: Vec::new(),
         }
+    }
+
+    /// 取出并清空本页待播放的界面音效事件。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     pub(crate) fn panel_rect(&self) -> Rect {
@@ -103,7 +111,10 @@ impl ProviderScreen {
 
     pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
         match *ev {
-            UiEvent::Key(Key::Escape) => return vec![UiAction::Closed],
+            UiEvent::Key(Key::Escape) => {
+                self.sounds.push(UiSound::Back);
+                return vec![UiAction::Closed];
+            }
             UiEvent::Move { x, y } => self.pointer = (x, y),
             UiEvent::Scroll(d) => {
                 let max = self.max_first() as i64;
@@ -112,6 +123,7 @@ impl ProviderScreen {
             UiEvent::Press { button, .. } if button != Button::Middle => {
                 if let Some((group, slot)) = self.hit() {
                     let filled = self.groups[group].slots[slot].is_some();
+                    self.sounds.push(UiSound::Click);
                     return vec![if filled {
                         UiAction::PatternTake { group, slot }
                     } else {
@@ -193,5 +205,49 @@ impl ProviderScreen {
         }
         let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
         tooltip_lines(out, &refs, self.pointer.0, self.pointer.1, self.size);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::draw::DrawCmd;
+    use crate::skin::Look;
+
+    #[test]
+    fn provider_adapts_to_light_look_and_emits_sounds() {
+        let items = ItemRegistry::from_json(r#"{"items":[]}"#).unwrap();
+        let mut s = ProviderScreen::new(
+            (800.0, 600.0),
+            vec![CardGroup {
+                name: "g".into(),
+                slots: vec![None],
+            }],
+        );
+        let mut out = DrawList {
+            look: Look::Light,
+            ..Default::default()
+        };
+        s.draw(&items, &mut out);
+        assert!(s.take_sounds().is_empty());
+        assert!(out.cmds.iter().all(|c| match c {
+            DrawCmd::Fill { color, .. } => *color != STEEL && *color != WELL,
+            _ => true,
+        }));
+        let r = s.slot_rect(0, 0);
+        s.event(&UiEvent::Move {
+            x: r.x + 2.0,
+            y: r.y + 2.0,
+        });
+        assert_eq!(
+            s.event(&UiEvent::Press {
+                button: Button::Left,
+                shift: false,
+            }),
+            [UiAction::PatternPut { group: 0, slot: 0 }]
+        );
+        assert_eq!(s.take_sounds(), [UiSound::Click]);
+        assert_eq!(s.event(&UiEvent::Key(Key::Escape)), [UiAction::Closed]);
+        assert_eq!(s.take_sounds(), [UiSound::Back]);
     }
 }

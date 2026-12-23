@@ -104,8 +104,11 @@ fn disk_commands_are_single_operations_and_do_not_apply_pending_edits() {
     let mut s = screen();
     s.show_disk(false, Some(5));
     assert!(click(&mut s, |s| s.hand_button(1)).is_empty());
+    assert_eq!(s.take_sounds(), [UiSound::Denied]);
     assert!(click(&mut s, |s| s.hand_button(2)).is_empty());
+    assert_eq!(s.take_sounds(), [UiSound::Denied]);
     assert_eq!(lines(click(&mut s, |s| s.hand_button(0))), ["disk:write"]);
+    assert_eq!(s.take_sounds(), [UiSound::Click]);
     s.show_disk(true, None);
     assert!(click(&mut s, |s| s.hand_button(2)).is_empty());
     assert_eq!(lines(click(&mut s, |s| s.hand_button(1))), ["disk:load"]);

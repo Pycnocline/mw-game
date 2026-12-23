@@ -4,6 +4,8 @@
 //! （[`UiAction::SitePress`]），页面不关，外壳执行后重新摆页。
 //! 行太多放不下时只显示一屏，用滚轮或翻页键滚动。
 
+mod draw;
+
 use crate::action::UiAction;
 use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
@@ -11,12 +13,13 @@ use crate::machine::Tone;
 use crate::site_diagram::{self, Layer};
 use crate::site_grid;
 use crate::theme::*;
-use crate::widgets::{button, panel};
+use crate::ui_audio::UiSound;
 
 const WIDTH: f32 = 360.0;
 const ROW_H: f32 = 20.0;
 const BTN_H: f32 = 26.0;
 const GAP: f32 = 4.0;
+const BAR_W: f32 = 8.0;
 /// 行很多时至少显示这么多行。
 const MIN_ROWS: usize = 4;
 /// 有分层图时先给文字留这么多行，其余给图。
@@ -80,6 +83,9 @@ pub struct SiteScreen {
     first: usize,
     size: (f32, f32),
     pointer: (f32, f32),
+    focus: Option<usize>,
+    dragging_scroll: bool,
+    sounds: Vec<UiSound>,
 }
 
 impl SiteScreen {
@@ -98,7 +104,45 @@ impl SiteScreen {
             first: 0,
             size,
             pointer: (0.0, 0.0),
+            focus: None,
+            dragging_scroll: false,
+            sounds: Vec::new(),
         }
+    }
+
+    /// 取出并清空本页待播放的界面音效事件。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
+    }
+
+    /// 状态列表右侧的滚动条轨道矩形。
+    pub fn scrollbar_track(&self) -> Rect {
+        Rect::new(
+            self.rect.right() - PAD - BAR_W,
+            self.rect.y + 28.0,
+            BAR_W,
+            (self.shown as f32 * ROW_H).max(0.0),
+        )
+    }
+
+    fn jump_scroll(&mut self, y: f32) {
+        let track = self.scrollbar_track();
+        let max_first = self.rows.len().saturating_sub(self.shown);
+        if max_first == 0 || track.h <= 0.0 {
+            return;
+        }
+        let frac = ((y - track.y) / track.h).clamp(0.0, 1.0);
+        self.first = (frac * max_first as f32).round() as usize;
+    }
+
+    fn move_focus(&mut self, delta: isize) {
+        let count = self.buttons.len() + 1;
+        let next = match self.focus {
+            None if delta >= 0 => 0,
+            None => count - 1,
+            Some(i) => (i as isize + delta).rem_euclid(count as isize) as usize,
+        };
+        self.focus = Some(next);
     }
 
     /// 把开头 `cells` 个按钮排成盘面。要在分层图之前调。
@@ -143,6 +187,7 @@ impl SiteScreen {
         // 同一页刷新时滚动位置也保留。
         if self.title == old.title {
             self.first = old.first.min(self.rows.len() - self.shown);
+            self.focus = old.focus.filter(|&i| i <= self.buttons.len());
         }
     }
 
@@ -178,8 +223,33 @@ impl SiteScreen {
 
     pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
         match *ev {
-            UiEvent::Key(Key::Escape | Key::Enter) => return vec![UiAction::Closed],
-            UiEvent::Move { x, y } => self.pointer = (x, y),
+            UiEvent::Key(Key::Escape) => {
+                self.sounds.push(UiSound::Back);
+                return vec![UiAction::Closed];
+            }
+            UiEvent::Key(Key::Enter) => {
+                return match self.focus {
+                    Some(i) if i < self.buttons.len() => {
+                        self.sounds.push(UiSound::Click);
+                        vec![UiAction::SitePress(i)]
+                    }
+                    _ => {
+                        self.sounds.push(UiSound::Back);
+                        vec![UiAction::Closed]
+                    }
+                };
+            }
+            UiEvent::Key(Key::Tab | Key::Right) => self.move_focus(1),
+            UiEvent::Key(Key::Left) => self.move_focus(-1),
+            UiEvent::Move { x, y } => {
+                self.pointer = (x, y);
+                if self.dragging_scroll {
+                    self.jump_scroll(y);
+                }
+            }
+            UiEvent::Release {
+                button: Button::Left,
+            } => self.dragging_scroll = false,
             UiEvent::Scroll(d) => self.scroll(i64::from(d)),
             UiEvent::Key(Key::Up) => self.scroll(-1),
             UiEvent::Key(Key::Down) => self.scroll(1),
@@ -190,63 +260,28 @@ impl SiteScreen {
                 ..
             } => {
                 let (x, y) = self.pointer;
+                if self.shown < self.rows.len() && self.scrollbar_track().contains(x, y) {
+                    self.dragging_scroll = true;
+                    self.jump_scroll(y);
+                    return vec![];
+                }
                 let hit = (0..=self.buttons.len()).find(|&i| self.button_rect(i).contains(x, y));
                 match hit {
-                    Some(i) if i == self.buttons.len() => return vec![UiAction::Closed],
-                    Some(i) => return vec![UiAction::SitePress(i)],
+                    Some(i) if i == self.buttons.len() => {
+                        self.sounds.push(UiSound::Back);
+                        return vec![UiAction::Closed];
+                    }
+                    Some(i) => {
+                        self.focus = Some(i);
+                        self.sounds.push(UiSound::Click);
+                        return vec![UiAction::SitePress(i)];
+                    }
                     None => {}
                 }
             }
             _ => {}
         }
         vec![]
-    }
-
-    pub fn draw(&self, out: &mut DrawList) {
-        out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
-        panel(out, self.rect, &self.title);
-        let visible = self.rows.iter().enumerate().skip(self.first);
-        for (line, (i, row)) in visible.take(self.shown).enumerate() {
-            let y = self.rect.y + 28.0 + line as f32 * ROW_H;
-            let mut x = self.rect.x + PAD;
-            let tone = self.tones.get(i).copied().unwrap_or_default();
-            if let Some(color) = crate::machine_status::color(tone) {
-                out.fill(Rect::new(x, y + 1.0, 5.0, TEXT_SIZE), color);
-                x += 10.0;
-            }
-            out.text(x, y, row, TEXT_SIZE, TEXT, Align::Left);
-        }
-        if self.shown < self.rows.len() {
-            let text = format!(
-                "▲▼ {}–{} / {}",
-                self.first + 1,
-                self.first + self.shown,
-                self.rows.len()
-            );
-            let x = self.rect.x + self.rect.w - PAD;
-            let y = self.rows_bottom() - ROW_H;
-            out.text(x, y, &text, TEXT_SIZE, TEXT, Align::Right);
-        }
-        let origin = (self.rect.x + PAD, self.rows_bottom() + PAD);
-        site_diagram::draw(
-            out,
-            &self.layers,
-            origin,
-            self.rect.w - 2.0 * PAD,
-            self.cell,
-        );
-        let close = crate::i18n::tr("ui.label.close");
-        let labels = self.buttons.iter().chain(std::iter::once(&close));
-        for (i, label) in labels.enumerate() {
-            let r = self.button_rect(i);
-            button(
-                out,
-                r,
-                label,
-                r.contains(self.pointer.0, self.pointer.1),
-                true,
-            );
-        }
     }
 }
 

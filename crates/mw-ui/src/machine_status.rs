@@ -2,7 +2,7 @@
 
 use crate::draw::{Align, Color, DrawList, Rect};
 use crate::theme::*;
-use crate::widgets::tooltip;
+use crate::widgets::{text_width, tooltip};
 
 /// 状态条高度，连同它下面的间距。
 pub(crate) const BAR_SPACE: f32 = 26.0;
@@ -21,11 +21,12 @@ pub enum Tone {
     Quiet,
 }
 
-/// 按字符估宽截断，中文按一个字号、其余按一半多一点算。
+/// 复用共享字符宽度估算函数按可用宽度截断文字。
 fn clipped(text: &str, width: f32) -> (String, bool) {
     let mut used = 0.0;
     for (at, c) in text.char_indices() {
-        used += if c.is_ascii() { 0.6 } else { 1.0 } * TEXT_SIZE;
+        let mut buf = [0u8; 4];
+        used += text_width(c.encode_utf8(&mut buf));
         if used > width - TEXT_SIZE {
             return (format!("{}…", &text[..at]), true);
         }

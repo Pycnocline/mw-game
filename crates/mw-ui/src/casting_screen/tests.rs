@@ -68,6 +68,36 @@ fn buttons_report_their_commands_and_disabled_ones_stay_silent() {
 }
 
 #[test]
+fn casting_sounds_distinguish_tab_click_denied_and_back() {
+    let mut v = view();
+    v.ready = false;
+    let mut s = CastingScreen::new((800.0, 600.0), v);
+    let mut out = DrawList::default();
+    s.draw(&mut out);
+    assert!(s.take_sounds().is_empty());
+    let controls = s.controls();
+    let click_ctl = |s: &mut CastingScreen, r: Rect| {
+        s.event(&UiEvent::Move {
+            x: r.x + r.w / 2.0,
+            y: r.y + r.h / 2.0,
+        });
+        s.event(&PRESS)
+    };
+    click_ctl(&mut s, controls[1].0);
+    assert_eq!(s.take_sounds(), [UiSound::Tab]);
+    let pour = controls
+        .iter()
+        .find(|c| matches!(c.3, Some(CastingCmd::Pour)))
+        .unwrap()
+        .0;
+    assert!(click_ctl(&mut s, pour).is_empty());
+    assert_eq!(s.take_sounds(), [UiSound::Denied]);
+    let close = controls.last().unwrap().0;
+    assert_eq!(click_ctl(&mut s, close), [UiAction::Closed]);
+    assert_eq!(s.take_sounds(), [UiSound::Back]);
+}
+
+#[test]
 fn hot_metal_appears_in_flow_order() {
     let mut s = CastingScreen::new((800.0, 600.0), view());
     let mut v = view();

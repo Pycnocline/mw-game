@@ -108,6 +108,7 @@ impl VaultScreen {
             actions.extend(player.give(reg, held).map(UiAction::Drop));
         }
         actions.push(UiAction::Closed);
+        self.push_sound(UiSound::Back);
         actions
     }
 

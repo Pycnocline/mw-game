@@ -1,6 +1,6 @@
 //! 调度节点的手持物品按钮。程序字节不经过窗口。
 
-use super::{button, DrawList, Rect, RouteChoice, RouteScreen, UiAction, PAD};
+use super::{button, DrawList, Rect, RouteChoice, RouteScreen, UiAction, UiSound, PAD};
 use crate::i18n::{tr, tr_args};
 
 pub(super) enum Hand {
@@ -42,10 +42,15 @@ impl RouteScreen {
         }
     }
 
-    pub(super) fn hand_click(&self, x: f32, y: f32) -> Option<Vec<UiAction>> {
+    pub(super) fn hand_click(&mut self, x: f32, y: f32) -> Option<Vec<UiAction>> {
         self.hand.as_ref()?;
         let i = (0..3).find(|&i| self.hand_button(i).contains(x, y))?;
-        let lines = vec![self.hand_command(i)?];
+        let Some(cmd) = self.hand_command(i) else {
+            self.sounds.push(UiSound::Denied);
+            return Some(vec![]);
+        };
+        self.sounds.push(UiSound::Click);
+        let lines = vec![cmd];
         Some(vec![
             UiAction::ApplyRoute(RouteChoice { lines }),
             UiAction::Closed,

@@ -7,7 +7,8 @@ use crate::action::UiAction;
 use crate::draw::{Align, Color, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
-use crate::widgets::{button, grid_rects, grid_width, panel};
+use crate::ui_audio::UiSound;
+use crate::widgets::{button, draw_focus_ring, grid_rects, grid_width, panel, text_field};
 
 /// 玩家的选择。`None` 表示用材质包给这个标签编号的默认外观。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -34,6 +35,7 @@ pub struct LabelScreen {
     rect: Rect,
     size: (f32, f32),
     pointer: (f32, f32),
+    sounds: Vec<UiSound>,
 }
 
 impl LabelScreen {
@@ -64,9 +66,15 @@ impl LabelScreen {
             rect,
             size,
             pointer: (0.0, 0.0),
+            sounds: Vec::new(),
         };
         s.choice.name = s.choice.name.chars().take(name_max).collect();
         s
+    }
+
+    /// 取出并清空本页待播放的界面音效事件。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     fn name_box(&self) -> Rect {
@@ -113,13 +121,17 @@ impl LabelScreen {
         )
     }
 
-    fn apply(&self) -> Vec<UiAction> {
+    fn apply(&mut self) -> Vec<UiAction> {
+        self.sounds.push(UiSound::Click);
         vec![UiAction::ApplyTag(self.choice.clone()), UiAction::Closed]
     }
 
     pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
         match *ev {
-            UiEvent::Key(Key::Escape) => return vec![UiAction::Closed],
+            UiEvent::Key(Key::Escape) => {
+                self.sounds.push(UiSound::Back);
+                return vec![UiAction::Closed];
+            }
             UiEvent::Key(Key::Enter) => return self.apply(),
             UiEvent::Move { x, y } => self.pointer = (x, y),
             UiEvent::Char(c)
@@ -139,6 +151,8 @@ impl LabelScreen {
                 if let Some(i) = hit(self.icon_cells()) {
                     let pick = Some(i as u16);
                     self.choice.icon = if self.choice.icon == pick { None } else { pick };
+                    self.sounds
+                        .push(UiSound::Toggle(self.choice.icon.is_some()));
                 } else if let Some(i) = hit(self.color_cells()) {
                     let pick = Some(i as u8);
                     self.choice.color = if self.choice.color == pick {
@@ -146,9 +160,12 @@ impl LabelScreen {
                     } else {
                         pick
                     };
+                    self.sounds
+                        .push(UiSound::Toggle(self.choice.color.is_some()));
                 } else if self.buttons().0.contains(x, y) {
                     return self.apply();
                 } else if self.buttons().1.contains(x, y) {
+                    self.sounds.push(UiSound::Back);
                     return vec![UiAction::Closed];
                 }
             }
@@ -165,21 +182,9 @@ impl LabelScreen {
             &crate::i18n::tr_args("ui.label.title", &[("tag", &self.choice.tag.to_string())]),
         );
         let name = self.name_box();
-        out.fill(name, SLOT);
-        out.frame(name, ACCENT_DIM, 1.0);
-        let (text, color) = if self.choice.name.is_empty() {
-            (crate::i18n::tr("ui.label.name_hint"), TEXT_DIM)
-        } else {
-            (format!("{}_", self.choice.name), TEXT)
-        };
-        out.text(
-            name.x + 6.0,
-            name.y + 5.0,
-            &text,
-            TEXT_SIZE + 1.0,
-            color,
-            Align::Left,
-        );
+        let hover = |r: Rect| r.contains(self.pointer.0, self.pointer.1);
+        let hint = crate::i18n::tr("ui.label.name_hint");
+        text_field(out, name, &self.choice.name, &hint, true, hover(name));
         out.text(
             name.right() - 6.0,
             name.y + 5.0,
@@ -204,9 +209,11 @@ impl LabelScreen {
         );
         for (i, r) in icons.iter().enumerate() {
             let on = self.choice.icon == Some(i as u16);
-            let hover = r.contains(self.pointer.0, self.pointer.1);
-            out.fill(*r, if hover { SLOT_HOVER } else { SLOT });
-            out.frame(*r, if on { ACCENT } else { PANEL_EDGE }, 2.0);
+            out.fill(*r, if hover(*r) { SLOT_HOVER } else { SLOT });
+            out.frame(*r, PANEL_EDGE, 1.0);
+            if on {
+                draw_focus_ring(out, *r);
+            }
             out.text(
                 r.x + r.w / 2.0,
                 r.y + 10.0,
@@ -229,10 +236,12 @@ impl LabelScreen {
         for (i, (r, c)) in colors.iter().zip(&self.palette.colors).enumerate() {
             out.fill(r.inset(3.0), Color(c[0], c[1], c[2], 255));
             let on = self.choice.color == Some(i as u8);
-            out.frame(*r, if on { ACCENT } else { PANEL_EDGE }, 2.0);
+            out.frame(*r, PANEL_EDGE, 1.0);
+            if on {
+                draw_focus_ring(out, *r);
+            }
         }
         let (apply, cancel) = self.buttons();
-        let hover = |r: Rect| r.contains(self.pointer.0, self.pointer.1);
         button(
             out,
             apply,
@@ -249,3 +258,6 @@ impl LabelScreen {
         );
     }
 }
+
+#[cfg(test)]
+mod tests;

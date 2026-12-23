@@ -14,6 +14,7 @@ use crate::machine_status::BAR_SPACE;
 use crate::machine_valve::ValveSetting;
 use crate::slots::{Region, SlotEvent, SlotPanel, Target};
 use crate::theme::*;
+use crate::ui_audio::UiSound;
 use crate::widgets::{grid_rects, grid_width};
 use crate::Data;
 
@@ -79,6 +80,7 @@ pub struct MachineScreen {
     size: (f32, f32),
     /// 配方列表开着时是页码。
     picker: Option<usize>,
+    sounds: Vec<UiSound>,
 }
 
 impl MachineScreen {
@@ -159,7 +161,13 @@ impl MachineScreen {
             origin,
             size,
             picker: None,
+            sounds: Vec::new(),
         }
+    }
+
+    /// 取出并清空本页待播放的界面音效事件。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     /// 标题栏右侧的“整理”按钮。
@@ -180,7 +188,9 @@ impl MachineScreen {
         machine: &mut dyn MachineModel,
     ) -> Vec<UiAction> {
         if self.picker.is_some() {
-            self.picker_event(ev, machine);
+            if let Some(sound) = self.picker_event(ev, machine) {
+                self.sounds.push(sound);
+            }
             return Vec::new();
         }
         if matches!(ev, UiEvent::Key(Key::Inventory | Key::Escape)) {
@@ -192,10 +202,12 @@ impl MachineScreen {
             // 地面还不能保存附加数据，满包时维持界面和光标上的余量。
             if let Some(stack) = rest.filter(|s| s.data.is_some()) {
                 player.cursor.0 = Some(stack);
+                self.sounds.push(UiSound::Denied);
                 return Vec::new();
             }
             let mut actions: Vec<_> = rest.into_iter().map(UiAction::Drop).collect();
             actions.push(UiAction::Closed);
+            self.sounds.push(UiSound::Back);
             return actions;
         }
         if let UiEvent::Press {
@@ -210,6 +222,7 @@ impl MachineScreen {
                 *b == Button::Right,
                 &mut self.picker,
             ) {
+                self.sounds.push(UiSound::Click);
                 return Vec::new();
             }
         }
@@ -222,6 +235,7 @@ impl MachineScreen {
             if machine.sortable() {
                 for which in [Deposit::All, Deposit::Matching] {
                     if self.deposit_button(which).contains(x, y) {
+                        self.sounds.push(UiSound::Click);
                         return self.deposit(which, data, player, machine);
                     }
                 }
@@ -229,6 +243,7 @@ impl MachineScreen {
             if machine.sortable() && self.sort_button().contains(x, y) {
                 let n = machine.inv().len();
                 sort_range(data.items, machine.inv_mut(), 0..n, &[]);
+                self.sounds.push(UiSound::Click);
                 return Vec::new();
             }
         }
@@ -238,8 +253,15 @@ impl MachineScreen {
         for e in events {
             match e {
                 SlotEvent::Dropped(s) => actions.push(UiAction::Drop(s)),
-                SlotEvent::Sort => ctx.player.sort_main(data.items),
-                SlotEvent::ToggleLock(i) => ctx.player.toggle_lock(i),
+                SlotEvent::Sort => {
+                    ctx.player.sort_main(data.items);
+                    self.sounds.push(UiSound::Click);
+                }
+                SlotEvent::ToggleLock(i) => {
+                    ctx.player.toggle_lock(i);
+                    let locked = ctx.player.locked.contains(&i);
+                    self.sounds.push(UiSound::Toggle(locked));
+                }
                 SlotEvent::Changed => {}
             }
         }

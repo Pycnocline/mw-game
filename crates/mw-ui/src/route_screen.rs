@@ -8,7 +8,8 @@ use crate::action::UiAction;
 use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
-use crate::widgets::{button, grid_rects, grid_width, panel, slot};
+use crate::ui_audio::UiSound;
+use crate::widgets::{button, draw_focus_ring, grid_rects, grid_width, panel, slot};
 use mw_items::{ItemId, ItemRegistry, ItemStack};
 
 mod draw;
@@ -41,6 +42,7 @@ pub struct RouteScreen {
     rect: Rect,
     size: (f32, f32),
     pointer: (f32, f32),
+    sounds: Vec<UiSound>,
 }
 
 impl RouteScreen {
@@ -89,7 +91,13 @@ impl RouteScreen {
             rect,
             size,
             pointer: (0.0, 0.0),
+            sounds: Vec::new(),
         }
+    }
+
+    /// 取出并清空本页待播放的界面音效事件。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     fn capacity(&self) -> usize {
@@ -176,7 +184,8 @@ impl RouteScreen {
         })
     }
 
-    fn apply(&self) -> Vec<UiAction> {
+    fn apply(&mut self) -> Vec<UiAction> {
+        self.sounds.push(UiSound::Click);
         let mut lines = vec![
             "route:clear".to_owned(),
             format!("route:kits:{}", self.kits),
@@ -193,7 +202,10 @@ impl RouteScreen {
             return self.order_event(ev);
         }
         match *ev {
-            UiEvent::Key(Key::Escape) => return vec![UiAction::Closed],
+            UiEvent::Key(Key::Escape) => {
+                self.sounds.push(UiSound::Back);
+                return vec![UiAction::Closed];
+            }
             UiEvent::Key(Key::Enter) => return self.apply(),
             UiEvent::Move { x, y } => self.pointer = (x, y),
             UiEvent::Press {
@@ -212,24 +224,50 @@ impl RouteScreen {
         }
         if let Some(i) = (0..self.mods.len()).find(|&i| self.del_btn(i).contains(x, y)) {
             self.mods.remove(i);
+            self.sounds.push(UiSound::Click);
         } else if let Some(i) = self.step_btns().iter().position(|r| r.contains(x, y)) {
-            self.amount = (i64::from(self.amount) + STEPS[i]).clamp(0, 9999) as u32;
+            let next = (i64::from(self.amount) + STEPS[i]).clamp(0, 9999) as u32;
+            self.sounds.push(if next == self.amount {
+                UiSound::Denied
+            } else {
+                UiSound::Click
+            });
+            self.amount = next;
         } else if let Some(i) = self.cand_cells().iter().position(|r| r.contains(x, y)) {
             self.pick = (self.pick != Some(i)).then_some(i);
+            self.sounds.push(UiSound::Toggle(self.pick.is_some()));
         } else if let Some(i) = self.add_btns().iter().position(|r| r.contains(x, y)) {
             if self.mods.len() < self.capacity() {
                 if let Some(m) = self.new_module(ADDS[i]) {
                     self.mods.push(m);
+                    self.sounds.push(UiSound::Click);
+                } else {
+                    self.sounds.push(UiSound::Denied);
                 }
+            } else {
+                self.sounds.push(UiSound::Denied);
             }
         } else if self.kit_btns().0.contains(x, y) {
-            self.kits = self.kits.saturating_sub(1);
+            let next = self.kits.saturating_sub(1);
+            self.sounds.push(if next == self.kits {
+                UiSound::Denied
+            } else {
+                UiSound::Click
+            });
+            self.kits = next;
             self.mods.truncate(self.capacity());
         } else if self.kit_btns().1.contains(x, y) {
-            self.kits = (self.kits + 1).min(2);
+            let next = (self.kits + 1).min(2);
+            self.sounds.push(if next == self.kits {
+                UiSound::Denied
+            } else {
+                UiSound::Click
+            });
+            self.kits = next;
         } else if self.bottom_btns().0.contains(x, y) {
             return self.apply();
         } else if self.bottom_btns().1.contains(x, y) {
+            self.sounds.push(UiSound::Back);
             return vec![UiAction::Closed];
         }
         vec![]

@@ -17,6 +17,7 @@ use crate::action::UiAction;
 use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
+use crate::ui_audio::UiSound;
 
 /// 终端显示的一格库存。流体的数量单位是毫升。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -100,6 +101,7 @@ pub struct VaultScreen {
     lines: usize,
     disks: VaultDisks,
     bag: bag::Bag,
+    sounds: Vec<UiSound>,
 }
 
 impl VaultScreen {
@@ -139,7 +141,17 @@ impl VaultScreen {
             lines,
             disks: VaultDisks::default(),
             bag: bag::Bag::new(rect, capacity),
+            sounds: Vec::new(),
         }
+    }
+
+    /// 取出并清空本页待播放的界面音效事件。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
+    }
+
+    pub(super) fn push_sound(&mut self, sound: UiSound) {
+        self.sounds.push(sound);
     }
 
     pub fn set_disks(&mut self, disks: VaultDisks) {

@@ -4,8 +4,8 @@ use mw_items::{ItemId, ItemRegistry, ItemStack};
 
 use super::*;
 use crate::draw::{Align, Color, DrawList};
-use crate::metal::{metal_panel, well};
-use crate::widgets::{button, count_text, tooltip_lines};
+use crate::metal::{metal_button, metal_button_state, metal_panel, well};
+use crate::widgets::{count_text, text_field, tooltip_lines, ButtonState};
 
 pub(crate) fn icon(out: &mut DrawList, items: &ItemRegistry, r: Rect, item: u32) {
     if (item as usize) < items.len() {
@@ -39,23 +39,19 @@ impl PatternScreen {
         } else {
             "ui.pattern.mode.craft"
         };
-        button(out, mode, &crate::i18n::tr(mode_key), hover(mode), true);
-        let sb = self.search_rect();
-        out.fill(sb, STEEL_DARK);
-        out.frame(sb, CYAN_DIM, 1.0);
-        let (text, color) = if self.search.is_empty() {
-            (crate::i18n::tr("ui.vault.search_hint"), TEXT_DIM)
-        } else {
-            (format!("{}_", self.search), CYAN)
-        };
-        out.text(
-            sb.x + 5.0,
-            sb.y + 4.0,
-            &text,
-            TEXT_SIZE + 1.0,
-            color,
-            Align::Left,
+        metal_button_state(
+            out,
+            mode,
+            &crate::i18n::tr(mode_key),
+            ButtonState {
+                hover: hover(mode),
+                active: self.cells.processing,
+                ..ButtonState::default()
+            },
         );
+        let sb = self.search_rect();
+        let hint = crate::i18n::tr("ui.vault.search_hint");
+        text_field(out, sb, &self.search, &hint, true, hover(sb));
         for i in 0..COLS * PICK_ROWS {
             let r = self.pick_rect(i);
             well(out, r, hover(r));
@@ -88,16 +84,12 @@ impl PatternScreen {
             well(out, r, hover(r));
             counted(out, items, r, self.status.result);
         }
-        let ready = if self.cells.processing {
-            self.cells.inputs.iter().any(Option::is_some) && self.cells.outputs[0].is_some()
-        } else {
-            self.status.result.is_some()
-        };
+        let ready = self.is_ready();
         let write = self.write_rect();
         let label = crate::i18n::tr("ui.pattern.write");
-        button(out, write, &label, hover(write), ready);
+        metal_button(out, write, &label, hover(write), ready);
         let clear = self.clear_rect();
-        button(
+        metal_button(
             out,
             clear,
             &crate::i18n::tr("ui.pattern.clear"),

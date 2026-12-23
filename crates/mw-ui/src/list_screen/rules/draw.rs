@@ -4,7 +4,7 @@ use super::{live, select, Editor, ListScreen};
 use crate::draw::{Align, DrawList, Rect};
 use crate::i18n::{tr, tr_args};
 use crate::theme::*;
-use crate::widgets::{button, grid_rects, panel, slot};
+use crate::widgets::{button, draw_focus_ring, grid_rects, panel, slot, text_field};
 use mw_filter::{Cond, Join, Mode, Rule};
 use mw_items::{ItemId, ItemRegistry, ItemStack};
 
@@ -88,17 +88,23 @@ impl ListScreen {
             button(out, *field, &name, hover(*field), true);
             if !matches!(card.cond, Cond::Food | Cond::Tool) {
                 let on = editor.focus == Some(i);
-                out.fill(*value, if hover(*value) { SLOT_HOVER } else { SLOT });
-                out.frame(*value, if on { ACCENT } else { PANEL_EDGE }, 1.0);
-                let typing = matches!(card.cond, Cond::Name(_) | Cond::Key(_));
-                let (shown, color) = match (&card.cond, text.is_empty()) {
-                    (Cond::Item(_), true) => (tr("ui.rule.pick"), TEXT_DIM),
-                    (_, true) if !on => (tr("ui.rule.type"), TEXT_DIM),
-                    _ if on && typing => (format!("{text}_"), TEXT),
-                    _ => (text, TEXT),
-                };
-                let (x, y) = (value.x + 6.0, value.y + 4.0);
-                out.text(x, y, shown, TEXT_SIZE, color, Align::Left);
+                if matches!(card.cond, Cond::Name(_) | Cond::Key(_)) {
+                    let hint = tr("ui.rule.type");
+                    text_field(out, *value, &text, &hint, on, hover(*value));
+                } else {
+                    out.fill(*value, if hover(*value) { SLOT_HOVER } else { SLOT });
+                    out.frame(*value, PANEL_EDGE, 1.0);
+                    if on {
+                        draw_focus_ring(out, *value);
+                    }
+                    let (shown, color) = match (&card.cond, text.is_empty()) {
+                        (Cond::Item(_), true) => (tr("ui.rule.pick"), TEXT_DIM),
+                        (_, true) if !on => (tr("ui.rule.type"), TEXT_DIM),
+                        _ => (text, TEXT),
+                    };
+                    let (x, y) = (value.x + 6.0, value.y + 4.0);
+                    out.text(x, y, shown, TEXT_SIZE, color, Align::Left);
+                }
             }
             button(out, *del, "×", hover(*del), true);
         }

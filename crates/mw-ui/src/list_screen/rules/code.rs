@@ -11,7 +11,7 @@ impl ListScreen {
     }
 
     /// 应用现有改动，再让外壳打开 `row` 的代码编辑。
-    pub(in super::super) fn apply_and_code(&self, row: usize) -> Vec<UiAction> {
+    pub(in super::super) fn apply_and_code(&mut self, row: usize) -> Vec<UiAction> {
         let mut actions = self.apply();
         if let Some(UiAction::ApplyLists(choice)) = actions.first_mut() {
             choice.code = Some(row);

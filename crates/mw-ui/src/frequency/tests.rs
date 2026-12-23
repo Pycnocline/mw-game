@@ -106,3 +106,17 @@ fn frequency_exit_revokes_paid_or_pending_open_only() {
     assert_eq!(screen(Some(1), false).exit(), [UiAction::Closed]);
     assert_eq!(screen(None, true).exit(), [UiAction::Closed]);
 }
+
+#[test]
+fn frequency_sounds_mark_waiting_and_clamped_steps_as_denied() {
+    let mut s = screen(Some(1), false);
+    let (minus, plus, apply) = (s.step(0), s.step(5), s.apply());
+    click(&mut s, minus, Button::Left);
+    assert_eq!(s.take_sounds(), [UiSound::Denied]);
+    click(&mut s, plus, Button::Left);
+    assert_eq!(s.take_sounds(), [UiSound::Click]);
+    click(&mut s, apply, Button::Left);
+    assert_eq!(s.take_sounds(), [UiSound::Click]);
+    assert!(click(&mut s, apply, Button::Left).is_empty());
+    assert_eq!(s.take_sounds(), [UiSound::Denied]);
+}

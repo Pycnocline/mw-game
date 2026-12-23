@@ -4,9 +4,9 @@ use mw_items::ItemRegistry;
 
 use super::*;
 use crate::draw::{Align, DrawList};
-use crate::metal::{grouped, metal_panel, scrollbar, well};
+use crate::metal::{grouped, metal_button, metal_panel, scrollbar, well};
 use crate::pattern_screen::draw::icon;
-use crate::widgets::{button, tooltip_lines};
+use crate::widgets::{text_field, tooltip_lines};
 
 fn name(items: &ItemRegistry, item: u32) -> String {
     let known = ((item as usize) < items.len()).then(|| {
@@ -32,7 +32,7 @@ impl OrderScreen {
             OrderPage::Plan { .. } => "ui.order.back",
             OrderPage::Jobs(_) => "ui.order.close",
         };
-        button(out, back, &crate::i18n::tr(back_key), hover(back), true);
+        metal_button(out, back, &crate::i18n::tr(back_key), hover(back), true);
         match &self.page {
             OrderPage::Amount => self.draw_amount(items, out),
             OrderPage::Plan { lines, ready } => self.draw_plan(items, lines, *ready, out),
@@ -51,22 +51,13 @@ impl OrderScreen {
         for i in 0..8 {
             let r = self.step_rect(i);
             let sign = if i < 4 { "−" } else { "+" };
-            button(out, r, &format!("{sign}{}", STEPS[i % 4]), hover(r), true);
+            metal_button(out, r, &format!("{sign}{}", STEPS[i % 4]), hover(r), true);
         }
         let item = Rect::new(self.rect.x + 24.0, self.rect.y + 82.0, SLOT_SIZE, SLOT_SIZE);
         well(out, item, false);
         icon(out, items, item, self.item);
         let input = self.input_rect();
-        out.fill(input, STEEL_DARK);
-        out.frame(input, CYAN_DIM, 1.0);
-        out.text(
-            input.x + 8.0,
-            input.y + 6.0,
-            format!("{}_", self.amount),
-            TITLE_SIZE,
-            CYAN,
-            Align::Left,
-        );
+        text_field(out, input, &self.amount.to_string(), "", true, hover(input));
         out.text(
             self.rect.x + PAD,
             self.rect.y + 168.0,
@@ -76,7 +67,7 @@ impl OrderScreen {
             Align::Left,
         );
         let next = self.confirm_rect();
-        button(
+        metal_button(
             out,
             next,
             &crate::i18n::tr("ui.order.next"),
@@ -84,7 +75,7 @@ impl OrderScreen {
             true,
         );
         let keep = self.keep_rect();
-        button(
+        metal_button(
             out,
             keep,
             &crate::i18n::tr("ui.order.keep"),
@@ -132,7 +123,7 @@ impl OrderScreen {
         }
         let start = self.confirm_rect();
         let hover = start.contains(self.pointer.0, self.pointer.1);
-        button(out, start, &crate::i18n::tr("ui.order.start"), hover, ready);
+        metal_button(out, start, &crate::i18n::tr("ui.order.start"), hover, ready);
         if !ready {
             out.text(
                 self.rect.x + self.rect.w / 2.0,
@@ -178,7 +169,7 @@ impl OrderScreen {
             );
             let b = self.cancel_rect(row);
             let hover = b.contains(self.pointer.0, self.pointer.1);
-            button(out, b, &l.action, hover, true);
+            metal_button(out, b, &l.action, hover, true);
         }
     }
 }

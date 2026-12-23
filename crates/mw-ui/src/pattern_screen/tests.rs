@@ -62,3 +62,44 @@ fn a_looked_up_machine_recipe_fills_a_processing_pattern() {
     assert_eq!(s.cells().inputs[0], Some((1, 3)));
     assert_eq!(s.cells().outputs[0], Some((2, 4)));
 }
+
+#[test]
+fn write_sound_reflects_ready_state_and_mode_emits_tab() {
+    use crate::draw::{DrawCmd, DrawList};
+    use crate::skin::Look;
+    let items = items();
+    let mut s = PatternScreen::new((1280.0, 720.0), &items, PatternStatus::default());
+    let mut out = DrawList {
+        look: Look::Light,
+        ..Default::default()
+    };
+    s.draw(&items, &mut out);
+    assert!(s.take_sounds().is_empty());
+    assert!(out.cmds.iter().all(|c| match c {
+        DrawCmd::Fill { color, .. } => *color != STEEL && *color != STEEL_DARK && *color != WELL,
+        _ => true,
+    }));
+    let write = s.write_rect();
+    at(&mut s, write, &items);
+    assert!(press(&mut s, &items).is_empty());
+    assert_eq!(s.take_sounds(), vec![UiSound::Denied]);
+    let mode = s.mode_rect();
+    at(&mut s, mode, &items);
+    press(&mut s, &items);
+    assert_eq!(s.take_sounds(), vec![UiSound::Tab]);
+    s.set_status(PatternStatus {
+        result: Some((0, 1)),
+        ..PatternStatus::default()
+    });
+    let mode = s.mode_rect();
+    at(&mut s, mode, &items);
+    press(&mut s, &items);
+    s.take_sounds();
+    s.set_status(PatternStatus {
+        result: Some((0, 1)),
+        ..PatternStatus::default()
+    });
+    at(&mut s, write, &items);
+    assert_eq!(press(&mut s, &items).len(), 1);
+    assert_eq!(s.take_sounds(), vec![UiSound::Click]);
+}

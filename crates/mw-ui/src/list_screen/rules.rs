@@ -5,11 +5,13 @@
 
 mod code;
 mod draw;
+mod layout;
 
 use super::ListScreen;
 use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
+use crate::ui_audio::UiSound;
 use mw_filter::{Card, Cond, ItemFacts, Join, Mode, Rule, MAX_TEXT};
 use mw_items::{ItemId, ItemRegistry};
 use std::cell::RefCell;
@@ -74,19 +76,6 @@ fn next_cond(cond: &Cond) -> Cond {
     }
 }
 
-/// 编辑器各控件的位置。
-struct Layout {
-    panel: Rect,
-    mode: Rect,
-    join: Rect,
-    /// 每张卡片的“要/不要”、条件、取值、删除。
-    cards: Vec<[Rect; 4]>,
-    add: Rect,
-    preview_y: f32,
-    candidates: Vec<Rect>,
-    buttons: [Rect; 4],
-}
-
 impl ListScreen {
     pub(super) fn open_editor(&mut self, row: usize) {
         let rule = self.rows[row]
@@ -109,63 +98,14 @@ impl ListScreen {
         });
     }
 
-    fn layout(&self, editor: &Editor) -> Layout {
-        let rows = editor.rule.cards.len().min(MAX_ROWS);
-        let cand_rows = self.candidates.len().div_ceil(super::COLS).min(3);
-        let step = SLOT_SIZE + SLOT_GAP;
-        let h = 28.0
-            + 30.0
-            + rows as f32 * CARD_H
-            + 28.0
-            + 18.0
-            + step
-            + 6.0
-            + cand_rows as f32 * step
-            + 36.0
-            + PAD;
-        let panel = Rect::new(
-            ((self.size.0 - WIDTH) / 2.0).floor().max(0.0),
-            ((self.size.1 - h) / 2.0).floor().max(0.0),
-            WIDTH,
-            h,
-        );
-        let x = panel.x + PAD;
-        let inner = WIDTH - 2.0 * PAD;
-        let top = panel.y + 28.0;
-        let cards = (0..rows)
-            .map(|i| {
-                let y = top + 30.0 + i as f32 * CARD_H;
-                [
-                    Rect::new(x, y, 44.0, 20.0),
-                    Rect::new(x + 48.0, y, 80.0, 20.0),
-                    Rect::new(x + 132.0, y, inner - 132.0 - 24.0, 20.0),
-                    Rect::new(x + inner - 20.0, y, 20.0, 20.0),
-                ]
-            })
-            .collect();
-        let add_y = top + 30.0 + rows as f32 * CARD_H;
-        let preview_y = add_y + 28.0;
-        let mut candidates =
-            crate::widgets::grid_rects(x, preview_y + 18.0 + step + 6.0, super::COLS, cand_rows);
-        candidates.truncate(self.candidates.len());
-        let by = panel.bottom() - PAD - 26.0;
-        Layout {
-            panel,
-            mode: Rect::new(x, top, inner / 2.0 - 2.0, 22.0),
-            join: Rect::new(x + inner / 2.0 + 2.0, top, inner / 2.0 - 2.0, 22.0),
-            cards,
-            add: Rect::new(x, add_y, inner, 22.0),
-            preview_y,
-            candidates,
-            buttons: self.editor_buttons(x, by, inner),
-        }
-    }
-
     /// 返回值是要转去代码编辑的行。
     pub(super) fn editor_event(&mut self, ev: &UiEvent) -> Option<usize> {
         match *ev {
             UiEvent::Move { x, y } => self.pointer = (x, y),
-            UiEvent::Key(Key::Escape) => self.editor = None,
+            UiEvent::Key(Key::Escape) => {
+                self.sounds.push(UiSound::Back);
+                self.editor = None;
+            }
             UiEvent::Key(Key::Enter) => self.confirm_rule(),
             UiEvent::Char(c) if !c.is_control() => self.type_char(c),
             UiEvent::Key(Key::Backspace) => self.backspace(),
@@ -215,9 +155,11 @@ impl ListScreen {
         let text = live(&editor.rule).map(|r| r.encode());
         // 太长的规则存不下，保留编辑器让玩家删短。
         if text.as_ref().is_some_and(|t| t.len() > MAX_TEXT) {
+            self.sounds.push(UiSound::Denied);
             self.editor = Some(editor);
             return;
         }
+        self.sounds.push(UiSound::Click);
         self.rows[editor.row].rule = text;
     }
 
@@ -232,27 +174,35 @@ impl ListScreen {
             return None;
         }
         if code.contains(x, y) {
+            self.sounds.push(UiSound::Click);
             self.editor = None;
             return Some(row);
         }
         if remove.contains(x, y) {
+            self.sounds.push(UiSound::Click);
             self.rows[row].rule = None;
             self.editor = None;
             return None;
         }
         if back.contains(x, y) {
+            self.sounds.push(UiSound::Back);
             self.editor = None;
             return None;
         }
         let picked = layout.candidates.iter().position(|r| r.contains(x, y));
         let picked = picked.and_then(|i| self.keys.get(i).cloned());
+        let mut sound = None;
         let editor = self.editor.as_mut()?;
         if let Some(key) = picked {
             // 点物品：填进正在等物品的“指定物品”卡片。
             if let Some(card) = editor.focus.and_then(|i| editor.rule.cards.get_mut(i)) {
                 if let Cond::Item(v) = &mut card.cond {
                     *v = key;
+                    sound = Some(UiSound::Click);
                 }
+            }
+            if let Some(s) = sound {
+                self.sounds.push(s);
             }
             return None;
         }
@@ -262,27 +212,37 @@ impl ListScreen {
                 Mode::White => Mode::Black,
                 Mode::Black => Mode::White,
             };
+            sound = Some(UiSound::Tab);
         } else if layout.join.contains(x, y) {
             rule.join = match rule.join {
                 Join::All => Join::Any,
                 Join::Any => Join::All,
             };
-        } else if layout.add.contains(x, y) && rule.cards.len() < MAX_ROWS {
-            rule.cards.push(Card {
-                not: false,
-                cond: Cond::Name(String::new()),
-            });
-            editor.focus = Some(rule.cards.len() - 1);
+            sound = Some(UiSound::Tab);
+        } else if layout.add.contains(x, y) {
+            if rule.cards.len() < MAX_ROWS {
+                rule.cards.push(Card {
+                    not: false,
+                    cond: Cond::Name(String::new()),
+                });
+                editor.focus = Some(rule.cards.len() - 1);
+                sound = Some(UiSound::Click);
+            } else {
+                sound = Some(UiSound::Denied);
+            }
         }
         for (i, [not, field, value, del]) in layout.cards.into_iter().enumerate() {
             let card = &mut rule.cards[i];
             if not.contains(x, y) {
                 card.not = !card.not;
+                sound = Some(UiSound::Toggle(!card.not));
             } else if field.contains(x, y) {
                 card.cond = next_cond(&card.cond);
                 editor.focus = Some(i);
+                sound = Some(UiSound::Tab);
             } else if value.contains(x, y) {
                 editor.focus = Some(i);
+                sound = Some(UiSound::Click);
                 if let Cond::Category(c) = &mut card.cond {
                     let at = CATEGORIES.iter().position(|k| k == c).unwrap_or(0);
                     *c = CATEGORIES[(at + 1) % CATEGORIES.len()].into();
@@ -290,8 +250,12 @@ impl ListScreen {
             } else if del.contains(x, y) {
                 rule.cards.remove(i);
                 editor.focus = None;
+                sound = Some(UiSound::Click);
                 break;
             }
+        }
+        if let Some(s) = sound {
+            self.sounds.push(s);
         }
         None
     }

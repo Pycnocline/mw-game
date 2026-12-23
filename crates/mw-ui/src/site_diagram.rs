@@ -94,6 +94,9 @@ pub(crate) fn draw(
                 ink,
             );
             out.fill(cell, color);
+            if mark == Mark::Controller {
+                out.frame(cell, ACCENT, 1.0);
+            }
         }
     }
 }

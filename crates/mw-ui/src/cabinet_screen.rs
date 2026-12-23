@@ -10,6 +10,7 @@ use crate::draw::{Color, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::metal::{metal_panel, plate, well};
 use crate::theme::*;
+use crate::ui_audio::UiSound;
 use crate::widgets::tooltip_lines;
 
 /// 一件部件：物品编号和显示名。
@@ -39,6 +40,7 @@ pub struct CabinetScreen {
     rect: Rect,
     size: (f32, f32),
     pointer: (f32, f32),
+    sounds: Vec<UiSound>,
 }
 
 impl CabinetScreen {
@@ -48,9 +50,15 @@ impl CabinetScreen {
             rect: Rect::new(0.0, 0.0, 0.0, 0.0),
             size,
             pointer: (0.0, 0.0),
+            sounds: Vec::new(),
         };
         s.set(data);
         s
+    }
+
+    /// 取出并清空本页待播放的界面音效事件。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     /// 换上新内容；层数变了窗口跟着变高。
@@ -103,14 +111,22 @@ impl CabinetScreen {
 
     pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
         match *ev {
-            UiEvent::Key(Key::Escape) => vec![UiAction::Closed],
+            UiEvent::Key(Key::Escape) => {
+                self.sounds.push(UiSound::Back);
+                vec![UiAction::Closed]
+            }
             UiEvent::Move { x, y } => {
                 self.pointer = (x, y);
                 vec![]
             }
-            UiEvent::Press { button, .. } if button != Button::Middle => self
-                .hovered()
-                .map_or_else(Vec::new, |slot| vec![UiAction::CabinetClick { slot }]),
+            UiEvent::Press { button, .. } if button != Button::Middle => {
+                if let Some(slot) = self.hovered() {
+                    self.sounds.push(UiSound::Click);
+                    vec![UiAction::CabinetClick { slot }]
+                } else {
+                    Vec::new()
+                }
+            }
             _ => vec![],
         }
     }

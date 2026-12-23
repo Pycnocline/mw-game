@@ -38,17 +38,19 @@ impl RouteScreen {
         self.order.as_ref().is_some_and(|o| o.bound)
     }
 
-    fn send_order(&self) -> Vec<UiAction> {
+    fn send_order(&mut self) -> Vec<UiAction> {
         let Some(order) = &self.order else {
             return vec![];
         };
         let command = if !order.bound {
             "remote:bind".to_owned()
         } else if order.typed.is_empty() || order.typed.len() > KEY_MAX {
+            self.sounds.push(UiSound::Denied);
             return vec![];
         } else {
             format!("remote:order:{}:{}", order.typed, self.amount)
         };
+        self.sounds.push(UiSound::Click);
         vec![
             UiAction::ApplyRoute(RouteChoice {
                 lines: vec![command],
@@ -60,7 +62,10 @@ impl RouteScreen {
     pub(super) fn order_event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
         let bound = self.typing();
         match *ev {
-            UiEvent::Key(Key::Escape) => return vec![UiAction::Closed],
+            UiEvent::Key(Key::Escape) => {
+                self.sounds.push(UiSound::Back);
+                return vec![UiAction::Closed];
+            }
             UiEvent::Key(Key::Enter) if bound => return self.send_order(),
             UiEvent::Key(Key::Backspace) if bound => {
                 self.pick = None;
@@ -82,6 +87,7 @@ impl RouteScreen {
             } => {
                 let (x, y) = self.pointer;
                 if self.bottom_btns().1.contains(x, y) {
+                    self.sounds.push(UiSound::Back);
                     return vec![UiAction::Closed];
                 }
                 if self.bottom_btns().0.contains(x, y) {
@@ -91,7 +97,13 @@ impl RouteScreen {
                     return vec![];
                 }
                 if let Some(i) = self.step_btns().iter().position(|r| r.contains(x, y)) {
-                    self.amount = (i64::from(self.amount) + STEPS[i]).clamp(1, 9999) as u32;
+                    let next = (i64::from(self.amount) + STEPS[i]).clamp(1, 9999) as u32;
+                    self.sounds.push(if next == self.amount {
+                        UiSound::Denied
+                    } else {
+                        UiSound::Click
+                    });
+                    self.amount = next;
                 } else if let Some(i) = self.cand_cells().iter().position(|r| r.contains(x, y)) {
                     self.pick = Some(i);
                     self.order
@@ -99,6 +111,7 @@ impl RouteScreen {
                         .unwrap()
                         .typed
                         .clone_from(&self.candidates[i].1);
+                    self.sounds.push(UiSound::Click);
                 }
             }
             _ => {}
@@ -127,16 +140,7 @@ impl RouteScreen {
         );
         if order.bound {
             let r = Rect::new(x, y + ROW_H * 2.0, self.rect.w - 2.0 * PAD, ROW_H + 2.0);
-            out.fill(r, SLOT);
-            out.frame(r, PANEL_EDGE, 1.0);
-            out.text(
-                r.x + 5.0,
-                r.y + 4.0,
-                format!("{}_", order.typed),
-                TEXT_SIZE,
-                TEXT,
-                Align::Left,
-            );
+            crate::widgets::text_field(out, r, &order.typed, "", true, false);
         }
         button(
             out,

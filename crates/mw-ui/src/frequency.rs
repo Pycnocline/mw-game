@@ -1,9 +1,11 @@
 //! 同频箱和随身袋共用的只读窗口。每次点击只发一条意图，内容以宿主回传为准。
+mod draw;
+
 use crate::draw::{Align, DrawList, Rect};
 use crate::i18n::{item_def_name, tr, tr_args};
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
-use crate::widgets::{button, panel, slot, tooltip};
+use crate::ui_audio::UiSound;
 use crate::{Ui, UiAction};
 use mw_items::{ItemRegistry, ItemStack, PlayerInv};
 
@@ -32,6 +34,7 @@ pub struct FrequencyScreen {
     size: (f32, f32),
     page: usize,
     waiting: bool,
+    sounds: Vec<UiSound>,
 }
 
 impl Ui {
@@ -62,11 +65,17 @@ impl Ui {
             size: self.size,
             page: 0,
             waiting: false,
+            sounds: Vec::new(),
         }));
     }
 }
 
 impl FrequencyScreen {
+    /// 取出并清空本页待播放的界面音效事件。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
+    }
+
     /// 用于匹配服务端返回的窗口更新。
     pub fn target(&self) -> [i32; 3] {
         self.view.pos
@@ -133,6 +142,7 @@ impl FrequencyScreen {
             Vec::new()
         };
         actions.push(UiAction::Closed);
+        self.sounds.push(UiSound::Back);
         actions
     }
 
@@ -171,106 +181,41 @@ impl FrequencyScreen {
             _ => return vec![],
         };
         if self.waiting {
+            if activate || (0..6).any(|i| self.hover(self.step(i))) {
+                self.sounds.push(UiSound::Denied);
+            }
             return vec![];
         }
         if activate {
             if let Some(verb) = self.verb() {
+                self.sounds.push(UiSound::Click);
                 return self.send(format!("freq:{verb}:{}", self.edit));
             }
+            self.sounds.push(UiSound::Denied);
         } else if let Some(i) = (0..6).find(|&i| self.hover(self.step(i))) {
-            self.edit = (i32::from(self.edit) + STEPS[i]).clamp(1, 999) as u16;
+            let next = (i32::from(self.edit) + STEPS[i]).clamp(1, 999) as u16;
+            self.sounds.push(if next == self.edit {
+                UiSound::Denied
+            } else {
+                UiSound::Click
+            });
+            self.edit = next;
         } else if self.opened() {
             if let Some(i) = (0..54).find(|&i| self.hover(self.cell(i))) {
-                if let Some(stack) = self.stack(i, p).filter(|s| s.data.is_none()) {
+                if let Some(stack) = self.stack(i, p) {
+                    if stack.data.is_some() {
+                        self.sounds.push(UiSound::Denied);
+                        return vec![];
+                    }
                     let n = if one { 1 } else { stack.count };
                     let verb = if i < 18 { "take" } else { "put" };
                     let key = &reg.get(stack.item).key;
+                    self.sounds.push(UiSound::Click);
                     return self.send(format!("freq:{verb}:{}:{key}:{n}", self.edit));
                 }
             }
         }
         vec![]
-    }
-
-    pub(crate) fn draw(&self, reg: &ItemRegistry, p: &PlayerInv, out: &mut DrawList) {
-        out.fill(Rect::new(0., 0., self.size.0, self.size.1), SCRIM);
-        let title = match self.view.charge {
-            Some(n) => tr_args("ui.freq.pouch", &[("charge", &n.to_string())]),
-            None => tr("ui.freq.chest"),
-        };
-        let frame = if self.opened() {
-            self.panel
-        } else {
-            self.rect(0., 0., 372., 88.)
-        };
-        panel(out, frame, &format!("{title}   {:03}", self.edit));
-        button(out, self.close(), "×", self.hover(self.close()), true);
-        for (i, d) in STEPS.iter().enumerate() {
-            button(
-                out,
-                self.step(i),
-                &format!("{d:+}"),
-                self.hover(self.step(i)),
-                !self.waiting,
-            );
-        }
-        let label = if self.verb() == Some("open") {
-            tr("ui.freq.open")
-        } else {
-            tr("ui.label.apply")
-        };
-        button(
-            out,
-            self.apply(),
-            &label,
-            self.hover(self.apply()),
-            self.verb().is_some() && !self.waiting,
-        );
-        let hint = if self.waiting {
-            "ui.freq.wait"
-        } else if self.edit != self.view.code {
-            "ui.freq.choose"
-        } else if self.opened() {
-            "ui.freq.help"
-        } else if self.view.charge == Some(0) {
-            "ui.freq.empty"
-        } else if self.view.paired {
-            "ui.freq.cost"
-        } else {
-            "ui.freq.missing"
-        };
-        let (x, y) = (self.panel.x + 12., self.panel.y);
-        out.text(x, y + 61., tr(hint), TEXT_SIZE, TEXT, Align::Left);
-        if !self.opened() {
-            return;
-        }
-        let mut bag = tr("ui.freq.bag");
-        if p.inv.len() > 36 {
-            bag.push_str(&format!(
-                "   {}/{}",
-                self.page + 1,
-                p.inv.len().div_ceil(36)
-            ));
-        }
-        out.text(x, y + 164., bag, TEXT_SIZE, TEXT_DIM, Align::Left);
-        let mut tip = None;
-        for i in 0..54 {
-            let stack = self.stack(i, p);
-            let r = self.cell(i);
-            slot(out, reg, r, stack, self.hover(r), false);
-            if self.hover(r) {
-                tip = stack.map(|s| {
-                    if s.data.is_some() {
-                        tr("ui.freq.data")
-                    } else {
-                        item_def_name(reg.get(s.item))
-                    }
-                });
-            }
-        }
-        if let Some(text) = tip {
-            tooltip(out, &text, self.pointer.0, self.pointer.1, self.size);
-        }
     }
 }
 

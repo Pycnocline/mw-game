@@ -105,16 +105,19 @@ impl VaultScreen {
         if self.clear_rect().contains(x, y) {
             self.pattern = [None; 9];
             self.ghost = None;
+            self.push_sound(UiSound::Click);
             return self.pattern_changed();
         }
         if self.result_rect().contains(x, y) {
             let ready = self.preview.is_some_and(|p| p.ready);
             return Some(if ready {
+                self.push_sound(UiSound::Click);
                 vec![UiAction::VaultCraft {
                     pattern: self.pattern,
                     all: shift,
                 }]
             } else {
+                self.push_sound(UiSound::Denied);
                 vec![]
             });
         }
@@ -158,7 +161,7 @@ impl VaultScreen {
                 );
             }
             if !ready {
-                out.fill(res.inset(2.0), Color(0, 0, 0, 120));
+                out.fill(res.inset(2.0), out.look.fill(WELL).with_alpha(150));
             }
         }
         if let Some(g) = self.ghost.filter(|&g| (g as usize) < items.len()) {

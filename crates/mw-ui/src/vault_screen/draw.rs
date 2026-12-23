@@ -5,7 +5,7 @@ use mw_items::{ItemId, ItemRegistry, PlayerInv};
 use super::*;
 use crate::draw::{Align, Color, DrawList};
 use crate::metal::{grouped, metal_panel, scrollbar, short_count, side_button, well};
-use crate::widgets::tooltip_lines;
+use crate::widgets::{text_field, tooltip_lines};
 
 impl VaultScreen {
     pub fn draw(&self, items: &ItemRegistry, player: &PlayerInv, out: &mut DrawList) {
@@ -90,21 +90,9 @@ impl VaultScreen {
 
     fn draw_search(&self, out: &mut DrawList) {
         let sb = self.search_rect();
-        out.fill(sb, STEEL_DARK);
-        out.frame(sb, CYAN_DIM, 1.0);
-        let (text, color) = if self.query.search.is_empty() {
-            (crate::i18n::tr("ui.vault.search_hint"), TEXT_DIM)
-        } else {
-            (format!("{}_", self.query.search), CYAN)
-        };
-        out.text(
-            sb.x + 5.0,
-            sb.y + 4.0,
-            &text,
-            TEXT_SIZE + 1.0,
-            color,
-            Align::Left,
-        );
+        let hint = crate::i18n::tr("ui.vault.search_hint");
+        let hover = sb.contains(self.pointer.0, self.pointer.1);
+        text_field(out, sb, &self.query.search, &hint, true, hover);
     }
 
     fn draw_row(&self, out: &mut DrawList, items: &ItemRegistry, r: Rect, row: &VaultRow) {

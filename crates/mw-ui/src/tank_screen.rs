@@ -7,6 +7,7 @@ use crate::action::UiAction;
 use crate::draw::{Align, Color, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
+use crate::ui_audio::UiSound;
 use crate::widgets::{button, panel};
 
 /// 连柱里的一格：文字、满度（0 到 1）与是否是玩家看着的那一格。
@@ -30,6 +31,7 @@ pub struct TankScreen {
     rect: Rect,
     size: (f32, f32),
     pointer: (f32, f32),
+    sounds: Vec<UiSound>,
 }
 
 impl TankScreen {
@@ -49,7 +51,13 @@ impl TankScreen {
             rect,
             size,
             pointer: (0.0, 0.0),
+            sounds: Vec::new(),
         }
+    }
+
+    /// 取出并清空本页待播放的界面音效事件。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     /// 画出来的各行，自上而下。
@@ -68,12 +76,16 @@ impl TankScreen {
 
     pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
         match *ev {
-            UiEvent::Key(Key::Escape | Key::Enter) => return vec![UiAction::Closed],
+            UiEvent::Key(Key::Escape | Key::Enter) => {
+                self.sounds.push(UiSound::Back);
+                return vec![UiAction::Closed];
+            }
             UiEvent::Move { x, y } => self.pointer = (x, y),
             UiEvent::Press {
                 button: Button::Left,
                 ..
             } if self.close_button().contains(self.pointer.0, self.pointer.1) => {
+                self.sounds.push(UiSound::Back);
                 return vec![UiAction::Closed];
             }
             _ => {}
@@ -84,7 +96,7 @@ impl TankScreen {
     /// 合计条：按每格的液体颜色从左到右接起来，一格占总长的等分。
     fn draw_total(&self, out: &mut DrawList, y: f32) {
         let bar = Rect::new(self.rect.x + PAD, y, self.rect.w - 2.0 * PAD, BAR_H);
-        out.fill(bar, PANEL_EDGE);
+        out.fill(bar, SLOT);
         let share = bar.w / self.rows.len().max(1) as f32;
         let mut x = bar.x;
         for row in self.rows.iter().rev() {
@@ -94,6 +106,7 @@ impl TankScreen {
                 x += w;
             }
         }
+        out.frame(bar, PANEL_EDGE, 1.0);
     }
 
     pub fn draw(&self, out: &mut DrawList) {
@@ -112,11 +125,12 @@ impl TankScreen {
             );
             out.text(x + 6.0, y + 4.0, &row.label, TEXT_SIZE, TEXT, Align::Left);
             let bar = Rect::new(x + 6.0, y + ROW_H - 4.0 - BAR_H - 3.0, w - 12.0, BAR_H);
-            out.fill(bar, PANEL_EDGE);
+            out.fill(bar, SLOT);
             let fill = row.fill.clamp(0.0, 1.0);
             if fill > 0.0 {
                 out.fill(Rect::new(bar.x, bar.y, bar.w * fill, bar.h), row.color);
             }
+            out.frame(bar, PANEL_EDGE, 1.0);
         }
         let y = self.rect.y + 28.0 + self.rows.len() as f32 * ROW_H + 4.0;
         out.text(
@@ -136,5 +150,57 @@ impl TankScreen {
             close.contains(self.pointer.0, self.pointer.1),
             true,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::draw::DrawCmd;
+    use crate::skin::Look;
+
+    fn sample() -> TankScreen {
+        TankScreen::new(
+            (800.0, 600.0),
+            "储罐".into(),
+            vec![TankRow {
+                label: "水 500mL".into(),
+                fill: 0.5,
+                marked: true,
+                color: Color::rgb(0x3a82c4),
+            }],
+            "合计 500mL".into(),
+        )
+    }
+
+    #[test]
+    fn light_look_uses_slot_trough_instead_of_dark_edge() {
+        let s = sample();
+        let p = Look::Light.palette().unwrap();
+        let mut out = DrawList {
+            look: Look::Light,
+            ..Default::default()
+        };
+        s.draw(&mut out);
+        assert!(out
+            .cmds
+            .iter()
+            .all(|c| !matches!(c, DrawCmd::Fill { color, .. } if *color == p.edge)));
+        assert!(out
+            .cmds
+            .iter()
+            .any(|c| matches!(c, DrawCmd::Fill { color, .. } if *color == p.well)));
+    }
+
+    #[test]
+    fn close_emits_back_sound_once_and_draw_stays_silent() {
+        let mut s = sample();
+        let mut out = DrawList::default();
+        s.draw(&mut out);
+        s.event(&UiEvent::Move { x: 10.0, y: 10.0 });
+        assert!(s.take_sounds().is_empty());
+        assert_eq!(s.event(&UiEvent::Key(Key::Escape)), vec![UiAction::Closed]);
+        assert_eq!(s.take_sounds(), vec![UiSound::Back]);
+        assert!(s.take_sounds().is_empty());
     }
 }

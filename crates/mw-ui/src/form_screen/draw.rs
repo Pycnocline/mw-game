@@ -3,7 +3,7 @@
 use super::{FormField, FormScreen, STEPS};
 use crate::draw::{Align, DrawList, Rect};
 use crate::theme::*;
-use crate::widgets::{button, panel, slot};
+use crate::widgets::{button, draw_focus_ring, panel, slot};
 use mw_items::{ItemId, ItemRegistry, ItemStack};
 
 impl FormScreen {
@@ -34,13 +34,18 @@ impl FormScreen {
                     for (r, (_, name)) in rects.into_iter().zip(STEPS) {
                         button(out, r, name, hover(r), true);
                     }
-                    let x = (rects[1].x + rects[1].w + rects[2].x) / 2.0;
+                    let box_x = rects[1].right() + 2.0;
+                    let box_w = (rects[2].x - box_x - 2.0).max(0.0);
+                    let readout = Rect::new(box_x, rects[1].y, box_w, rects[1].h);
+                    out.fill(readout, SLOT);
+                    out.frame(readout, PANEL_EDGE, 1.0);
+                    let x = readout.x + readout.w / 2.0;
                     let s = value.to_string();
                     text(out, x, rects[1].y + 11.0, &s, Align::Center);
                 }
                 FormField::Items { items, .. } => {
                     if row == self.selected {
-                        out.frame(at.inset(-2.0), ACCENT, 2.0);
+                        draw_focus_ring(out, at);
                     }
                     for (r, &id) in self.chips(row, items.len()).into_iter().zip(items) {
                         slot(out, reg, r, stack(id), hover(r), false);

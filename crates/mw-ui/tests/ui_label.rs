@@ -71,7 +71,7 @@ fn long_initial_name_is_trimmed_and_screen_draws() {
     let mut list = DrawList::default();
     ui.draw(&d, &p, None, &mut list);
     let texts: Vec<_> = list.texts().map(str::to_owned).collect();
-    assert!(texts.iter().any(|t| t == "abcd_"));
+    assert!(texts.iter().any(|t| t == "abcd"));
     assert!(texts.iter().any(|t| t == "4/4"));
     for t in ["图标", "颜色", "应用", "取消"] {
         assert!(texts.iter().any(|x| x == t), "缺少 {t}");

@@ -38,7 +38,10 @@ impl RouteScreen {
         }
         for (i, r) in self.cand_cells().into_iter().enumerate() {
             let stack = Some(ItemStack::new(self.candidates[i].0, 1));
-            slot(out, reg, r, stack, hover(r), self.pick == Some(i));
+            slot(out, reg, r, stack, hover(r), false);
+            if self.pick == Some(i) {
+                draw_focus_ring(out, r);
+            }
         }
         if self.order.is_some() {
             return;

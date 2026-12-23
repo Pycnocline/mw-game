@@ -5,6 +5,7 @@
 //! 点物品拿在鼠标上，左键放进格子，右键清格；加工模式下在格子上滚轮改数量（Shift 一次 10）。
 
 pub(crate) mod draw;
+mod events;
 
 use mw_items::lookup::search;
 use mw_items::{ItemId, ItemRegistry, Recipe};
@@ -13,6 +14,7 @@ use crate::action::UiAction;
 use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
+use crate::ui_audio::UiSound;
 
 /// 一个格子：物品编号与数量。
 pub type PatternCell = Option<(u32, u32)>;
@@ -51,6 +53,7 @@ pub struct PatternScreen {
     rect: Rect,
     size: (f32, f32),
     pointer: (f32, f32),
+    sounds: Vec<UiSound>,
 }
 
 impl PatternScreen {
@@ -74,6 +77,21 @@ impl PatternScreen {
             rect,
             size,
             pointer: (0.0, 0.0),
+            sounds: Vec::new(),
+        }
+    }
+
+    /// 取出并清空本页待播放的界面音效事件。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
+    }
+
+    /// 当前摆放是否满足写卡条件。
+    pub(crate) fn is_ready(&self) -> bool {
+        if self.cells.processing {
+            self.cells.inputs.iter().any(Option::is_some) && self.cells.outputs[0].is_some()
+        } else {
+            self.status.result.is_some()
         }
     }
 
@@ -209,89 +227,6 @@ impl PatternScreen {
         }
         let i = self.hit(3, |i| self.output_rect(i))?;
         Some(&mut self.cells.outputs[i])
-    }
-
-    fn click(&mut self, button: Button) -> Vec<UiAction> {
-        let (x, y) = self.pointer;
-        if let Some(i) = self.hit(COLS * PICK_ROWS, |i| self.pick_rect(i)) {
-            self.ghost = self.found.get(self.first * COLS + i).map(|id| id.0);
-            return vec![];
-        }
-        if self.mode_rect().contains(x, y) {
-            self.cells = PatternCells {
-                processing: !self.cells.processing,
-                ..PatternCells::default()
-            };
-            return self.changed();
-        }
-        if self.clear_rect().contains(x, y) {
-            self.ghost = None;
-            self.cells = PatternCells {
-                processing: self.cells.processing,
-                ..PatternCells::default()
-            };
-            return self.changed();
-        }
-        if self.write_rect().contains(x, y) {
-            return vec![UiAction::PatternWrite(Box::new(self.cells.clone()))];
-        }
-        let ghost = self.ghost;
-        let Some(cell) = self.cell_at() else {
-            return vec![];
-        };
-        let new = match (button, ghost) {
-            (Button::Right, _) => None,
-            (_, Some(g)) => Some((g, 1)),
-            (_, None) => return vec![],
-        };
-        if *cell == new {
-            return vec![];
-        }
-        *cell = new;
-        self.changed()
-    }
-
-    fn scroll(&mut self, d: i32) -> Vec<UiAction> {
-        let step = if self.shift { 10 } else { 1 };
-        if self.cells.processing {
-            if let Some(Some((_, n))) = self.cell_at() {
-                let new = (i64::from(*n) - i64::from(d.signum()) * step)
-                    .clamp(1, i64::from(MAX_COUNT)) as u32;
-                if new == *n {
-                    return vec![];
-                }
-                *n = new;
-                return self.changed();
-            }
-        }
-        let max = self.max_first() as i64;
-        self.first = (self.first as i64 + i64::from(d)).clamp(0, max) as usize;
-        vec![]
-    }
-
-    pub fn event(&mut self, ev: &UiEvent, items: &ItemRegistry) -> Vec<UiAction> {
-        match *ev {
-            UiEvent::Key(Key::Escape) => return vec![UiAction::Closed],
-            UiEvent::Move { x, y } => self.pointer = (x, y),
-            UiEvent::Scroll(d) => return self.scroll(d),
-            UiEvent::Char(c) if !c.is_control() && self.search.chars().count() < 24 => {
-                self.search.push(c);
-                self.found = search(items, &self.search);
-                self.first = 0;
-            }
-            UiEvent::Key(Key::Backspace) if self.search.pop().is_some() => {
-                self.found = search(items, &self.search);
-                self.first = 0;
-            }
-            UiEvent::Press { button, shift } => {
-                self.shift = shift;
-                if button != Button::Middle {
-                    return self.click(button);
-                }
-            }
-            _ => {}
-        }
-        vec![]
     }
 }
 

@@ -11,6 +11,7 @@ use crate::draw::{Color, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::metal::{grouped, metal_panel, plate, short_count, well};
 use crate::theme::*;
+use crate::ui_audio::UiSound;
 use crate::widgets::tooltip_lines;
 
 /// 盘位里的一张盘。物品盘按件，流体盘按毫升。
@@ -35,6 +36,7 @@ pub struct DriveScreen {
     rect: Rect,
     size: (f32, f32),
     pointer: (f32, f32),
+    sounds: Vec<UiSound>,
 }
 
 impl DriveScreen {
@@ -58,9 +60,15 @@ impl DriveScreen {
             rect,
             size,
             pointer: (0.0, 0.0),
+            sounds: Vec::new(),
         };
         s.set_disks(disks);
         s
+    }
+
+    /// 取出并清空本页待播放的界面音效事件。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
+        std::mem::take(&mut self.sounds)
     }
 
     pub fn set_disks(&mut self, mut disks: Vec<Option<DriveDisk>>) {
@@ -101,7 +109,10 @@ impl DriveScreen {
 
     pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
         match *ev {
-            UiEvent::Key(Key::Escape) => vec![UiAction::Closed],
+            UiEvent::Key(Key::Escape) => {
+                self.sounds.push(UiSound::Back);
+                vec![UiAction::Closed]
+            }
             UiEvent::Move { x, y } => {
                 self.pointer = (x, y);
                 vec![]
@@ -109,8 +120,14 @@ impl DriveScreen {
             UiEvent::Press { button, .. } if button != Button::Middle => {
                 let (x, y) = self.pointer;
                 match (0..COLS * ROWS).find(|&i| self.slot_rect(i).contains(x, y)) {
-                    Some(slot) if self.disks[slot].is_some() => vec![UiAction::DriveEject { slot }],
-                    Some(slot) => vec![UiAction::DriveInsert { slot }],
+                    Some(slot) if self.disks[slot].is_some() => {
+                        self.sounds.push(UiSound::Click);
+                        vec![UiAction::DriveEject { slot }]
+                    }
+                    Some(slot) => {
+                        self.sounds.push(UiSound::Click);
+                        vec![UiAction::DriveInsert { slot }]
+                    }
                     None => vec![],
                 }
             }
