@@ -41,13 +41,40 @@ fn food_group_text(group: &str) -> String {
     crate::i18n::tr(key)
 }
 
-/// 一个物品的提示行：名字、标准名；食物再附饱食/饱和与营养类别；高级提示开着时再有类别、堆叠上限。
+fn format_permille_pct(permille: u16) -> String {
+    if permille % 10 == 0 {
+        format!("{}", permille / 10)
+    } else {
+        format!("{}.{}", permille / 10, permille % 10)
+    }
+}
+
+/// 一个物品的提示行：名字、标准名；护甲/食物再附属性；高级提示开着时再有类别、堆叠上限。
 pub fn item_lines(reg: &ItemRegistry, item: ItemId) -> Vec<String> {
     let def = reg.get(item);
     let mut lines = vec![
         crate::i18n::item_def_name(def),
         mw_core::names::standard_name(&def.key),
     ];
+    if let Some(armor) = &def.armor {
+        lines.push(crate::i18n::tr_args(
+            "ui.tips.armor_defense",
+            &[("defense", &armor.defense.to_string())],
+        ));
+        if armor.toughness > 0 {
+            lines.push(crate::i18n::tr_args(
+                "ui.tips.armor_toughness",
+                &[("toughness", &armor.toughness.to_string())],
+            ));
+        }
+        if armor.knockback_resistance_permille > 0 {
+            let pct = format_permille_pct(armor.knockback_resistance_permille);
+            lines.push(crate::i18n::tr_args(
+                "ui.tips.armor_knockback",
+                &[("pct", &pct)],
+            ));
+        }
+    }
     if let Some(food) = &def.food {
         let sat = format!("{:.1}", food.effective_saturation_milli() as f32 / 1000.0);
         lines.push(crate::i18n::tr_args(
@@ -88,10 +115,13 @@ pub(crate) fn sourced_lines(reg: &ItemRegistry, item: ItemId) -> Vec<String> {
     lines
 }
 
-/// 一堆物品的提示行：在 [`item_lines`] 基础上，为工具追加当前与最大耐久。
+/// 一堆物品的提示行：在 [`item_lines`] 基础上，为工具和护甲追加当前与最大耐久。
 pub fn stack_lines(reg: &ItemRegistry, stack: ItemStack) -> Vec<String> {
     let mut lines = item_lines(reg, stack.item);
-    if let Some((cur, max)) = reg.tool_durability(stack) {
+    if let Some((cur, max)) = reg
+        .tool_durability(stack)
+        .or_else(|| reg.armor_durability(stack))
+    {
         lines.push(crate::i18n::tr_args(
             "ui.tips.durability",
             &[("cur", &cur.to_string()), ("max", &max.to_string())],

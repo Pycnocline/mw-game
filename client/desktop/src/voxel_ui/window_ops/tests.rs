@@ -245,3 +245,31 @@ fn scattered_drag_placements_become_place_actions() {
     };
     assert_eq!(got, [place(3, 5, 4), place(1, 1, 2)]);
 }
+
+#[test]
+fn armor_clicks_and_quick_moves_become_section_seven_and_skip_place() {
+    let ops = [
+        op(Region::Armor, KIND_CLICK, 1, 0, 0),
+        op(Region::Armor, KIND_QUICK, 2, 0, 1),
+    ];
+    let got = translate(&ops, Window::Inventory).unwrap();
+    assert_eq!(
+        got,
+        [
+            Action::Inv(InvOp {
+                kind: 4,
+                slot: 1,
+                slot2: 7,
+                button: 0,
+            }),
+            Action::Inv(InvOp {
+                kind: 4,
+                slot: 2,
+                slot2: 7,
+                button: 2,
+            }),
+        ]
+    );
+    let place = [op(Region::Armor, KIND_PLACE, 0, 0, 1)];
+    assert_eq!(translate(&place, Window::Inventory), None);
+}

@@ -105,3 +105,25 @@ fn drumstick_shake_offset_triggers_for_low_food_and_periodic_bursts() {
     assert!(burst.iter().any(|&v| v != 0.0), "饱和耗尽周期内应出现抖动");
     assert!(burst.contains(&0.0), "周期之间应保持静止");
 }
+
+#[test]
+fn armor_bar_hides_at_zero_and_sits_above_hearts_without_overlap() {
+    let bar = hotbar((1280., 720.), 2.);
+    let bare = vitals_rects(bar, 2., 4., &vitals(), Some(&hunger()));
+    assert!(bare.armor.is_none());
+
+    let mut clad = vitals();
+    clad.armor = 15;
+    clad.air_ms = 3000;
+    let r = vitals_rects(bar, 2., 4., &clad, Some(&hunger()));
+    let armor = r.armor.expect("有护甲时应显示护甲条");
+    assert!((armor.left() - bar.left()).abs() < 0.5);
+    assert!(armor.bottom() <= r.hearts.top());
+    assert!(armor.bottom() <= bar.top());
+    if let Some(air) = r.air {
+        assert!(!armor.intersects(air), "护甲条不应与氧气条重叠");
+    }
+    if let Some(food) = r.hunger {
+        assert!(!armor.intersects(food), "护甲条不应与饱腹条重叠");
+    }
+}

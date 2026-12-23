@@ -46,6 +46,18 @@ pub(super) const BUBBLE: Sprite = [
     "..kkkkk..",
 ];
 
+pub(super) const ARMOR: Sprite = [
+    ".kk...kk.",
+    "kfhkkkffk",
+    "kfhfffdfk",
+    ".kffffdk.",
+    ".kffffdk.",
+    ".kffffdk.",
+    ".kffffdk.",
+    "..kffdk..",
+    "...kkk...",
+];
+
 /// 填色区域。
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Fill {
@@ -120,7 +132,7 @@ mod tests {
 
     #[test]
     fn sprites_are_square_and_use_known_marks() {
-        for sprite in [HEART, DRUMSTICK, BUBBLE] {
+        for sprite in [HEART, DRUMSTICK, BUBBLE, ARMOR] {
             for row in sprite {
                 assert_eq!(row.len(), CELLS, "{row}");
                 assert!(row.bytes().all(|c| b".kfhdb".contains(&c)), "{row}");

@@ -1,7 +1,7 @@
 //! 生命条、饱腹条、氧气条和死亡画面。生命条贴快捷栏左端、饱腹条贴右端，都在快捷栏正上方；
 //! 氧气条在饱腹条上一行。尺寸跟界面缩放一起走，位置由快捷栏的实际矩形决定。
 
-use super::vitals_icons::{self, art_size, Fill, Tones, BUBBLE, CELLS, DRUMSTICK, HEART};
+use super::vitals_icons::{self, art_size, Fill, Tones, ARMOR, BUBBLE, CELLS, DRUMSTICK, HEART};
 use super::{hud::label, Overlay};
 use egui::{Align2, Color32, Painter, Pos2, Rect};
 use mw_play::{HungerView, VitalsView};
@@ -33,6 +33,11 @@ const AIR_TONES: Tones = [
     Color32::from_rgb(104, 176, 244),
     Color32::from_rgb(232, 246, 255),
     Color32::from_rgb(52, 112, 196),
+];
+const ARMOR_TONES: Tones = [
+    Color32::from_rgb(168, 180, 196),
+    Color32::from_rgb(234, 240, 248),
+    Color32::from_rgb(98, 110, 126),
 ];
 
 /// 饱腹图标轮廓是斜的，叠着画分不清有几个，一格挨一格摆。
@@ -131,9 +136,18 @@ fn bubbles(p: &Painter, right: f32, y: f32, art: f32, v: &VitalsView) {
     }
 }
 
+fn armor_bar(p: &Painter, from: Pos2, art: f32, v: &VitalsView) {
+    for i in 0..10u32 {
+        let at = Pos2::new(from.x + i as f32 * PITCH * art, from.y);
+        let have = v.armor.min(20).saturating_sub(i * PER_ICON).min(PER_ICON);
+        vitals_icons::draw(p, at, art, &ARMOR, fill_of(have, Fill::Left), ARMOR_TONES);
+    }
+}
+
 /// 各条占的矩形，布局与绘制分开，方便测试。
 pub(super) struct VitalsRects {
     pub hearts: Rect,
+    pub armor: Option<Rect>,
     pub hunger: Option<Rect>,
     pub eating: Option<Rect>,
     pub air: Option<Rect>,
@@ -154,6 +168,12 @@ pub(super) fn vitals_rects(
         Pos2::new(hotbar.left(), y),
         egui::vec2(row_width(v.max_health.div_ceil(PER_ICON), art, PITCH), icon),
     );
+    let armor = (v.armor > 0).then(|| {
+        Rect::from_min_size(
+            Pos2::new(hotbar.left(), hearts.top() - icon - art),
+            egui::vec2(row_width(10, art, PITCH), icon),
+        )
+    });
     let right_row = |n: u32, y: f32, pitch: f32| {
         let w = row_width(n, art, pitch);
         Rect::from_min_size(Pos2::new(hotbar.right() - w, y), egui::vec2(w, icon))
@@ -181,6 +201,7 @@ pub(super) fn vitals_rects(
     let air = (v.air_ms < v.max_air_ms).then(|| right_row(10, air_y, PITCH));
     VitalsRects {
         hearts,
+        armor,
         hunger: hunger_rect,
         eating,
         air,
@@ -202,6 +223,9 @@ impl Overlay {
         let time = p.ctx().input(|i| i.time);
         let r = vitals_rects(hotbar, scale, art, v, hunger);
         hearts(p, r.hearts.min, art, v);
+        if let Some(rect) = r.armor {
+            armor_bar(p, rect.min, art, v);
+        }
         if let (Some(h), Some(rect)) = (hunger.filter(|h| h.max > 0), r.hunger) {
             drumsticks(p, rect.right(), rect.top(), art, time, h);
         }

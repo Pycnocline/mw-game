@@ -54,6 +54,14 @@ const TRINKET_HINTS: [&str; 6] = [
     "ui.inv.trinket.charm",
 ];
 
+/// 下标与 [`mw_items::armor::ARMOR_KINDS`] 一致。
+const ARMOR_HINTS: [&str; 4] = [
+    "ui.inv.armor.head",
+    "ui.inv.armor.chest",
+    "ui.inv.armor.legs",
+    "ui.inv.armor.boots",
+];
+
 fn equipment(t: Target) -> Option<&'static str> {
     match t.region {
         Region::Upgrade if t.index < STRAP_SLOTS => Some("ui.inv.strap_slot"),
@@ -61,6 +69,7 @@ fn equipment(t: Target) -> Option<&'static str> {
         Region::Back => Some("ui.inv.back"),
         Region::Off => Some("ui.inv.offhand"),
         Region::Trinket => TRINKET_HINTS.get(t.index).copied(),
+        Region::Armor => ARMOR_HINTS.get(t.index).copied(),
         _ => None,
     }
 }
@@ -111,6 +120,31 @@ pub(super) fn draw_marks(
                 mark(24.0, 16.0, 4.0, 10.0);
                 mark(12.0, 26.0, 12.0, 4.0);
             }
+            // 护甲：头盔、胸甲、护腿、靴子四种剪影。
+            Region::Armor => match t.index {
+                0 => {
+                    mark(10.0, 8.0, 16.0, 10.0);
+                    mark(8.0, 12.0, 20.0, 12.0);
+                    mark(8.0, 24.0, 6.0, 4.0);
+                    mark(22.0, 24.0, 6.0, 4.0);
+                }
+                1 => {
+                    mark(6.0, 8.0, 8.0, 8.0);
+                    mark(22.0, 8.0, 8.0, 8.0);
+                    mark(10.0, 12.0, 16.0, 16.0);
+                }
+                2 => {
+                    mark(10.0, 8.0, 16.0, 8.0);
+                    mark(10.0, 16.0, 6.0, 12.0);
+                    mark(20.0, 16.0, 6.0, 12.0);
+                }
+                _ => {
+                    mark(9.0, 10.0, 6.0, 14.0);
+                    mark(21.0, 10.0, 6.0, 14.0);
+                    mark(7.0, 22.0, 8.0, 6.0);
+                    mark(21.0, 22.0, 8.0, 6.0);
+                }
+            },
             // 收纳包：提手和袋身。
             Region::Back => {
                 mark(14.0, 8.0, 8.0, 4.0);

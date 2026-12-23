@@ -14,8 +14,8 @@ pub(crate) fn finish_drag(
     ops: &mut Vec<SlotOp>,
 ) {
     let region = d.cells[0].region;
-    // 饰品槽不参与拖动分配。
-    if d.cells.len() == 1 || region == Region::Trinket {
+    // 饰品槽与护甲槽不参与拖动分配。
+    if d.cells.len() == 1 || matches!(region, Region::Trinket | Region::Armor) {
         click(reg, ctx, d.cells[0], d.button, ops);
     } else {
         let item = ctx.cursor().0.map(|c| c.item);

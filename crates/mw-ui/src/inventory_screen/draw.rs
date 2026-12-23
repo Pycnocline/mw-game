@@ -30,6 +30,9 @@ impl InventoryScreen {
         if let Some(r) = l.trinket_box {
             panel(out, r, &crate::i18n::tr("ui.inv.trinkets"));
         }
+        if let Some(r) = l.armor_box {
+            panel(out, r, &crate::i18n::tr("ui.inv.armor"));
+        }
         if let Some(r) = l.figure {
             figure::draw(out, r);
         }
@@ -61,6 +64,7 @@ impl InventoryScreen {
             Region::Off => player.off.get(t.index),
             Region::Pack => player.pack.get(t.index),
             Region::Trinket => player.trinkets.get(t.index),
+            Region::Armor => player.armor.get(t.index),
             Region::Machine => None,
         };
         draw_slots(out, reg, &view, &stack_at, &|t| {

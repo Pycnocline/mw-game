@@ -27,6 +27,8 @@ pub enum Region {
     Off,
     /// 饰品槽，一格一件。
     Trinket,
+    /// 护甲槽，一格一件（头盔、胸甲、护腿、靴子）。
+    Armor,
     /// 合成成品格，只能取。
     Result,
 }
@@ -136,10 +138,9 @@ impl SlotPanel {
             }
             UiEvent::DoubleClick { shift: false } => {
                 self.drag = None;
-                if let Some(t) = self
-                    .hit()
-                    .filter(|t| !matches!(t.region, Region::Result | Region::Trinket))
-                {
+                if let Some(t) = self.hit().filter(|t| {
+                    !matches!(t.region, Region::Result | Region::Trinket | Region::Armor)
+                }) {
                     if let Some((inv, cur)) = ctx.parts(t.region) {
                         collect_to_cursor(reg, inv, cur);
                         record(&mut self.ops, t, KIND_CLICK, 0, 2);

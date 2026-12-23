@@ -1,5 +1,6 @@
 //! 背包界面的布局：随背带和收纳包变化的格子位置。
 
+use mw_items::armor::ARMOR_SLOTS;
 use mw_items::expand::UPGRADE_SLOTS;
 use mw_items::player::{HOTBAR, PLAYER_SLOTS};
 use mw_items::player_trinkets::TRINKET_SLOTS;
@@ -16,6 +17,8 @@ pub(crate) struct Layout {
     pub window: Rect,
     /// 紧贴主窗口左侧的饰品小窗，只在随身界面有。
     pub trinket_box: Option<Rect>,
+    /// 紧贴主窗口左侧、位于饰品小窗右边的护甲小窗，只在随身界面有。
+    pub armor_box: Option<Rect>,
     /// 挂在最左侧的收纳包小窗。
     pub pack_box: Option<Rect>,
     /// 随身界面里的人物框。
@@ -59,9 +62,12 @@ pub(crate) fn layout(size: (f32, f32), dim: usize, capacity: usize, pack: usize)
     let personal = dim == 2;
     let trinket_w = STEP + 2.0 * PAD;
     let trinket_h = HEAD + TRINKET_SLOTS as f32 * STEP + PAD;
+    let armor_w = STEP + 2.0 * PAD;
+    let armor_h = HEAD + ARMOR_SLOTS as f32 * STEP + PAD;
     let trinket_side = if personal { trinket_w + BOX_GAP } else { 0.0 };
+    let armor_side = if personal { armor_w + BOX_GAP } else { 0.0 };
     let pack_side = if pack > 0 { pack_w + BOX_GAP } else { 0.0 };
-    let side = pack_side + trinket_side;
+    let side = pack_side + trinket_side + armor_side;
     let outer_h = height.max(if pack > 0 { pack_h } else { 0.0 });
     let rect = Rect::new(
         ((size.0 - width - side) / 2.0).floor().max(0.0),
@@ -72,6 +78,8 @@ pub(crate) fn layout(size: (f32, f32), dim: usize, capacity: usize, pack: usize)
     let window = Rect::new(rect.x + side, rect.y, width, height);
     let pack_box = (pack > 0).then(|| Rect::new(rect.x, rect.y, pack_w, pack_h));
     let trinket_box = personal.then(|| Rect::new(rect.x + pack_side, rect.y, trinket_w, trinket_h));
+    let armor_box =
+        personal.then(|| Rect::new(rect.x + pack_side + trinket_side, rect.y, armor_w, armor_h));
     let (x, top) = (window.x + PAD, window.y + HEAD);
     let target = |region, index| Target { region, index };
     let mut slots = Vec::new();
@@ -128,6 +136,11 @@ pub(crate) fn layout(size: (f32, f32), dim: usize, capacity: usize, pack: usize)
             slots.push((r, target(Region::Trinket, i)));
         }
     }
+    if let Some(b) = armor_box {
+        for (i, r) in tight_grid(b.x + PAD, b.y + HEAD, 1, ARMOR_SLOTS).enumerate() {
+            slots.push((r, target(Region::Armor, i)));
+        }
+    }
     if let Some(b) = pack_box {
         for (i, r) in tight_grid(b.x + PAD, b.y + HEAD, PACK_COLS, pack).enumerate() {
             slots.push((r, target(Region::Pack, i)));
@@ -138,6 +151,7 @@ pub(crate) fn layout(size: (f32, f32), dim: usize, capacity: usize, pack: usize)
         window,
         pack_box,
         trinket_box,
+        armor_box,
         figure,
         slots,
         arrow,
@@ -154,7 +168,10 @@ pub fn tallest_panel() -> f32 {
 
 /// 背包扩到最大时，最宽的那个界面的宽度。
 pub fn widest_panel() -> f32 {
-    layout((0.0, 0.0), 3, PLAYER_SLOTS + 3 * 9, 36).rect.w
+    layout((0.0, 0.0), 3, PLAYER_SLOTS + 3 * 9, 36)
+        .rect
+        .w
+        .max(layout((0.0, 0.0), 2, PLAYER_SLOTS + 3 * 9, 36).rect.w)
 }
 
 /// 机器窗口里主背包的行数，至少三行。

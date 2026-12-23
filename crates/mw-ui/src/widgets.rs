@@ -48,9 +48,12 @@ pub(crate) fn count_text(out: &mut DrawList, at: (f32, f32), label: &str, size: 
     out.plain_text(at.0, at.1, label, size, TEXT, Align::Right);
 }
 
-/// 工具耐久条：仅在已损耗且未完全损坏时于格子底部绘制。
+/// 工具与护甲耐久条：仅在已损耗且未完全损坏时于格子底部绘制。
 pub fn durability_bar(out: &mut DrawList, reg: &ItemRegistry, rect: Rect, stack: ItemStack) {
-    let Some((rem, max)) = reg.tool_durability(stack) else {
+    let Some((rem, max)) = reg
+        .tool_durability(stack)
+        .or_else(|| reg.armor_durability(stack))
+    else {
         return;
     };
     if max == 0 || rem >= max {

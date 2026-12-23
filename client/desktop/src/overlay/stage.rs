@@ -26,7 +26,7 @@ pub(super) fn hud_stage(screen: Rect, hotbar: Rect, info: &HudInfo) -> Stage {
         let art = mw_ui::hud::ART * scale;
         let r = vitals_rects(hotbar, scale, art, v, info.hunger.as_ref());
         stage.reserve("hearts", Layer::Hud, to_layout(r.hearts));
-        for (id, rect) in [("hunger", r.hunger), ("air", r.air)] {
+        for (id, rect) in [("armor", r.armor), ("hunger", r.hunger), ("air", r.air)] {
             if let Some(rect) = rect {
                 stage.reserve(id, Layer::Hud, to_layout(rect));
             }

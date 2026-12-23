@@ -44,6 +44,7 @@ impl Containers for Ctx<'_> {
             Region::Off => Some((&mut self.player.off, &mut self.player.cursor)),
             Region::Pack => Some((&mut self.player.pack, &mut self.player.cursor)),
             Region::Trinket => Some((&mut self.player.trinkets, &mut self.player.cursor)),
+            Region::Armor => Some((&mut self.player.armor, &mut self.player.cursor)),
             _ => None,
         }
     }
@@ -59,16 +60,23 @@ impl Containers for Ctx<'_> {
             Region::Back => self.player.back_allows(self.reg, item),
             Region::Pack => self.player.pack_allows(self.reg, item),
             Region::Trinket => self.player.trinket_allows(self.reg, t.index, item),
+            Region::Armor => self.player.armor_allows(self.reg, t.index, item),
             _ => true,
         }
     }
 
     fn click_slot(&mut self, reg: &ItemRegistry, t: Target) -> bool {
-        if t.region != Region::Trinket {
-            return false;
+        match t.region {
+            Region::Trinket => {
+                self.player.click_trinket(reg, t.index);
+                true
+            }
+            Region::Armor => {
+                self.player.click_armor(reg, t.index);
+                true
+            }
+            _ => false,
         }
-        self.player.click_trinket(reg, t.index);
-        true
     }
 
     fn changed(&mut self) {
@@ -78,7 +86,10 @@ impl Containers for Ctx<'_> {
     fn quick_move(&mut self, reg: &ItemRegistry, t: Target) {
         match t.region {
             Region::Player => {
-                if self.player.equip(reg, t.index) || self.player.wear_trinket(reg, t.index) {
+                if self.player.equip(reg, t.index)
+                    || self.player.wear_armor(reg, t.index)
+                    || self.player.wear_trinket(reg, t.index)
+                {
                     return;
                 }
                 let to = if t.index < HOTBAR {
@@ -101,6 +112,7 @@ impl Containers for Ctx<'_> {
                 }
             }
             Region::Trinket => self.player.unequip_trinket(reg, t.index),
+            Region::Armor => self.player.unequip_armor(reg, t.index),
             Region::Grid => {
                 if let Some(s) = self.player.grid.get(t.index) {
                     let rest = self.player.inv.insert(reg, s);
