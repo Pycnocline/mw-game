@@ -1,6 +1,7 @@
 //! 研究系统只读视图与事件定义。
 
 use mw_research::Pause;
+use mw_runtime::Coord;
 
 /// 单个研究节点完成后向同刻后续阶段发出的解锁事件。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -65,7 +66,7 @@ pub struct ResearchSnapshot {
     /// 已完成研究的名称，顺序同 `done`。
     pub done_names: Vec<String>,
     /// 研究看板方块的位置，按坐标排序。
-    pub terminals: Vec<[i32; 3]>,
+    pub terminals: Vec<[Coord; 3]>,
     /// 还没研究完成、因而不能放置的物品名（研究表里的 `place.<物品名>`）。
     pub locked_places: Vec<String>,
 }

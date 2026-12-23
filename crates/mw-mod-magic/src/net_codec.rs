@@ -21,13 +21,12 @@ pub(crate) const NO_CHEST: u8 = 4;
 const NONE: u8 = 254;
 
 fn put_pos(out: &mut Vec<u8>, p: BlockPos) {
-    for v in [p.x, p.y, p.z] {
-        out.extend(v.to_le_bytes());
-    }
+    mw_runtime::put3(out, [p.x, p.y, p.z]);
 }
 
-fn get_pos(r: &mut Reader<'_>) -> Result<BlockPos, String> {
-    Ok(BlockPos::new(r.i32()?, r.i32()?, r.i32()?))
+pub(crate) fn get_pos(r: &mut Reader<'_>) -> Result<BlockPos, String> {
+    let [x, y, z] = mw_runtime::take3(&mut r.0).map_err(|e| e.to_string())?;
+    Ok(BlockPos::new(x, y, z))
 }
 
 fn kind_code(k: PortKind) -> u8 {

@@ -51,9 +51,7 @@ pub(crate) fn save_state(sys: &ResearchSystem) -> Vec<u8> {
     }
     w.u32(sys.terminals.len() as u32);
     for pos in &sys.terminals {
-        for &v in pos {
-            w.u32(v as u32);
-        }
+        w.coords(*pos);
     }
     w.finish()
 }
@@ -114,7 +112,7 @@ pub(crate) fn restore_state(
     let t_len = r.u32()? as usize;
     let mut terminals = BTreeSet::new();
     for _ in 0..t_len {
-        terminals.insert([r.u32()? as i32, r.u32()? as i32, r.u32()? as i32]);
+        terminals.insert(r.coords()?);
     }
     if !r.is_empty() {
         return Err("研究存档存在多余字节".into());

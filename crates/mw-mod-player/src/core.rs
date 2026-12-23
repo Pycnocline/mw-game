@@ -1,6 +1,7 @@
 //! 单个玩家的权威状态与全体玩家的状态表。
 
 use mw_items::{ItemRegistry, PlayerInv, PlayerProgress, RecipeRegistry};
+use mw_runtime::Coord;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -63,7 +64,7 @@ pub struct Respawn {
     /// 重生的脚底位置。
     pub pos: [f64; 3],
     /// 绑定床的方块坐标。
-    pub bed: Option<[i32; 3]>,
+    pub bed: Option<[Coord; 3]>,
 }
 
 /// 一名玩家由本域独占的状态。

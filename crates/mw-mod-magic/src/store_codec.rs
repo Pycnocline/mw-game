@@ -84,9 +84,6 @@ impl Reader<'_> {
     pub(crate) fn u32(&mut self) -> Result<u32, String> {
         Ok(u32::from_le_bytes(self.take(4)?.try_into().unwrap()))
     }
-    pub(crate) fn i32(&mut self) -> Result<i32, String> {
-        Ok(i32::from_le_bytes(self.take(4)?.try_into().unwrap()))
-    }
     pub(crate) fn amounts(&mut self) -> Result<Amounts, String> {
         let mut a = Amounts::new();
         for _ in 0..self.u8()? {

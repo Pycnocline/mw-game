@@ -3,6 +3,7 @@
 use crate::net::EssenceNet;
 use crate::net_port::PortKind;
 use crate::tuning::LINK_RANGE;
+use mw_runtime::delta3;
 use mw_runtime::sites::parse;
 use mw_runtime::BlockPos;
 
@@ -22,9 +23,9 @@ impl EssenceNet {
         if !self.terminals.contains_key(&to) {
             return Err("那里没有存储终端".into());
         }
-        let far = [pos.x - to.x, pos.y - to.y, pos.z - to.z]
+        let far = delta3([pos.x, pos.y, pos.z], [to.x, to.y, to.z])
             .iter()
-            .any(|d| d.abs() > LINK_RANGE);
+            .any(|d| d.unsigned_abs() > LINK_RANGE as u32);
         if far {
             return Err(format!("超出连线距离（{LINK_RANGE} 格）"));
         }

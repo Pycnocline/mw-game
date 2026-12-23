@@ -5,13 +5,13 @@ use crate::system::{
     ThermalSystem, TurbineUnit,
 };
 use crate::{ThermalGenerated, ThermalSnapshot, THERMAL_ID};
-use mw_runtime::{step_shards, Context, RegionId, Shard, Stage, System, Wake};
+use mw_runtime::{step_shards, Context, Coord, RegionId, Shard, Stage, System, Wake};
 use std::collections::BTreeMap;
 
 /// 按设备编号每 16 台划为一个同区簇。
 pub fn cluster_region(id: u32) -> RegionId {
     RegionId {
-        x: (id / 16) as i32,
+        x: (id / 16) as Coord,
         z: 0,
     }
 }

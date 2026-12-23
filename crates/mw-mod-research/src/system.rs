@@ -2,6 +2,7 @@
 
 use crate::{codec, commands, RESEARCH_ID};
 use mw_research::{BenchInput, Lab, Pause, ResearchGraph};
+use mw_runtime::Coord;
 use mw_runtime::{Context, Stage, System, Wake};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -21,7 +22,7 @@ pub struct ResearchSystem {
     /// `compute_feed` 中完成、等下一次推进发布的解锁事件。
     pub(crate) finished: Vec<ResearchUnlocked>,
     /// 研究看板方块的位置。
-    pub(crate) terminals: BTreeSet<[i32; 3]>,
+    pub(crate) terminals: BTreeSet<[Coord; 3]>,
     pub(crate) dirty: bool,
 }
 

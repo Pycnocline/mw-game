@@ -93,7 +93,7 @@ pub(crate) fn write_respawn(w: &mut Writer, rp: &Respawn) {
             w.u8(0);
         }
         Some(b) => {
-            w.u8(1).i32(b[0]).i32(b[1]).i32(b[2]);
+            w.u8(1).coords(b);
         }
     }
 }
@@ -105,7 +105,7 @@ pub(crate) fn read_respawn(r: &mut Reader<'_>) -> Result<Respawn, String> {
     }
     let bed = match r.u8()? {
         0 => None,
-        1 => Some([r.i32()?, r.i32()?, r.i32()?]),
+        1 => Some(r.coords()?),
         _ => return Err("床标记无效".into()),
     };
     Ok(Respawn { pos, bed })

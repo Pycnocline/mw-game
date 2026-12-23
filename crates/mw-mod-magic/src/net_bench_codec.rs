@@ -1,10 +1,10 @@
 //! 自动工作台的存档编码。
 
 use crate::net_bench::{Bench, BenchStage, Recipe};
+use crate::net_codec::get_pos;
 use crate::net_codec::NO_CHEST;
 use crate::store_codec::{put_amounts, Reader};
 use mw_magic::magic_essence_network_storage_later::ExtractPattern;
-use mw_runtime::BlockPos;
 
 fn put_str(out: &mut Vec<u8>, s: &str) {
     out.extend((s.len() as u16).to_le_bytes());
@@ -92,7 +92,7 @@ pub(crate) fn decode_bench(bytes: &[u8], version: u8) -> Result<Bench, String> {
     let mut r = Reader(bytes);
     let mut b = Bench::default();
     if r.u8()? == 1 {
-        b.link = Some(BlockPos::new(r.i32()?, r.i32()?, r.i32()?));
+        b.link = Some(get_pos(&mut r)?);
     }
     b.need = r.amounts()?;
     if r.u8()? == 1 {
@@ -118,7 +118,7 @@ pub(crate) fn decode_bench(bytes: &[u8], version: u8) -> Result<Bench, String> {
     if version > NO_CHEST {
         b.held = r.amounts()?;
         if r.u8()? == 1 {
-            b.chest = Some(BlockPos::new(r.i32()?, r.i32()?, r.i32()?));
+            b.chest = Some(get_pos(&mut r)?);
         }
         if r.u8()? == 1 {
             let output = get_item(&mut r)?;

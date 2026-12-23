@@ -1,6 +1,7 @@
 //! 谐质管网与泵的契约。期望值手算：泵与每段管每整秒至多 20 谐。
 
 use mw_mod_magic::{Dir, EssenceNet, EssenceStoreModule, NetView, STORE_ID};
+use mw_runtime::{coord, Coord};
 use mw_runtime::{BlockPos, ModuleSet, RawCmd, System, World, WorldConfig};
 
 struct Rig {
@@ -41,7 +42,7 @@ impl Rig {
         self.w.snapshot::<NetView>().unwrap().1.clone()
     }
     fn tank(&self, x: i32, z: i32) -> u32 {
-        self.view().tanks[&BlockPos::new(x, 0, z)]
+        self.view().tanks[&BlockPos::new(coord(x), 0, coord(z))]
             .held
             .values()
             .sum()
@@ -108,4 +109,27 @@ fn pipes_and_pumps_survive_save_and_restore() {
     let back = EssenceNet::default().restore(1, &sys.save()).unwrap();
     assert_eq!(back.view(), sys.view());
     assert_eq!(back.view().pumps[&BlockPos::new(1, 0, 0)], Dir::Up);
+}
+
+#[test]
+fn pipe_line_at_the_end_of_the_coordinate_range_runs_and_reloads() {
+    // 同一条直线整体平移到坐标类型的上端，结果与原点处一致。
+    let base = Coord::MAX - 5;
+    let mut r = Rig::new();
+    let at = |x: Coord| format!("{} 0 {}", base + x, Coord::MIN);
+    r.ok(&format!("place {} tank_dense", at(0)));
+    r.ok(&format!("place {} pump", at(1)));
+    for x in 2..5 {
+        r.ok(&format!("place {} pipe", at(x)));
+    }
+    r.ok(&format!("place {} tank_reinforced", at(5)));
+    r.ok(&format!("fill {} rigid 500", at(0)));
+    r.run(1000);
+    let pos = BlockPos::new(base + 5, 0, Coord::MIN);
+    assert_eq!(r.view().tanks[&pos].held.values().sum::<u32>(), 20);
+    let mut sys = EssenceNet::default();
+    sys.command(0, format!("place {} pipe", at(2)).as_bytes())
+        .unwrap();
+    let back = EssenceNet::default().restore(1, &sys.save()).unwrap();
+    assert_eq!(back.view(), sys.view());
 }

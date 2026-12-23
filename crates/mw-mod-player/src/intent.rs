@@ -1,6 +1,7 @@
 //! 域意图：由操作表生成的纯数据。
 
 use crate::{Mode, Pose};
+use mw_runtime::Coord;
 use mw_runtime::ResKey;
 
 /// 背包槽位操作的种类。槽号都指当前模式背包的主背包格（前 9 格为快捷栏）。
@@ -164,7 +165,7 @@ pub enum Op {
         /// 重生的脚底位置。
         pos: [f64; 3],
         /// 绑定床的方块坐标。
-        bed: Option<[i32; 3]>,
+        bed: Option<[Coord; 3]>,
     },
     /// 写入权威位姿，移动校验由调用方负责。
     SetPose(Pose),

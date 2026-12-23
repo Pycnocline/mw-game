@@ -6,6 +6,7 @@ use crate::net_tank::Tank;
 use crate::store_codec::parse_kind;
 use mw_magic::magic_essence_network_storage::Kind;
 use mw_magic::magic_essence_network_storage_later::{Pump, PORT_PER_S};
+use mw_runtime::coord;
 use mw_runtime::BlockPos;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -59,9 +60,9 @@ impl Dir {
             Self::North => (0, 0, -1),
         };
         BlockPos::new(
-            p.x.saturating_add(x * sign),
-            p.y.saturating_add(y * sign),
-            p.z.saturating_add(z * sign),
+            p.x.saturating_add(coord(x * sign)),
+            p.y.saturating_add(coord(y * sign)),
+            p.z.saturating_add(coord(z * sign)),
         )
     }
 }

@@ -1,6 +1,7 @@
 //! 谐罐与端口接罐的契约。期望值手算：谐罐 64 / 256 / 1,024，端口每整秒至多 20 谐。
 
 use mw_mod_magic::{EssenceStoreModule, NetView, TankKind, STORE_ID};
+use mw_runtime::coord;
 use mw_runtime::{BlockPos, ModuleSet, RawCmd, World, WorldConfig};
 
 struct Rig {
@@ -47,7 +48,7 @@ impl Rig {
     }
     /// 放在 (x,0,1) 的谐罐存量。
     fn tank(&self, x: i32) -> u32 {
-        self.view().tanks[&BlockPos::new(x, 0, 1)]
+        self.view().tanks[&BlockPos::new(coord(x), 0, 1)]
             .held
             .values()
             .sum()
