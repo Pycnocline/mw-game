@@ -59,8 +59,11 @@ impl VoxelGame {
             }
         }
         let factory = self.dim.simulation.state().factory.as_ref();
-        if let (Some(yard), Some(factory)) = (self.dim.spaces.yard.as_mut(), factory) {
-            yard.fleet.energize(|at| factory.motor_share(at));
+        if let Some(yard) = self.dim.spaces.yard.as_mut() {
+            yard.meter.docked = links;
+            if let Some(factory) = factory {
+                yard.fleet.energize(|at| factory.motor_share(at));
+            }
         }
     }
 }

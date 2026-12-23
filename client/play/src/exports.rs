@@ -51,7 +51,7 @@ pub use crate::remote_life::{RemoteActor, RemoteDrop};
 pub use crate::saving_meta::SaveNotice;
 pub use crate::sculpt::{RemoteSculpt, SculptBrushRequest, SculptRequest};
 pub use crate::spaces::{
-    Craft, Dash, DashHint, DeckPose, RemoteDecks, RingPlan, RingReadout, RingSpinMode,
+    Craft, Dash, DashHint, DeckPose, Gauge, RemoteDecks, RingPlan, RingReadout, RingSpinMode,
     SpaceBlockAction, SpaceBlockCue, Stance,
 };
 pub use crate::survival::{Bindings, Hand, Mode, Survival};

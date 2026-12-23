@@ -7,7 +7,7 @@ use crate::authority::terrain::bulk::{group, ChunkEdits};
 use crate::authority::terrain::{TerrainEvent, TerrainSnapshot, TERRAIN_ID};
 use crate::authority::writers;
 use anyhow::{anyhow, Context, Result};
-use mw_fleet::{Catalog, Controls, Fleet, Lost, Moved, Place, SpaceKey, Tune};
+use mw_fleet::{Catalog, Controls, Docked, Fleet, Lost, Moved, Place, SpaceKey, Tune};
 use mw_runtime::action::ResKey;
 use mw_session::PlayerId;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, World, AIR};
@@ -34,6 +34,8 @@ pub(in crate::authority) struct Yard {
     pub(in crate::authority) catalog: Catalog,
     pub(in crate::authority) drivers: BTreeMap<SpaceKey, Driver>,
     pub(super) loose_keys: BTreeSet<SpaceKey>,
+    /// 此刻对上的对接口，给司机看。货的在每个搬运周期更新，电的在每次推进工厂后更新。
+    pub(in crate::authority) docked: Docked,
     /// 地形流水读到第几条。
     seen: Option<u64>,
 }
@@ -78,6 +80,7 @@ impl Yard {
             catalog: catalog(names)?,
             drivers: BTreeMap::new(),
             loose_keys: BTreeSet::new(),
+            docked: Docked::default(),
             seen: None,
         })
     }

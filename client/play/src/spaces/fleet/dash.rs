@@ -1,7 +1,7 @@
 //! 仪表盘：坐着的这辆是哪一类，多快、离地多高，飞机该加速还是该抬头。
 use super::Yard;
 use crate::game::VoxelGame;
-use mw_fleet::{ENVELOPE, ROTOR, WHEEL, WING};
+use mw_fleet::{Docked, Gauge, ENVELOPE, ROTOR, WHEEL, WING};
 use mw_motion::Pose;
 use mw_space_store::{SpaceKey, Spaces};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry};
@@ -36,6 +36,9 @@ pub enum DashHint {
     PullUp,
 }
 
+/// 电动机缺电多久才提示，毫秒。刚按下油门时电还没分到，不算。
+const WEAK_AFTER: u64 = 500;
+
 /// 坐着时屏幕上显示的数。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Dash {
@@ -47,6 +50,20 @@ pub struct Dash {
     pub height: Option<f32>,
     /// 起飞前的提示，只有飞机有。
     pub hint: Option<DashHint>,
+    /// 对接上了没有，电够不够。`power` 只在缺电有一会儿时才有。
+    pub gauge: Gauge,
+}
+
+/// 对接和用电的读数。
+#[derive(Default)]
+pub(super) struct Meter {
+    /// 单机此刻对上的口。
+    pub docked: Docked,
+    /// 联机时服务端说的状况。
+    pub told: Option<Gauge>,
+    now: Gauge,
+    /// 从哪一刻起缺电，毫秒。
+    weak: Option<u64>,
 }
 
 /// 上次看过的种类，不用每帧数一遍方块。
@@ -58,6 +75,19 @@ pub(super) struct Kind {
 }
 
 impl Yard {
+    /// 更新坐着的这辆的对接和用电状况。
+    pub(super) fn read_gauge(&mut self, key: SpaceKey, now_ms: u64) {
+        let m = &mut self.meter;
+        let mut now = m.told.unwrap_or_else(|| self.fleet.gauge(key, &m.docked));
+        m.weak = match now.power {
+            Some(0..100) => m.weak.or(Some(now_ms)),
+            _ => None,
+        };
+        let long = |since: u64| now_ms.saturating_sub(since) >= WEAK_AFTER;
+        now.power = now.power.filter(|_| m.weak.is_some_and(long));
+        m.now = now;
+    }
+
     /// 记下坐着的这辆是哪一类。
     pub(super) fn know_craft(&mut self, spaces: &Spaces, key: SpaceKey) {
         self.craft.age += 1;
@@ -105,6 +135,7 @@ impl VoxelGame {
             speed,
             height,
             hint,
+            gauge: yard.meter.now,
         })
     }
 

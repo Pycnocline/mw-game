@@ -56,7 +56,9 @@ fn answer(st: &mut AuthorityState, ticket: &[u8; 32], ask: &VehicleAsk) -> Resul
     if let Some(controls) = ask.controls {
         yard.steer(player, controls, now_ms);
     }
-    frame.driving = yard.driven_by(player).map(|k| k.0);
+    let driving = yard.driven_by(player);
+    frame.driving = driving.map(|k| k.0);
+    frame.gauge = driving.map_or_else(Default::default, |k| yard.fleet.gauge(k, &yard.docked));
     let known: BTreeMap<u32, u64> = ask.known.iter().copied().collect();
     let mut near: Vec<_> = yard
         .fleet

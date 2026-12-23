@@ -1,4 +1,5 @@
 //! 服务端告诉客户端的载具样子。字节格式归联机层，这里只有内容。
+use crate::gauge::Gauge;
 use crate::heading::Heading;
 use mw_motion::Pose;
 use mw_vehicle::Controls;
@@ -21,6 +22,8 @@ pub struct VehicleFrame {
     pub dim: String,
     /// 自己正在开哪辆。
     pub driving: Option<u32>,
+    /// 自己开的那辆的对接和用电状况；没在开就是空的。
+    pub gauge: Gauge,
     /// 上一条载具命令为什么没成。
     pub told: Option<String>,
     /// 由近到远。

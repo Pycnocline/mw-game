@@ -1,6 +1,8 @@
 //! 载具查询的字节格式，全部小端。长度先于分配核对，多余的字节一律拒绝。
 use anyhow::{anyhow, ensure, Result};
-use mw_fleet::{Controls, Heading, VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView, MOST};
+use mw_fleet::{
+    Controls, Gauge, Heading, VehicleAsk, VehicleBlocks, VehicleFrame, VehicleView, MOST,
+};
 use mw_motion::{Pose, Quat};
 use mw_save::{Reader, Writer};
 use mw_space_store::Space;
@@ -91,6 +93,13 @@ pub(super) fn encode_frame(f: &VehicleFrame) -> Vec<u8> {
     option(&mut w, f.driving, |w, v| {
         w.u32(v);
     });
+    let g = f.gauge;
+    let lit = [g.loads, g.unloads, g.plugged];
+    let bits = lit.iter().enumerate().map(|(i, &on)| u8::from(on) << i);
+    w.u8(bits.sum());
+    option(&mut w, g.power, |w, p| {
+        w.u8(p);
+    });
     option(&mut w, f.told.as_deref(), |w, v| {
         let mut end = v.len().min(MAX_TOLD);
         while !v.is_char_boundary(end) {
@@ -146,6 +155,7 @@ fn read_frame(bytes: &[u8]) -> Result<VehicleFrame, String> {
     if flag(&mut r)? {
         f.driving = Some(r.u32()?);
     }
+    f.gauge = read_gauge(&mut r)?;
     if flag(&mut r)? {
         f.told = Some(r.str()?.to_owned());
     }
@@ -154,6 +164,23 @@ fn read_frame(bytes: &[u8]) -> Result<VehicleFrame, String> {
     }
     end(&r)?;
     Ok(f)
+}
+
+fn read_gauge(r: &mut Reader<'_>) -> Result<Gauge, String> {
+    let bits = r.u8()?;
+    if bits > 7 {
+        return Err("对接状况不认识".into());
+    }
+    let power = if flag(r)? { Some(r.u8()?) } else { None };
+    if power.is_some_and(|p| p > 100) {
+        return Err("电量超过百分之百".into());
+    }
+    Ok(Gauge {
+        loads: bits & 1 != 0,
+        unloads: bits & 2 != 0,
+        plugged: bits & 4 != 0,
+        power,
+    })
 }
 
 fn read_view(r: &mut Reader<'_>) -> Result<VehicleView, String> {
@@ -244,3 +271,6 @@ fn end(r: &Reader<'_>) -> Result<(), String> {
         .then_some(())
         .ok_or_else(|| "后面还有多余的字节".into())
 }
+
+#[cfg(test)]
+mod tests;

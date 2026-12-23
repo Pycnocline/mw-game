@@ -28,6 +28,7 @@ impl AuthorityState {
             self.commit_decks(None, &Default::default(), Vec::new())?;
         }
         if let (Some(yard), Some(host)) = (self.decks.yard.as_mut(), self.factory.as_ref()) {
+            yard.docked.power = met;
             yard.fleet.energize(|at| host.state().motor_share(at));
         }
         Ok(())

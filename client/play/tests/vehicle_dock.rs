@@ -68,6 +68,10 @@ fn a_parked_truck_unloads_and_loads_at_the_station() {
     assert_eq!(left, 50, "还是普通方块时不对接");
 
     let key = y.game.launch_vehicle(CORE).expect("出发");
+    // 刚出发车身要弹一下，停稳才对得上。
+    y.run(&idle(), 60 * 2);
+    let gauge = y.game.vehicle_dash().expect("坐着").gauge;
+    assert!(gauge.loads && gauge.unloads && !gauge.plugged, "{gauge:?}");
     y.game.leave_vehicle();
     y.run(&idle(), 60 * 4);
     assert_eq!(count(&mut y, pouch(key, IN)), 50, "没有装上车");

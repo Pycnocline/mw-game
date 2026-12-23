@@ -1,8 +1,28 @@
 //! 坐在载具上时屏幕下方的几行字：起飞提示、速度和高度、这辆的按键。
 use super::Play;
-use mw_play::{Craft, DashHint};
+use mw_play::{Craft, DashHint, Gauge};
 use mw_ui::i18n::{tr, tr_args};
 use mw_ui::Action;
+
+/// 电动机电不够时的一行。
+fn power_line(gauge: Gauge) -> Option<String> {
+    Some(match gauge.power? {
+        0 => tr("desk.dash.no_power").to_owned(),
+        share => tr_args("desk.dash.low_power", &[("share", &share.to_string())]),
+    })
+}
+
+/// 对接上了的一行：在装货、卸货还是通着电。
+fn dock_line(gauge: Gauge) -> Option<String> {
+    let parts = [
+        (gauge.loads, "desk.dash.dock_loads"),
+        (gauge.unloads, "desk.dash.dock_unloads"),
+        (gauge.plugged, "desk.dash.dock_power"),
+    ];
+    let lit: Vec<_> = parts.iter().filter(|p| p.0).map(|p| tr(p.1)).collect();
+    let what = lit.join(" · ");
+    (!lit.is_empty()).then(|| tr_args("desk.dash.docked", &[("what", &what)]))
+}
 
 impl Play {
     /// 没坐在载具上时是空的。
@@ -27,6 +47,8 @@ impl Play {
                 ),
             });
         }
+        lines.extend(power_line(dash.gauge));
+        lines.extend(dock_line(dash.gauge));
         let speed = format!("{:.0}", dash.speed);
         lines.push(match dash.height {
             Some(h) => tr_args(

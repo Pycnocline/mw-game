@@ -87,6 +87,8 @@ async fn a_truck_loads_and_unloads_until_it_drives_away() -> Result<()> {
     me.send(0, 0, CORE).await?;
     let car = me.look(None).await?.vehicles[0].clone();
     me.drive(&car, 0.0, 80).await?;
+    let gauge = me.look(None).await?.gauge;
+    assert!(gauge.loads && gauge.unloads && !gauge.plugged, "{gauge:?}");
     let [out, got, unloaded, left] = all(&me, &car).await?;
     assert_eq!((out, unloaded), (0, 40), "没有卸完");
     assert!(got > 0 && left > 0, "正装到一半：{got} {left}");
@@ -107,6 +109,7 @@ async fn a_truck_loads_and_unloads_until_it_drives_away() -> Result<()> {
     assert!(away[1] < 300, "开走前就装完了");
     me.drive(&car, 0.0, 40).await?;
     assert_eq!(all(&me, &car).await?, away);
+    assert_eq!(me.look(None).await?.gauge, Default::default(), "开走就断开");
     assert_eq!(away[1] + away[3], 300);
     me.up.handle.abort();
     Ok(())

@@ -109,7 +109,10 @@ fn a_motor_runs_on_the_battery_and_stops_without_it() {
     y.run(&idle(), 60);
     assert_eq!(stored(&mut y, key), full, "松着油门不用电");
 
+    let power = |y: &Yard| y.game.vehicle_dash().expect("坐着").gauge.power;
+    assert_eq!(power(&y), None, "松着油门不提示");
     let far = drive(&mut y, key, 60);
+    assert_eq!(power(&y), None, "电够用不提示");
     let left = stored(&mut y, key);
     assert!(far > 2.0, "没有开动：{far}");
     let used = full - left;
@@ -121,6 +124,7 @@ fn a_motor_runs_on_the_battery_and_stops_without_it() {
     y.run(&brake(), 60 * 2);
     let stuck = drive(&mut y, key, 60);
     assert!(stuck < 0.3, "没电还在走：{stuck}");
+    assert_eq!(power(&y), Some(0), "按着油门没电要提示");
     close(dir, y);
 }
 
@@ -130,6 +134,8 @@ fn a_station_charges_a_parked_car_until_the_plug_is_gone() {
     station(&mut y);
     y.run(&idle(), 60);
     let key = y.game.launch_vehicle(CORE).expect("出发");
+    y.run(&idle(), 60 * 2);
+    assert!(y.game.vehicle_dash().expect("坐着").gauge.plugged);
     y.game.leave_vehicle();
     y.run(&idle(), 60 * 3);
     let first = stored(&mut y, key);

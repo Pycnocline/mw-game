@@ -74,6 +74,7 @@ impl VoxelGame {
             &|name| registry.lookup(name),
         );
         yard.online.playback.show(&mut yard.fleet, 0.0);
+        yard.meter.told = Some(frame.gauge);
         let told = frame.driving.map(SpaceKey);
         if yard.online.left != told {
             yard.online.left = None;
@@ -113,13 +114,15 @@ impl VoxelGame {
         self.check_driver(&mut input);
         self.click_core(&mut input, notices);
         self.use_kit(&mut input, survival, notices);
+        let mut now_ms = 0;
         if let Some(yard) = self.dim.spaces.yard.as_mut() {
             yard.online.levers = yard.take_levers(&mut input);
             yard.online.playback.show(&mut yard.fleet, dt);
             yard.online.clock_ms += f64::from(dt.max(0.0)) * 1000.0;
-            yard.turn_blades(yard.online.clock_ms as u64);
+            now_ms = yard.online.clock_ms as u64;
+            yard.turn_blades(now_ms);
         }
-        self.follow_seat();
+        self.follow_seat(now_ms);
         input
     }
 

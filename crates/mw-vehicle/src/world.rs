@@ -141,6 +141,12 @@ impl World {
         }
     }
 
+    /// 电动机此刻分到的电，折合几台供足。
+    #[must_use]
+    pub fn current(&self, id: CraftId) -> f32 {
+        self.crafts.get(&id).map_or(0.0, |c| c.current)
+    }
+
     /// 存档时除了格子和姿态还要存的东西。
     #[must_use]
     pub fn memory(&self, id: CraftId) -> Option<Memory> {

@@ -104,6 +104,8 @@ async fn a_motor_car_uses_station_power_then_its_own() -> Result<()> {
     me.drive(&car, 0.0, 100).await?;
     let first = made(&me, mill).await?;
     assert!(first > 0, "车上的机器没有用上站台的电");
+    let gauge = me.look(None).await?.gauge;
+    assert!(gauge.plugged && gauge.power.is_none(), "{gauge:?}");
     crash(me.up).await;
     let mut me = Me::join(&dir, &id, 1000).await?;
     me.ticks(2)?;
@@ -121,6 +123,8 @@ async fn a_motor_car_uses_station_power_then_its_own() -> Result<()> {
     let stuck = go(&mut me, &car, 40).await?;
     assert!(stuck < 0.3, "没电还在走：{left} {stuck}");
     assert_eq!(made(&me, mill).await?, gone);
+    let gauge = me.look(None).await?.gauge;
+    assert_eq!((gauge.plugged, gauge.power), (false, Some(0)));
     // 加上煤就能接着开。
     coal(&mut me, pouch(&car, ENGINE)?, 1, 4).await?;
     let far = go(&mut me, &car, 20).await?;
