@@ -28,6 +28,8 @@ fn sky_toward(dir: vec3<f32>) -> vec3<f32> {
     let cool = 1. - smoothstep(-0.13, -0.02, day.sun.y);
     // 刚入夜时眼睛还没全暗下来，天比深夜亮。
     open = mix(open, level * NIGHT_BLUE, 0.85 * cool) * mix(1., 0.8, cool) * (1. + (0.9 + 1.2 * exp(-up / 0.10)) * cool * smoothstep(-0.30, -0.12, day.sun.y));
+    // 只压高处；天边那片金黄照旧。
+    open *= mix(vec3(1.), DUSK_SLATE, golden() * smoothstep(0.04, 0.26, up));
     let grey = sky_on(vec3(0., 1., 0.)) * (1.0 + 0.45 * up);
     return mix(open, grey, 0.96 * day.cloud.w);
 }
@@ -45,11 +47,16 @@ fn golden() -> f32 {
     return (1. - smoothstep(0.12, 0.40, g.sun.y)) * smoothstep(0., 0.05, g.sun.y) * day.sun_light.w * (1. - day.cloud.w) * smoothstep(0.5, 0.95, day.blush.g);
 }
 
+// 金色傍晚薄云的亮度，偏黄：不压蓝就会和背后的天混成粉紫。
+const SHEET_GOLD = vec3(0.58, 0.60, 0.20);
+// 金色傍晚的天空乘上它，压住霞光混出来的紫，蓝天显得灰一点、冷一点。
+const DUSK_SLATE = vec3(0.62, 0.84, 0.86);
+
 // 高处的薄云比积云亮几成。金色的傍晚压暗，让积云的金边做主；天边烧红时它才是主角，更亮更橙。
 fn sheet_light() -> vec3<f32> {
     let low = (1. - smoothstep(0.12, 0.40, g.sun.y)) * day.sun_light.w;
     let red = 1. - smoothstep(0.5, 0.95, day.blush.g);
-    return mix(vec3(1.), mix(vec3(0.6), vec3(1.25, 1.36, 1.05), red), low);
+    return mix(vec3(1.), mix(SHEET_GOLD, vec3(1.25, 1.36, 1.05), red), low);
 }
 
 // 太阳周围那圈光比照到地面的更黄。
