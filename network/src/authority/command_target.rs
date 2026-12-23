@@ -9,9 +9,10 @@ pub(super) fn chunk_of_block(pos: &[i32; 3]) -> ChunkPos {
 }
 
 impl AuthorityCommand {
-    /// 作用在载具里的箱子。它记在世界不会载入的远处坐标，没有区块可取，也不按区块核对权限。
+    /// 作用在载具里的箱子或机器。它记在世界不会载入的远处坐标，没有区块可取，也不按区块核对权限。
     pub fn in_craft(&self) -> bool {
-        let Self::Container { pos: [x, y, z], .. } = *self else {
+        let (Self::Container { pos: [x, y, z], .. } | Self::Factory { pos: [x, y, z], .. }) = *self
+        else {
             return false;
         };
         mw_fleet::pocketed(mw_world::BlockPos::new(x, y, z)).is_some()

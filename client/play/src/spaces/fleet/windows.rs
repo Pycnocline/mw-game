@@ -43,7 +43,8 @@ impl VoxelGame {
             state
                 .and_then(|s| s.base.chests.pocket_chest(at, block))
                 .map(|_| Opened::Chest(at))
-        } else if self.works_at(at) && self.registry.def(block).is_some_and(|d| d.usable) {
+        } else if self.machine_opens(key, cell, at) {
+            // 联机时先开口问服务端，不能在车上打开的由它说。
             Some(Opened::Machine(at))
         } else {
             let idle = self.registry.def(block).is_some_and(|d| d.usable);
@@ -55,6 +56,20 @@ impl VoxelGame {
         };
         self.dim.spaces.opened = opened;
         opened.is_some()
+    }
+
+    /// 这一格是不是能打开窗口的机器。联机时本机不知道哪些在转，除了载具核心和环上的都算。
+    fn machine_opens(&self, key: SpaceKey, cell: BlockPos, at: BlockPos) -> bool {
+        let block = self.space_block(key, cell);
+        let usable = block.is_some_and(|b| self.registry.is_usable(b));
+        let core = yard_core(self, key);
+        let asks = self.remote_life.is_some() && core.is_some_and(|c| c != cell);
+        usable && (self.works_at(at) || asks)
+    }
+
+    /// 窗口坐标是不是在载具或大环上。
+    pub fn is_aboard(&self, at: BlockPos) -> bool {
+        pocketed(at).is_some()
     }
 
     /// 把载具上打开的窗口填进这一帧的结果。

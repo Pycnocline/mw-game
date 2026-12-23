@@ -11,23 +11,25 @@ mod journal;
 mod ring_edit;
 #[cfg(test)]
 mod ring_edit_tests;
+mod running;
 mod seat;
+mod store;
 mod strays;
 #[cfg(test)]
 mod tests;
+mod works;
 mod yard;
 
-use anyhow::{anyhow, Result};
+use super::wildlife::PhysicsBlocks;
 use journal::Delta;
-use mw_forge_ring::{decode_owner, Forge, Owner};
+use mw_forge_ring::{Forge, Owner};
 use mw_motion::Time;
 use mw_ring::Cell;
-use mw_save::StateStore;
 use mw_session::PlayerId;
 use mw_space::{Grid, Hold, Placed};
 use mw_space_store::{SaveLedger, Space, SpaceKey, Spaces};
-use mw_space_walk::{decode_ring, ring_shape_of, Ring};
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+use mw_space_walk::{ring_shape_of, Ring};
+use mw_world::{BlockId, BlockPos};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -73,6 +75,11 @@ pub(super) struct Decks {
     strays: strays::Strays,
     /// 断线或重启前保存的玩家运动状态（含局部坐标、速度与约束）。
     pub(in crate::authority) saved_players: BTreeMap<PlayerId, super::presence::SavedPresence>,
+    /// 已经搬好、等着和方块变化一起进日志的设备内容。
+    works: Vec<works::Work>,
+    running: running::Running,
+    /// 载具上用的方块定义，见 `AuthorityState::deck_blocks`。
+    blocks: Option<Arc<PhysicsBlocks>>,
 }
 
 /// 某一刻的一个附着空间。
@@ -91,68 +98,6 @@ pub(super) enum DeckCell {
 }
 
 impl Decks {
-    /// 读当前作用域的附着空间，没存过就是空的；损坏则拒绝开服，与其他状态域一致。
-    pub(super) fn open(store: &mut dyn StateStore, blocks: &dyn BlockRegistry) -> Result<Self> {
-        let (spaces, ledger, missing) =
-            Spaces::load(store, blocks).map_err(|e| anyhow!("attached spaces: {e}"))?;
-        if !missing.is_empty() {
-            eprintln!("mw-network: attached spaces skip unknown blocks {missing:?}");
-        }
-        let (mut rings, mut owners) = (BTreeMap::new(), BTreeMap::new());
-        // 首尾相接的才是大环，其余是载具，第一次推进时由车队认领。
-        for (key, space) in spaces.iter().filter(|(_, s)| s.wrap().is_some()) {
-            let (ring, _) = decode_ring(space.note())
-                .ok_or_else(|| anyhow!("attached space {}: bad pose", key.0))?;
-            rings.insert(key, ring);
-            owners.extend(decode_owner(space.note()).map(|o| (key, o)));
-        }
-        let rev = match store.read_state(DECKS_DOMAIN)? {
-            Some(bytes) => u64::from_le_bytes(
-                bytes
-                    .as_slice()
-                    .try_into()
-                    .map_err(|_| anyhow!("{DECKS_DOMAIN}: bad revision"))?,
-            ),
-            None => 0,
-        };
-        let saved_players = super::presence::load_saved(store)?;
-        Ok(Self {
-            spaces,
-            logged: rings.keys().copied().collect(),
-            rings,
-            owners,
-            ledger,
-            rev,
-            stamp: 1,
-            saved_players,
-            ..Self::default()
-        })
-    }
-
-    /// 写进与区块同一批次的存档。
-    pub(super) fn save(
-        &mut self,
-        store: &mut dyn StateStore,
-        blocks: &dyn BlockRegistry,
-    ) -> Result<()> {
-        if let Some(yard) = &self.yard {
-            yard.fleet.write_notes(&mut self.spaces);
-        }
-        self.spaces
-            .save(store, &mut self.ledger, blocks)
-            .map_err(|e| anyhow!("attached spaces: {e}"))?;
-        if self.rev > 0 {
-            store.write_state(DECKS_DOMAIN, &self.rev.to_le_bytes())?;
-        }
-        super::presence::save_saved(store, &self.saved_players)?;
-        Ok(())
-    }
-
-    /// 那一批没能提交：下次全部重写。
-    pub(super) fn save_failed(&mut self) {
-        self.ledger = SaveLedger::default();
-    }
-
     /// 方块变化的修订。
     pub(super) fn revision(&self) -> u64 {
         self.rev
@@ -195,9 +140,14 @@ impl Decks {
             .map(|(k, _)| k)
             .collect();
         let mut out = self.ring_deltas();
+        let works = self.take_works();
+        if !works.is_empty() {
+            out.push(Delta::Works(works));
+        }
         self.known.retain(|k, _| {
             let still = keys.binary_search(k).is_ok();
             if !still {
+                self.running.touch(*k);
                 out.push(Delta::Remove(*k));
             }
             still
@@ -216,6 +166,7 @@ impl Decks {
             } else {
                 continue;
             }
+            self.running.touch(key);
             self.known.insert(key, self.stamp);
             self.stamp += 1;
         }

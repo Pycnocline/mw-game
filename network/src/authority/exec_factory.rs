@@ -89,12 +89,28 @@ fn plan(
     if kind == Kind::Upgrade {
         super::exec_upgrade::admit(st, ticket, player, cmd)?;
     }
-    let snap = st.players.snap(player, st.player_position(player));
+    // 载具上的机器记在口袋坐标，触达换成载具里的格子核对。换档要改地上的方块，不收。
+    let seat = match cmd.in_craft() {
+        true => Some(super::exec_pocket::within(st, player, *pos)?),
+        false => None,
+    };
+    if seat.is_some() && (kind == Kind::Upgrade || item.contains("freq:")) {
+        bail!("载具上还不能这样操作");
+    }
+    let feet = match seat {
+        Some((cell, feet)) => Some(super::exec_pocket::closer(feet, cell)),
+        None => st.player_position(player),
+    };
+    let snap = st.players.snap(player, feet);
     let host = st
         .factory
         .as_ref()
         .ok_or_else(|| anyhow!("no factory line"))?;
-    let terrain = if mw_actions::factory::without_terrain(kind, *pos, item) {
+    let terrain = if let Some((cell, _)) = seat {
+        let space = st.decks.pocket_space(*pos);
+        let space = space.ok_or_else(|| anyhow!("载具不在了"))?;
+        LocalTerrain::of_space(space, &st.block_table, cell, cell)
+    } else if mw_actions::factory::without_terrain(kind, *pos, item) {
         LocalTerrain::empty(&st.block_table)
     } else {
         LocalTerrain::gather(
@@ -120,6 +136,7 @@ fn plan(
             gate: &mw_runtime::action::OpenGate,
         },
         factory: &view,
+        seat: seat.map(|(cell, _)| cell),
     };
     let expect = if *expect_rev == 0 {
         Vec::new()

@@ -4,6 +4,7 @@ use super::journal::{decode_deltas, encode_deltas, Delta};
 use super::*;
 use crate::save_read::block_registry;
 use mw_forge_ring::{Facing, Forge};
+use mw_world::BlockRegistry;
 use mw_world::AIR;
 
 const FORGE: Forge = Forge {

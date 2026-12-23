@@ -14,13 +14,14 @@ use mw_mod_containers::{lock_slots, ContainersStage, Write};
 use mw_mod_drops::{DropsSnapshot, DROPS_ID};
 use mw_mod_terrain::BreakSpec;
 use mw_runtime::action::ResKey;
+use mw_space_store::Space;
 use mw_world::{BlockPos, World, AIR};
 
 /// 撞碎的箱子里掉出来的一种东西。
 pub(in crate::authority) struct Spilt {
-    at: [f32; 3],
-    key: ResKey,
-    count: u32,
+    pub(super) at: [f32; 3],
+    pub(super) key: ResKey,
+    pub(super) count: u32,
 }
 
 /// 这种方块能不能带着里面的东西上车。工作台没有内容，也算。
@@ -34,7 +35,10 @@ fn raw(p: BlockPos) -> [i32; 3] {
 }
 
 /// 新断出来的 `key` 原来是哪辆，一直找到最初那辆，含它自己。
-fn elders(split: &[(SpaceKey, SpaceKey)], key: SpaceKey) -> impl Iterator<Item = SpaceKey> + '_ {
+pub(super) fn elders(
+    split: &[(SpaceKey, SpaceKey)],
+    key: SpaceKey,
+) -> impl Iterator<Item = SpaceKey> + '_ {
     std::iter::successors(Some(key), |k| {
         split.iter().find(|(_, new)| new == k).map(|(old, _)| *old)
     })
@@ -59,6 +63,11 @@ impl Decks {
         // 刚断出来的那辆还没有修订，所以直接看空间。
         let space = self.spaces.get(key)?;
         (space.get(cell) != AIR).then_some((key, cell))
+    }
+
+    /// 口袋所在的那辆载具或那座环的方块。
+    pub(in crate::authority) fn pocket_space(&self, at: [i32; 3]) -> Option<&Space> {
+        self.spaces.get(self.pocket_cell(at)?.0)
     }
 }
 
@@ -156,7 +165,9 @@ impl AuthorityState {
         cause: Option<Cause<'_>>,
         world: &World,
         moved: &[Moved],
+        turn: u8,
     ) -> Result<()> {
+        self.haul_works(moved, turn)?;
         let boxes = self.cargo_moves(moved);
         let part = self.chest_part(&boxes);
         let part = part.into_iter().collect();
@@ -172,7 +183,9 @@ impl AuthorityState {
         edits: &ChunkEdits,
         out: &Outcome,
     ) -> Result<()> {
-        let (boxes, spilt) = self.cargo_after(out);
+        let held = self.works_after(out)?;
+        let (boxes, mut spilt) = self.cargo_after(out);
+        spilt.extend(held);
         let part = self.chest_part(&boxes).into_iter().collect();
         self.commit_decks(cause, edits, part)?;
         self.chests.commit(boxes, self.world.now_ms());

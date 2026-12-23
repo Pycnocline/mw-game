@@ -15,6 +15,7 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod bodies;
 mod catalog;
 mod deploy;
 mod edit;
@@ -32,6 +33,7 @@ mod pocket;
 mod run;
 mod seen;
 
+pub use bodies::orphans;
 pub use catalog::{
     Catalog, BURNER, CORE, ENGINE, ENVELOPE, FIN, GYRO, PROPELLER, ROTOR, WHEEL, WING,
 };

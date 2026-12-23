@@ -1,12 +1,15 @@
 //! 载具联机测试的场地：一块石头平地、一辆小车和一个客户端。
 #![allow(dead_code)]
 mod bag;
+mod save;
 
 pub use bag::held;
+#[allow(unused_imports)]
+pub use save::{blocks, blocks_with_machines, car, make_save, make_save_with, write_save};
 
 use super::support::death::Up;
 use super::support::life::{start_with, A};
-use anyhow::{anyhow, Context, Result};
+use anyhow::{Context, Result};
 use mw_fleet::{Controls, DeckEdit};
 use mw_network::{
     authority::{
@@ -17,10 +20,9 @@ use mw_network::{
     Mode,
 };
 use mw_runtime::PackManifest;
-use mw_save::{ChunkStore, DirStore, StateStore, WorldMeta};
+use mw_save::{ChunkStore, DirStore};
 use mw_session::{OpId, PlayerId};
-use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry};
-use std::collections::BTreeMap;
+use mw_world::{BlockRegistry, ChunkPos};
 use std::path::Path;
 
 /// 地面所在的高度。
@@ -33,99 +35,6 @@ pub fn chunks() -> Vec<ChunkPos> {
     let low = (-4..=1).map(|z| (0, z));
     let high = (1..=2).flat_map(|y| (-1..=1).map(move |z| (y, z)));
     low.chain(high).flat_map(row).collect()
-}
-
-/// 一辆朝北的小车，坐标相对核心。
-pub fn car() -> BTreeMap<[i32; 3], &'static str> {
-    let mut out = BTreeMap::new();
-    for x in -1..=1 {
-        for z in -3..=1 {
-            out.insert([x, -1, z], "base:planks");
-        }
-    }
-    for x in [-2, 2] {
-        for z in [-3, 1] {
-            out.insert([x, -1, z], "base:planks");
-            out.insert([x, -2, z], "base:vehicle_wheel");
-        }
-    }
-    out.insert([0, 0, -2], "base:vehicle_engine");
-    out.insert([0, 0, 0], "base:vehicle_core");
-    out
-}
-
-pub fn blocks() -> Result<Registry> {
-    let mut blocks = Registry::new();
-    let plain = [
-        "stone",
-        "planks",
-        "iron_block",
-        "copper_block",
-        "glass",
-        "chest",
-        "furnace",
-    ];
-    for name in plain.map(|n| format!("base:{n}")) {
-        blocks
-            .register(BlockDef::solid(&name, 1))
-            .map_err(|e| anyhow!(e))?;
-    }
-    mw_packs::vehicle::register_blocks(&mut blocks).map_err(|e| anyhow!(e))?;
-    Ok(blocks)
-}
-
-pub fn make_save(dir: &Path) -> Result<()> {
-    make_save_with(dir, [12, i64::from(FLOOR), 9], &[], None)
-}
-
-/// 同上，换出生点，另放几个方块，再给箱子装上东西。
-pub fn make_save_with(
-    dir: &Path,
-    spawn: [i64; 3],
-    extra: &[(BlockPos, &str)],
-    boxes: Option<Vec<u8>>,
-) -> Result<()> {
-    let blocks = blocks()?;
-    let id = |name: &str| blocks.lookup(name).context("block");
-    let mut all: BTreeMap<ChunkPos, Chunk> = BTreeMap::new();
-    for c in chunks() {
-        let chunk = all.entry(c).or_default();
-        if c.y > 0 {
-            continue;
-        }
-        for x in 0..16 {
-            for z in 0..16 {
-                chunk.set(BlockPos::new(x, FLOOR, z).local(), id("base:stone")?);
-            }
-        }
-    }
-    for (d, name) in car() {
-        let p = BlockPos::new(CORE[0] + d[0], CORE[1] + d[1], CORE[2] + d[2]);
-        // 座椅的正面朝着放它的人，所以朝南的那个变体开起来朝北。
-        let block = match name {
-            "base:vehicle_core" => blocks.variant(id(name)?, 2).context("facing")?,
-            _ => id(name)?,
-        };
-        all.entry(p.chunk()).or_default().set(p.local(), block);
-    }
-    for &(p, name) in extra {
-        all.entry(p.chunk()).or_default().set(p.local(), id(name)?);
-    }
-    let meta = WorldMeta {
-        spawn: Some(spawn),
-        records: [("items.names".into(), "base:planks,base:cobble".into())].into(),
-        ..WorldMeta::default()
-    };
-    let mut store = DirStore::create_generational(dir, &blocks, meta)?;
-    store.begin_batch();
-    for (pos, chunk) in &all {
-        store.put(*pos, chunk);
-    }
-    if let Some(bytes) = boxes {
-        store.write_state("chests", &bytes)?;
-    }
-    store.flush()?;
-    Ok(())
 }
 
 /// 盘上还剩多少格木板。

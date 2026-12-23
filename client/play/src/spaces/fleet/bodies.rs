@@ -3,7 +3,7 @@ use crate::game::VoxelGame;
 use mw_fleet::Lost;
 use mw_space_store::SpaceKey;
 use mw_world::body::{cells_of, home_of};
-use mw_world::{BlockPos, BlockRegistry, Body, AIR};
+use mw_world::{BlockPos, BlockRegistry, AIR};
 use std::collections::BTreeSet;
 
 impl VoxelGame {
@@ -42,13 +42,7 @@ impl VoxelGame {
             let Some(space) = self.dim.spaces.spaces.get(key) else {
                 continue;
             };
-            let orphan = |p: BlockPos, b| {
-                matches!(registry.body(b), Some(Body::Fill(_)))
-                    && home_of(space, &*registry, p).is_none()
-            };
-            let cells = space.cells().into_iter();
-            let orphans: Vec<_> = cells.filter(|(p, b)| orphan(*p, *b)).collect();
-            for (at, _) in orphans {
+            for at in mw_fleet::orphans(space, &*registry) {
                 self.clear_cell(key, at);
             }
         }

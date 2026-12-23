@@ -113,6 +113,17 @@ impl CableMap {
         }
     }
 
+    /// Positions with a hand-set state.
+    pub(crate) fn settings(&self) -> impl Iterator<Item = BlockPos> + '_ {
+        self.open_switches()
+            .into_iter()
+            .chain(self.flipped_diodes())
+    }
+
+    pub(crate) fn has_settings(&self, pos: BlockPos) -> bool {
+        self.switch_open(pos) || self.diode_flipped(pos)
+    }
+
     pub(crate) fn forget_settings(&mut self, pos: BlockPos) {
         if self.switches.carry(pos, None) | self.diodes.carry(pos, None) {
             self.layout = None;

@@ -15,6 +15,7 @@ pub use limits::WildlifeLimits;
 mod pasture;
 mod physics;
 mod physics_view;
+pub(super) use physics_view::PhysicsBlocks;
 mod service;
 mod streams;
 #[cfg(test)]

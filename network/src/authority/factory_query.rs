@@ -88,6 +88,16 @@ pub(super) fn answer(
     pos: [i32; 3],
 ) -> Result<MachineSnapshot> {
     let held = pos == mw_mod_factory::frequency::HAND;
+    let [x, y, z] = pos;
+    if !held && mw_fleet::pocketed(mw_world::BlockPos::new(x, y, z)).is_some() {
+        let (player, _) = st.grants.authorize_any(ticket).context("no access")?;
+        super::exec_pocket::within(st, player, pos)?;
+        let host = st.factory.as_ref();
+        return Ok(MachineSnapshot {
+            revision: host.map_or(0, |h| h.rev()),
+            data: host.and_then(|h| h.window_for(pos, |_| true)),
+        });
+    }
     let (player, _) = if held {
         st.grants.authorize_any(ticket)
     } else {

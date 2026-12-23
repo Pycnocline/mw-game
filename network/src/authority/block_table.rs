@@ -10,11 +10,13 @@ use mw_world::state::Aabb;
 use mw_world::{BlockId, BlockRegistry, Body, AIR};
 use std::collections::BTreeMap;
 
+mod packs;
 mod reference;
 mod ring;
 mod shapes;
 mod sight;
 mod walk;
+pub(super) use packs::{packs, warm_packs};
 pub(super) use reference::{build_reference, reference};
 use shapes::partial_boxes;
 use sight::{is_selectable, unregistered_sight};

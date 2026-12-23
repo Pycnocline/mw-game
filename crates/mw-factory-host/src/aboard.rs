@@ -7,6 +7,7 @@
 use crate::FactoryState;
 use mw_machine::{Dropped, Haul};
 use mw_world::{BlockId, BlockPos, BlockRegistry, World, WorldEvent};
+use std::collections::BTreeSet;
 
 /// 名字里带这些的不上车：多方块的控制器和接口，以及要看周围水面、天空、锅炉或玩家位置的。
 const GROUNDED: [&str; 7] = [
@@ -87,9 +88,16 @@ impl FactoryState {
         }
     }
 
-    /// 停放着内容的机器都在哪里。
-    pub fn stowed(&self) -> impl Iterator<Item = BlockPos> + '_ {
-        self.industry.shop.factory.stowed()
+    /// 停放着内容或设置的位置，地上正在用的储罐和开关也在里面，由宿主挑出车上的。
+    pub fn stowed(&self) -> BTreeSet<BlockPos> {
+        let mut out = self.industry.shop.factory.stowed();
+        out.extend(self.tanks.positions());
+        out
+    }
+
+    /// 这一格有没有搬家时要带走的内容或设置。
+    pub fn holds(&self, pos: BlockPos) -> bool {
+        self.industry.shop.factory.holds(pos) || self.tanks.holds(pos)
     }
 
     /// 停放在 `pos` 的方块没了：返回机器里掉出来的东西，电量、液体和设置一起清掉。

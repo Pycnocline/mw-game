@@ -185,12 +185,11 @@ impl VoxelGame {
     /// 有机器或电力设备的口袋，停工的也算。
     pub(super) fn works_pockets(&self) -> Vec<BlockPos> {
         let yard = self.dim.spaces.yard.as_ref();
-        let running = yard.into_iter().flat_map(|y| y.works.pockets());
+        let mut all: BTreeSet<_> = yard.into_iter().flat_map(|y| y.works.pockets()).collect();
         let factory = self.dim.simulation.state().factory.as_ref();
         let stowed = factory.into_iter().flat_map(|f| f.stowed());
-        running
-            .chain(stowed.filter(|at| pocketed(*at).is_some()))
-            .collect()
+        all.extend(stowed.filter(|at| pocketed(*at).is_some()));
+        all.into_iter().collect()
     }
 
     /// 停工的机器已经不在车上了，例如连车一起消失：停放的内容算掉出来的。

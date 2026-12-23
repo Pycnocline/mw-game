@@ -26,6 +26,7 @@ impl AuthorityState {
 
     /// 跨拍时也先推进物流和箱子修订，与重放顺序一致。退货和外观仍只在世界刻末提交。
     pub(super) fn step_factory_slice(&mut self) -> Result<()> {
+        self.sync_aboard()?;
         self.catch_up_port_furnaces(self.world.now_ms());
         let snap = self
             .world
@@ -78,7 +79,11 @@ impl AuthorityState {
 
     fn advance_factory_quiet(&mut self, ms: u64) -> Result<()> {
         self.catch_up_port_furnaces(ms);
-        let Some(f) = self.factory.as_mut().filter(|f| ms > f.clock_ms()) else {
+        if self.factory.as_ref().is_none_or(|f| ms <= f.clock_ms()) {
+            return Ok(());
+        }
+        self.sync_aboard()?;
+        let Some(f) = self.factory.as_mut() else {
             return Ok(());
         };
         let snap = self
@@ -141,6 +146,12 @@ impl AuthorityState {
     /// 按当前世界同步当前维度的工厂镜像，不推进时间。崩溃重放工厂记录之前调用：
     /// 机器要先登记，差量才落得下。没有工厂线什么也不做。
     pub(super) fn sync_factory(&mut self) -> Result<()> {
+        self.sync_factory_ground()?;
+        self.sync_aboard()
+    }
+
+    /// 同上，只看地形。载具上的方块正改到一半时用。
+    pub(super) fn sync_factory_ground(&mut self) -> Result<()> {
         let Some(host) = self.factory.as_mut() else {
             return Ok(());
         };

@@ -8,26 +8,24 @@ use super::act_views::DropsSnap;
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::decks::{carries, editable_in, ensure_placeable, near_in};
 use super::exec_blocks::inside;
+use super::exec_deck_sight::{beside, explain, ground, in_sight};
 use super::state::AuthorityState;
 use super::terrain::bulk::ChunkEdits;
-use anyhow::{anyhow, bail, ensure, Context, Result};
+use anyhow::{bail, ensure, Context, Result};
 use mw_actions::base::{run_base, BaseViews};
-use mw_actions::reach::{check_sight_shaped, Sight};
 use mw_actions::{Action, Request, BREAK_NO_DROP};
 use mw_fleet::{pocket, DeckEdit, Outcome};
 use mw_mod_terrain::TerrainRead;
-use mw_runtime::action::Reject;
 use mw_session::{Digest, OpId, PlayerId};
 use mw_space_store::{Space, SpaceKey};
-use mw_world::state::Aabb;
 use mw_world::{can_stand, BlockId, BlockPos, BlockRegistry, AIR};
 
 /// 人离被点的格子各方向最多几格，再远不用抄方块就能拒绝。
 const FAR: i32 = 12;
-/// 眼睛离脚底多高。
-const EYE: f32 = 1.62;
 /// 抄方块时在人和目标四周多留几格。
 const MARGIN: i32 = 2;
+/// 点的是占好几格的整机时多留几格，整台都要抄进来。
+const BODY: i32 = 12;
 
 pub(super) fn run_deck(
     st: &mut AuthorityState,
@@ -41,17 +39,6 @@ pub(super) fn run_deck(
         st.decks.tell(who.0, e.to_string());
     }
     super::exec_life::settle(st, who, now, done)
-}
-
-/// 基础规则的拒绝换成给玩家看的话。
-fn explain(why: Reject) -> anyhow::Error {
-    match why {
-        Reject::NoSpace { .. } => anyhow!("背包满了，先腾个位置"),
-        Reject::OutOfReach => anyhow!("太远了"),
-        Reject::NoLineOfSight => anyhow!("被挡住了"),
-        Reject::WrongTool => anyhow!("这件工具挖不动"),
-        other => anyhow!("{other}"),
-    }
 }
 
 fn apply(
@@ -103,12 +90,19 @@ fn apply(
     if aboard.is_none() {
         in_sight(st, world, spot)?;
     }
+    let solids = st.deck_blocks()?;
     let cells = match st.decks.ring(key) {
         Some((_, space)) => space,
         None => st.decks.craft(key).context("没有这辆载具")?.1,
     };
-    let lo = [0, 1, 2].map(|i| pos[i].min(foot[i]) - MARGIN);
-    let hi = [0, 1, 2].map(|i| pos[i].max(foot[i] + 2) + MARGIN);
+    let block = cells.get(BlockPos::new(pos[0], pos[1], pos[2]));
+    let margin = if solids.body(block).is_some() {
+        BODY
+    } else {
+        MARGIN
+    };
+    let lo = [0, 1, 2].map(|i| pos[i].min(foot[i]) - margin);
+    let hi = [0, 1, 2].map(|i| pos[i].max(foot[i] + 2) + margin);
     let terrain = LocalTerrain::of_space(cells, &st.block_table, lo, hi);
     ensure!(put.is_none() || face < BREAK_NO_DROP, "点的面不对");
     let snap = st.players.snap(player, Some(feet));
@@ -148,10 +142,15 @@ fn apply(
     let stages = run_base(&views, &req).map_err(explain)?.stages;
     let mut boxes = stages.containers.shifted(pouch);
     let sets: Vec<_> = stages.terrain.iter().collect();
-    let [(at, block)] = sets[..] else {
+    let spots = sets.iter().map(|(p, _)| BlockPos::new(p[0], p[1], p[2]));
+    let spots: Vec<_> = spots.collect();
+    let (Some(&at), Some(&(_, block))) = (spots.first(), sets.first()) else {
         bail!("这种方块还不能在这上面改");
     };
-    let at = BlockPos::new(at[0], at[1], at[2]);
+    ensure!(
+        sets.len() == 1 || put.is_none() && !ring,
+        "占好几格的整机要先停车再放"
+    );
     ensure!(
         !ring || st.decks.ring(key).is_some_and(|(_, s)| editable_in(s, at)),
         "环的边缘和骨架不能改"
@@ -167,13 +166,29 @@ fn apply(
         st.chests.create_placed(&st.block_table, &new, &mut boxes)?;
     }
     let out = if ring {
-        let blocks = st.physics_blocks()?;
+        let blocks = st.deck_blocks()?;
         st.decks.set_on_ring(key, at, block, &*blocks)?;
         Outcome::default()
     } else {
-        change(st, key, at, block)?
+        let mut out = Outcome::default();
+        // 整机从占位格拆起，主格最后；拆到一半就没了的那辆不用再拆。
+        for &at in spots.iter().rev() {
+            if put.is_none() && st.decks.craft(key).is_none_or(|(_, s)| s.get(at) == AIR) {
+                continue;
+            }
+            let more = change(st, key, at, block)?;
+            out.lost.extend(more.lost);
+            out.split.extend(more.split);
+        }
+        out
     };
-    let (rest, spilt) = st.cargo_after(&out);
+    let mut held = Vec::new();
+    if put.is_none() && !ring {
+        held = st.works_dug(key, spots.iter().copied(), world)?;
+    }
+    held.extend(st.works_after(&out)?);
+    let (rest, mut spilt) = st.cargo_after(&out);
+    spilt.extend(held);
     boxes.absorb(rest);
     let receipt = super::exec_fleet::receipt(st, spot);
     let bag = st.player_part(player, &stages.player);
@@ -194,7 +209,7 @@ fn check_ring_put(
     at: BlockPos,
     block: BlockId,
 ) -> Result<()> {
-    let blocks = st.physics_blocks()?;
+    let blocks = st.deck_blocks()?;
     let (_, space) = st.decks.ring(key).context("没有这座环")?;
     ensure_placeable(space, at)?;
     let cargo = st.block_table.spec(block).is_some_and(|s| carries(&s));
@@ -209,41 +224,7 @@ fn check_ring_put(
     Ok(())
 }
 
-/// 站在主世界 `world` 的人在载具坐标里的脚底。眼睛的位置要对，所以先换眼睛再减去眼高。
-fn beside(st: &AuthorityState, key: SpaceKey, world: [f32; 3]) -> Result<[f32; 3]> {
-    let eye = [world[0], world[1] + EYE, world[2]].map(f64::from);
-    let inner = st.decks.point_in(key, eye).context("没有这辆载具")?;
-    let inner = inner.map(|v| v as f32);
-    Ok([inner[0], inner[1] - EYE, inner[2]])
-}
-
-/// 主世界 `a` 到 `b` 之间的方块。
-fn ground(st: &AuthorityState, a: [i32; 3], b: [i32; 3]) -> Result<LocalTerrain> {
-    let lo = std::array::from_fn(|i| a[i].min(b[i]));
-    let hi = std::array::from_fn(|i| a[i].max(b[i]));
-    let snapshot = st.terrain_snapshot()?;
-    let table = &st.block_table;
-    Ok(LocalTerrain::gather(
-        snapshot,
-        table,
-        &st.chunk_revs,
-        lo,
-        hi,
-    ))
-}
-
-/// 人和载具上被点的那一格（此刻在主世界的 `spot`）之间没有隔着地形。
-fn in_sight(st: &AuthorityState, feet: [f32; 3], spot: [i32; 3]) -> Result<()> {
-    let eye = [feet[0], feet[1] + EYE, feet[2]];
-    let terrain = ground(st, eye.map(|v| v.floor() as i32), spot)?;
-    let boxes = |p: [i32; 3]| match p == spot {
-        true => vec![Aabb::FULL],
-        false => terrain.sight_boxes(p),
-    };
-    check_sight_shaped(eye, spot, Sight::Block, &boxes).map_err(explain)
-}
-
-/// 能不能把 `block` 放在载具的 `at`：不收要后台运转的方块，不能压着人，下面要站得住。
+/// 能不能把 `block` 放在载具的 `at`：占好几格的整机不行，不能压着人，下面要站得住。
 fn check_put(
     st: &mut AuthorityState,
     key: SpaceKey,
@@ -251,12 +232,9 @@ fn check_put(
     block: BlockId,
     me: (PlayerId, [f32; 3]),
 ) -> Result<()> {
-    let blocks = st.physics_blocks()?;
-    let usable = blocks.def(block).is_some_and(|d| d.usable);
-    let cargo = st.block_table.spec(block).is_some_and(|s| carries(&s));
+    let blocks = st.deck_blocks()?;
     let (yard, spaces) = st.decks.parts().context("fleet missing")?;
-    let fits =
-        yard.catalog.cell(block).is_some() && (!usable || yard.catalog.is_core(block) || cargo);
+    let fits = yard.catalog.cell(block).is_some() && blocks.body(block).is_none();
     ensure!(fits, "这种方块还不能放在车上");
     let space = spaces.get(key).context("没有这辆载具")?;
     ensure!(can_stand(space, &*blocks, at, block), "这里放不稳");
@@ -274,7 +252,7 @@ fn check_put(
 
 /// 改一格并让物理跟上。改不了时原样放回并报错。返回因此碎掉、断开的部分。
 fn change(st: &mut AuthorityState, key: SpaceKey, at: BlockPos, block: BlockId) -> Result<Outcome> {
-    let blocks = st.physics_blocks()?;
+    let blocks = st.deck_blocks()?;
     let (yard, spaces) = st.decks.parts().context("fleet missing")?;
     let space = spaces.get_mut(key).context("没有这辆载具")?;
     let old = space.set(at, block).context("超出载具的范围")?;

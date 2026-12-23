@@ -142,6 +142,9 @@ pub(super) fn open(
     table.learn_ring(registry, items);
     super::tool_use::add_specs(&mut table, block_names, registry, items);
     table.learn_packs(registry, items);
+    if plan.contains("machine") {
+        super::block_table::warm_packs();
+    }
     let economy = super::economy::open(plan, store, seed)?;
     let waypoints = super::waypoints::open(plan, store)?;
     let claims = super::claims::open(plan, store)?;

@@ -2,6 +2,8 @@
 use super::*;
 use crate::save_read::block_registry;
 use mw_forge_ring::{decode_owner, wrap, Facing, Upkeep};
+use mw_space_walk::decode_ring;
+use mw_world::BlockRegistry;
 
 pub(super) const NAMES: [&str; 11] = [
     "base:air",

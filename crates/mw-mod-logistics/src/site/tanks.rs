@@ -212,6 +212,16 @@ impl Tanks {
         self.restore(to, tank);
     }
 
+    /// 记着液体的位置，搬走停放着的也算。
+    pub fn positions(&self) -> impl Iterator<Item = BlockPos> + '_ {
+        self.tanks.keys().copied()
+    }
+
+    /// 这一格记没记着液体。
+    pub fn holds(&self, pos: BlockPos) -> bool {
+        self.tanks.contains_key(&pos)
+    }
+
     /// 停放在 `pos` 的罐不要了，液体一起倒掉。
     pub fn discard(&mut self, pos: BlockPos) {
         self.tanks.remove(&pos);

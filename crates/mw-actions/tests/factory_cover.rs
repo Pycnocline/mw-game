@@ -74,6 +74,7 @@ fn run(
     let views = FactoryViews {
         base: w.views(),
         factory: f,
+        seat: None,
     };
     run_factory(&views, r)
 }

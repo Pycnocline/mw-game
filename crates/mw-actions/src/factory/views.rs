@@ -13,6 +13,8 @@ pub struct FactoryViews<'a> {
     pub base: BaseViews<'a>,
     /// 工厂域视图。
     pub factory: &'a dyn FactoryRead,
+    /// 机器在载具上时，它在基础视图那套坐标里的位置，触达和视线按它核对；在地上为空。
+    pub seat: Option<[i32; 3]>,
 }
 
 impl Lookup for FactoryViews<'_> {

@@ -1,6 +1,6 @@
 //! 服务端的车队：物理和单机同一套 `mw-fleet`，地形读快照，方块变化经交接日志落地。
 use super::Decks;
-use crate::authority::block_table::reference;
+use crate::authority::block_table::{packs, reference};
 use crate::authority::death_scatter::table_index;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::bulk::{group, ChunkEdits};
@@ -62,7 +62,12 @@ fn catalog(names: &[String]) -> Result<Catalog> {
             .is_some_and(|d| terrain.lookup(&d.name).is_some() || d.name.starts_with("base:ore_"))
     };
     let ids: Vec<_> = names.iter().map(|n| known.lookup(n)).collect();
-    Ok(Catalog::read(known, known.len(), natural).renumbered(&ids))
+    let base = Catalog::read(known, known.len(), natural).renumbered(&ids);
+    // 机器这类玩法包方块另有登记表；不补上就会被留在地上。
+    let packs = packs()?;
+    let theirs: Vec<_> = names.iter().map(|n| packs.lookup(n)).collect();
+    let more = Catalog::read(packs, packs.len(), |_| false).renumbered(&theirs);
+    Ok(base.patched(&more, |id| ids[id.0 as usize].is_none()))
 }
 
 impl Yard {
@@ -226,7 +231,7 @@ impl AuthorityState {
             return Ok(());
         }
         let mut world = self.piece_of_world(&around)?;
-        let blocks = self.physics_blocks()?;
+        let blocks = self.deck_blocks()?;
         let decks = &mut self.decks;
         let yard = decks.yard.as_mut().context("fleet missing")?;
         let free = |b| mw_world::fluid::replaceable(&*blocks, b) || blocks.is_liquid(b);
@@ -235,8 +240,9 @@ impl AuthorityState {
             .fleet
             .clear_wrecks(&mut world, &mut decks.spaces, &yard.catalog, &free);
         out.lost = cleared.lost;
-        let moved: Vec<_> = cleared.parked.into_iter().flat_map(|p| p.moved).collect();
-        self.commit_landed(None, &world, &moved)?;
+        for parked in cleared.parked {
+            self.commit_landed(None, &world, &parked.moved, parked.turn)?;
+        }
         self.settle(None, &ChunkEdits::new(), &out)
     }
 

@@ -136,6 +136,7 @@ impl VoxelGame {
                 gate: &mw_runtime::action::OpenGate,
             },
             factory: &FactoryView::new(factory, rev),
+            seat: None,
         };
         let req = FactoryRequest {
             player: LOCAL_PLAYER,

@@ -1,5 +1,6 @@
 //! 载具的方块变化进交接日志：地形少了的方块和载具多了的方块写在同一条记录里，
 //! 崩溃重开后要么都在地上，要么都在车上。姿态不进日志，重放出来的载具停在出发时的位置。
+use super::works::Work;
 use super::Decks;
 use crate::authority::handoff::Ledger;
 use crate::authority::handoff_hook::Part;
@@ -28,6 +29,8 @@ pub(super) enum Delta {
     Remove(SpaceKey),
     /// 一座大环第一次被改，附它的摆放；铺面照规则重算。
     Ring(SpaceKey, Vec<u8>),
+    /// 机器、电力设备和储罐的内容搬到哪、倒掉哪些。
+    Works(Vec<Work>),
 }
 
 fn put_cells(w: &mut Writer, cells: &[(BlockPos, BlockId)]) {
@@ -66,6 +69,10 @@ pub(super) fn encode_deltas(deltas: &[Delta]) -> Vec<u8> {
             Delta::Ring(key, note) => {
                 w.u8(3).u32(key.0).bytes(note);
             }
+            Delta::Works(works) => {
+                w.u8(4).u32(works.len() as u32);
+                works.iter().for_each(|work| work.write(&mut w));
+            }
         }
     }
     w.finish()
@@ -75,7 +82,8 @@ pub(super) fn decode_deltas(bytes: &[u8]) -> Result<Vec<Delta>, String> {
     let mut r = Reader::new(bytes);
     let mut out = Vec::new();
     for _ in 0..r.u32()? {
-        let (tag, key) = (r.u8()?, SpaceKey(r.u32()?));
+        let (tag, n) = (r.u8()?, r.u32()?);
+        let key = SpaceKey(n);
         out.push(match tag {
             0 => {
                 let note = r.bytes()?.to_vec();
@@ -84,6 +92,11 @@ pub(super) fn decode_deltas(bytes: &[u8]) -> Result<Vec<Delta>, String> {
             1 => Delta::Set(key, read_cells(&mut r)?),
             2 => Delta::Remove(key),
             3 => Delta::Ring(key, r.bytes()?.to_vec()),
+            4 => Delta::Works(
+                (0..n)
+                    .map(|_| Work::read(&mut r))
+                    .collect::<Result<_, _>>()?,
+            ),
             _ => return Err("载具变化的种类不认识".into()),
         });
     }
@@ -167,6 +180,11 @@ pub(in crate::authority) fn redo(
     let (_, dim) = split_qualified(name)?;
     let deltas = decode_deltas(bytes).map_err(|e| anyhow!("vehicles: {e}"))?;
     st.in_dim(&dim, |st| {
+        for d in &deltas {
+            if let Delta::Works(works) = d {
+                st.redo_works(works)?;
+            }
+        }
         let blocks = crate::save_read::block_registry(st.block_names.iter().map(String::as_str))?;
         let decks = &mut st.decks;
         ensure!(decks.rev + 1 == post, "vehicle replay out of order");
@@ -185,6 +203,9 @@ pub(in crate::authority) fn current_rev(st: &mut AuthorityState, name: &str) -> 
 impl Decks {
     pub(super) fn apply(&mut self, deltas: Vec<Delta>, blocks: &dyn BlockRegistry) -> Result<()> {
         for d in deltas {
+            if let Delta::Put(key, ..) | Delta::Set(key, _) | Delta::Remove(key) = &d {
+                self.running.touch(*key);
+            }
             match d {
                 Delta::Put(key, note, cells) => self.spaces.restore(key, &cells, note),
                 Delta::Set(key, cells) => {
@@ -201,6 +222,8 @@ impl Decks {
                     self.spaces.remove(key);
                 }
                 Delta::Ring(key, note) => self.replay_ring(key, note, blocks)?,
+                // 归工厂，`redo` 里已经搬过。
+                Delta::Works(_) => {}
             }
         }
         self.forget_yard();
@@ -220,6 +243,14 @@ mod tests {
             Delta::Set(SpaceKey(4), vec![(at, BlockId(0))]),
             Delta::Remove(SpaceKey(2)),
             Delta::Ring(SpaceKey(7), b"ring".to_vec()),
+            Delta::Works(vec![
+                Work::Haul(mw_factory_host::Haul {
+                    from: at,
+                    to: at.offset([1, 0, 0]),
+                    turn: 3,
+                }),
+                Work::Discard(at),
+            ]),
         ];
         let bytes = encode_deltas(&deltas);
         assert_eq!(decode_deltas(&bytes).unwrap(), deltas);

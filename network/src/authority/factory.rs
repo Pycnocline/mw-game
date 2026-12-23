@@ -42,9 +42,37 @@ pub(super) struct FactoryHost {
 }
 
 impl FactoryHost {
-    #[cfg(test)]
+    /// 工厂状态，搬载具上停放的内容时用。
     pub(super) fn state_mut(&mut self) -> &mut FactoryState {
         &mut self.state
+    }
+
+    /// 载具上的方块变化，坐标是口袋坐标。返回几台设备掉出了东西，正常是 0。
+    pub(super) fn aboard_changed(&mut self, events: &[mw_world::WorldEvent]) -> usize {
+        let left = self.state.aboard_changed(&self.mirror, events);
+        left.iter().filter(|d| !d.items.is_empty()).count()
+    }
+
+    /// 载具上的一台设备没了：内容全倒出来，没有就是 `None`。`block` 是正在运转的那种方块。
+    pub(super) fn discard_aboard(
+        &mut self,
+        pos: BlockPos,
+        block: Option<mw_world::BlockId>,
+    ) -> Vec<(u32, u32)> {
+        let old = block.unwrap_or(mw_world::AIR);
+        let gone = [mw_world::WorldEvent::BlockChanged {
+            pos,
+            old,
+            new: mw_world::AIR,
+        }];
+        let mut out = Vec::new();
+        if block.is_some() {
+            let live = self.state.aboard_changed(&self.mirror, &gone);
+            out.extend(live.into_iter().flat_map(|d| d.items));
+        }
+        let parked = self.state.discard(pos);
+        out.extend(parked.into_iter().flat_map(|d| d.items));
+        out
     }
 
     /// 同步地形、喂事件，退回的货物排队；不推进游戏时间。重放工厂记录前用它，

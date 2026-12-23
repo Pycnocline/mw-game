@@ -1,4 +1,4 @@
-//! 打开载具和大环上的箱子和熔炉，往里放、往外拿。
+//! 打开载具和大环上的箱子和熔炉，往里放、往外拿。机器的命令在 `exec_factory`，触达也用这里的。
 //!
 //! 命令里的坐标是口袋坐标（`mw_fleet::pocket`），不在任何区块里，所以区块权限换成
 //! 那一格此刻所在的区块，触达按人和那一格的距离核对。
@@ -92,11 +92,7 @@ pub(super) fn run_pocket(
     st.ensure_player(player, ticket, now)?;
     ensure!(kind <= LAST_MOVE, "载具上的容器不能上锁");
     let (cell, feet) = within(st, player, at)?;
-    let (key, _) = st.decks.pocket_cell(at).context("箱子不在了")?;
-    let space = match st.decks.ring(key) {
-        Some((_, space)) => space,
-        None => st.decks.craft(key).context("没有这辆载具")?.1,
-    };
+    let space = st.decks.pocket_space(at).context("没有这辆载具")?;
     let terrain = LocalTerrain::of_space(space, &st.block_table, cell, cell);
     let snap = st.players.snap(player, Some(closer(feet, cell)));
     let now_ms = st.world.now_ms();
@@ -135,7 +131,7 @@ pub(super) fn run_pocket(
 }
 
 /// 触达已经按放宽的距离核对过，规则里按严格距离再查一次；差得不多时把人往箱子挪近一点。
-fn closer(feet: [f32; 3], home: [i32; 3]) -> [f32; 3] {
+pub(super) fn closer(feet: [f32; 3], home: [i32; 3]) -> [f32; 3] {
     let to = [
         home[0] as f32 + 0.5,
         home[1] as f32 - 1.0,

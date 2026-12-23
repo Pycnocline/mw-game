@@ -5,6 +5,9 @@ use mw_net::SessionCmd;
 /// 车上的箱子，相对核心。
 pub const TRUNK: [i32; 3] = [-1, 0, 1];
 
+/// 车上的粉碎机，相对核心。
+pub const MILL: [i32; 3] = [1, 0, -1];
+
 /// 存档里箱子的内容，按 `chests` v4 手工拼出：27 格，第一格是 8 个圆石。
 pub fn trunk_bytes() -> Vec<u8> {
     let mut out = vec![4];

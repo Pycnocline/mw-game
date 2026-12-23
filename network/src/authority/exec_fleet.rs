@@ -13,6 +13,7 @@ use mw_fleet::{Fleet, Heading, Kit, SpaceKey};
 use mw_mod_player::PlayerRead;
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{BlockId, BlockPos, BlockRegistry};
+use std::cell::RefCell;
 use std::collections::BTreeSet;
 
 /// 触达余量：玩家看到的载具比服务端晚一点，开着的时候差得更多。
@@ -108,18 +109,23 @@ fn launch(
     core: BlockPos,
 ) -> Result<CommandReceipt> {
     let player = who.0;
-    let blocks = st.physics_blocks()?;
+    let blocks = st.deck_blocks()?;
+    let rides = st.rides_aboard()?;
     let boxes = &st.chests.containers;
     let table = &st.block_table;
     let yard = st.decks.ready(&st.block_names)?;
     let catalog = &yard.catalog;
-    // 箱子和熔炉带着东西走。其余能右键打开的在后台运转，还不能跟着走；上了锁的也不行。
+    // 箱子和熔炉带着东西走，其余能右键打开的先停工；上了锁的和内容搬不走的容器不行。
+    let idle = RefCell::new(BTreeSet::new());
     let holds = |p: BlockPos, b: BlockId| {
         let at = [p.x, p.y, p.z];
+        let carried = table.spec(b).is_some_and(|s| carries(&s));
         let usable = blocks.def(b).is_some_and(|d| d.usable) && !catalog.is_core(b);
-        let fixed = usable || boxes.get(at).is_some();
+        if usable && !carried && rides.get(b.0 as usize) != Some(&true) {
+            idle.borrow_mut().insert(b);
+        }
         let locked = boxes.locks.get(at).is_some() || boxes.disposals.get(at).is_some();
-        locked || (fixed && !table.spec(b).is_some_and(|s| carries(&s)))
+        locked || (boxes.get(at).is_some() && !carried)
     };
     let (_, terrain) = st
         .world
@@ -141,7 +147,10 @@ fn launch(
         .launch(&mut world, spaces, &yard.catalog, from, &|_, _| false)?;
     yard.seat(key, player, now);
     let receipt = receipt(st, [core.x, core.y, core.z]);
-    st.commit_landed(Some((who, &receipt.encode())), &world, &moved)?;
+    st.commit_landed(Some((who, &receipt.encode())), &world, &moved, 0)?;
+    if let Some(note) = st.idle_note(&idle.into_inner(), &*blocks) {
+        st.decks.tell(player, note);
+    }
     Ok(receipt)
 }
 
@@ -157,7 +166,7 @@ fn deploy(
     let held = core.active().held().context("手里没有整车")?;
     let item = snap.registry().get(held.item).key.clone();
     let plan = mw_vehicle_plan::plan_of(&item).context("手里没有整车")?;
-    let blocks = st.physics_blocks()?;
+    let blocks = st.deck_blocks()?;
     let kit = Kit::of_plan(plan, &*blocks).context("服务器没有这种载具的部件")?;
     let around: BTreeSet<_> = kit.footprint(at, heading).map(BlockPos::chunk).collect();
     let mine = around.iter().all(|c| st.grants.may_edit(player, *c));
@@ -191,7 +200,7 @@ fn park(
     let mut around = st.decks.landing(key);
     around.retain(|c| st.grants.may_edit(who.0, *c));
     let mut world = st.piece_of_world(&around)?;
-    let blocks = st.physics_blocks()?;
+    let blocks = st.deck_blocks()?;
     let free = |b| mw_world::fluid::replaceable(&*blocks, b) || blocks.is_liquid(b);
     let (yard, spaces) = st.decks.parts().context("fleet missing")?;
     let parked = yard
@@ -200,6 +209,11 @@ fn park(
     yard.drivers.remove(&key);
     let core = parked.core;
     let receipt = receipt(st, [core.x, core.y, core.z]);
-    st.commit_landed(Some((who, &receipt.encode())), &world, &parked.moved)?;
+    st.commit_landed(
+        Some((who, &receipt.encode())),
+        &world,
+        &parked.moved,
+        parked.turn,
+    )?;
     Ok(receipt)
 }

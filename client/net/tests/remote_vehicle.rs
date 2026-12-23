@@ -15,7 +15,7 @@ use mw_save::{ChunkStore, DirStore, StateStore, WorldMeta};
 use mw_scene::voxel::models::Models;
 use mw_world::{BlockPos, BlockRegistry};
 use std::time::{Duration, Instant};
-use vehicle_rig::{chunks, press, terrain, trunk_bytes, Client, Stage, CORE, FLOOR, TRUNK};
+use vehicle_rig::{chunks, press, terrain, trunk_bytes, Client, Stage, CORE, FLOOR, MILL, TRUNK};
 
 #[test]
 fn two_players_share_one_car() {
@@ -173,6 +173,15 @@ fn two_players_share_one_car() {
     s.all[0].session.query_chest([spot.x, spot.y, spot.z]);
     s.wait(idle, 0.5);
     assert_eq!(s.all[0].inside(), 5);
+
+    // 粉碎机也跟着上了车：右键问服务端，服务端认得车上的位置，不当成越权。
+    let mill = Vec3::from(MILL.map(|v| v as f32 + 0.5));
+    let (at, turn) = s.all[0].car().unwrap();
+    s.all[0].look_at(at + turn * mill);
+    s.wait(idle, 0.1);
+    s.run("打开车上的机器", press(0.0, false, true), |all| {
+        all[0].machine.is_some_and(|at| all[0].game.is_aboard(at))
+    });
 
     // 停稳后潜行右键核心：放回地上，两边都看得到方块，车没了。
     s.wait(idle, 1.5);

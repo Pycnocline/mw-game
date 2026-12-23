@@ -23,7 +23,16 @@ pub(in crate::authority) struct PhysicsBlocks {
 
 impl PhysicsBlocks {
     pub(in crate::authority) fn build(names: &[String]) -> Result<Self> {
+        Self::build_with(names, None)
+    }
+
+    /// 同上，参考表里没有的名称改从 `packs` 查，载具上的机器要知道自己的真实定义。
+    pub(in crate::authority) fn build_with(
+        names: &[String],
+        packs: Option<&Registry>,
+    ) -> Result<Self> {
         let reference = reference()?;
+        let other = |name: &str| packs?.def(packs?.lookup(name)?).cloned();
         let mut out = Self {
             reference,
             defs: Vec::with_capacity(names.len()),
@@ -40,6 +49,7 @@ impl PhysicsBlocks {
             out.defs.push(
                 known
                     .and_then(|r| reference.def(r).cloned())
+                    .or_else(|| other(name))
                     .unwrap_or_else(|| BlockDef::solid(name, 1)),
             );
         }

@@ -1,4 +1,6 @@
 //! 方块在载具上是什么：多重、多耐撞、是哪种部件，能不能被带走。
+mod patch;
+
 use crate::heading::Heading;
 use mw_vehicle::{Cell, Part};
 use mw_world::body::{fill_block, Body};

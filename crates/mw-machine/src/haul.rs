@@ -13,7 +13,7 @@ use crate::power_blocks::Terminal;
 use crate::state::MachineState;
 use crate::Dropped;
 use mw_world::{BlockId, BlockPos};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// 一格从哪里搬到哪里。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -136,9 +136,22 @@ impl Factory {
         }
     }
 
-    /// 停放着、方块还没交给工厂的机器都在哪里。
-    pub fn stowed(&self) -> impl Iterator<Item = BlockPos> + '_ {
-        self.machines.parked().map(|(pos, _)| *pos)
+    /// 停放着内容或手动设置、方块还没交给工厂的位置，也含正在用的开关和调节器。
+    pub fn stowed(&self) -> BTreeSet<BlockPos> {
+        let machines = self.machines.parked().map(|(pos, _)| *pos);
+        let power = self.power.parked().map(|(pos, _)| *pos);
+        let set = self.power.settings().chain(self.cables.settings());
+        machines.chain(power).chain(set).collect()
+    }
+
+    /// 这一格有没有搬家时要带走的东西：机器、电力设备、停放的内容或手动设置。
+    pub fn holds(&self, pos: BlockPos) -> bool {
+        self.machines.at(pos).is_some()
+            || self.machines.has_parked(pos)
+            || self.power.terminal(pos).is_some()
+            || self.power.has_parked(pos)
+            || self.power.has_settings(pos)
+            || self.cables.has_settings(pos)
     }
 
     /// 停放在 `pos` 的内容不要了：清掉电量和设置，返回机器里掉出来的东西。

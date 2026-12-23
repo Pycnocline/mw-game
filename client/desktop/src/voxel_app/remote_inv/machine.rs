@@ -167,7 +167,9 @@ impl Play {
         }
         let Some(data) = data else {
             // 右键的不是机器：不开窗，改试一次通用的“使用方块”；窗口开着的机器没了就关窗。
-            if open {
+            if open && self.game.is_aboard(pos) {
+                self.push_notice(tr("play.vehicle.idle"));
+            } else if open {
                 self.remote_inv.machine_not_found(pos);
             }
             if refresh {

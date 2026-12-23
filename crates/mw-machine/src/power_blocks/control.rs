@@ -95,6 +95,19 @@ impl PowerBlocks {
         }
     }
 
+    /// 有手动设置的位置。
+    pub(crate) fn settings(&self) -> impl Iterator<Item = BlockPos> + '_ {
+        self.controls
+            .set
+            .keys()
+            .chain(self.creative.keys())
+            .copied()
+    }
+
+    pub(crate) fn has_settings(&self, pos: BlockPos) -> bool {
+        self.controls.set.contains_key(&pos) || self.creative.contains_key(&pos)
+    }
+
     pub(crate) fn forget_settings(&mut self, pos: BlockPos) {
         self.controls.set.remove(&pos);
         self.creative.remove(&pos);
