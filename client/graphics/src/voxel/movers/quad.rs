@@ -73,8 +73,9 @@ pub(super) fn of_mesh<'a>(
 ) -> impl Iterator<Item = Quad> + 'a {
     let part = &mesh.opaque;
     let origin = Vec3::from(mesh.key.map(|k| (k * 16) as f32));
-    let six = part.indices.chunks_exact(6).filter(|_| part.is_valid());
-    six.filter_map(move |i| {
+    // 查一遍要看完全部索引，整块只查一次：每个面都查的话，几千个面的格子一上传就卡住。
+    let indices: &[u32] = if part.is_valid() { &part.indices } else { &[] };
+    indices.chunks_exact(6).filter_map(move |i| {
         // 两个三角形共用一条对角线，不论从哪个角数起。
         if i[3] != i[0] || i[4] != i[2] {
             return None;
