@@ -143,6 +143,10 @@ fn install_pack_sites(
         sites.watch_crafts::<mw_packs::EssenceNetView>(mw_packs::ESSENCE_NET_ID);
         sites.watch_stock::<mw_packs::CultureView>(mw_packs::LAB_ID);
         sites.watch_specimens::<mw_packs::CultureView>(mw_packs::LAB_ID);
+        sites.watch_stock::<mw_packs::GeneratorView>(mw_packs::GENERATOR_ID);
+        sites.watch_generation::<mw_packs::GeneratorView>(mw_packs::GENERATOR_ID);
+        sites.watch_needs::<mw_packs::GeneratorView>(mw_packs::GENERATOR_ID);
+        sites.watch_fed_by_chest::<mw_packs::GeneratorView>(mw_packs::GENERATOR_ID);
         sites.watch_stock::<mw_packs::BrewView>(mw_packs::BREW_ID);
         sites.watch_stock::<mw_packs::DistillView>(mw_packs::DISTILL_ID);
         sites.watch_stock::<mw_packs::FurnaceView>(mw_packs::FURNACE_ID);

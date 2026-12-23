@@ -5,7 +5,7 @@ use crate::{FactoryState, SiteHost};
 use mw_logistics::store::ItemStore;
 use mw_logistics::Stack;
 use mw_mod_logistics::site::ChestAccess;
-use mw_runtime::sites::craft_link::{BesideChest, CraftRequest, CraftRequests};
+use mw_runtime::sites::craft_link::{BesideChest, CraftRequest, CraftRequests, FedByChest};
 use mw_runtime::sites::SiteViews;
 use mw_world::{BlockPos, World};
 
@@ -39,6 +39,26 @@ fn beside<V: BesideChest + Send + Sync + 'static>(host: &SiteHost) -> Vec<CraftR
                 batch,
             })
         })
+        .collect()
+}
+
+/// 一个从箱子收料的站点模块。
+#[derive(Clone, Copy)]
+pub(crate) struct FeedWatch {
+    wants: fn(&SiteHost) -> Vec<Want>,
+    target: &'static str,
+}
+
+type Want = (BlockPos, Vec<(&'static str, u32)>);
+
+fn wants<V: FedByChest + Send + Sync + 'static>(host: &SiteHost) -> Vec<Want> {
+    let Some(views) = host.snapshot::<SiteViews<V>>() else {
+        return Vec::new();
+    };
+    views
+        .iter()
+        .map(|(p, v)| (BlockPos::new(p.x, p.y, p.z), v.wanted()))
+        .filter(|(_, w)| !w.is_empty())
         .collect()
 }
 
@@ -102,6 +122,17 @@ impl SiteHost {
         });
     }
 
+    /// 登记 `target` 站点（视图类型 `V`）从四面或上方的箱子收料。
+    pub fn watch_fed_by_chest<V: FedByChest + Send + Sync + 'static>(
+        &mut self,
+        target: &'static str,
+    ) {
+        self.feeds.push(FeedWatch {
+            wants: wants::<V>,
+            target,
+        });
+    }
+
     /// 登记 `target` 站点（视图类型 `V`）向贴着它的箱子取料出货。
     pub fn watch_beside_chest<V: BesideChest + Send + Sync + 'static>(
         &mut self,
@@ -121,7 +152,7 @@ impl FactoryState {
         let Some(sites) = &mut self.sites else {
             return 0;
         };
-        let mut done = 0;
+        let mut done = feed(sites, self.industry.items(), world, chests);
         for w in sites.crafts.clone() {
             // 同一座站点可能对几只箱子各排一单，办成一单就够了。
             let mut served = Vec::new();
@@ -174,4 +205,55 @@ impl FactoryState {
         }
         done
     }
+}
+
+/// 给收料站点各取一种，一次至多它要的件数。规则同取料出货：句柄刚建的和上锁的箱子跳过。
+fn feed(
+    sites: &mut SiteHost,
+    items: &mw_items::ItemRegistry,
+    world: &World,
+    chests: &mut impl ChestAccess,
+) -> usize {
+    const FROM: [[i32; 3]; 5] = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]];
+    let mut done = 0;
+    for w in sites.feeds.clone() {
+        'site: for (pos, wanted) in (w.wants)(sites) {
+            for d in FROM {
+                let at = pos.offset(d);
+                if !chests.is_chest_block(world, at) {
+                    continue;
+                }
+                let known = chests.chest_identity(at).is_some();
+                let Some((_, store)) = chests.chest_endpoint(world, at) else {
+                    continue;
+                };
+                let locked = chests
+                    .ports()
+                    .and_then(|p| p.connect(at, pos))
+                    .is_some_and(|p| !p.allows());
+                if !known || locked {
+                    continue;
+                }
+                let mut store = store.write().unwrap_or_else(|e| e.into_inner());
+                for &(key, max) in &wanted {
+                    let Some(id) = items.id(key) else {
+                        continue;
+                    };
+                    let got = take(&mut *store, id.0, max);
+                    if got == 0 {
+                        continue;
+                    }
+                    match sites.command(w.target, "store", pos, &format!("{key} {got}")) {
+                        Ok(_) => done += 1,
+                        Err(e) => {
+                            eprintln!("站点收料失败：{e}");
+                            give(&mut *store, id.0, got);
+                        }
+                    }
+                    continue 'site;
+                }
+            }
+        }
+    }
+    done
 }

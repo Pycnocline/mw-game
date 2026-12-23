@@ -22,6 +22,9 @@ mod gate_rules;
 mod gates;
 mod gear;
 mod gear_codec;
+mod generator;
+mod generator_kind;
+mod generator_view;
 mod intent;
 mod manifest;
 mod net;
@@ -56,6 +59,9 @@ pub use distill::{DistillView, HerbDistillery, DISTILL_ID};
 pub use furnace::{EssenceFurnace, FurnaceView, FURNACE_ID};
 pub use gates::{required_research, UNLOCKS};
 pub use gear::{MagicGear, MagicGearModule, PlayerGear, GEAR_ID};
+pub use generator::{FlowerGenerator, GENERATOR_ID};
+pub use generator_kind::{GeneratorKind, ASH_ENERGY, DECAY_CAP, GENERATOR_FUEL_CAP};
+pub use generator_view::GeneratorView;
 pub use intent::{base_material_items, translate_intent};
 pub use manifest::MANIFEST;
 pub use net::EssenceNet;
@@ -68,11 +74,11 @@ pub use pot::{Brew, MagicModule, MagicSnapshot, RiteFinished, Ritual, MAGIC_ID};
 pub use research::{research_need, TeamResearch, RESEARCH_ID};
 pub use rite_altar::{RiteAltar, ALTAR_ID};
 pub use site_modules::{
-    BrewCauldronModule, DistillModule, EssenceStoreModule, FurnaceModule, InfusionArmModule,
-    InfusionTableModule, ResearchDeskModule, ResearchSiteModule, RiteAltarModule,
-    SlowTransmuterModule, ALTAR_BLOCK, ARM_BLOCK, BENCH_BLOCK, BREW_BLOCK, DISTILL_BLOCK,
-    FURNACE_BLOCK, PIPE_BLOCKS, PORT_BLOCKS, RESEARCH_BLOCK, STORE_BLOCK, TABLE_BLOCKS,
-    TANK_BLOCKS, TRANSMUTER_BLOCK,
+    BrewCauldronModule, DistillModule, EssenceStoreModule, FlowerGeneratorModule, FurnaceModule,
+    InfusionArmModule, InfusionTableModule, ResearchDeskModule, ResearchSiteModule,
+    RiteAltarModule, SlowTransmuterModule, ALTAR_BLOCK, ARM_BLOCK, BENCH_BLOCK, BREW_BLOCK,
+    DISTILL_BLOCK, FURNACE_BLOCK, GENERATOR_BLOCKS, PIPE_BLOCKS, PORT_BLOCKS, RESEARCH_BLOCK,
+    STORE_BLOCK, TABLE_BLOCKS, TANK_BLOCKS, TRANSMUTER_BLOCK,
 };
 pub use store::{EssenceStore, StoreView, STORE_ID};
 pub use store_codec::kind_key;

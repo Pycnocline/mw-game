@@ -77,8 +77,8 @@ pub use mw_mod_farm::{
 };
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{
-    AltarView, BrewView, DistillView, FurnaceView, TableView, ALTAR_ID, BREW_ID, DISTILL_ID,
-    FURNACE_ID, TABLE_ID,
+    AltarView, BrewView, DistillView, FurnaceView, GeneratorView, TableView, ALTAR_ID, BREW_ID,
+    DISTILL_ID, FURNACE_ID, GENERATOR_ID, TABLE_ID,
 };
 /// 魔法站点的出货视图，宿主用它们登记出货盘。
 #[cfg(feature = "magic")]

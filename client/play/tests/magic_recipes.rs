@@ -61,6 +61,7 @@ fn is_raw(key: &str) -> bool {
         "grass",
         "quartz",
         "plank",
+        "log",
         "herb_extract",
     ]
     .contains(&key)

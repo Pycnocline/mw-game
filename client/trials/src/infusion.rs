@@ -15,7 +15,12 @@ fn place(game: &mut VoxelGame, x: i32, z: i32, name: &str) -> Result<(), String>
 }
 
 /// 从临时背包里向 `target` 处的设备交料。
-fn feed(game: &mut VoxelGame, target: BlockPos, name: &str, n: u32) -> Result<(), String> {
+pub(crate) fn feed(
+    game: &mut VoxelGame,
+    target: BlockPos,
+    name: &str,
+    n: u32,
+) -> Result<(), String> {
     let (items, _) = mw_play::default_items().map_err(|e| e.to_string())?;
     let item = items.id(name).ok_or_else(|| format!("没有物品 {name}"))?;
     let mut inv = PlayerInv::new();

@@ -204,3 +204,30 @@ impl Module for InfusionArmModule {
         ))
     }
 }
+
+/// 各小型发生器方块与放置参数。
+pub const GENERATOR_BLOCKS: [(&str, &str); 7] = [
+    ("base:ash_burner", "ash"),
+    ("base:chaff_burner", "chaff"),
+    ("base:slag_stack", "slag"),
+    ("base:compost_burner", "compost"),
+    ("base:leaf_burner", "leaf"),
+    ("base:decay_stack", "decay"),
+    ("base:thermal_pile", "thermal"),
+];
+
+/// 小型发生器站点模块，供站点宿主装入。
+pub struct FlowerGeneratorModule;
+impl Module for FlowerGeneratorModule {
+    fn id(&self) -> &'static str {
+        crate::GENERATOR_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let reg = b.registry();
+        reg.kind("block");
+        reg.ids("block", GENERATOR_BLOCKS.map(|(b, _)| b.to_owned()))?;
+        b.system(mw_runtime::sites::Sites::<crate::FlowerGenerator>::new(
+            b.seed(),
+        ))
+    }
+}

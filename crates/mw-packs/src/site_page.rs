@@ -15,6 +15,8 @@ mod endgame;
 mod expedition;
 #[cfg(feature = "farm")]
 mod farm;
+#[cfg(feature = "magic")]
+mod generator;
 #[cfg(feature = "farm")]
 mod greenhouse;
 #[cfg(feature = "research")]
@@ -146,6 +148,8 @@ pub fn has_site_page(block: &str) -> bool {
         b if mw_mod_magic::TABLE_BLOCKS.contains(&b) => true,
         #[cfg(feature = "magic")]
         mw_mod_magic::ALTAR_BLOCK => true,
+        #[cfg(feature = "magic")]
+        b if generator::is_block(b) => true,
         #[cfg(feature = "machine")]
         b if endgame::is_block(b) => true,
         #[cfg(feature = "plant")]
@@ -185,6 +189,10 @@ pub fn describe_site(sim: &World, pos: [i32; 3]) -> Option<SitePage> {
     }
     #[cfg(feature = "magic")]
     if let Some(page) = magic::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
+    if let Some(page) = generator::describe(sim, pos) {
         return Some(page);
     }
     #[cfg(feature = "magic")]

@@ -31,3 +31,9 @@ pub trait BesideChest {
     #[allow(clippy::type_complexity)]
     fn chest_order(&self) -> Option<(Vec<(String, u32)>, (String, u32), u32)>;
 }
+
+/// 从贴着它的箱子取燃料或原料的站点视图。宿主取到后发 `store 物品 件数`。
+pub trait FedByChest {
+    /// 现在想要的物品（不带 `base:`）与各自至多几件，按优先顺序。
+    fn wanted(&self) -> Vec<(&'static str, u32)>;
+}
