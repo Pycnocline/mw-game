@@ -235,8 +235,10 @@ fn legacy_sandbox_id_12_is_glass_even_when_reopened_with_factory() {
     assert_eq!(chest.read().unwrap().slots()[0].unwrap().item, glass);
     drop(game);
     let mut game = d.open().unwrap();
+    // 重开后仍是玻璃；编号沿用存档记下的顺序，不随本次开了哪些包变。
+    let glass = game.items().id("glass").unwrap();
     let chest = game.chest_at(A).unwrap();
-    assert_eq!(chest.read().unwrap().slots()[0].unwrap().item.0, 12);
+    assert_eq!(chest.read().unwrap().slots()[0].unwrap().item, glass);
 }
 
 #[test]

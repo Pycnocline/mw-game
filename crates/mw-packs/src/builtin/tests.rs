@@ -1,6 +1,7 @@
 use super::builtin;
 
 /// 无窗口宿主过去手抄的“模块标识 → 包标识”表，独立列举作为核对依据。
+#[cfg(feature = "all")]
 const HISTORIC_MODULES: &[(&str, &str)] = &[
     ("base:power", "power"),
     ("base:block_power", "power"),

@@ -10,7 +10,7 @@ use mw_worldgen::Palette;
 pub fn default_items() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
     let (cfg, _, _) =
         crate::pack_manifest::prepare_pack_config(Default::default()).map_err(DataError)?;
-    build_catalog(cfg.enable_factory, cfg.enable_vault, &cfg.packs)
+    build_catalog(cfg.enable_factory, cfg.enable_vault, &cfg.packs, &[])
 }
 
 /// 配方查询用的机器等级与流体配方。
@@ -19,11 +19,12 @@ pub fn station_book() -> Result<mw_items::StationBook, String> {
     mw_content::station_book().map_err(|e| e.to_string())
 }
 
-/// 按运行期开关和额外玩法包装配物品与配方表。
+/// 按运行期开关和额外玩法包装配物品与配方表。`order` 是存档记下的物品顺序。
 pub(crate) fn build_catalog(
     enable_factory: bool,
     enable_vault: bool,
     packs: &[Box<dyn GameplayPack>],
+    order: &[String],
 ) -> Result<(ItemRegistry, RecipeRegistry), DataError> {
     let mut catalog = Catalog::default();
     fill_base(&mut catalog, enable_factory, enable_vault, packs)?;
@@ -35,7 +36,7 @@ pub(crate) fn build_catalog(
         mw_packs::builtin().append_late_items(&plan, &mut catalog, &known)?;
         mw_voyage::blocks::append_items(&mut catalog)?;
     }
-    catalog.build()
+    catalog.build_ordered(order)
 }
 
 /// 沙盒、工厂、库网与各玩法包的物品和配方，按历史顺序追加。

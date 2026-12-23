@@ -135,10 +135,14 @@ fn legacy_packs_record_is_authoritative_and_missing_both_uses_defaults() {
         &resolve_pack_plan(&PackConfig::default()).unwrap()
     );
     let (defaults, _) = default_items().unwrap();
-    assert!(defaults
-        .ids()
-        .map(|id| &defaults.get(id).key)
-        .eq(game.items().ids().map(|id| &game.items().get(id).key)));
+    // 物品一样不少；编号沿用存档记下的顺序，不一定是默认顺序。
+    let keys = |items: &mw_items::ItemRegistry| {
+        items
+            .ids()
+            .map(|id| items.get(id).key.clone())
+            .collect::<std::collections::BTreeSet<_>>()
+    };
+    assert_eq!(keys(&defaults), keys(game.items()));
     #[cfg(all(feature = "farm", feature = "combat", feature = "husbandry"))]
     {
         let index = |key| {
@@ -191,7 +195,9 @@ fn unloading_updates_profile_and_active_key_without_losing_history() {
         reopened.saved_packs().version_of("farm"),
         Some(mw_play::ENGINE_VERSION)
     );
-    assert!(reopened.items().id(mw_play::WOODEN_HOE).is_none());
+    // 卸掉的包的物品只占住原编号，存档里的那些东西原样带着。
+    let hoe = reopened.items().id(mw_play::WOODEN_HOE).expect("占位");
+    assert!(reopened.items().get(hoe).name.starts_with("未知物品"));
     drop(reopened);
     std::fs::remove_dir_all(path).unwrap();
 }

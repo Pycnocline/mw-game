@@ -3,6 +3,7 @@
 //! 只存玩家改过的区块和元数据（种子、出生点、保底点、玩家位置），其余区块读档后
 //! 由种子重新生成。没有存档目录时整个模块不起作用，世界只存在于内存。
 
+pub(crate) mod item_order;
 mod opened;
 mod respawn;
 mod scope;
@@ -236,7 +237,6 @@ impl Saving {
         if list.is_empty() {
             return Ok(());
         }
-
         self.source.with_store(|s| {
             list.iter().for_each(|(p, c)| s.put(*p, c));
             if self.retry_snapshot {

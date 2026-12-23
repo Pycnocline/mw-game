@@ -92,6 +92,10 @@ impl VoxelGame {
             Some(snapshot),
             |store| {
                 let mut problems = self.dim.write_domains(store, &enc);
+                let items = &self.dim.simulation.state().base.items;
+                if let Err(e) = crate::saving::item_order::write(store, items) {
+                    problems.push(e);
+                }
                 if let Err(e) = self.player_slot.write(store) {
                     problems.push(e);
                 }

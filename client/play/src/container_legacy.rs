@@ -137,7 +137,8 @@ mod tests {
             .enabled_ids();
             crate::packs::append_builtin_packs(&mut packs, &ids);
             let (items, _) =
-                crate::registry_setup::build_catalog(mask & 1 != 0, mask & 2 != 0, &packs).unwrap();
+                crate::registry_setup::build_catalog(mask & 1 != 0, mask & 2 != 0, &packs, &[])
+                    .unwrap();
             // 旧表里的每一件都在，先后次序不变。之后加的物品插在哪里、有多少都可以。
             let frozen = table(mask, true);
             let old: std::collections::BTreeSet<_> = frozen.iter().copied().collect();

@@ -16,6 +16,7 @@ pub mod player_trinkets;
 pub mod recipe;
 pub mod recipe_data;
 pub mod save;
+mod saved_order;
 pub mod sort;
 pub mod stations;
 pub mod tool;

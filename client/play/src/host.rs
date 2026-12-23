@@ -18,6 +18,7 @@ impl Host {
             config.enable_factory,
             config.enable_vault,
             &config.packs,
+            &[],
         )
         .map_err(|e| format!("物品表：{e:?}"))?;
         Ok(Self::Remote(Box::new(PlayState {

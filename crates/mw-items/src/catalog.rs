@@ -18,9 +18,9 @@ pub(crate) struct Insertion {
 /// 生成注册表之前的物品与配方声明。默认不含任何条目。
 #[derive(Default)]
 pub struct Catalog {
-    items: Vec<ItemDef>,
+    pub(crate) items: Vec<ItemDef>,
     recipes: Vec<Entry>,
-    aliases: Vec<(String, String)>,
+    pub(crate) aliases: Vec<(String, String)>,
     /// 已收的物品键与配方标识。查重不能每次重扫全表，否则内容包一多就是平方增长。
     item_keys: HashSet<String>,
     recipe_ids: HashSet<String>,

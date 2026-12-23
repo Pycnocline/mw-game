@@ -15,10 +15,16 @@ impl PlayState {
         mut saving: Option<&mut Saving>,
         mut config: PackConfig,
     ) -> Result<LocalWorld<Self>, String> {
+        // 存档里按编号记的数据要配原来的顺序读。
+        let order = match saving.as_deref() {
+            Some(s) => s.item_order()?,
+            None => Vec::new(),
+        };
         let (items, recipes) = crate::registry_setup::build_catalog(
             config.enable_factory,
             config.enable_vault,
             &config.packs,
+            &order,
         )
         .map_err(|e| format!("物品表：{e:?}"))?;
         let base = BaseState::open(registry, items, recipes, saving.as_deref_mut())?;
@@ -31,6 +37,7 @@ impl PlayState {
                 config.enable_factory,
                 config.enable_vault,
                 &config.packs,
+                &order,
             )
             .map_err(|e| format!("工场物品表：{e:?}"))?;
             let (mut state, clock) = match saving {
