@@ -101,8 +101,10 @@ fn outside(dir: vec3<f32>, rough: f32) -> vec3<f32> {
     return mix(EARTH * floor_light, sky, smoothstep(-wide, wide, dir.y));
 }
 
-// 按粗糙度散开几条射线取平均。light 已乘上照到东西的比例。
-fn trace_lobe(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, flat_side: bool) -> Traced {
+// 按粗糙度散开几条射线取平均。light 已乘上照到东西的比例。`room` 是四周大致多亮。
+// 磨砂的面一个像素只有几条射线，偶尔有一条碰上灯，那个像素就亮成一颗黄点。灯在磨砂面上的光斑
+// 已经由逐盏灯的高光算过，这里碰上特别亮的东西只取到四周的几倍。
+fn trace_lobe(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, flat_side: bool, room: f32) -> Traced {
     // 画面里找到的倒影不散开，光滑的面这边也不散，不然同一盏灯一半清楚一半是光斑。
     // 散开的程度要平缓地变：拉丝金属相邻两行粗糙度差一点，陡了就一行清楚一行全糊。
     let alpha = s.rough * s.rough * BRUSHED * smoothstep(0.1, 0.25, s.rough);
@@ -110,13 +112,14 @@ fn trace_lobe(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, flat_side: 
     let start = to + face * (0.01 + length(to) * 0.001);
     let wide = select(alpha, alpha * 0.25, tracing.turn > 0.) + 0.002;
     let rays = select(1., tracing.rays, alpha > 0.004);
+    let most = mix(64., 0.04 + 1.5 * room, smoothstep(0.003, 0.012, alpha));
     var sum = Traced(vec3(0.), 0., 0.);
     for (var k = 0.; k < rays; k += 1.) {
         var ray = reflect(-v, scattered(s.n, alpha, pixel, k));
         let sunk = 0.03 - dot(ray, face);
         if sunk > 0. && flat_side { ray = normalize(ray + face * sunk); }
         let one = trace_grid(start, ray, wide);
-        sum.light += one.light / rays;
+        sum.light += one.light * min(1., most / max(bright_of(one.light), 1e-4)) / rays;
         sum.found += one.found / rays;
         sum.open += one.open / rays;
     }
@@ -148,7 +151,7 @@ fn mirrored(s: Skin, face: vec3<f32>, to: vec3<f32>, v: vec3<f32>, lit: vec4<f32
         trust *= smoothstep(FAINT, FAINT * 2., trust * max(gloss.r, max(gloss.g, gloss.b)));
     }
     if tracing.steps > 0. && trust > 0. && hit.a * sure < 0.99 && lens.planes.z == 0. {
-        let traced = trace_lobe(s, face, to, v, lit.w == 0.);
+        let traced = trace_lobe(s, face, to, v, lit.w == 0., bright_of(around));
         // 一路没有挡住就是真的看得见外面，不管这个面自己照不照得到天。
         let known = trust * (traced.found + traced.open);
         seen = seen * (1. - known) + (traced.light + far * traced.open) * trust;
