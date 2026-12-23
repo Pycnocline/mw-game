@@ -68,11 +68,7 @@ pub(super) fn label(
 ) -> Rect {
     let galley = p.layout_no_wrap(text.to_string(), FontId::proportional(size), color);
     let rect = anchor.anchor_size(at, galley.size());
-    p.rect_filled(
-        rect.expand2(egui::vec2(5., 2.)),
-        3.,
-        Color32::from_black_alpha(130),
-    );
+    super::goal::paint_chip(p, rect.expand2(super::goal::LABEL_PAD), false);
     p.galley(rect.min, galley, color);
     rect
 }
@@ -98,13 +94,28 @@ impl Overlay {
                 let (v, name) = (info.pos, info.biome);
                 let at = format!("{:.0}  {:.0}  {:.0}\n{name}", v.x, v.y, v.z);
                 let r = label(&p, right, Align2::RIGHT_TOP, &at, 15., Color32::WHITE);
-                stage.reserve("coords", Layer::Hud, super::stage::to_layout(r));
-                y = r.bottom() + 6.;
+                let outer = r.expand2(super::goal::LABEL_PAD);
+                stage.reserve("coords", Layer::Hud, super::stage::to_layout(outer));
+                y = outer.bottom() + 5.;
             }
             if !self.window_open {
                 self.draw_clock(&p, screen, y, &mut stage);
             }
-            self.draw_goal(&p, info);
+            if !self.debug {
+                if let Some(text) = &info.fps_line {
+                    let r = label(
+                        &p,
+                        Pos2::new(12., 12.),
+                        Align2::LEFT_TOP,
+                        text,
+                        15.,
+                        Color32::WHITE,
+                    );
+                    let outer = r.expand2(super::goal::LABEL_PAD);
+                    stage.reserve("fps", Layer::Hud, super::stage::to_layout(outer));
+                }
+            }
+            self.draw_goal(&p, &mut stage, info);
             self.draw_status(&p, &mut stage, info);
             self.draw_speed_dial(&p);
             if let Some(hint) = info.prompt_hint.as_deref() {
@@ -126,9 +137,6 @@ impl Overlay {
             }
             if self.debug {
                 self.draw_debug(&p, &mut stage, info);
-            } else if let Some(text) = &info.fps_line {
-                let at = Pos2::new(12., 12.);
-                label(&p, at, Align2::LEFT_TOP, text, 15., Color32::WHITE);
             }
             self.draw_tools(&p, screen);
             if let Some(n) = info.notice {
@@ -144,7 +152,7 @@ impl Overlay {
                     n,
                     17.,
                 );
-                label(&p, at, anchor, n, 17., color);
+                super::goal::label_accent(&p, at, anchor, n, 17., color);
             }
         }
         if info.vitals.is_some_and(|v| v.dead) {

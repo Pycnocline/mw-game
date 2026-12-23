@@ -113,13 +113,20 @@ fn drumsticks(p: &Painter, right: f32, y: f32, art: f32, time: f64, h: &HungerVi
 /// 在饱腹条上方绘制细长的进食进度条。
 fn draw_eating_bar(p: &Painter, rect: Rect, fraction: f32) {
     let f = fraction.clamp(0.0, 1.0);
-    p.rect_filled(rect, 1.0, Color32::from_rgba_unmultiplied(30, 20, 12, 200));
+    let bg = mw_ui::theme::PANEL;
+    let bar = mw_ui::theme::ACCENT;
+    let edge = mw_ui::theme::PANEL_EDGE;
+    p.rect_filled(
+        rect,
+        0.0,
+        Color32::from_rgba_unmultiplied(bg.0, bg.1, bg.2, 210),
+    );
     let fill = Rect::from_min_size(rect.min, egui::vec2(rect.width() * f, rect.height()));
-    p.rect_filled(fill, 1.0, Color32::from_rgb(235, 168, 72));
+    p.rect_filled(fill, 0.0, Color32::from_rgb(bar.0, bar.1, bar.2));
     p.rect_stroke(
         rect,
-        1.0,
-        egui::Stroke::new(1.0_f32, Color32::from_rgb(110, 66, 28)),
+        0.0,
+        egui::Stroke::new(1.0_f32, Color32::from_rgb(edge.0, edge.1, edge.2)),
         egui::StrokeKind::Inside,
     );
 }
