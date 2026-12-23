@@ -169,3 +169,21 @@
 | base:pcb_mounted | 贴片线路板 | — | 元件贴好、等着过炉 | circuits |
 | base:pcb_soldered | 焊接线路板 | — | 过完炉的单面板 | circuits |
 | base:pcb_chipped | 芯片主板半成品 | — | 背面贴好芯片、等着测试 | circuits |
+
+## 27 净水厂
+
+信息时代的配套厂。半导体厂的清洗台每洗一批出 200 毫升废水：厂里没有接收它的出料口时直接排走，不耽误清洗；接了出料口就能收集起来送到净水厂。废水先沉淀，再曝气，最后过滤成可以回用的蒸馏水，沿途的污泥压成泥饼，送进大型焚烧炉发电。惰性废液走蒸发器，同样收回蒸馏水。样板在 `tools/gen_campus_water.py`，小车间和大厂房各有一张图纸。数值都是暂定。
+
+设备和污泥登记在 `crates/mw-content/src/waterworks_items.rs`，三种水登记在流体表：
+
+- 净水厂房终端（`plant_terminal_water`）：围合厂房的终端，排风达标就开工。
+- 沉淀池（`water_settler_t4`）：圆形沉淀池，刮泥桥慢慢转，把废水里的泥沉到池底。
+- 曝气池（`water_aerator_t4`）：曝气池，鼓风打碎水面，分解溶在水里的脏东西。
+- 过滤罐组（`water_filter_t4`）：装焦炭的过滤罐，把处理水滤成蒸馏水。
+- 污泥压滤机（`water_press_t4`）：把污泥压干成泥饼。
+- 废液蒸发塔（`water_evaporator_t4`）：把惰性废液蒸干，收回蒸馏水，剩下污泥。
+- 废水（`waste_water`）：清洗台用过的脏水。
+- 上清水（`settled_water`）：沉淀过、还要曝气的水。
+- 处理水（`treated_water`）：曝气过、还要过滤的水。
+- 污泥（`water_sludge`）：沉淀和曝气留下的湿泥。
+- 泥饼（`sludge_cake`）：压干的污泥，焚烧炉的燃料，热值 200/份。

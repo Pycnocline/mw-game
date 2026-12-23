@@ -52,6 +52,11 @@ pub(crate) fn port(game: &mut VoxelGame) -> Result<(), String> {
     campus(game, "port", [-44, 12])
 }
 
+/// 净水厂区：站在厂前路上，前面是玻璃墙的净水厂房，身后是露天水池。
+pub(crate) fn water(game: &mut VoxelGame) -> Result<(), String> {
+    campus(game, "water", [26, 1])
+}
+
 /// 搭好一整座厂区并开工，让玩家站到地面上的 `x`、`z`。
 fn campus(game: &mut VoxelGame, slug: &str, [x, z]: [i32; 2]) -> Result<(), String> {
     mw_showcase::campus::raise(game, slug)?;

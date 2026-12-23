@@ -13,7 +13,7 @@ use mw_reactor::power_waste_to_power as w;
 const LIQUID_PORTION_ML: u32 = 100;
 
 /// 固体废料从高热值到低热值的取用顺序键。
-const SOLIDS: [&str; 3] = ["plastic_scrap", "tar_residue", "straw"];
+const SOLIDS: [&str; 4] = ["plastic_scrap", "tar_residue", "sludge_cake", "straw"];
 
 /// 大型焚烧炉的状态。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

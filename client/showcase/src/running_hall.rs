@@ -138,14 +138,7 @@ impl Sample {
             }
         }
         for &(at, key, ml) in self.fluids {
-            let ind = game.industry().ok_or("工业未装配")?;
-            let fluid = ind.shop.fluid_id(key).ok_or(format!("缺少流体 {key}"))?;
-            let tank = game.tank_at(self.at(at)).ok_or(format!("{key} 罐没搭好"))?;
-            let mut tank = tank.write().map_err(|_| "罐被占用")?;
-            let filled = tank.fill(fluid, ml).map_err(|e| format!("{e:?}"))?;
-            if filled != ml {
-                return Err(format!("{key} 只灌进 {filled} 毫升"));
-            }
+            crate::campus_run::fill(game, self.at(at), key, ml)?;
         }
         Ok(())
     }

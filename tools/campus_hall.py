@@ -79,6 +79,22 @@ class Hall:
         self.s.arrows.append((self._out(side, pos, 1), self._out(side, pos, 2)))
         self.s.product = self._out(side, pos, 4)
 
+    def pour(self, side, pos, fluid, ml):
+        """墙外一只灌满的罐，一小段流体管接进来。"""
+        self._plumb(side, pos, "port_fluid_in_t4")
+        self.s.fluids.append((self._out(side, pos, 4), fluid, ml))
+
+    def drain(self, side, pos):
+        """墙外一只空罐，接住流出来的产物。"""
+        self._plumb(side, pos, "port_fluid_out_t4")
+
+    def _plumb(self, side, pos, port):
+        self.s.put(*self._out(side, pos, 0), port)
+        for n in (1, 2, 3):
+            self.s.put(*self._out(side, pos, n), "fluid_pipe_t4")
+        self.s.put(*self._out(side, pos, 4), "mass_tank_t5")
+        self.used.add((side, pos))
+
     def row(self, kinds, left, z, stations, cabinets=(1, 4)):
         """朝南并排摆一组：`kinds` 从西往东是工位或上下料台；控制柜和配电柜站在正面，`cabinets` 是它们离西头几格。返回东头。"""
         for name, wide, at, front in (("plant_control", 2, left + cabinets[0], z + 1), ("plant_power", 3, left + cabinets[1], z + 1)):

@@ -94,7 +94,8 @@ def registered_items():
 MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_egg", "wooden_sword", "iron_sword", "hot_iron_ingot",
               "hot_copper_ingot", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "basalt_dust",
               "dense_frame", "dense_block", "dense_matrix",
-              "copper_charge", "copper_matte", "blister_copper", "copper_anode", "copper_cathode", "copper_foil", "copper_busbar")
+              "copper_charge", "copper_matte", "blister_copper", "copper_anode", "copper_cathode", "copper_foil", "copper_busbar",
+              "water_sludge", "sludge_cake")
 
 
 def shard_item_keys():

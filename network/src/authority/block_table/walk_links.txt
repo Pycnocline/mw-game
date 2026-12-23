@@ -1224,6 +1224,7 @@ link	base:plant_terminal_refinery	c00003ff
 link	base:plant_terminal_ship	c00003ff
 link	base:plant_terminal_steel	c00003ff
 link	base:plant_terminal_wafer	c00003ff
+link	base:plant_terminal_water	c00003ff
 link	base:plant_truss	3ff
 link	base:plant_wall	c00003ff
 link	base:plant_window_band	3ff
@@ -1852,11 +1853,16 @@ link	base:washer_t1	3ff
 link	base:washer_t2	3ff
 link	base:washer_t3	3ff
 link	base:washer_t4	3ff
+link	base:water_aerator_t4	3ff
+link	base:water_evaporator_t4	3ff
+link	base:water_filter_t4	3ff
+link	base:water_press_t4	3ff
 link	base:water_pump_t0	3ff
 link	base:water_pump_t1	3ff
 link	base:water_pump_t2	c00003ff
 link	base:water_pump_t3	c00003ff
 link	base:water_pump_t4	c00003ff
+link	base:water_settler_t4	3ff
 link	base:waterwheel_t0	3ff
 link	base:waterwheel_t1	3ff
 link	base:weather_sensor	c00003ff

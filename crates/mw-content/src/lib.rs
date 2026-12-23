@@ -35,6 +35,7 @@ pub mod shard_names;
 mod station_book;
 mod steelworks_items;
 pub mod survival;
+mod waterworks_items;
 pub mod whole_machines;
 
 pub use content::{Content, ContentError, CHEM1_JSON, TIER1_JSON};

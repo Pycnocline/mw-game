@@ -121,3 +121,33 @@ fn chips_become_packaged_parts() {
     let made = ["ic_g2", "ic_g3", "ic_g4", "lead_frame", "ic_molded"].map(|k| hall.output(out, k));
     assert_eq!(made, [8, 4, 4, 0, 0], "{view:?}");
 }
+
+/// 清洗 4 片用 200 毫升纯水，出 200 毫升废水。没装出液口就直接排掉，不耽误清洗；装了就接得到。
+#[test]
+fn cleaning_water_drains_away_or_is_collected() {
+    for collect in [false, true] {
+        let mut hall = Hall::open(None);
+        let devices = ["wafer_cleaner_t5+plant_control+plant_power"];
+        let fluids = [("distilled_water", 400)];
+        let far = build(
+            &mut hall,
+            "plant_terminal_wafer",
+            &["distilled_water"],
+            &devices,
+        );
+        let sewer = BlockPos::new(far.x, 2, 4);
+        if collect {
+            hall.put(sewer, "port_fluid_out_t1");
+            hall.flush();
+        }
+        load(&mut hall, &[("wafer_blank", 8)], &fluids);
+        hall.run(150_000);
+        assert_eq!(hall.output(out(far), "wafer_clean"), 8, "{collect}");
+        if collect {
+            let waste = hall.state.industry.shop.fluid_id("waste_water").unwrap();
+            let read = |m: &mut Machine| m.tanks_out[0].read().unwrap().contents();
+            let got = hall.state.industry.with_machine(sewer, read);
+            assert_eq!(got, Some(Some((waste, 400))));
+        }
+    }
+}

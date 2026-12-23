@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use mw_enclosure::{Formed, RoomId};
 use mw_plant_hall::{chips_per_batch, Air, Assessment, Capability};
-use mw_plant_line::{Conditions, Line, Port, Stock, TICK_MS};
+use mw_plant_line::{Conditions, Line, Port, Res, Stock, TICK_MS};
 use mw_world::{BlockId, BlockPos};
 
 use crate::aisle::Aisles;
@@ -183,7 +183,13 @@ impl Hall {
         self.filter_draw() + devices.sum::<u64>()
     }
 
-    fn conditions(&self, catalog: &Catalog, checking: bool, power: u64) -> Conditions {
+    fn conditions(
+        &self,
+        catalog: &Catalog,
+        checking: bool,
+        power: u64,
+        drained: &BTreeSet<Res>,
+    ) -> Conditions {
         let mut out = Conditions {
             power: power.saturating_sub(self.filter_draw()),
             extra_ms: self.crew.extra_ms(),
@@ -214,6 +220,13 @@ impl Hall {
                     first.1 = u64::from(chips);
                 }
             }
+            let made = group.nominal_outputs();
+            if made.iter().any(|(res, _)| drained.contains(res)) {
+                if outputs.is_empty() {
+                    outputs = made;
+                }
+                outputs.retain(|(res, _)| !drained.contains(res));
+            }
             out.open.insert(id.clone(), outputs);
         }
         out
@@ -240,7 +253,15 @@ impl Hall {
         // 哪种产物在口外堵住，就只把哪种留在厂内的出库缓冲里，满了才停掉做它的设备。
         let outlets = floor.ports(PortKind::Out).count() as u64;
         self.line.output.per_second = outlets * PORT_RATE;
-        let mut conditions = self.conditions(catalog, checking, power);
+        let mut drained = catalog.drains.clone();
+        drained.retain(|&res| {
+            self.line.makes(res) && !floor.ports(PortKind::Out).any(|p| io.takes(p, res))
+        });
+        for res in &drained {
+            self.line.ledger.ready.remove(res);
+            self.line.ledger.delivered.remove(res);
+        }
+        let mut conditions = self.conditions(catalog, checking, power, &drained);
         let delivered = self.line.ledger.delivered.iter();
         let stuck = delivered.filter(|(r, &n)| n >= outlets * PORT_RATE * r.per_piece());
         conditions.held = stuck.map(|(&r, _)| r).collect();

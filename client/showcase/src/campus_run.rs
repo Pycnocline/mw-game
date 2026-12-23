@@ -1,7 +1,7 @@
 //! 让样板厂区运转起来：定管道方向、往供料柜放料、推进一段时间，再看成品柜里有没有货。
 //!
 //! 数据和造型写在同一份文件里：`> 起点 终点` 是一段管往哪边流，`* 坐标 物品 件数` 是开工前放的料，
-//! `! 坐标` 是收成品的柜子，`~ 坐标 航线号` 给港口调度台设航线。没有 `!` 的厂区只是造型，不跑。
+//! `% 坐标 流体 毫升` 是开工前灌的罐，`! 坐标` 是收成品的柜子，`~ 坐标 航线号` 给港口调度台设航线。没有 `!` 的厂区只是造型，不跑。
 
 use crate::ctx;
 use mw_play::{ChestStack, VoxelGame};
@@ -19,6 +19,7 @@ const CHUNK: i32 = 16;
 pub(crate) struct Flow<'a> {
     arrows: Vec<(BlockPos, BlockPos)>,
     goods: Vec<(BlockPos, &'a str, u32)>,
+    fluids: Vec<(BlockPos, &'a str, u32)>,
     product: Option<BlockPos>,
     routes: Vec<(BlockPos, u16)>,
     /// 厂房里的设备，用来算在生产的范围。
@@ -52,10 +53,14 @@ impl<'a> Flow<'a> {
                 let pair = at(1).zip(at(4)).ok_or_else(bad)?;
                 self.arrows.push(pair);
             }
-            "*" => {
+            "*" | "%" => {
                 let count = words.get(5).and_then(|v| v.parse().ok());
                 let (at, count) = at(1).zip(count).ok_or_else(bad)?;
-                self.goods.push((at, words[4], count));
+                let list = match words[0] {
+                    "%" => &mut self.fluids,
+                    _ => &mut self.goods,
+                };
+                list.push((at, words[4], count));
             }
             "~" => {
                 let route = words.get(4).and_then(|v| v.parse().ok());
@@ -76,7 +81,13 @@ impl<'a> Flow<'a> {
 
     /// 供料柜、管道、设备和成品柜围出的范围，也就是在生产的那片，两角。
     fn corners(&self) -> ([i32; 2], [i32; 2]) {
-        let shelves = self.goods.iter().map(|g| g.0).chain(self.product);
+        let tanks = self.fluids.iter().map(|f| f.0);
+        let shelves = self
+            .goods
+            .iter()
+            .map(|g| g.0)
+            .chain(tanks)
+            .chain(self.product);
         let pipes = self.arrows.iter().flat_map(|a| [a.0, a.1]);
         let all: Vec<_> = shelves
             .chain(pipes)
@@ -134,6 +145,9 @@ impl<'a> Flow<'a> {
                 return Err(format!("{key} 只放进 {put} 件"));
             }
         }
+        for &(at, key, ml) in &self.fluids {
+            fill(game, at, key, ml)?;
+        }
         for &(at, route) in &self.routes {
             if !game.set_dock_route(at, route) {
                 return Err(format!("{at:?} 不是调度台"));
@@ -149,6 +163,19 @@ impl<'a> Flow<'a> {
         game.set_view_distance(view, 1);
         Ok(Some(made))
     }
+}
+
+/// 往罐里灌满说好的量。
+pub(crate) fn fill(game: &mut VoxelGame, at: BlockPos, key: &str, ml: u32) -> Result<(), String> {
+    let ind = game.industry().ok_or("工业未装配")?;
+    let fluid = ind.shop.fluid_id(key).ok_or(format!("缺少流体 {key}"))?;
+    let tank = game.tank_at(at).ok_or(format!("{key} 罐没搭好"))?;
+    let mut tank = tank.write().map_err(|_| "罐被占用")?;
+    let filled = tank.fill(fluid, ml).map_err(|e| format!("{e:?}"))?;
+    if filled != ml {
+        return Err(format!("{key} 只灌进 {filled} 毫升"));
+    }
+    Ok(())
 }
 
 /// 推进到货船从对岸装着货开回来、走了一半，返回船上的箱数；货要在对岸卸下、进过柜才装得回来。

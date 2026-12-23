@@ -1516,7 +1516,10 @@
   "catalyst_residue_t7",
   "raw_iron",
   "raw_steel",
-  "top_gas"
+  "top_gas",
+  "waste_water",
+  "settled_water",
+  "treated_water"
  ],
  "fluid_recipes": [
   {

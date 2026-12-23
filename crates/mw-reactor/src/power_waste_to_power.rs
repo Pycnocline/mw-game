@@ -67,7 +67,7 @@ pub struct Waste {
 }
 
 /// 可燃废料表。不在表内的物品或流体一律拒收。
-pub const WASTES: [Waste; 4] = [
+pub const WASTES: [Waste; 5] = [
     Waste {
         id: "base:straw",
         form: Form::Solid,
@@ -84,6 +84,12 @@ pub const WASTES: [Waste; 4] = [
         id: "base:plastic_scrap",
         form: Form::Solid,
         heat: 600,
+        per: 1,
+    },
+    Waste {
+        id: "base:sludge_cake",
+        form: Form::Solid,
+        heat: 200,
         per: 1,
     },
     Waste {

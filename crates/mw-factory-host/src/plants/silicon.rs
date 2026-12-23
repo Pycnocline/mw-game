@@ -52,6 +52,8 @@ pub(super) const PLANT: Plant = Plant {
             block: "wafer_cleaner_t5",
             inputs: &[("wafer_blank", 4)],
             fluids_in: &[("distilled_water", 200)],
+            // 没装出液口就直接排掉；接到净水厂能收回四分之三。
+            fluids_out: &[("waste_water", 200)],
             outputs: &[("wafer_clean", 4)],
             ms: 8_000,
             power: 50,

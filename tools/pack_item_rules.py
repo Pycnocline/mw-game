@@ -38,6 +38,8 @@ blister_copper | lump copper
 copper_anode | plate copper
 copper_cathode | plate amber
 copper_foil | plaque copper
+water_sludge | dust bronze
+sludge_cake | plaque bronze
 copper_busbar | plaque copper grid
 soda_ash | dust slate
 glass_batch | sack slate

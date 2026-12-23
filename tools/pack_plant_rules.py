@@ -15,6 +15,12 @@ plant_terminal_wafer|wafer_stepper | hull machine wafer glow
 wafer_saw | pearl machine saw steel
 plant_terminal_steel | hull machine heat copper
 plant_terminal_copper | hull machine chip copper
+plant_terminal_water | hull machine chip steel
+water_settler | hull port drop water
+water_aerator | hull port wind steel
+water_filter | hull port filter violet
+water_press | hull control press steel
+water_evaporator | hull control flame amber
 copper_flash_shaft | hull control flame copper
 copper_flash_settler | hull control ore copper
 copper_converter | hull control flame amber

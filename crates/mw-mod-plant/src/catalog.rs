@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use mw_enclosure::Shell;
 use mw_machine::Recipe;
 use mw_plant_hall::{Capability, HallType};
+use mw_plant_line::Res;
 use mw_plant_parts::{Module, Piece, Rigs, Role, Span};
 use mw_world::{BlockId, BlockPos};
 
@@ -65,6 +66,8 @@ pub struct Catalog {
     pub devices: Vec<DeviceSpec>,
     /// 占多格的设备与组件各占多大，每个朝向一项；没列的按一格算。
     pub spans: BTreeMap<BlockId, Span>,
+    /// 废水一类的产物：厂里没有收它的出料口时直接排掉，不耽误设备；装了出料口就得接走。
+    pub drains: BTreeSet<Res>,
 }
 
 impl Catalog {

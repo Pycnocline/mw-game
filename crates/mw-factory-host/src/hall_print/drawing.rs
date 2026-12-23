@@ -33,7 +33,7 @@ macro_rules! drawing {
     };
 }
 
-static DRAWINGS: [Drawing; 7] = [
+static DRAWINGS: [Drawing; 9] = [
     drawing!("car_press_hall"),
     drawing!("car_body_hall"),
     drawing!("car_paint_hall"),
@@ -41,6 +41,8 @@ static DRAWINGS: [Drawing; 7] = [
     drawing!("car_final_hall"),
     drawing!("ship_shop"),
     drawing!("ship_hall"),
+    drawing!("water_shop"),
+    drawing!("water_hall"),
 ];
 
 /// 数据文件画的一张图纸。
@@ -73,6 +75,13 @@ pub(super) const CAR_FINAL: HallPrint = drawn("car_final_hall", CAR, [96, 1, 104
 /// 船台车间和造船厂房。
 pub(super) const SHIP_SHOP: HallPrint = drawn("ship_shop", SHIP, [22, 1, 52], [40, 21, 54]);
 pub(super) const SHIP_HALL: HallPrint = drawn("ship_hall", SHIP, [26, 1, 68], [62, 23, 70]);
+
+const WATER: &str = "plant_terminal_water";
+
+/// 净水车间：每种池子一座，起步用。
+pub(super) const WATER_SHOP: HallPrint = drawn("water_shop", WATER, [16, 1, 34], [34, 14, 36]);
+/// 净水厂房：四座沉淀池、八座曝气池、四组过滤罐、两台压滤机和两座蒸发塔。
+pub(super) const WATER_HALL: HallPrint = drawn("water_hall", WATER, [28, 1, 60], [68, 17, 62]);
 
 /// 某张图纸的数据；不是画出来的返回 `None`。
 pub(super) fn layout_of(id: &str) -> Option<&'static Layout> {

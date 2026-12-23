@@ -16,6 +16,7 @@ pub const ITEM_KEYS: &[&str] = &[
     "straw",
     "tar_residue",
     "plastic_scrap",
+    "sludge_cake",
     "ash",
     "turbine_rotor_iron",
     "turbine_rotor_steel",

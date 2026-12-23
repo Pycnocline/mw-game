@@ -3,7 +3,7 @@
 //! 数据由 `tools/gen_campus_*.py` 生成。`view` 行是机位（名称、眼睛坐标、偏航、俯仰、时刻），
 //! `= 方块名` 之后每行是一个长方体的两角 `x y z x y z`；y=0 是地面那一层。
 //! `+ 名称 x y z` 最后才放：名称是载具图纸就摆一辆整车，否则是一台机器的主格，它自己占好其余格子。
-//! 汽车厂区、造船厂区和港口还带供料和管道流向，搭好后自己开工，见 [`Flow`]。
+//! 汽车厂区、造船厂区、港口和净水厂区还带供料和管道流向，搭好后自己开工，见 [`Flow`]。
 //! [`running_hall`] 里的样板厂房例外：它们通了电、正在运转，不是纯造型。
 //! 存档目录里另放一份 `campus-views.txt`，截图工具按它取景。
 
@@ -22,7 +22,7 @@ const SIZE: i32 = 16;
 /// 存档里放机位的文件名。
 pub const VIEWS_FILE: &str = "campus-views.txt";
 /// 全部样板厂区：标识与造型数据。
-const ALL: [(&str, &str); 7] = [
+const ALL: [(&str, &str); 8] = [
     ("silicon", include_str!("../data/campus/silicon.txt")),
     ("steel", include_str!("../data/campus/steel.txt")),
     ("refinery", include_str!("../data/campus/refinery.txt")),
@@ -30,6 +30,7 @@ const ALL: [(&str, &str); 7] = [
     ("car", include_str!("../data/campus/car.txt")),
     ("ship", include_str!("../data/campus/ship.txt")),
     ("port", include_str!("../data/campus/port.txt")),
+    ("water", include_str!("../data/campus/water.txt")),
 ];
 
 /// 一座厂区的造型：按区块归好的方块，和机位原文。
