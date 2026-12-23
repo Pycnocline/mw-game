@@ -87,7 +87,9 @@ fn heap(p: vec3<f32>, cover: f32, stride: f32) -> f32 {
     let blur = smoothstep(12., 30., stride);
     var curl = 0.5;
     if blur < 1. { curl = mix(deep_grain(GRAIN_CURL, p, 43.).g, 0.5, blur); }
-    return clamp((left - (1. - curl) * small) / firm, 0., 1.);
+    // 晴天离大团远的零星碎片只剩几格噪声，看得出方块和横纹，让它淡成一缕。
+    let shred = mix(smoothstep(0.30, 0.80, cover), 1., day.cloud.w);
+    return clamp((left - (1. - curl) * small) / firm, 0., 1.) * shred;
 }
 
 fn mass_density(p: vec3<f32>, cover: f32, stride: f32) -> f32 {
