@@ -181,10 +181,12 @@ fn migrates_mws1_and_roundtrips_mws2_and_mwp1() {
     let mut e = Enc::default();
     e.u32(5).bytes(&fresh.save()).u32(0);
     e.u32(u32::from_le_bytes(*b"MWS1")).u32(1);
-    e.u32(sap_pos.x as u32)
-        .u32(sap_pos.y as u32)
-        .u32(sap_pos.z as u32)
-        .u64(123_456);
+    let mut at = Vec::new();
+    mw_runtime::put3(&mut at, [sap_pos.x, sap_pos.y, sap_pos.z]);
+    for b in at {
+        e.u8(b);
+    }
+    e.u64(123_456);
     let mut host = FarmHost::new();
     host.load(Some(&e.finish())).unwrap();
     let migrated = host.sapling(sap_pos).unwrap();

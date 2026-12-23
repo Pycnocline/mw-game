@@ -1,4 +1,5 @@
 //! 工作犬的测试：驯服、跟随、吠叫、倒下与刷出，期望值按规则手算。
+use mw_runtime::Coord;
 
 use super::tests::{at, open_empty, Flat, NoBook};
 use super::*;
@@ -85,13 +86,13 @@ fn hound_does_not_climb_a_cliff_it_cannot_step_onto() {
     // 前方一格的地面比脚下高 3 格：最多上一格，走不上去就原地不动。
     struct Cliff;
     impl Ground for Cliff {
-        fn cell(&self, p: [i32; 3]) -> Option<Cell> {
+        fn cell(&self, p: [Coord; 3]) -> Option<Cell> {
             Some(Cell {
                 solid: p[1] < if p[0] >= 1 { 8 } else { 5 },
                 liquid: false,
             })
         }
-        fn light(&self, _: [i32; 3]) -> u8 {
+        fn light(&self, _: [Coord; 3]) -> u8 {
             0
         }
     }

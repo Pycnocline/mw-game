@@ -1,4 +1,5 @@
 //! 洞穴刷怪：玩家在洞里时才刷，照亮就不刷。
+use mw_runtime::Coord;
 
 use super::ground::{Cell, Ground};
 use super::tests::open_empty;
@@ -9,16 +10,16 @@ struct Cave {
 }
 
 impl Ground for Cave {
-    fn cell(&self, p: [i32; 3]) -> Option<Cell> {
+    fn cell(&self, p: [Coord; 3]) -> Option<Cell> {
         Some(Cell {
             solid: !(8..=10).contains(&p[1]),
             liquid: false,
         })
     }
-    fn light(&self, _: [i32; 3]) -> u8 {
+    fn light(&self, _: [Coord; 3]) -> u8 {
         self.light
     }
-    fn cavern(&self, feet: [i32; 3]) -> bool {
+    fn cavern(&self, feet: [Coord; 3]) -> bool {
         (8..=10).contains(&feet[1])
     }
 }

@@ -1,6 +1,7 @@
 //! 瞬移幼体：中立，不追玩家也不伤人。贴近的震荡者被推开几格；受袭后水平瞬移躲开。
 //! 位移由 `mw_combat::tools_hostile_fauna_later` 的 `blinker_hit`、`blink_destination` 按世界种子与游戏毫秒算出；
 //! 落点必须有立足处，否则原地不动，也从不破坏方块。
+use mw_runtime::Coord;
 
 use super::ai::AiOutput;
 use super::data::{
@@ -14,11 +15,11 @@ use mw_combat::tools_hostile_fauna_later::{
 };
 use mw_runtime::ActorPose;
 
-fn cell_of(pose: &ActorPose) -> [i32; 3] {
+fn cell_of(pose: &ActorPose) -> [Coord; 3] {
     pose.pos_mm.map(|v| v.div_euclid(1_000))
 }
 
-fn centered(feet: [i32; 3], old: ActorPose) -> ActorPose {
+fn centered(feet: [Coord; 3], old: ActorPose) -> ActorPose {
     let [x, y, z] = feet;
     ActorPose {
         pos_mm: [x * 1_000 + 500, y * 1_000, z * 1_000 + 500],
@@ -66,7 +67,11 @@ impl CombatHost {
             .map(|&(o, p)| {
                 let dx = i64::from(p.pos_mm[0]) - i64::from(me.pos_mm[0]);
                 let dz = i64::from(p.pos_mm[2]) - i64::from(me.pos_mm[2]);
-                (dx * dx + dz * dz, o, p)
+                (
+                    dx.saturating_mul(dx).saturating_add(dz.saturating_mul(dz)),
+                    o,
+                    p,
+                )
             })
             .filter(|&(d, ..)| d <= MOB_ATTACK_RADIUS_MM * MOB_ATTACK_RADIUS_MM)
             .min_by_key(|&(d, o, _)| (d, o));

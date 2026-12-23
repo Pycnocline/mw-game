@@ -6,6 +6,7 @@ use super::sapling::{SaplingState, Saplings, SAPLING_STAGES};
 use super::site::pos_of;
 use super::water::{valid_water, Water};
 use super::wild_plant::{WildPlantKind, WildPlantState, WildPlants};
+use crate::coords;
 use crate::FarmSystem;
 use mw_crops::plant::PlantBlock;
 use mw_crops::{Plot, Soil};
@@ -53,14 +54,16 @@ fn decode_block(code: u8) -> Result<Option<PlantBlock>, String> {
 }
 
 fn write_pos(e: &mut Enc, pos: BlockPos) {
-    e.u32(pos.x as u32).u32(pos.y as u32).u32(pos.z as u32);
+    for v in [pos.x, pos.y, pos.z] {
+        coords::put(e, v);
+    }
 }
 
 fn read_pos(d: &mut Dec<'_>) -> Result<BlockPos, String> {
     Ok(BlockPos::new(
-        d.u32()? as i32,
-        d.u32()? as i32,
-        d.u32()? as i32,
+        coords::take(d)?,
+        coords::take(d)?,
+        coords::take(d)?,
     ))
 }
 

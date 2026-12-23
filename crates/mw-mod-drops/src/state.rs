@@ -1,5 +1,6 @@
 //! 游戏宿主之间共享的掉落状态。旧版存档仍按原物品表和字节格式读取。
 use mw_drops::{DropEnv, DropLocation, Drops, Field, ItemDrop};
+use mw_runtime::Coord;
 use std::collections::BTreeSet;
 
 use crate::DropsSystem;
@@ -82,7 +83,7 @@ impl DropsSystem {
         env: &DropEnv,
         ground: &dyn Field,
         limit: &dyn Fn(u32) -> u32,
-        active: &dyn Fn([i32; 3]) -> bool,
+        active: &dyn Fn([Coord; 3]) -> bool,
     ) {
         self.drops
             .tick_in_chunks(loc, dt, env, ground, limit, active);

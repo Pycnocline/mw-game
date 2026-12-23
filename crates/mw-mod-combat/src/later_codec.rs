@@ -3,6 +3,7 @@ use crate::later::{Later, Loot};
 use mw_combat::tools_base_turrets_later::{Kind as CKind, SnareTrap, Tower};
 use mw_combat::tools_mob_variants_later::{Biome, Trait};
 use mw_combat::AngerBoard;
+use mw_runtime::Coord;
 use mw_runtime::{Reader, Writer};
 
 pub(super) fn trait_code(t: Option<Trait>) -> u8 {
@@ -31,11 +32,11 @@ pub(super) fn biome_from(code: u8) -> Result<Option<Biome>, String> {
         _ => Err("地区编号无效".into()),
     }
 }
-fn point(r: &mut Reader<'_>) -> Result<[i32; 3], String> {
-    Ok([r.i32()?, r.i32()?, r.i32()?])
+fn point(r: &mut Reader<'_>) -> Result<[Coord; 3], String> {
+    r.coords()
 }
-fn put(w: &mut Writer, p: [i32; 3]) {
-    w.i32(p[0]).i32(p[1]).i32(p[2]);
+fn put(w: &mut Writer, p: [Coord; 3]) {
+    w.coords(p);
 }
 
 impl Later {

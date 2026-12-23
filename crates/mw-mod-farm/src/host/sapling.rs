@@ -7,7 +7,7 @@ use mw_crops::plant::{
     jittered_duration, pos_subject, roll_chance, CompostResult, PlantBlock, PURPOSE_COMPOST_BOOST,
     PURPOSE_SAPLING_PACING,
 };
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use mw_worldgen::land::Species;
 use mw_worldgen::trees::planted_cells_varied;
 use std::collections::BTreeMap;
@@ -72,7 +72,7 @@ pub fn grow_edits_varied(
 ) -> Option<Vec<(BlockPos, &'static str)>> {
     let &(_, log, leaves, species) = SAPLINGS.iter().find(|s| s.0 == sapling)?;
     let (logs, crown) = planted_cells_varied(seed, salt, pos.x, pos.y, pos.z, species);
-    let at = |c: [i32; 3]| BlockPos::new(c[0], c[1], c[2]);
+    let at = |c: [Coord; 3]| BlockPos::new(c[0], c[1], c[2]);
     let open = |n: &str| n == "base:air" || n.starts_with("base:leaves");
     let mut edits = Vec::new();
     for cell in logs.into_iter().map(at) {

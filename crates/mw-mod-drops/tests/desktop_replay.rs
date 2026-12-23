@@ -1,17 +1,18 @@
 //! 相同的旧版操作记录在迁移前后必须给出相同的掉落物及存档字节。
 use mw_drops::{Drops, Field};
 use mw_mod_drops::{DropsModule, DropsSnapshot, DropsSystem, DROPS_ID};
+use mw_runtime::Coord;
 use mw_runtime::{MemoryStore, ModuleSet, RawCmd, WorldConfig};
 
 struct Ground;
 impl Field for Ground {
-    fn solid(&self, c: [i32; 3]) -> bool {
+    fn solid(&self, c: [Coord; 3]) -> bool {
         c[1] < 0
     }
-    fn wet(&self, _: [i32; 3]) -> bool {
+    fn wet(&self, _: [Coord; 3]) -> bool {
         false
     }
-    fn flow(&self, _: [i32; 3]) -> [f32; 2] {
+    fn flow(&self, _: [Coord; 3]) -> [f32; 2] {
         [0.; 2]
     }
 }

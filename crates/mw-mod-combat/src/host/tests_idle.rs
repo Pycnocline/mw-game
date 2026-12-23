@@ -1,4 +1,5 @@
 //! 没有目标的敌怪要自己走动：创造模式里只有这一条路径。
+use mw_runtime::{coord, Coord};
 
 use super::tests::{open_empty, Flat};
 use super::*;
@@ -12,14 +13,14 @@ fn minute() -> (Vec<usize>, Vec<ActorPose>) {
     let mut mobs: Vec<(u64, ActorPose)> = (1..=3)
         .map(|id| {
             let pose = ActorPose {
-                pos_mm: [id as i32 * 4_000, 5_000, 0],
+                pos_mm: [coord(id as i32 * 4_000), 5_000, 0],
                 vel_mm_s: [0; 3],
                 yaw_mdeg: 0,
             };
             (id, pose)
         })
         .collect();
-    let mut seen: BTreeMap<u64, std::collections::BTreeSet<[i32; 2]>> = BTreeMap::new();
+    let mut seen: BTreeMap<u64, std::collections::BTreeSet<[Coord; 2]>> = BTreeMap::new();
     for step in 1..=1_200u64 {
         let out = host.step_ai(step * MOB_STEP_MS, MOB_STEP_MS, &mobs, &[], &g);
         assert!(out.hits.is_empty() && out.frozen.is_empty());

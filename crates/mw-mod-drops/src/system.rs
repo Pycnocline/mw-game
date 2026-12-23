@@ -1,4 +1,5 @@
 //! 世界掉落物运行时系统：物理沉降、堆叠合并、玩家拾取与拾取事件。
+use mw_runtime::Coord;
 
 use crate::motion::SimGate;
 use crate::space::SpaceResolver;
@@ -13,7 +14,7 @@ use std::sync::Arc;
 pub struct DropsSystem {
     pub(crate) now_ms: u64,
     pub(crate) fixed: bool,
-    pub(crate) ground_y: i32,
+    pub(crate) ground_y: Coord,
     pub(crate) max_stack: u32,
     pub(crate) total_spawned: u64,
     pub(crate) total_picked: u64,
@@ -55,7 +56,7 @@ impl DropsSystem {
     }
 
     /// 构造指定地面格坐标与最大堆叠上限的空掉落物系统。
-    pub fn with_ground(ground_y: i32, max_stack: u32) -> Result<Self, &'static str> {
+    pub fn with_ground(ground_y: Coord, max_stack: u32) -> Result<Self, &'static str> {
         if max_stack == 0 {
             return Err("max_stack must be > 0");
         }

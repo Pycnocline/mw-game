@@ -23,6 +23,7 @@
 #![warn(missing_docs)]
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
+use mw_runtime::Coord;
 mod manifest;
 pub use manifest::MANIFEST;
 mod codec;
@@ -77,7 +78,7 @@ pub struct Hostile {
     /// 生物或变体的稳定名。
     pub kind: String,
     /// 整格位置。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// 判定结果及词缀。
     pub elite: Option<Elite>,
     /// 当前与最大生命、每秒再生。
@@ -95,7 +96,7 @@ pub struct TowerHit {
     /// 结算时刻。
     pub at_ms: u64,
     /// 炮塔所在位置。
-    pub origin: [i32; 3],
+    pub origin: [Coord; 3],
     /// 目标实体编号。
     pub target: u64,
     /// 实际扣除的生命。
@@ -109,7 +110,7 @@ pub struct CombatSnapshot {
     /// 全部存活敌人。
     pub enemies: BTreeMap<u64, Hostile>,
     /// 各炮塔的剩余电量与开火状态。
-    pub towers: BTreeMap<[i32; 3], Turret>,
+    pub towers: BTreeMap<[Coord; 3], Turret>,
     /// 击倒数，包含外部攻击与炮塔伤害。
     pub kills: u64,
     /// 下一次结算时刻。无活动则休眠。

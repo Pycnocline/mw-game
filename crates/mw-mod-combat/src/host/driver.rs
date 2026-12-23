@@ -1,4 +1,5 @@
 //! 战斗宿主：持有 [`CombatSystem`]，负责装入存档、旧布局导入、攻击结算与失效清理。
+use mw_runtime::Coord;
 
 use super::data::{
     weapon_damage, BASE_MOB_HP, MOB_BLINKER_KIND, MOB_SHOCKER_KIND, MOB_WANDERER_KIND,
@@ -18,7 +19,7 @@ pub struct ActorInfo {
     /// 是否敌怪种类。
     pub is_mob: bool,
     /// 位置（毫米）。
-    pub pos_mm: [i32; 3],
+    pub pos_mm: [Coord; 3],
 }
 
 /// 按生物编号查台账。
@@ -60,7 +61,7 @@ pub struct CombatHost {
     /// 开局安稳期；默认没有。不入存档，由宿主每次开档时设。
     pub(super) calm: Calm,
     /// 不刷敌怪的区域：中心格与半径；不入存档，宿主每次刷怪前设。
-    pub(super) quiet: Vec<([i32; 3], u32)>,
+    pub(super) quiet: Vec<([Coord; 3], u32)>,
     /// 刚复活的玩家键到庇护结束时刻（毫秒）；不入存档。
     pub(super) sheltered: BTreeMap<u64, u64>,
     /// 工作犬上次吠叫的时刻（毫秒）；不入存档。

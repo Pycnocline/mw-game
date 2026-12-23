@@ -1,6 +1,6 @@
 //! 宿主规则的测试：期望值按规则手算，不从被测实现回填。
 use super::*;
-use mw_runtime::{ActorPose, Residency};
+use mw_runtime::{coord, ActorPose, Coord, Residency};
 use std::collections::BTreeSet;
 
 /// 地面在 y < 5 的整片实心，光照由字段给定。
@@ -9,7 +9,7 @@ pub(super) struct Flat {
 }
 
 impl Ground for Flat {
-    fn cell(&self, p: [i32; 3]) -> Option<Cell> {
+    fn cell(&self, p: [Coord; 3]) -> Option<Cell> {
         if p[0].abs() > 200 || p[2].abs() > 200 {
             return None;
         }
@@ -18,7 +18,7 @@ impl Ground for Flat {
             liquid: false,
         })
     }
-    fn light(&self, _: [i32; 3]) -> u8 {
+    fn light(&self, _: [Coord; 3]) -> u8 {
         self.light
     }
 }
@@ -41,7 +41,7 @@ impl ActorLookup for Book {
 
 pub(super) fn at(x: i32, z: i32) -> ActorPose {
     ActorPose {
-        pos_mm: [x, 5_000, z],
+        pos_mm: [coord(x), 5_000, coord(z)],
         vel_mm_s: [0; 3],
         yaw_mdeg: 0,
     }
@@ -75,7 +75,7 @@ fn spawn_waits_for_interval_cap_and_darkness() {
     assert_eq!(plan.idx, 0);
     // 地面顶在 y = 5，脚位就是 5；序号 0 的方向由骰子定，落点离玩家恰好约 10 格。
     assert_eq!(plan.feet[1], 5);
-    let d = f64::from(plan.feet[0] * plan.feet[0] + plan.feet[2] * plan.feet[2]).sqrt();
+    let d = ((plan.feet[0] * plan.feet[0] + plan.feet[2] * plan.feet[2]) as f64).sqrt();
     assert!((8.0..=12.0).contains(&d), "距离 {d}");
 }
 
@@ -267,13 +267,13 @@ fn unreadable_current_state_starts_empty_with_a_note() {
 struct Hill;
 
 impl Ground for Hill {
-    fn cell(&self, p: [i32; 3]) -> Option<Cell> {
+    fn cell(&self, p: [Coord; 3]) -> Option<Cell> {
         Some(Cell {
             solid: p[1] < 20 && !(8..=10).contains(&p[1]),
             liquid: false,
         })
     }
-    fn light(&self, _: [i32; 3]) -> u8 {
+    fn light(&self, _: [Coord; 3]) -> u8 {
         0
     }
 }

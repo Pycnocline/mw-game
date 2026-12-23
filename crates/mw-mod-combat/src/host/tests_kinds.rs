@@ -1,4 +1,5 @@
 //! 敌怪分种的测试：近战僵尸类与远程骷髅类的距离、射程与冷却，期望值按规则手算。
+use mw_runtime::Coord;
 
 use super::tests::{at, open_empty, Flat};
 use super::*;
@@ -92,13 +93,13 @@ fn zombie_has_no_ranged_attack_and_spawns_include_every_kind() {
 struct Walled;
 
 impl Ground for Walled {
-    fn cell(&self, p: [i32; 3]) -> Option<Cell> {
+    fn cell(&self, p: [Coord; 3]) -> Option<Cell> {
         Some(Cell {
             solid: p[1] < 5 || (p[0] == 3 && (5..=12).contains(&p[1])),
             liquid: false,
         })
     }
-    fn light(&self, _: [i32; 3]) -> u8 {
+    fn light(&self, _: [Coord; 3]) -> u8 {
         0
     }
 }

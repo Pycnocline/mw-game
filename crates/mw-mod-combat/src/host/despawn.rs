@@ -1,4 +1,5 @@
 //! 临时敌怪远离消失判定与 64 格刷怪名额统计（仅依赖游戏时间，不入存档）。
+use mw_runtime::Coord;
 
 use super::data::{
     HOUND_KIND, MOB_CAP_RADIUS_MM, MOB_DESPAWN_CHANCE_DENOM, MOB_DESPAWN_CHECK_MS,
@@ -61,7 +62,7 @@ pub fn dist_sq_mm(a: [i64; 3], b: [i64; 3]) -> i128 {
 }
 
 /// 返回 `pos_mm` 到 `players_mm` 中最近玩家的三维距离平方（毫米平方）；无玩家时返回 `None`。
-pub fn nearest_player_dist_sq(pos_mm: [i32; 3], players_mm: &[[i64; 3]]) -> Option<i128> {
+pub fn nearest_player_dist_sq(pos_mm: [Coord; 3], players_mm: &[[i64; 3]]) -> Option<i128> {
     let mob = pos_mm.map(i64::from);
     players_mm.iter().map(|&p| dist_sq_mm(mob, p)).min()
 }

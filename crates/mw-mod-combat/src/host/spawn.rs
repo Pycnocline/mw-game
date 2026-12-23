@@ -1,4 +1,6 @@
 //! 刷怪：落点与光照判定、精英骰序。骰序沿用旧单机包，同一世界刷出同样的精英。
+use mw_runtime::coord;
+use mw_runtime::Coord;
 
 use super::data::{
     ARCHER_SPAWN_PERCENT, BLINKER_SPAWN_PERCENT, HOUND_KIND, HOUND_SPAWN_PERCENT, MAX_HOSTILE_MOBS,
@@ -22,7 +24,7 @@ pub struct SpawnPlan {
     /// 刷出的敌怪种类：近战僵尸类、远程骷髅类、震荡者或瞬移幼体。
     pub kind: &'static str,
     /// 落脚的整格位置。
-    pub feet: [i32; 3],
+    pub feet: [Coord; 3],
     /// 离基地（原点）的水平距离，决定精英概率。
     pub dist: u32,
     /// 个体留存策略：精英常驻，其余临时。
@@ -70,15 +72,15 @@ pub(super) fn plan(
     let rad = f32::from(angle as u16).to_radians();
     let dx = (rad.cos() * 10.0).round() as i32;
     let dz = (rad.sin() * 10.0).round() as i32;
-    let py = player_feet[1].floor() as i32;
+    let py = player_feet[1].floor() as Coord;
     let (x, z) = (
-        player_feet[0].floor() as i32 + dx,
-        player_feet[2].floor() as i32 + dz,
+        player_feet[0].floor() as Coord + coord(dx),
+        player_feet[2].floor() as Coord + coord(dz),
     );
     let player = [
-        player_feet[0].floor() as i32,
+        player_feet[0].floor() as Coord,
         py,
-        player_feet[2].floor() as i32,
+        player_feet[2].floor() as Coord,
     ];
     // 玩家身在洞里时只在他附近的洞里找落点；否则只在地表刷，怪不会在地面上的人脚下冒出来。
     // 按玩家附近的地面高低往下找，不能直接用玩家脚高，否则会刷进沙里或悬空。
@@ -90,7 +92,7 @@ pub(super) fn plan(
     if !can_spawn_hostile(g.light(feet)) || host.is_quiet(feet) {
         return None;
     }
-    let dist = ((i64::from(feet[0]).pow(2) + i64::from(feet[2]).pow(2)) as f64).sqrt() as u32;
+    let dist = ((i128::from(feet[0]).pow(2) + i128::from(feet[2]).pow(2)) as f64).sqrt() as u32;
     // 种类单独用一个骰位，不动旧骰序里的方向与精英判定。
     let archers = if now_ms < host.calm.until_ms {
         host.calm.archer_percent
@@ -128,16 +130,19 @@ pub(super) fn plan(
 
 impl CombatHost {
     /// 设置不刷敌怪的区域（中心格与半径），整个替换上一次的。只挡新刷出的，不赶走已有的。
-    pub fn set_quiet_zones(&mut self, zones: Vec<([i32; 3], u32)>) {
+    pub fn set_quiet_zones(&mut self, zones: Vec<([Coord; 3], u32)>) {
         self.quiet = zones;
     }
 
     /// `feet` 是否落在某个区域里：水平距离与高度差都不超过半径。
-    fn is_quiet(&self, feet: [i32; 3]) -> bool {
+    fn is_quiet(&self, feet: [Coord; 3]) -> bool {
         self.quiet.iter().any(|&(c, r)| {
             let d = [0, 1, 2].map(|i| i64::from(feet[i]) - i64::from(c[i]));
             let r = i64::from(r);
-            d[0] * d[0] + d[2] * d[2] <= r * r && d[1].abs() <= r
+            d[0].saturating_mul(d[0])
+                .saturating_add(d[2].saturating_mul(d[2]))
+                <= r * r
+                && d[1].abs() <= r
         })
     }
 

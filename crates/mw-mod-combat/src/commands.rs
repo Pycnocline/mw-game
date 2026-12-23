@@ -1,5 +1,6 @@
 //! 战斗命令文本的解析与执行。
 use super::*;
+use mw_runtime::Coord;
 
 pub(crate) fn num<T: std::str::FromStr>(s: &str) -> Result<T, String> {
     s.parse().map_err(|_| "数值无效".into())
@@ -17,7 +18,7 @@ fn affix(code: u8) -> Result<Affix, String> {
 }
 /// 宿主刷怪使用的基础生命。
 const HOST_BASE_HP: u32 = 10;
-fn pos(x: &str, y: &str, z: &str) -> Result<[i32; 3], String> {
+fn pos(x: &str, y: &str, z: &str) -> Result<[Coord; 3], String> {
     Ok([num(x)?, num(y)?, num(z)?])
 }
 
@@ -31,7 +32,7 @@ impl CombatSystem {
                 .iter()
                 .any(|k| k.id == key || k.variants.iter().any(|v| v.id == key))
     }
-    fn insert_enemy(&mut self, id: u64, key: &str, p: [i32; 3], elite: Option<Elite>, base: u32) {
+    fn insert_enemy(&mut self, id: u64, key: &str, p: [Coord; 3], elite: Option<Elite>, base: u32) {
         let max_hp = elite.as_ref().map_or(base, |e| e.max_hp(base));
         let regen_per_s = elite.as_ref().map_or(0, Elite::regen_per_s);
         self.state.enemies.insert(

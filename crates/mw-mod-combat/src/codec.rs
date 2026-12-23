@@ -1,9 +1,10 @@
 //! 复用规则库的生命、词缀和炮塔编码，额外保存实体位置与待结算时刻。
 use super::*;
 use crate::later_codec::{biome_code, biome_from, trait_code, trait_from};
+use mw_runtime::Coord;
 use mw_runtime::{Reader, Writer};
-fn point(r: &mut Reader<'_>) -> Result<[i32; 3], String> {
-    Ok([r.i32()?, r.i32()?, r.i32()?])
+fn point(r: &mut Reader<'_>) -> Result<[Coord; 3], String> {
+    r.coords()
 }
 impl CombatSystem {
     pub(super) fn encode(&self) -> Vec<u8> {
@@ -16,12 +17,9 @@ impl CombatSystem {
             .u8(u8::from(s.regen_on_hit))
             .u32(s.enemies.len() as u32);
         for (&id, e) in &s.enemies {
-            let [x, y, z] = e.pos;
             w.u64(id)
                 .str(&e.kind)
-                .i32(x)
-                .i32(y)
-                .i32(z)
+                .coords(e.pos)
                 .u64(e.last_attack_ms)
                 .bytes(&e.fighter.encode())
                 .bytes(&e.elite.as_ref().map(Elite::encode).unwrap_or_default())
@@ -29,8 +27,8 @@ impl CombatSystem {
                 .u8(biome_code(e.biome));
         }
         w.u32(s.towers.len() as u32);
-        for (&[x, y, z], t) in &s.towers {
-            w.i32(x).i32(y).i32(z).bytes(&t.encode());
+        for (&at, t) in &s.towers {
+            w.coords(at).bytes(&t.encode());
         }
         s.later.encode(&mut w);
         w.finish()

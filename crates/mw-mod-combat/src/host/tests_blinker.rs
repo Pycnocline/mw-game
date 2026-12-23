@@ -1,4 +1,5 @@
 //! 瞬移幼体的测试：不追玩家、推开震荡者、受袭瞬移、落点要有立足处，期望值按规则手算。
+use mw_runtime::Coord;
 
 use super::tests::{at, open_empty, Flat};
 use super::*;
@@ -12,7 +13,7 @@ fn adopt(host: &mut CombatHost, id: u64, kind: &str, pose: &ActorPose) {
     );
 }
 
-fn cell(p: &ActorPose) -> [i32; 3] {
+fn cell(p: &ActorPose) -> [Coord; 3] {
     p.pos_mm.map(|v| v.div_euclid(1_000))
 }
 
@@ -108,13 +109,13 @@ fn blink_depends_on_the_strike_moment_not_on_when_it_is_settled() {
 struct Pillar;
 
 impl Ground for Pillar {
-    fn cell(&self, p: [i32; 3]) -> Option<Cell> {
+    fn cell(&self, p: [Coord; 3]) -> Option<Cell> {
         Some(Cell {
             solid: p[1] < 5 && p[0] == 0 && p[2] == 0,
             liquid: false,
         })
     }
-    fn light(&self, _: [i32; 3]) -> u8 {
+    fn light(&self, _: [Coord; 3]) -> u8 {
         0
     }
 }

@@ -1,4 +1,5 @@
 //! 植物生长所需的光照与近水采样。只读 [`Grid`]，未加载区块不视作不透明遮挡。
+use mw_world::coord;
 
 use super::water::Grid;
 use mw_world::BlockPos;
@@ -22,7 +23,7 @@ fn block_at(grid: &dyn Grid, pos: BlockPos) -> Option<mw_world::BlockId> {
 pub fn has_growth_light(grid: &dyn Grid, pos: BlockPos) -> bool {
     let mut sky_open = true;
     for dy in 1..=LIGHT_SKY_RANGE {
-        let Some(y) = pos.y.checked_add(dy) else {
+        let Some(y) = pos.y.checked_add(coord(dy)) else {
             break;
         };
         if let Some(block) = block_at(grid, BlockPos::new(pos.x, y, pos.z)) {
@@ -36,15 +37,15 @@ pub fn has_growth_light(grid: &dyn Grid, pos: BlockPos) -> bool {
         return true;
     }
     for dy in -LIGHT_LOCAL_RADIUS..=LIGHT_LOCAL_RADIUS {
-        let Some(y) = pos.y.checked_add(dy) else {
+        let Some(y) = pos.y.checked_add(coord(dy)) else {
             continue;
         };
         for dz in -LIGHT_LOCAL_RADIUS..=LIGHT_LOCAL_RADIUS {
-            let Some(z) = pos.z.checked_add(dz) else {
+            let Some(z) = pos.z.checked_add(coord(dz)) else {
                 continue;
             };
             for dx in -LIGHT_LOCAL_RADIUS..=LIGHT_LOCAL_RADIUS {
-                let Some(x) = pos.x.checked_add(dx) else {
+                let Some(x) = pos.x.checked_add(coord(dx)) else {
                     continue;
                 };
                 if let Some(block) = block_at(grid, BlockPos::new(x, y, z)) {
@@ -63,7 +64,10 @@ pub fn has_growth_light(grid: &dyn Grid, pos: BlockPos) -> bool {
 pub fn has_adjacent_water(grid: &dyn Grid, pos: BlockPos) -> bool {
     const DIRS: [[i32; 3]; 4] = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
     DIRS.into_iter().any(|d| {
-        let (Some(x), Some(z)) = (pos.x.checked_add(d[0]), pos.z.checked_add(d[2])) else {
+        let (Some(x), Some(z)) = (
+            pos.x.checked_add(coord(d[0])),
+            pos.z.checked_add(coord(d[2])),
+        ) else {
             return false;
         };
         block_at(grid, BlockPos::new(x, pos.y, z)).is_some_and(|b| grid.is_water(b))
@@ -74,14 +78,14 @@ pub fn has_adjacent_water(grid: &dyn Grid, pos: BlockPos) -> bool {
 pub fn has_water_within(grid: &dyn Grid, pos: BlockPos, radius: i32) -> bool {
     let r = radius.max(0);
     for dz in -r..=r {
-        let Some(z) = pos.z.checked_add(dz) else {
+        let Some(z) = pos.z.checked_add(coord(dz)) else {
             continue;
         };
         for dx in -r..=r {
             if dx == 0 && dz == 0 {
                 continue;
             }
-            let Some(x) = pos.x.checked_add(dx) else {
+            let Some(x) = pos.x.checked_add(coord(dx)) else {
                 continue;
             };
             if block_at(grid, BlockPos::new(x, pos.y, z)).is_some_and(|b| grid.is_water(b)) {

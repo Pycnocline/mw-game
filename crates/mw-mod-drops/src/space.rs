@@ -2,6 +2,7 @@
 //!
 //! 让 `mw-mod-drops` 在不依赖 `mw-space` / `mw-space-store` 的前提下，
 //! 由宿主按 `(dim, space, frame)` 与游戏毫秒提供对应舱内体素碰撞面与参考系环境。
+use mw_runtime::Coord;
 
 use crate::motion::SimGate;
 use crate::system::DropsSystem;
@@ -21,15 +22,15 @@ pub trait SpaceResolver: Send + Sync {
 pub(crate) struct VoidAirField;
 
 impl Field for VoidAirField {
-    fn solid(&self, _cell: [i32; 3]) -> bool {
+    fn solid(&self, _cell: [Coord; 3]) -> bool {
         false
     }
 
-    fn wet(&self, _cell: [i32; 3]) -> bool {
+    fn wet(&self, _cell: [Coord; 3]) -> bool {
         false
     }
 
-    fn flow(&self, _cell: [i32; 3]) -> [f32; 2] {
+    fn flow(&self, _cell: [Coord; 3]) -> [f32; 2] {
         [0.0; 2]
     }
 }

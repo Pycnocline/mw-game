@@ -1,12 +1,13 @@
 //! 地面设施与新手保护的宿主测试：期望值按规则常量手算（尖桩伤害 2、减速 40%、捕兽夹伤害 4 与定身 3 秒、
 //! 路障耐久 40、敌怪近战伤害 2、追击速度 2200 毫米每秒、保护期 600 秒），不从被测实现回填。
+use mw_runtime::Coord;
 
 use super::tests::{at, open_empty, open_fresh, Flat};
 use super::*;
 
 const MOB: &str = "base:mob_wanderer";
 
-fn mob(host: &mut CombatHost, id: u64, cell: [i32; 3]) {
+fn mob(host: &mut CombatHost, id: u64, cell: [Coord; 3]) {
     let [x, y, z] = cell;
     host.send(0, &format!("adopt {id} {MOB} {x} {y} {z} 10 10 0 -"));
 }

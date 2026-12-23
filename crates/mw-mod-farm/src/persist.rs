@@ -1,6 +1,6 @@
 //! 作物表按存档顺序核对。规则库的 v1 生长记录未暴露温室截止时间，
 //! 在版本检查后读取相应字段，避免按外层步长轮询成熟状态。
-use crate::{field::Bed, FarmSystem, Pos};
+use crate::{coords, field::Bed, FarmSystem, Pos};
 use mw_crops::{GhStock, Greenhouse, Plot, RegenSpot, Soil, Traits};
 use mw_genome::{Climate, Dec, Enc};
 use std::collections::BTreeMap;
@@ -24,14 +24,20 @@ fn growth(d: &mut Dec<'_>, farm: &FarmSystem) -> Result<(u16, Traits, Option<u64
 }
 
 fn put(e: &mut Enc, pos: Pos) {
-    e.u32(pos.x as u32).u32(pos.y as u32).u32(pos.z as u32);
+    for v in [pos.x, pos.y, pos.z] {
+        coords::put(e, v);
+    }
 }
 /// v1 的格是槽号，v2 的格是三个有符号坐标。
 fn take(d: &mut Dec<'_>, version: u32) -> Result<Pos, String> {
     if version == 1 {
         return Ok(Pos::slot(d.u8()?));
     }
-    Ok(Pos::new(d.u32()? as i32, d.u32()? as i32, d.u32()? as i32))
+    Ok(Pos::new(
+        coords::take(d)?,
+        coords::take(d)?,
+        coords::take(d)?,
+    ))
 }
 
 type Slots = BTreeMap<usize, (u16, Option<u64>)>;

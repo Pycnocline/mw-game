@@ -30,7 +30,7 @@ fn mix64(mut z: u64) -> u64 {
 }
 
 /// 将三维方块坐标混合为稳定的 64 位对象键，令邻近坐标均匀分散。
-pub fn pos_subject(x: i32, y: i32, z: i32) -> u64 {
+pub fn pos_subject(x: mw_coord::Coord, y: mw_coord::Coord, z: mw_coord::Coord) -> u64 {
     let h = mix64(x as i64 as u64);
     let h = mix64(h ^ (y as i64 as u64));
     mix64(h ^ (z as i64 as u64))

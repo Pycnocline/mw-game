@@ -1,9 +1,9 @@
 use super::*;
 use crate::host::{use_kind, FarmHost, UseKind};
-use mw_world::{BlockId, Chunk, ChunkPos};
+use mw_world::{coord, BlockId, Chunk, ChunkPos};
 
 fn p(x: i32, y: i32, z: i32) -> BlockPos {
-    BlockPos::new(x, y, z)
+    BlockPos::new(coord(x), coord(y), coord(z))
 }
 
 struct OpenGrid(Option<ChunkPos>);

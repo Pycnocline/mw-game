@@ -16,7 +16,7 @@ pub(crate) fn save(sys: &DropsSystem) -> Vec<u8> {
 fn encode(sys: &DropsSystem) -> Result<Vec<u8>, String> {
     let mut o = Vec::new();
     o.extend(sys.now_ms.to_le_bytes());
-    o.extend((sys.ground_y as u32).to_le_bytes());
+    mw_runtime::put(&mut o, sys.ground_y);
     o.extend(sys.max_stack.to_le_bytes());
     o.extend(sys.total_spawned.to_le_bytes());
     o.extend(sys.total_picked.to_le_bytes());
@@ -80,7 +80,7 @@ pub(crate) fn restore(
     };
     let mut r = Reader(bytes);
     sys.now_ms = r.u64()?;
-    sys.ground_y = r.u32()? as i32;
+    sys.ground_y = mw_runtime::take(&mut r.0).map_err(|e| e.to_string())?;
     sys.max_stack = r.u32()?;
     if sys.max_stack == 0 {
         return Err("掉落物存档堆叠上限不能为 0".into());

@@ -1,5 +1,6 @@
 //! 灌溉水源的采样：只访问灌溉范围内的坐标，区块未读入时按缓存与净变更修正。
 //! 世界以 [`Grid`] 提供，单机和服务端各自实现，规则只有这一份。
+use mw_world::coord;
 
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, WorldEvent, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
@@ -63,14 +64,14 @@ pub fn water_changes(
 fn bounds(pos: BlockPos) -> (BlockPos, BlockPos) {
     (
         BlockPos::new(
-            pos.x.saturating_sub(WATER_RADIUS),
+            pos.x.saturating_sub(coord(WATER_RADIUS)),
             pos.y.saturating_sub(1),
-            pos.z.saturating_sub(WATER_RADIUS),
+            pos.z.saturating_sub(coord(WATER_RADIUS)),
         ),
         BlockPos::new(
-            pos.x.saturating_add(WATER_RADIUS),
+            pos.x.saturating_add(coord(WATER_RADIUS)),
             pos.y.saturating_add(1),
-            pos.z.saturating_add(WATER_RADIUS),
+            pos.z.saturating_add(coord(WATER_RADIUS)),
         ),
     )
 }

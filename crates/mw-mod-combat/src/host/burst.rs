@@ -1,5 +1,6 @@
 //! 震荡者自爆：贴近玩家时炸开，把半径内的其他生物水平震开，不伤人、不破坏方块，自己消失。
 //! 位移由 `mw_combat::tools_hostile_fauna_later::shock_scatter` 按世界种子与游戏毫秒算出，与调用频率无关。
+use mw_runtime::Coord;
 
 use super::data::{SHOCK_MAX_SHIFT, SHOCK_RADIUS};
 use super::driver::CombatHost;
@@ -13,12 +14,12 @@ pub struct Burst {
     /// 自爆的震荡者编号，宿主把它从世界里拿掉。
     pub mob: u64,
     /// 炸点所在整格。
-    pub at: [i32; 3],
+    pub at: [Coord; 3],
     /// 被震开的生物与新位姿（落点没有立足处的不动）。
     pub moved: Vec<(u64, ActorPose)>,
 }
 
-fn cell_of(pose: &ActorPose) -> [i32; 3] {
+fn cell_of(pose: &ActorPose) -> [Coord; 3] {
     pose.pos_mm.map(|v| v.div_euclid(1_000))
 }
 

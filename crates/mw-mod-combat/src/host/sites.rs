@@ -1,5 +1,6 @@
 //! 地面设施与新手保护的宿主接口：方块与设施对应、整秒结算、警报与保护期。
 //! 宿主只告诉战斗宿主“这一格现在是什么方块”，规则在 `base:combat` 命令里。
+use mw_runtime::Coord;
 
 use super::driver::CombatHost;
 use crate::TowerHit;
@@ -37,7 +38,7 @@ pub fn site_of(block: &str) -> Option<SiteKind> {
 
 impl SiteKind {
     /// 设施在战斗状态里的格：陷阱由踩在方块上的生物触发，记在方块上方一格，其余就是方块本格。
-    fn cell(self, block: [i32; 3]) -> [i32; 3] {
+    fn cell(self, block: [Coord; 3]) -> [Coord; 3] {
         match self {
             Self::Spike | Self::Snare => [block[0], block[1] + 1, block[2]],
             _ => block,
@@ -62,14 +63,14 @@ pub struct Settled {
     /// 被击倒的敌人：编号与骨头数量（精英两份，其余一份，与 [`super::Strike::Killed`] 一致），宿主移除生物并落掉落。
     pub killed: Vec<(u64, u32)>,
     /// 本次推进过整秒时，各警报器应通知的玩家。
-    pub alerted: Vec<([i32; 3], Vec<u64>)>,
+    pub alerted: Vec<([Coord; 3], Vec<u64>)>,
 }
 
 impl CombatHost {
     /// 战斗状态里登记的全部设施，位置是方块位置（与 [`Self::sync_block`] 同一坐标）。
-    pub fn sites(&self) -> Vec<([i32; 3], SiteKind)> {
+    pub fn sites(&self) -> Vec<([Coord; 3], SiteKind)> {
         let l = &self.view().later;
-        let up = |p: [i32; 3]| [p[0], p[1] - 1, p[2]];
+        let up = |p: [Coord; 3]| [p[0], p[1] - 1, p[2]];
         let mut out: Vec<_> = l
             .sites
             .spikes
@@ -85,7 +86,7 @@ impl CombatHost {
 
     /// 宿主报告某格方块现在的名字（空气或非设施方块传其名字即可）：对不上的旧设施拆掉，新设施登记。
     /// 重复调用无副作用，所以单机按方块事件调，服务端按区块扫描调，都是同一个入口。
-    pub fn sync_block(&mut self, now_ms: u64, block_pos: [i32; 3], block: &str) {
+    pub fn sync_block(&mut self, now_ms: u64, block_pos: [Coord; 3], block: &str) {
         let want = site_of(block);
         if want.is_none()
             && self.view().later.sites.is_empty()
@@ -113,7 +114,7 @@ impl CombatHost {
 
     /// 推进整秒结算到 `now_ms`：每个整秒边界结算一次，与调用频率无关。返回命中与倒下的敌人；
     /// `players` 是玩家键与所在整格，用来算警报。
-    pub fn settle(&mut self, now_ms: u64, players: &[(u64, [i32; 3])]) -> Settled {
+    pub fn settle(&mut self, now_ms: u64, players: &[(u64, [Coord; 3])]) -> Settled {
         let mut out = Settled::default();
         let elite: Vec<u64> = self
             .view()
@@ -177,7 +178,7 @@ impl CombatHost {
 
     /// 各警报器应通知的玩家：只有收到信号的警报器出声，范围内的玩家各得一条。
     /// 警报器没有供电接线时不会响（待接电力）。
-    pub fn siren_alerts(&self, players: &[(u64, [i32; 3])]) -> Vec<([i32; 3], Vec<u64>)> {
+    pub fn siren_alerts(&self, players: &[(u64, [Coord; 3])]) -> Vec<([Coord; 3], Vec<u64>)> {
         let seen: Vec<_> = players
             .iter()
             .map(|&(id, pos)| Creature {
@@ -190,7 +191,7 @@ impl CombatHost {
     }
 
     /// 给警报器通或断信号。
-    pub fn siren_power(&mut self, now_ms: u64, block_pos: [i32; 3], on: bool) {
+    pub fn siren_power(&mut self, now_ms: u64, block_pos: [Coord; 3], on: bool) {
         let [x, y, z] = block_pos;
         self.send(now_ms, &format!("siren_power {x} {y} {z} {}", u8::from(on)));
     }

@@ -12,7 +12,7 @@ pub(crate) fn save_state(sys: &DropsSystem) -> Vec<u8> {
     }
     let mut w = Writer::new();
     w.u64(sys.now_ms)
-        .u32(sys.ground_y as u32)
+        .coord(sys.ground_y)
         .u32(sys.max_stack)
         .u64(sys.total_spawned)
         .u64(sys.total_picked)
@@ -45,7 +45,7 @@ pub(crate) fn restore_state(
     }
     let mut r = Reader::new(bytes);
     let now_ms = r.u64()?;
-    let ground_y = r.u32()? as i32;
+    let ground_y = r.coord()?;
     let max_stack = r.u32()?;
     if max_stack == 0 {
         return Err("掉落物存档堆叠上限不能为 0".into());

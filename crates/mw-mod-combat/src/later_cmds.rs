@@ -7,8 +7,9 @@ use mw_combat::tools_mob_variants_later::{
     apply_biome, variant_in_region, Biome, BiomeSwap, Trait, TraitBoard,
 };
 use mw_combat::tools_neutral_anger_later::{guard_links, Guard};
+use mw_runtime::Coord;
 
-fn p3(x: &str, y: &str, z: &str) -> Result<[i32; 3], String> {
+fn p3(x: &str, y: &str, z: &str) -> Result<[Coord; 3], String> {
     Ok([num(x)?, num(y)?, num(z)?])
 }
 fn flag(v: &str) -> Result<bool, String> {
@@ -246,7 +247,7 @@ impl CombatSystem {
             .get_mut(&id)
             .ok_or("工作犬不存在".into())
     }
-    fn rig(&mut self, pos: [i32; 3]) -> Result<&mut Tower, String> {
+    fn rig(&mut self, pos: [Coord; 3]) -> Result<&mut Tower, String> {
         self.state
             .later
             .rigs

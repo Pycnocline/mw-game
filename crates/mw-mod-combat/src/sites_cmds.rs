@@ -4,8 +4,9 @@ use crate::commands::num;
 use mw_combat::tools_base_turrets_later::{
     Durable, SpikeStake, BARRICADE_HP, SPIKE_SLOW_MS, WALL_HP,
 };
+use mw_runtime::Coord;
 
-fn p3(x: &str, y: &str, z: &str) -> Result<[i32; 3], String> {
+fn p3(x: &str, y: &str, z: &str) -> Result<[Coord; 3], String> {
     Ok([num(x)?, num(y)?, num(z)?])
 }
 
@@ -53,12 +54,12 @@ impl CombatSystem {
                 return Ok(n);
             }
             ["site_hit", x, y, z, n] => {
-                let (p, n): ([i32; 3], u32) = (p3(x, y, z)?, num(n)?);
+                let (p, n): ([Coord; 3], u32) = (p3(x, y, z)?, num(n)?);
                 let destroyed = sites.durable_at(p).ok_or("没有耐久设施")?.hit(n);
                 return Ok(u32::from(destroyed));
             }
             ["site_repair", x, y, z, n] => {
-                let (p, n): ([i32; 3], u32) = (p3(x, y, z)?, num(n)?);
+                let (p, n): ([Coord; 3], u32) = (p3(x, y, z)?, num(n)?);
                 return Ok(sites.durable_at(p).ok_or("没有耐久设施")?.repair(n));
             }
             ["root", id, now, ms] => {

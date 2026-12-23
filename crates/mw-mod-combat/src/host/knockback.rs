@@ -1,4 +1,5 @@
 //! 击退冲量、受击无敌帧与服务端玩家攻速冷却的状态与推进（不入存档，仅依赖游戏时间）。
+use mw_runtime::Coord;
 
 use super::ai::AiOutput;
 use super::data::{weapon_damage, weapon_knockback, MOB_SPEC};
@@ -83,7 +84,7 @@ impl CombatHost {
         id: u64,
         pose: &ActorPose,
         held: Option<&str>,
-        attacker_pos_mm: [i32; 3],
+        attacker_pos_mm: [Coord; 3],
         sprinting: bool,
     ) -> (Strike, Option<ActorPose>) {
         if self.is_invulnerable(now_ms, id) {
@@ -190,7 +191,7 @@ impl CombatHost {
         pose: ActorPose,
         g: &dyn Ground,
     ) -> Option<(ActorPose, bool)> {
-        let solid = |c: [i32; 3]| g.cell(c).map(|cell| cell.solid || cell.liquid);
+        let solid = |c: [Coord; 3]| g.cell(c).map(|cell| cell.solid || cell.liquid);
         let mut track = match self.kb.knocked.get(&id) {
             Some(t) => *t,
             // 脚下空了（挖掉了地面、走下台阶、读档时正在半空）就接手，本步起下落。

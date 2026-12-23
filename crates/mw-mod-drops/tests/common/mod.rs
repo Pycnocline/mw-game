@@ -1,11 +1,11 @@
 //! 测试共用：小物品表、意图构造与单步执行辅助。
-
 #![allow(dead_code)]
 
 use mw_drops::Field;
 use mw_items::ItemRegistry;
 use mw_mod_drops::{commit, DropsDomain, DropsStage, DropsSystem, Intent, Plan};
 use mw_runtime::action::{Checked, Domain, Reject, ResKey};
+use mw_runtime::{coord, Coord};
 use std::sync::Arc;
 
 pub fn items() -> Arc<ItemRegistry> {
@@ -60,26 +60,26 @@ pub fn take(id: u64, max: u32) -> Intent {
 
 pub struct Flat;
 impl Field for Flat {
-    fn solid(&self, c: [i32; 3]) -> bool {
+    fn solid(&self, c: [Coord; 3]) -> bool {
         c[1] < 0
     }
-    fn wet(&self, _: [i32; 3]) -> bool {
+    fn wet(&self, _: [Coord; 3]) -> bool {
         false
     }
-    fn flow(&self, _: [i32; 3]) -> [f32; 2] {
+    fn flow(&self, _: [Coord; 3]) -> [f32; 2] {
         [0.0; 2]
     }
 }
 
 pub struct Floor(pub i32);
 impl Field for Floor {
-    fn solid(&self, c: [i32; 3]) -> bool {
-        c[1] <= self.0
+    fn solid(&self, c: [Coord; 3]) -> bool {
+        c[1] <= coord(self.0)
     }
-    fn wet(&self, _: [i32; 3]) -> bool {
+    fn wet(&self, _: [Coord; 3]) -> bool {
         false
     }
-    fn flow(&self, _: [i32; 3]) -> [f32; 2] {
+    fn flow(&self, _: [Coord; 3]) -> [f32; 2] {
         [0.0; 2]
     }
 }

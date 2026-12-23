@@ -1,6 +1,7 @@
 //! 地面设施的持久状态：尖桩、路障、炮台护墙、警报器，以及敌人身上的定身与减速。
 //! 数值全部来自 `mw_combat` 规则常量；位置是整格，时间是游戏毫秒。
 use mw_combat::tools_base_turrets_later::{Creature, Durable, Siren};
+use mw_runtime::Coord;
 use mw_runtime::{Reader, Writer};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -19,13 +20,13 @@ pub struct Status {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Sites {
     /// 尖桩位置。
-    pub spikes: BTreeSet<[i32; 3]>,
+    pub spikes: BTreeSet<[Coord; 3]>,
     /// 路障耐久。
-    pub barricades: BTreeMap<[i32; 3], Durable>,
+    pub barricades: BTreeMap<[Coord; 3], Durable>,
     /// 炮台护墙耐久。
-    pub walls: BTreeMap<[i32; 3], Durable>,
+    pub walls: BTreeMap<[Coord; 3], Durable>,
     /// 警报器及其是否收到信号。
-    pub sirens: BTreeMap<[i32; 3], bool>,
+    pub sirens: BTreeMap<[Coord; 3], bool>,
     /// 敌人编号到移动限制。
     pub status: BTreeMap<u64, Status>,
 }
@@ -43,14 +44,14 @@ impl Sites {
         !self.spikes.is_empty()
     }
     /// 该格上的路障或护墙，可受损与修复。
-    pub fn durable_at(&mut self, p: [i32; 3]) -> Option<&mut Durable> {
+    pub fn durable_at(&mut self, p: [Coord; 3]) -> Option<&mut Durable> {
         match self.barricades.get_mut(&p) {
             Some(d) => Some(d),
             None => self.walls.get_mut(&p),
         }
     }
     /// 该格是否有路障或护墙。
-    pub fn has_durable(&self, p: [i32; 3]) -> bool {
+    pub fn has_durable(&self, p: [Coord; 3]) -> bool {
         self.barricades.contains_key(&p) || self.walls.contains_key(&p)
     }
     /// 是否被定身。
@@ -88,7 +89,7 @@ impl Sites {
             .retain(|&id, s| alive(id) && (now_ms < s.root_until_ms || now_ms < s.slow_until_ms));
     }
     /// 各警报器应通知的玩家：只有收到信号的警报器出声。
-    pub fn alerts(&self, players: &[Creature]) -> Vec<([i32; 3], Vec<u64>)> {
+    pub fn alerts(&self, players: &[Creature]) -> Vec<([Coord; 3], Vec<u64>)> {
         self.sirens
             .iter()
             .filter_map(|(&at, &powered)| {
@@ -99,20 +100,20 @@ impl Sites {
     }
 }
 
-fn point(r: &mut Reader<'_>) -> Result<[i32; 3], String> {
-    Ok([r.i32()?, r.i32()?, r.i32()?])
+fn point(r: &mut Reader<'_>) -> Result<[Coord; 3], String> {
+    r.coords()
 }
-fn put(w: &mut Writer, p: [i32; 3]) {
-    w.i32(p[0]).i32(p[1]).i32(p[2]);
+fn put(w: &mut Writer, p: [Coord; 3]) {
+    w.coords(p);
 }
-fn durables(w: &mut Writer, m: &BTreeMap<[i32; 3], Durable>) {
+fn durables(w: &mut Writer, m: &BTreeMap<[Coord; 3], Durable>) {
     w.u32(m.len() as u32);
     for (&p, d) in m {
         put(w, p);
         w.u32(d.hp()).u32(d.max_hp());
     }
 }
-fn read_durables(r: &mut Reader<'_>) -> Result<BTreeMap<[i32; 3], Durable>, String> {
+fn read_durables(r: &mut Reader<'_>) -> Result<BTreeMap<[Coord; 3], Durable>, String> {
     let mut m = BTreeMap::new();
     for _ in 0..r.u32()? {
         let p = point(r)?;

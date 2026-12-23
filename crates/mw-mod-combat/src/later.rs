@@ -4,6 +4,7 @@ use mw_combat::tools_hostile_fauna_later::{mob_drops, mob_zone, Zone};
 use mw_combat::tools_mob_variants_later::Trait;
 use mw_combat::tools_neutral_anger_later::SpawnProtection;
 use mw_combat::{AngerBoard, MobTable};
+use mw_runtime::Coord;
 use std::collections::BTreeMap;
 
 /// 震荡者的生物种类名：不在怪物表里，宿主刷出后按它登记。
@@ -23,7 +24,7 @@ pub struct Loot {
     /// 倒下时的生物或变种名。
     pub kind: String,
     /// 倒下时的整格位置。
-    pub pos: [i32; 3],
+    pub pos: [Coord; 3],
     /// 物品 id 与是否只掉少量。
     pub items: Vec<(String, bool)>,
 }
@@ -36,13 +37,13 @@ pub struct Later {
     /// 守护生物的转敌对表。
     pub anger: AngerBoard,
     /// 宿主登记的守护生物：编号到（种类，位置）。
-    pub guards: BTreeMap<u64, (String, [i32; 3])>,
+    pub guards: BTreeMap<u64, (String, [Coord; 3])>,
     /// 玩家编号到新手保护：（进入时刻，是否已出手）。
     pub protection: BTreeMap<u64, (u64, bool)>,
     /// 后期守卫塔。
-    pub rigs: BTreeMap<[i32; 3], Tower>,
+    pub rigs: BTreeMap<[Coord; 3], Tower>,
     /// 捕兽夹。
-    pub snares: BTreeMap<[i32; 3], SnareTrap>,
+    pub snares: BTreeMap<[Coord; 3], SnareTrap>,
     /// 待取走的掉落。
     pub loot: Vec<Loot>,
     /// 尖桩、路障、护墙、警报器与敌人的移动限制。
@@ -74,7 +75,7 @@ impl Later {
         !self.rigs.is_empty() || !self.snares.is_empty() || self.sites.armed()
     }
     /// 倒下的敌人按掉落表出货；种类按变种回溯到所属生物。
-    pub fn drop_loot(&mut self, table: &MobTable, entity: u64, kind: &str, pos: [i32; 3]) {
+    pub fn drop_loot(&mut self, table: &MobTable, entity: u64, kind: &str, pos: [Coord; 3]) {
         let parent = parent_of(table, kind);
         let items: Vec<_> = mob_drops(parent)
             .into_iter()

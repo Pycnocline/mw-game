@@ -1,4 +1,5 @@
 //! 临时敌怪远离消失与 64 格刷怪名额统计的单元测试。
+use mw_runtime::coord;
 
 use super::tests::{at, open_empty, Flat};
 use super::*;
@@ -10,7 +11,7 @@ fn cand(id: u64, x_mm: i32, y_mm: i32, z_mm: i32, residency: Residency) -> MobCa
     MobCandidate {
         id,
         pose: ActorPose {
-            pos_mm: [x_mm, y_mm, z_mm],
+            pos_mm: [x_mm, y_mm, z_mm].map(coord),
             vel_mm_s: [0; 3],
             yaw_mdeg: 0,
         },

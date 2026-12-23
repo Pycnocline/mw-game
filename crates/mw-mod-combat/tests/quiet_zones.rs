@@ -1,4 +1,5 @@
 //! 不刷敌怪的区域：落点在区域里就不出计划，区域撤掉后照常。
+use mw_runtime::Coord;
 
 use mw_mod_combat::host::{Cell, CombatHost, Ground};
 
@@ -6,13 +7,13 @@ use mw_mod_combat::host::{Cell, CombatHost, Ground};
 struct Flat;
 
 impl Ground for Flat {
-    fn cell(&self, p: [i32; 3]) -> Option<Cell> {
+    fn cell(&self, p: [Coord; 3]) -> Option<Cell> {
         Some(Cell {
             solid: p[1] < 64,
             liquid: false,
         })
     }
-    fn light(&self, _: [i32; 3]) -> u8 {
+    fn light(&self, _: [Coord; 3]) -> u8 {
         0
     }
 }

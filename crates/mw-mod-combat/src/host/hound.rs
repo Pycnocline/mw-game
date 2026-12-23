@@ -1,6 +1,8 @@
 //! 工作犬：可驯服、不攻击、不死亡。连续喂三次油脂驯服；驯服后离主人远了就跟上去，
 //! 八格内有敌对生物时吠叫并给出方位，被打只会倒下一分钟。位移与计时只看游戏毫秒，与调用频率无关。
 //! 没有进度系统给阶段时（[`CombatHost::set_stage`] 默认 0）不刷出新的工作犬。
+use mw_runtime::coord;
+use mw_runtime::Coord;
 
 use super::data::{HOUND_BARK_GAP_MS, HOUND_FOLLOW_CELLS, HOUND_STEP_MS, MOB_BLINKER_KIND};
 use super::driver::CombatHost;
@@ -53,7 +55,7 @@ fn yaw_of(dx: i32, dz: i32) -> i32 {
     }
 }
 
-fn cell_of(pose: &ActorPose) -> [i32; 3] {
+fn cell_of(pose: &ActorPose) -> [Coord; 3] {
     pose.pos_mm.map(|v| v.div_euclid(1_000))
 }
 
@@ -97,11 +99,11 @@ impl CombatHost {
         now_ms: u64,
         dt_ms: u64,
         hounds: &[(u64, ActorPose)],
-        owner: [i32; 3],
+        owner: [Coord; 3],
         g: &dyn Ground,
     ) -> HoundOutput {
         let mut out = HoundOutput::default();
-        let hostiles: Vec<[i32; 3]> = self
+        let hostiles: Vec<[Coord; 3]> = self
             .view()
             .enemies
             .values()
@@ -134,7 +136,7 @@ impl CombatHost {
                     .into_iter()
                     .filter(|&(x, z)| x != 0 || z != 0)
                     .find_map(|(x, z)| {
-                        standable_feet(g, from[0] + x, from[2] + z, from[1] + 1, 3)
+                        standable_feet(g, from[0] + coord(x), from[2] + coord(z), from[1] + 1, 3)
                             .map(|f| (f, x, z))
                     });
                 let Some(([x, y, z], dx, dz)) = next else {
