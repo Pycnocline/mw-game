@@ -3,6 +3,7 @@
 
 use crate::access::SIZE;
 use crate::climate::{Biome, ClimateSource};
+use crate::province::{LandformProvince, ProvinceSource};
 use crate::terrain::HeightSource;
 use mw_world::ChunkPos;
 use std::collections::HashMap;
@@ -18,6 +19,7 @@ const PER_GENERATION: usize = 4096;
 struct Tile {
     heights: OnceLock<Box<[i32; AREA]>>,
     biomes: OnceLock<Box<[Biome; AREA]>>,
+    provinces: OnceLock<Box<[LandformProvince; AREA]>>,
 }
 
 type Tiles = HashMap<(i64, i64), Arc<Tile>>;
@@ -45,6 +47,20 @@ impl ColumnCache {
         let tile = held.old.remove(&at).unwrap_or_default();
         held.now.insert(at, Arc::clone(&tile));
         tile
+    }
+
+    /// 查询 `(x, z)` 所在列的地貌省，按区块列惰性缓存（每瓦片 256 B）。
+    pub fn province(
+        &self,
+        source: &dyn ProvinceSource,
+        seed: i64,
+        x: i64,
+        z: i64,
+    ) -> LandformProvince {
+        let tile = self.tile((x.div_euclid(SIZE), z.div_euclid(SIZE)));
+        let at = (z.rem_euclid(SIZE) * SIZE + x.rem_euclid(SIZE)) as usize;
+        tile.provinces
+            .get_or_init(|| fill(x, z, |px, pz| source.sample(seed, px, pz).province))[at]
     }
 }
 
@@ -170,5 +186,23 @@ mod tests {
         }
         let held = cache.0.lock().unwrap();
         assert!(held.now.len() + held.old.len() <= 2 * PER_GENERATION);
+    }
+
+    #[test]
+    fn province_cache_is_compact_and_matches_source() {
+        use crate::province::LayeredProvinces;
+
+        assert_eq!(std::mem::size_of::<LandformProvince>(), 1);
+        assert!(std::mem::size_of::<[LandformProvince; AREA]>() * 2 * PER_GENERATION <= 2 << 20);
+        let cache = ColumnCache::default();
+        let src = LayeredProvinces::default();
+        for x in [-640, -17, 0, 120, 720] {
+            for z in [-520, -1, 0, 340, 810] {
+                assert_eq!(
+                    cache.province(&src, 42, x, z),
+                    src.sample(42, x, z).province
+                );
+            }
+        }
     }
 }

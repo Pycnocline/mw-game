@@ -3,6 +3,11 @@
 /// 生成器版本。算法或参数的任何不兼容改动都要递增。
 pub const GENERATOR_VERSION: u32 = 1;
 
+// v2 生成器保留盐值段（调用散列/噪声时必须显式传入 `version = 2`，不与 v1 混用）：
+// - `0xD00..=0xDFF`：地表地貌省与 3D 雕刻
+// - `0xE00..=0xEFF`：地下地质带与洞穴原型
+// - `0xF00..=0xF3F`：地表-地下耦合入口
+
 fn mix64(mut z: u64) -> u64 {
     z = z.wrapping_add(0x9E37_79B9_7F4A_7C15);
     z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
@@ -29,8 +34,14 @@ pub fn hash2_versioned(version: u32, seed: i64, purpose: u32, x: i64, z: i64) ->
 pub(crate) struct Partial(u64);
 
 impl Partial {
+    #[cfg(test)]
     pub fn new(seed: i64, purpose: u32) -> Self {
-        let tag = (u64::from(purpose) << 32) | u64::from(GENERATOR_VERSION);
+        Self::new_versioned(GENERATOR_VERSION, seed, purpose)
+    }
+
+    /// 按显式指定的生成器版本初始化散列中间状态。
+    pub(crate) fn new_versioned(version: u32, seed: i64, purpose: u32) -> Self {
+        let tag = (u64::from(purpose) << 32) | u64::from(version);
         Partial(mix64(seed as u64 ^ tag))
     }
 
@@ -122,5 +133,14 @@ mod tests {
             hash2_versioned(1, 42, 7, -3, 9),
             hash2_versioned(2, 42, 7, -3, 9)
         );
+    }
+
+    #[test]
+    fn partial_new_versioned_matches_hash3_versioned() {
+        let p1 = Partial::new_versioned(1, -9, 5).with(-3).with(12).with(7);
+        let p2 = Partial::new_versioned(2, -9, 5).with(-3).with(12).with(7);
+        assert_eq!(p1.value(), hash3(-9, 5, -3, 12, 7));
+        assert_eq!(p2.value(), hash3_versioned(2, -9, 5, -3, 12, 7));
+        assert_ne!(p1.value(), p2.value());
     }
 }
