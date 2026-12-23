@@ -1139,6 +1139,7 @@ desk.net.chat_action = * Player #{id} {text}
 desk.net.chat_err = Chat failed: {error}
 desk.net.cmd_help = Online commands include /setblock, /tp x y z, /time, /weather, /me, /map, /minimap and /clearchat. /give only queues a request.
 desk.net.tp_absolute = Use absolute coordinates in multiplayer, for example /tp 10.5 2 3.5.
+desk.net.view_limited = The server only opens {n} chunks; view distance follows it
 desk.net.cmd_unsupported = /{cmd} cannot run locally in multiplayer
 desk.net.handshake_rejected = Pack manifest mismatch; entry refused: {error}
 item.log = Log

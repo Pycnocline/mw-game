@@ -1139,6 +1139,7 @@ desk.net.chat_action = * 玩家 #{id} {text}
 desk.net.chat_err = 聊天发送失败：{error}
 desk.net.cmd_help = 联机命令 /setblock、/tp x y z、/time、/weather、/me、/map、/minimap、/clearchat。/give 只登记发放请求。
 desk.net.tp_absolute = 联机传送请输入绝对坐标，如 /tp 10.5 2 3.5。
+desk.net.view_limited = 服务器只开放到 {n} 区块，视距按它显示
 desk.net.cmd_unsupported = 联机模式暂不支持本地执行 /{cmd}
 desk.net.handshake_rejected = 玩法包清单不匹配，已拒绝进入世界：{error}
 item.log = 原木

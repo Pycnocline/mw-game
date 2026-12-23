@@ -26,7 +26,10 @@ impl Play {
                     self.push_notice(msg);
                 }
                 SessionEvent::StateChanged(state) => self.apply_net_state(state),
-                SessionEvent::Spawn { feet } => self.game.apply_remote_spawn(feet),
+                SessionEvent::Spawn { feet } => {
+                    self.game.apply_remote_spawn(feet);
+                    self.limit_view();
+                }
                 SessionEvent::ChunkUpdated {
                     pos,
                     revision,

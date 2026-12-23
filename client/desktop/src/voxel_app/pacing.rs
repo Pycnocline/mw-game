@@ -22,6 +22,25 @@ impl Play {
         self.apply_settings();
     }
 
+    /// 进服后按服务端开放范围收视距，设置值更大时告诉玩家。
+    pub(super) fn limit_view(&mut self) {
+        let Some(open) = self.net.as_ref().and_then(|n| n.open_radius()) else {
+            return;
+        };
+        let wanted = self.vui.ui.ui.settings.render_distance.max(2) as i32;
+        let now = wanted.min(open);
+        if self.game.view_distance() == now {
+            return;
+        }
+        let detail = self.vui.ui.ui.settings.detail_distance as i32;
+        self.game.set_view_distance(now, detail);
+        view::fit_fog(&mut self.gpu, now);
+        if wanted > open {
+            let n = open.to_string();
+            self.push_notice(mw_ui::i18n::tr_args("desk.net.view_limited", &[("n", &n)]));
+        }
+    }
+
     /// 把设置里的垂直同步、光影、视距和音频选项应用到显示与音效后端。
     pub(super) fn apply_settings(&mut self) {
         self.apply_shaders();
@@ -36,6 +55,9 @@ impl Play {
         let cover = cover_range(s.shown_cover());
         let tilt = s.accessibility.vehicle_tilt;
         let wanted_device = s.output_device.clone();
+        // 联机时服务端开放到哪就看到哪，雾和远景跟着收。
+        let open = self.net.as_ref().and_then(|n| n.open_radius());
+        let radius = open.map_or(radius, |open| radius.min(open));
         self.present = self.gpu.set_vsync(vsync);
         self.game.set_view_distance(radius, detail);
         self.game.set_bushy_leaves(bushy);

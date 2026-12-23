@@ -2,6 +2,7 @@
 
 use mw_world::{Chunk, ChunkPos, ChunkSource, WaterTones};
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, RwLock};
 use tokio::sync::mpsc;
 
@@ -12,6 +13,8 @@ pub struct RemoteChunkSource {
     cache: RwLock<HashMap<ChunkPos, Chunk>>,
     tones: RwLock<HashMap<ChunkPos, WaterTones>>,
     req_tx: mpsc::UnboundedSender<ChunkPos>,
+    /// 服务端开放的水平半径（区块），0 表示还不知道。
+    radius: AtomicU8,
 }
 
 impl RemoteChunkSource {
@@ -23,9 +26,22 @@ impl RemoteChunkSource {
                 cache: RwLock::new(HashMap::new()),
                 tones: RwLock::new(HashMap::new()),
                 req_tx,
+                radius: AtomicU8::new(0),
             }),
             req_rx,
         )
+    }
+
+    pub(crate) fn set_open_radius(&self, radius: u8) {
+        self.radius.store(radius, Ordering::Relaxed);
+    }
+
+    /// 服务端开放的水平半径；还没收到出生回复时为 `None`。
+    pub(crate) fn open_radius(&self) -> Option<i32> {
+        match self.radius.load(Ordering::Relaxed) {
+            0 => None,
+            n => Some(i32::from(n)),
+        }
     }
 
     /// 更新缓存中的远端权威区块副本，供后续卸载重载时立即命中。
