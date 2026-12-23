@@ -175,6 +175,12 @@ impl Play {
         let idle = self.vui.open_box_pos().is_none();
         self.remote_inv.look(session, &mut self.game, idle, dt);
         #[cfg(feature = "factory")]
+        {
+            let idle = self.vui.open_machine_pos().is_none();
+            self.remote_inv
+                .look_machine(session, &mut self.game, idle, dt);
+        }
+        #[cfg(feature = "factory")]
         machine::forward(session, &mut self.vui, &mut self.remote_inv, dt);
         #[cfg(feature = "vault")]
         vault::forward(session, &mut self.vui, &mut self.remote_inv, dt);

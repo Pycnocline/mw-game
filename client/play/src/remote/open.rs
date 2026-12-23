@@ -79,7 +79,7 @@ impl VoxelGame {
 
 impl VoxelGame {
     /// 这种方块有没有站点页；工厂包没编进来时永远没有。
-    fn site_here(&self, id: mw_world::BlockId) -> bool {
+    pub(crate) fn site_here(&self, id: mw_world::BlockId) -> bool {
         #[cfg(feature = "factory")]
         {
             let def = self.registry.def(id);
@@ -120,7 +120,7 @@ impl VoxelGame {
         }
     }
 
-    fn tank_here(&self, at: BlockPos) -> bool {
+    pub(crate) fn tank_here(&self, at: BlockPos) -> bool {
         #[cfg(feature = "factory")]
         {
             self.is_tank_at(at)

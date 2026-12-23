@@ -20,7 +20,7 @@ const REFRESH_MS: f32 = 1000.0;
 #[derive(Default)]
 pub(super) struct MachineSync {
     /// 已经问过服务端、等着开窗的机器。
-    awaiting: Option<BlockPos>,
+    pub(super) awaiting: Option<BlockPos>,
     /// 窗口里发过命令，等命令落定后重新取一次服务端内容。
     pub(super) dirty: bool,
     /// 距上次刷新过去的毫秒。

@@ -35,6 +35,7 @@ impl VoxelGame {
         let pos = self.machine_home(BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z));
         let block = self.block(pos)?;
         let (title, id, item, mut rows) = self.block_rows(block, held)?;
+        self.want_looked(pos, block);
         #[cfg(feature = "factory")]
         let items = &self.dim.simulation.state().base.items;
         #[cfg(feature = "factory")]

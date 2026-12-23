@@ -134,6 +134,7 @@ mod look_harvest;
 mod look_info;
 #[cfg(feature = "factory")]
 mod look_power;
+mod look_remote;
 mod loose;
 mod loose_api;
 mod loose_ground;

@@ -38,11 +38,6 @@ impl VoxelGame {
             Err("箱子格数不符".into())
         }
     }
-
-    /// 取走上一帧准星指着的箱子。
-    pub fn take_looked_chest(&mut self) -> Option<BlockPos> {
-        self.remote_life.as_mut()?.looked_chest.take()
-    }
 }
 
 #[cfg(test)]

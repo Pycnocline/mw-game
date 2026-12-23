@@ -133,6 +133,8 @@ impl Play {
                 SessionEvent::PipeCargo(marks) => self.game.set_remote_marks(marks),
                 #[cfg(feature = "factory")]
                 SessionEvent::MachineContents { pos, data, .. } => {
+                    let inv = &self.remote_inv;
+                    inv.note_looked_machine(&mut self.game, pos, data.as_deref());
                     let bytes = data.as_deref().unwrap_or_default();
                     if !self.game.apply_remote_casting(pos, bytes) {
                         self.on_machine_contents(pos, data)
@@ -140,7 +142,10 @@ impl Play {
                 }
                 #[cfg(feature = "factory")]
                 SessionEvent::MachineQueryFailed { pos, error } => {
-                    self.on_machine_failed(pos, &error)
+                    let open = self.vui.open_machine_pos();
+                    if !self.remote_inv.only_looked(pos, open) {
+                        self.on_machine_failed(pos, &error)
+                    }
                 }
                 #[cfg(feature = "vault")]
                 ev @ (SessionEvent::VaultContents { .. }
