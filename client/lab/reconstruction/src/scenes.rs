@@ -217,6 +217,7 @@ impl Sequence {
             skin: None,
             creature: None,
             anim: Default::default(),
+            tip: Default::default(),
             block_light: 0,
             sky_light: 255,
         }
