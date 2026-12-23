@@ -81,5 +81,9 @@ mod tests {
         }
         assert_eq!(req(p.log), easier(ToolKind::Axe));
         assert_eq!(req(p.leaves), easier(ToolKind::Shears));
+        let snow_layer = reg.lookup(mw_world::SNOW_LAYER).unwrap();
+        assert_eq!(req(snow_layer), None);
+        assert_eq!(reg.break_ms(snow_layer), 0);
+        assert_eq!(req(p.snow), easier(ToolKind::Shovel));
     }
 }

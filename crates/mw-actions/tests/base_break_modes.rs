@@ -10,13 +10,18 @@ fn dig(pos: [i32; 3]) -> Action {
     Action::Break { pos, face: 5 }
 }
 
+/// 行为变更（#2658）：徒手挖石头现在与 `BREAK_NO_DROP` 一样允许破坏且不产出掉落。
 #[test]
 fn removal_only_mode_skips_drops_and_the_tool_gate() {
     let mut w = World::new();
     w.put_block(AHEAD, STONE);
-    // 徒手挖石头本来要被拒绝；只拆除的模式不核对采集工具，也不产出掉落。
     let normal = w.request(ME, dig(AHEAD));
-    assert!(w.check(&normal).is_err());
+    let normal_out = w.check(&normal).unwrap();
+    assert!(normal_out
+        .ledger
+        .0
+        .iter()
+        .all(|(_, p, _)| !matches!(p, Place::Mint(Reason::BlockDrop | Reason::Spawn))));
     let req = w.request(
         ME,
         Action::Break {
@@ -32,6 +37,51 @@ fn removal_only_mode_skips_drops_and_the_tool_gate() {
         .0
         .iter()
         .all(|(_, p, _)| !matches!(p, Place::Mint(_))));
+}
+
+/// 客户端传 `BREAK_TO_GROUND` 不得绕过工具门槛在地面生成掉落。
+#[test]
+fn ground_mode_cannot_bypass_wrong_tool_drop_gate() {
+    for held in [None, Some("pick_wood"), Some("axe")] {
+        let mut w = World::new();
+        w.join(ME, &held.map(|h| (h, 1)).into_iter().collect::<Vec<_>>());
+        w.put_block(AHEAD, STONE);
+        let req = w.request(
+            ME,
+            Action::Break {
+                pos: AHEAD,
+                face: mw_actions::BREAK_TO_GROUND,
+            },
+        );
+        let out = w.exec(&req).unwrap();
+        assert!(!w.terrain.blocks.contains_key(&AHEAD), "{held:?}");
+        assert_eq!(w.total("cobble"), 0, "{held:?}");
+        assert!(out
+            .ledger
+            .0
+            .iter()
+            .all(|(_, p, _)| !matches!(p, Place::Mint(Reason::BlockDrop | Reason::Spawn))));
+    }
+}
+
+/// 显式无掉落方块即使存在同名掉落条目，最高级工具与地面掉落模式也不得产出。
+#[test]
+fn explicit_no_drop_block_yields_nothing_even_with_top_tool() {
+    let mut w = World::new();
+    w.join(ME, &[("pick_stone", 1)]);
+    w.put_block(AHEAD, basekit::terrain::SNOW_LAYER);
+    for face in [5, mw_actions::BREAK_TO_GROUND] {
+        w.put_block(AHEAD, basekit::terrain::SNOW_LAYER);
+        let req = w.request(ME, Action::Break { pos: AHEAD, face });
+        let out = w.exec(&req).unwrap();
+        assert!(!w.terrain.blocks.contains_key(&AHEAD));
+        assert_eq!(w.total("snow_layer"), 0);
+        assert!(out
+            .ledger
+            .0
+            .iter()
+            .all(|(_, p, _)| !matches!(p, Place::Mint(Reason::BlockDrop | Reason::Spawn))));
+    }
 }
 
 #[test]

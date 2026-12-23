@@ -17,7 +17,8 @@ pub const SLAB_TOP: BlockId = BlockId(6);
 pub const BIN: BlockId = BlockId(7);
 pub const SINK: BlockId = BlockId(8);
 pub const FLOWER: BlockId = BlockId(9);
-const NAMES: [(&str, BlockId); 8] = [
+pub const SNOW_LAYER: BlockId = BlockId(10);
+const NAMES: [(&str, BlockId); 9] = [
     ("base:disposal_sink", SINK),
     ("base:disposal_bin", BIN),
     ("base:slab", SLAB),
@@ -26,6 +27,7 @@ const NAMES: [(&str, BlockId); 8] = [
     ("base:flower", FLOWER),
     ("base:chest", CHEST),
     ("base:bedrock", BEDROCK),
+    (mw_world::SNOW_LAYER, SNOW_LAYER),
 ];
 
 #[derive(Default)]
@@ -65,6 +67,8 @@ impl TerrainRead for Terrain {
             },
             BEDROCK => spec("base:bedrock", UNBREAKABLE, None, "stone"),
             SLAB | SLAB_TOP => spec("base:slab", 300, None, "slab"),
+            // 故意塞入同名掉落以验证 brk.rs 也会拦截显式无掉落方块。
+            SNOW_LAYER => spec(mw_world::SNOW_LAYER, 0, None, "snow_layer"),
             _ => return None,
         })
     }

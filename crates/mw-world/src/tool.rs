@@ -111,4 +111,41 @@ mod tests {
         assert_eq!(effective_break_ms(500, req, None), Some(500));
         assert!(can_harvest(req, None));
     }
+
+    /// 工具等级只在同一类别内比较，高级斧不能替代低级镐；剪刀独立参与匹配。
+    #[test]
+    fn tier_comparison_is_scoped_to_same_tool_kind() {
+        let pick_t1 = Some(HarvestReq {
+            kind: ToolKind::Pickaxe,
+            min_tier: 1,
+        });
+        let pick_t3 = Some(HarvestReq {
+            kind: ToolKind::Pickaxe,
+            min_tier: 3,
+        });
+        let shears_req = Some(HarvestReq {
+            kind: ToolKind::Shears,
+            min_tier: 1,
+        });
+        let iron_axe = Some(MiningTool {
+            kind: ToolKind::Axe,
+            tier: 3,
+            speed_pct: 550,
+        });
+        let copper_pick = Some(MiningTool {
+            kind: ToolKind::Pickaxe,
+            tier: 2,
+            speed_pct: 350,
+        });
+        let shears = Some(MiningTool {
+            kind: ToolKind::Shears,
+            tier: 1,
+            speed_pct: 600,
+        });
+        assert!(!can_harvest(pick_t1, iron_axe));
+        assert_eq!(effective_break_ms(1500, pick_t1, iron_axe), Some(4500));
+        assert!(!can_harvest(pick_t3, copper_pick));
+        assert!(can_harvest(shears_req, shears));
+        assert!(!can_harvest(shears_req, iron_axe));
+    }
 }

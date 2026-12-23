@@ -80,16 +80,31 @@ fn exhausted_tool_disappears() {
     assert_eq!(w.count_in_inv(ME, "cobble"), 1);
 }
 
+/// 行为变更（#2658）：允许破坏的方块在空手、错类别或低档位工具下仍可破坏，但零掉落；
+/// 手持工具仍按原规则磨损一点。
 #[test]
-fn wrong_tool_or_tier_is_rejected_without_change() {
+fn wrong_tool_or_tier_breaks_without_drops() {
     for held in [None, Some("pick_wood"), Some("axe")] {
         let mut w = World::new();
         w.join(ME, &held.map(|h| (h, 1)).into_iter().collect::<Vec<_>>());
         w.put_block(AHEAD, STONE);
-        let before = w.digest();
         let req = w.request(ME, dig(AHEAD));
-        assert_eq!(w.exec(&req).unwrap_err(), Reject::WrongTool, "{held:?}");
-        assert_eq!(w.digest(), before);
+        let out = w.exec(&req).unwrap();
+        assert!(!w.terrain.blocks.contains_key(&AHEAD), "{held:?}");
+        assert_eq!(w.count_in_inv(ME, "cobble"), 0, "{held:?}");
+        assert_eq!(w.total("cobble"), 0, "{held:?}");
+        assert!(
+            out.ledger
+                .0
+                .iter()
+                .all(|(_, p, _)| !matches!(p, Place::Mint(Reason::BlockDrop | Reason::Spawn))),
+            "{held:?}: {:?}",
+            out.ledger.0
+        );
+        if let Some(key) = held {
+            let tool = w.players.core(ME).unwrap().active().held().unwrap();
+            assert_eq!(w.reg.tool_durability(tool), Some((2, 3)), "{key}");
+        }
     }
 }
 

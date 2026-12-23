@@ -16,10 +16,11 @@ pub enum MiningEvent {
     Break(IVec3),
 }
 
-/// 按住攻击键的挖掘进度。换目标或松手即清零，挖开后有重复间隔。
+/// 按住攻击键的挖掘进度。换目标、换工具或松手即清零，挖开后有重复间隔。
 #[derive(Clone, Debug, Default)]
 pub struct Mining {
     cell: Option<IVec3>,
+    tool: Option<MiningTool>,
     progress: f32,
     cooldown: f32,
     total: f32,
@@ -56,6 +57,7 @@ impl Mining {
         });
         let Some((cell, secs)) = secs else {
             self.cell = None;
+            self.tool = None;
             self.progress = 0.0;
             if instant && !held {
                 // 松开再按，第一下立刻生效。
@@ -64,8 +66,9 @@ impl Mining {
             return MiningEvent::Idle;
         };
         self.total = secs;
-        if self.cell != Some(cell) {
+        if self.cell != Some(cell) || self.tool != tool {
             self.cell = Some(cell);
+            self.tool = tool;
             self.progress = 0.0;
         }
         if self.cooldown > 0.0 {
@@ -91,4 +94,70 @@ impl Mining {
 /// 裂纹贴图阶段 0..=9。
 pub fn crack_stage(fraction: f32) -> u8 {
     (fraction.clamp(0.0, 0.999) * 10.0) as u8
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_world::{HarvestReq, ToolKind};
+
+    struct RockView;
+
+    impl VoxelView for RockView {
+        fn medium(&self, _c: IVec3) -> crate::voxel::Medium {
+            crate::voxel::Medium::Solid
+        }
+        fn break_seconds(&self, _c: IVec3) -> Option<f32> {
+            Some(1.0)
+        }
+        fn harvest_req(&self, _c: IVec3) -> Option<HarvestReq> {
+            Some(HarvestReq {
+                kind: ToolKind::Pickaxe,
+                min_tier: 2,
+            })
+        }
+    }
+
+    #[test]
+    fn swapping_tool_mid_mine_resets_progress() {
+        let cfg = PlayerConfig::default();
+        let hit = Hit {
+            cell: IVec3::new(0, 1, 2),
+            normal: IVec3::NEG_Z,
+            distance: 1.5,
+        };
+        let fast = Some(MiningTool {
+            kind: ToolKind::Pickaxe,
+            tier: 3,
+            speed_pct: 500,
+        });
+        let weak = Some(MiningTool {
+            kind: ToolKind::Pickaxe,
+            tier: 1,
+            speed_pct: 200,
+        });
+        let mut m = Mining::default();
+        // 先用高速铁镐挖到 90%。
+        assert!(matches!(
+            m.update(&RockView, &cfg, Some(&hit), true, false, fast, 0.18),
+            MiningEvent::Progress { .. }
+        ));
+        assert!(m.current().unwrap().1 > 0.8);
+        // 换到不合格木镐后进度必须清零，并按惩罚时长重新计。
+        assert!(matches!(
+            m.update(&RockView, &cfg, Some(&hit), true, false, weak, 0.05),
+            MiningEvent::Progress { fraction, .. } if fraction < 0.05
+        ));
+        // 换回合格工具同样清零，不能借用先前进度瞬破。
+        assert!(matches!(
+            m.update(&RockView, &cfg, Some(&hit), true, false, fast, 0.05),
+            MiningEvent::Progress { fraction, .. } if fraction < 0.3
+        ));
+        // 松手取消清零。
+        assert_eq!(
+            m.update(&RockView, &cfg, Some(&hit), false, false, fast, 0.01),
+            MiningEvent::Idle
+        );
+        assert!(m.current().is_none());
+    }
 }

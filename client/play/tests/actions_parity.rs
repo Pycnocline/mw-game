@@ -36,8 +36,9 @@ fn breaking_stone_gives_cobble_wears_the_pick_and_removes_the_block() {
     assert_eq!(rig.game.loose_items().count(), 0, "掉落直接入包，地上没有");
 }
 
+/// 行为变更（#2658）：徒手挖石头不再整次拒绝，而是破坏方块且零掉落。
 #[test]
-fn the_request_path_rejects_a_stone_without_a_pick_and_changes_nothing() {
+fn the_request_path_breaks_a_stone_without_a_pick_with_no_drops() {
     let mut rig = Rig::new(Mode::Survival);
     let at = rig.floor.offset([2, 1, 0]);
     rig.game.set_block(at, rig.block("base:stone")).unwrap();
@@ -48,13 +49,10 @@ fn the_request_path_rejects_a_stone_without_a_pick_and_changes_nothing() {
         },
         Mode::Survival,
     );
-    assert_eq!(
-        res.outcome,
-        Err(Reject::WrongTool),
-        "核对层按工具档位拒绝，不留任何改动"
-    );
-    assert_eq!(rig.game.block(at), Some(rig.block("base:stone")));
+    assert!(res.outcome.is_ok(), "{:?}", res.outcome);
+    assert_eq!(rig.game.block(at), Some(AIR));
     assert_eq!(rig.count("cobble"), 0);
+    assert_eq!(rig.game.loose_items().count(), 0);
 }
 
 #[test]

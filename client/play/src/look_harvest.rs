@@ -77,5 +77,39 @@ mod tests {
             "采集：需要镐 2 级，手持只有 1 级"
         );
         assert!(harvest_line(None, None).is_none());
+        // 顺手工具（min_tier=0）不设门槛，不出采集需求提示行。
+        assert!(harvest_line(
+            Some(HarvestReq {
+                kind: ToolKind::Axe,
+                min_tier: 0,
+            }),
+            None
+        )
+        .is_none());
+        // 准星提示是否合格必须与 mw_world::can_harvest 一致（含剪刀）。
+        let reqs = [
+            HarvestReq {
+                kind: ToolKind::Pickaxe,
+                min_tier: 2,
+            },
+            HarvestReq {
+                kind: ToolKind::Shears,
+                min_tier: 1,
+            },
+        ];
+        let tools = [
+            None,
+            Some(tool(ToolKind::Pickaxe, 1)),
+            Some(tool(ToolKind::Pickaxe, 2)),
+            Some(tool(ToolKind::Axe, 3)),
+            Some(tool(ToolKind::Shears, 1)),
+        ];
+        for r in reqs {
+            for t in tools {
+                let line = harvest_line(Some(r), t).unwrap().text;
+                let ok = line.starts_with("采集：已满足");
+                assert_eq!(ok, mw_world::can_harvest(Some(r), t), "{r:?} {t:?}: {line}");
+            }
+        }
     }
 }

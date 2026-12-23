@@ -1,7 +1,7 @@
 //! 挖掘（占好几格的整机不论挖哪一格，都按主格算）：玩家（磨损、掉落与箱内物入包；创造模式不磨损不掉落）→ 地形（可破坏、工具）→ 容器（清空）。
 
 use crate::base::player_ops::{player_part, Book};
-use crate::base::tools::check_tool;
+use crate::base::tools::{harvest_outcome, HarvestOutcome};
 use crate::base::{BasePlans, BaseViews};
 use crate::table::{CONTAINERS, DROPS};
 use crate::Part;
@@ -73,7 +73,8 @@ pub(crate) fn check_player(
     {
         ops.push((Op::WearHeld { amount: 1 }, Book::Keep));
     }
-    let into_bag = face < BREAK_NO_DROP && !creative;
+    let into_bag = face < BREAK_NO_DROP
+        && harvest_outcome(views, player, &spec, face) == HarvestOutcome::Harvest;
     for (item, count) in spec.drops.iter().filter(|(_, n)| *n > 0 && into_bag) {
         let key = ResKey::plain(item.clone());
         ops.push((Op::Give { key, count: *count }, Book::BlockDrop));
@@ -93,7 +94,7 @@ pub(crate) fn check_player(
 
 pub(crate) fn check_terrain(
     views: &BaseViews<'_>,
-    player: u64,
+    _player: u64,
     pos: [i32; 3],
     face: u8,
     plans: &mut BasePlans,
@@ -104,9 +105,7 @@ pub(crate) fn check_terrain(
     if !spec.breakable() {
         return Err(Reject::Invalid("方块不可破坏"));
     }
-    if face != BREAK_NO_DROP {
-        check_tool(views, player, &spec)?;
-    }
+    // 能否破坏与能否获得掉落分离：错工具或等级不足仍允许破坏，由 harvest_outcome 抑制掉落。
     let intent = TerrainIntent::Remove { pos, expect: None };
     let checked = TerrainDomain::check(views.terrain, &intent)?;
     plans.terrain = Some(checked.plan.clone());
@@ -154,10 +153,14 @@ pub(crate) fn check_drops(
         writes: Vec::new(),
         ledger: Ledger::default(),
     };
-    if face != BREAK_TO_GROUND || views.creative(player) {
+    if face != BREAK_TO_GROUND {
         return Ok(none);
     }
     let spec = spec_at(views, home(views.terrain, pos))?;
+    // 防止客户端通过 BREAK_TO_GROUND 绕过采集门槛或显式无掉落配置。
+    if harvest_outcome(views, player, &spec, face) != HarvestOutcome::Harvest {
+        return Ok(none);
+    }
     let mut drops = spec.drops.iter().filter(|(_, n)| *n > 0);
     let (Some((item, count)), None) = (drops.next(), drops.next()) else {
         return Ok(none);

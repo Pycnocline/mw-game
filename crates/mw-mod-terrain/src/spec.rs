@@ -1,6 +1,6 @@
 //! 方块的破坏规格：硬度、工具门槛、掉落表与容器种类。
 
-use mw_world::{BlockId, BlockRegistry, StateKind, ToolKind, UNBREAKABLE};
+use mw_world::{BlockId, BlockRegistry, HarvestReq, StateKind, ToolKind, UNBREAKABLE};
 
 /// 方块自带的容器种类，决定拆除前要先清空哪类存储。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,6 +33,16 @@ impl BreakSpec {
     /// 是否允许破坏。
     pub fn breakable(&self) -> bool {
         self.hardness_ms != UNBREAKABLE
+    }
+
+    /// 采集掉落门槛；无门槛（含 `min_tier == 0` 的顺手工具）返回 `None`。
+    pub fn harvest_req(&self) -> Option<HarvestReq> {
+        self.tool
+            .filter(|_| self.min_tier > 0)
+            .map(|kind| HarvestReq {
+                kind,
+                min_tier: self.min_tier,
+            })
     }
 }
 
@@ -70,11 +80,63 @@ pub fn break_spec_from(
         hardness_ms: def.break_ms,
         tool,
         min_tier,
-        drops: drop_item(&def.name)
-            // 叠成整格的半砖拆掉还是两块。
-            .map(|item| (item, if doubled(def) { 2 } else { 1 }))
-            .into_iter()
-            .collect(),
+        drops: if mw_sandbox::mapping::is_no_drop(&def.name) {
+            Vec::new()
+        } else {
+            drop_item(&def.name)
+                // 叠成整格的半砖拆掉还是两块。
+                .map(|item| (item, if doubled(def) { 2 } else { 1 }))
+                .into_iter()
+                .collect()
+        },
         container,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_world::{BlockDef, Registry};
+
+    #[test]
+    fn explicit_no_drop_clears_drops_even_with_fallback_closure() {
+        let mut reg = Registry::new();
+        let snow_layer = reg
+            .register(BlockDef::solid(mw_world::SNOW_LAYER, 1))
+            .unwrap();
+        let dirt = reg
+            .register(BlockDef {
+                harvest: Some(HarvestReq {
+                    kind: ToolKind::Shovel,
+                    min_tier: 0,
+                }),
+                ..BlockDef::solid("base:dirt", 2)
+            })
+            .unwrap();
+        let stone = reg
+            .register(BlockDef {
+                harvest: Some(HarvestReq {
+                    kind: ToolKind::Pickaxe,
+                    min_tier: 1,
+                }),
+                ..BlockDef::solid("base:stone", 3)
+            })
+            .unwrap();
+        let fallback = |name: &str| Some(name.to_owned());
+        assert!(break_spec_from(&reg, snow_layer, fallback)
+            .unwrap()
+            .drops
+            .is_empty());
+        let dirt_spec = break_spec_from(&reg, dirt, fallback).unwrap();
+        assert_eq!(dirt_spec.harvest_req(), None);
+        assert_eq!(dirt_spec.drops, vec![("base:dirt".into(), 1)]);
+        let stone_spec = break_spec_from(&reg, stone, fallback).unwrap();
+        assert_eq!(
+            stone_spec.harvest_req(),
+            Some(HarvestReq {
+                kind: ToolKind::Pickaxe,
+                min_tier: 1,
+            })
+        );
+    }
 }

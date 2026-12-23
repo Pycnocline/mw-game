@@ -40,13 +40,14 @@ fn make_save(dir: &Path) -> Result<Registry> {
     };
     let mut store = DirStore::create_generational(dir, &blocks, meta)?;
     let mut chunk = Chunk::default();
-    for (at, id) in [
+    for (op, id) in [
         ((0, 0, 0), STONE),
         ((2, 1, 0), SAND),
         ((1, 1, 2), STONE),
+        ((0, 1, 2), STONE),
         ((12, 1, 0), SAND),
     ] {
-        chunk.set(LocalPos::new(at.0, at.1, at.2), id);
+        chunk.set(LocalPos::new(op.0, op.1, op.2), id);
     }
     store.begin_batch();
     store.put(POS, &chunk);
@@ -152,13 +153,13 @@ async fn break_checks_reach_tool_and_revision_then_drops_exactly_once() -> Resul
         CommandOutcome::NotExecuted
     );
     assert_eq!(r.block((12, 1, 0)).await?, SAND);
-    // 空手挖需要镐的石头：拒绝。
-    assert!(r
-        .a
-        .submit_command(Mode::Tcp, OpId(2), &dig([1, 1, 2], 0))
-        .await
-        .is_err());
-    assert_eq!(r.block((1, 1, 2)).await?, STONE);
+    // 行为变更（#2658）：空手挖石头允许破坏，但零掉落。
+    let (_, bare) =
+        r.a.submit_command(Mode::Tcp, OpId(2), &dig([1, 1, 2], 0))
+            .await?;
+    assert_eq!(bare.placements, 1);
+    assert_eq!(r.block((1, 1, 2)).await?, BlockId(0));
+    assert_eq!(r.count(7, "cobble")?, 0);
     // 过期的区块修订：整条拒绝。
     assert!(r
         .a
@@ -171,7 +172,7 @@ async fn break_checks_reach_tool_and_revision_then_drops_exactly_once() -> Resul
         r.a.submit_command(Mode::Quic, OpId(4), &dig([2, 1, 0], 0))
             .await?;
     assert_eq!(first.chunk, POS);
-    assert_eq!(first.placements, 1);
+    assert_eq!(first.placements, 2);
     let (_, again) =
         r.a.submit_command(Mode::Tcp, OpId(4), &dig([2, 1, 0], 0))
             .await?;
@@ -185,22 +186,21 @@ async fn break_checks_reach_tool_and_revision_then_drops_exactly_once() -> Resul
         .await
         .is_err());
     assert_eq!(r.count(7, "base:sand")?, 1);
-    // 持镐可以挖石头，掉落按配置是圆石。
+    // 持镐挖石头，掉落按配置是圆石。
     give(&r.a, 1, "wooden_pick", 1).await?;
-    // 镐落在第二格，手持仍是沙：先选中它。
-    let select = AuthorityCommand::Inv {
+    let sel = AuthorityCommand::Inv {
         kind: 3,
         slot: 1,
         slot2: 0,
         button: 0,
         expect_rev: 0,
     };
-    r.a.submit_command(Mode::Tcp, OpId(60), &select).await?;
+    r.a.submit_command(Mode::Tcp, OpId(60), &sel).await?;
     let (_, stone) =
-        r.a.submit_command(Mode::Tcp, OpId(6), &dig([1, 1, 2], 0))
+        r.a.submit_command(Mode::Tcp, OpId(6), &dig([0, 1, 2], 0))
             .await?;
-    assert_eq!(stone.placements, 2);
-    assert_eq!(r.block((1, 1, 2)).await?, BlockId(0));
+    assert_eq!(stone.placements, 3);
+    assert_eq!(r.block((0, 1, 2)).await?, BlockId(0));
     assert_eq!((r.count(7, "cobble")?, r.count(7, "base:sand")?), (1, 1));
     Ok(())
 }
