@@ -4,6 +4,7 @@
 
 use crate::block::{BlockId, BlockRegistry};
 use crate::coords::Face;
+use crate::finish::Joins;
 use crate::mesh::{FLAG_EMISSIVE, FLAG_LIQUID_SURFACE, FLAG_WAVING};
 
 /// 六个方向都遮住时的 [`Look::occludes`]。
@@ -46,6 +47,8 @@ pub(crate) struct Look {
     pub(crate) textures: [u32; 6],
     /// 是否参与坡面连草。
     pub(crate) joins_slope: bool,
+    /// 挨着同种方块时换贴图。
+    pub(crate) joins: Option<Joins>,
 }
 
 impl Look {
@@ -86,6 +89,7 @@ impl Look {
             top_flags: flags | surface,
             textures: def.map_or([0; 6], |d| d.textures),
             joins_slope: def.is_some_and(|d| d.finish.joins_slope),
+            joins: def.and_then(|d| d.finish.joins),
         }
     }
 

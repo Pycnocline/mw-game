@@ -1,12 +1,12 @@
 //! 盒子拼成的方块（半砖、楼梯）的网格。每个盒子的每个面单独判断：
 //! 贴着格边界且被邻居整面遮住的面不输出，被同一方块里别的盒子挡住的面也不输出。
 
-use crate::block::BlockId;
+use crate::block::{BlockDef, BlockId};
 use crate::coords::{BlockPos, Face};
 use crate::face::Sampler;
 use crate::flame_mesh::mesh_flames;
 use crate::mesh::{ChunkMesh, Vertex, FLAG_EMISSIVE, FLAG_WAVING};
-use crate::parts::{parts_boxes, PartBox};
+use crate::parts::{connection_mask, parts_boxes, PartBox};
 use crate::state::{Aabb, Shape, UNITS};
 use crate::tilt::Tilt;
 use crate::world::Light;
@@ -44,6 +44,31 @@ pub(crate) fn cell_light(s: &Sampler, pos: BlockPos, id: BlockId) -> Light {
     })
 }
 
+/// 只朝一个水平方向接着的板，另一头是断面；哪边都没接的单根四面都是。第 i 位对应 `Face::ALL[i]`，对面的下标是 `i ^ 1`。
+fn free_end(links: u8) -> u8 {
+    let level = [0, 1, 4, 5].into_iter().filter(|i| links & (1 << i) != 0);
+    match level.collect::<Vec<u8>>()[..] {
+        [only] => 1 << (only ^ 1),
+        [] => 0b11_0011,
+        _ => 0,
+    }
+}
+
+/// 上面或下面那格的同种玻璃板有没有接着盒子 `b` 长过去：两格连的方向不同时，伸出去的那截露在外面。
+fn carries_on(s: &Sampler, pos: BlockPos, b: &Aabb, face: Face) -> bool {
+    let up = face == Face::PosY;
+    parts_boxes(s.world, s.registry, pos.neighbor(face))
+        .iter()
+        .any(|o| {
+            let o = &o.aabb;
+            let meets = if up { o.min[1] == 0 } else { o.max[1] == UNITS };
+            meets
+                && [0, 2]
+                    .iter()
+                    .all(|&k| o.min[k] <= b.min[k] && o.max[k] >= b.max[k])
+        })
+}
+
 /// 输出格 `pos`（区块内坐标 `local`）里 `id` 的全部可见面。
 pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out: &mut ChunkMesh) {
     let Some(def) = s.registry.def(id) else {
@@ -77,6 +102,11 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
         Shape::Parts(_) => def.emission >= SELF_LIT_MIN,
         _ => def.emission > 0,
     };
+    // 玻璃板没接上东西的那一头露出断面，用上下边那张贴图封住。
+    let ends = match def.finish.joins {
+        Some(_) => free_end(connection_mask(s.world, s.registry, pos)),
+        None => 0,
+    };
     let marked = def.emission > 0 && parts.iter().any(|p| p.glow);
     mesh_flames(s, pos, local, &parts, mesh);
     for (bi, pb) in parts.iter().enumerate() {
@@ -99,7 +129,12 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
             let boundary = if positive { plane == UNITS } else { plane == 0 };
             if boundary {
                 let nb = s.block(pos.neighbor(face));
-                if s.registry.face_occludes(nb, face.opposite()) || (def.translucent && nb == id) {
+                // 玻璃板顶着整块玻璃时，那一面由整块的画，叠两层会闪。
+                let whole = |d: &BlockDef| d.translucent && d.solid && d.shape == Shape::Full;
+                let level = !matches!(face, Face::PosY | Face::NegY);
+                let same = nb == id && (level || carries_on(s, pos, b, face));
+                let glass = def.translucent && (same || s.registry.def(nb).is_some_and(whole));
+                if s.registry.face_occludes(nb, face.opposite()) || glass {
                     continue;
                 }
             }
@@ -121,6 +156,18 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
                 (light.sky as u32 * 17) as u8,
                 (light.block as u32 * 17) as u8,
             );
+            let texture = match def.finish.joins {
+                Some(_) if ends & (1 << fi) != 0 => pb.textures[2],
+                Some(joins) if joins.part == pb.textures[fi] => joins.tile(face, |d| {
+                    s.block(pos.offset(d)) == id
+                        && match d[1] {
+                            1 => carries_on(s, pos, b, Face::PosY),
+                            -1 => carries_on(s, pos, b, Face::NegY),
+                            _ => true,
+                        }
+                }),
+                _ => pb.textures[fi],
+            };
             let base = mesh.vertices.len() as u32;
             for (du, dv) in [(0, 0), (1, 0), (1, 1), (0, 1)] {
                 let mut c = [0u8; 3];
@@ -131,7 +178,7 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
                     pos: [0, 1, 2].map(|k| local[k] as f32 + c[k] as f32 / UNITS as f32),
                     uv: [c[ua] as f32 / UNITS as f32, c[va] as f32 / UNITS as f32],
                     face: fi as u8,
-                    texture: pb.textures[fi],
+                    texture,
                     ao: 0,
                     sky_light: sky,
                     block_light: block,

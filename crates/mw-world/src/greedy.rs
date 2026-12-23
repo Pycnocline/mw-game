@@ -121,7 +121,14 @@ fn cube_face(s: &Sampler, sums: &LightSums, fi: usize, axes: [usize; 3], at: [us
     let joined = me.joins_slope && axes[0] != 1 && look(front - STRIDE[1]).joins_slope;
     let c = sums.corners(front, step[1], step[2]);
     let info = FaceInfo {
-        texture: me.textures[if joined { TOP } else { fi }],
+        texture: match &me.joins {
+            Some(joins) => joins.tile(Face::ALL[fi], |d| {
+                let step: isize = (0..3).map(|a| d[a] as isize * STRIDE[a] as isize).sum();
+                let codes = s.buf.codes();
+                codes[index.wrapping_add_signed(step)] == codes[index]
+            }),
+            None => me.textures[if joined { TOP } else { fi }],
+        },
         flags: if fi == TOP { me.top_flags } else { me.flags },
         ao: c.ao,
         sky: c.sky,

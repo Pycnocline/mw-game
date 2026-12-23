@@ -166,7 +166,10 @@ impl Sampler<'_> {
         }
         let (nrm, u, v) = face.axes();
         let below_front = || self.block(pos.offset([nrm[0], -1, nrm[2]]));
-        let texture = face_texture(r, id, face, below_front);
+        let texture = match r.def(id).and_then(|d| d.finish.joins) {
+            Some(joins) => joins.tile(face, |d| self.block(pos.offset(d)) == id),
+            None => face_texture(r, id, face, below_front),
+        };
         let front = pos.offset(nrm);
         let front_opaque = self.opaque(front);
         let front_tint = self.tint.at(front);

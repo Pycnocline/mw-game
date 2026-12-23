@@ -5,6 +5,7 @@ const GLASS_MIRROR = 0.04;
 const GLASS_DEEP = 2.5;    // 一长排玻璃也只染这么深，不会黑成一片
 const GLASS_LEAST = 1.;   // 靠近棱的地方很薄，也按这么厚上色，一整块颜色才均匀
 const GLASS_STEPS = 48;
+const GLASS_VEIL = 0.45;  // 贴着面看过去也只盖住这么多，不然薄薄一片会变成实心白板
 
 // 照到透明体上的光。
 struct Lit {
@@ -39,7 +40,7 @@ fn glass_body(i: Thick, soak: vec3<f32>, first_exit: f32, nearest: bool) -> Slab
     let tinted = exp(-soak * GLASS_DEEP * (1. - exp(-max(path, GLASS_LEAST) / GLASS_DEEP)));
 
     let m = 1. - c;
-    let shine = GLASS_MIRROR + (1. - GLASS_MIRROR) * m * m * m * m * m;
+    let shine = min(GLASS_MIRROR + (1. - GLASS_MIRROR) * m * m * m * m * m, GLASS_VEIL);
     let r = reflect(dir, n);
     let open = smoothstep(0.1, 0.8, i.light.x);
     var mirrored = mix(light.around * 0.4, sky_mirror(r, 0.02), open * open);
@@ -53,7 +54,8 @@ fn glass_body(i: Thick, soak: vec3<f32>, first_exit: f32, nearest: bool) -> Slab
     // 高光是一格格的反光，跟着天色走，叠在后面的东西上，不挡住它。远得一个像素盖住几格时淡掉。
     let px = max(length(dpdx(i.uv)), length(dpdy(i.uv))) * 16.;
     let glint = glass_texel(i.uv, i.tile) * (1. - smoothstep(0.8, 2.5, px));
-    add += albedo(glint.rgb) * light.around * 0.35 * glint.a;
+    // 染色玻璃贴图上淡淡的底色是给低档用的，这里的颜色按厚度算。
+    add += albedo(glint.rgb) * light.around * 0.35 * smoothstep(0.5, 0.9, glint.a);
     add += min(light.sun * 3.14159 * ice_glint(n, -dir, g.sun.xyz), vec3(20.));
     return Slab(add, left);
 }

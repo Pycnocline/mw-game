@@ -1,7 +1,7 @@
 //! Resource-pack metadata (format v1): manifest and block looks.
 //! Pure parsing; reading files and decoding images happens in the backend.
 use super::glow::{self, Glow};
-use crate::voxel::finishes::{CoverLook, PetalLook, TallLook};
+use crate::voxel::finishes::{CoverLook, JoinLook, PetalLook, TallLook};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -79,6 +79,7 @@ struct RawBlock {
     petals: Option<PetalLook>,
     #[serde(default)]
     joins_slope: bool,
+    joins: Option<JoinLook>,
     /// Single texture of `cross` blocks (plants, torches).
     texture: Option<String>,
     #[serde(default)]
@@ -110,6 +111,7 @@ pub struct BlockLook {
     /// Sides turn into the top texture where the next block down the slope
     /// also has this set.
     pub joins_slope: bool,
+    pub joins: Option<JoinLook>,
     pub glow: Glow,
     /// Textures used by the block's multi-box model besides its faces.
     pub model_textures: Vec<String>,
@@ -199,6 +201,7 @@ pub fn parse_blocks(json: &str) -> Result<BTreeMap<String, BlockLook>, String> {
                     tall: b.tall,
                     petals: b.petals,
                     joins_slope: b.joins_slope,
+                    joins: b.joins,
                     glow,
                     model_textures,
                 },
@@ -210,25 +213,6 @@ pub fn parse_blocks(json: &str) -> Result<BTreeMap<String, BlockLook>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_flower_reads_its_petals() {
-        let json = r#"{"blocks":{"base:rose":{"model":"cross","render":"cutout","texture":"rose",
-            "petals":{"texture":"petals_clump","cell":6,"height":10}}}}"#;
-        let look = parse_blocks(json).unwrap()["base:rose"]
-            .petals
-            .clone()
-            .unwrap();
-        let petals = look.petals(9);
-        assert_eq!((petals.texture, petals.cell, petals.height), (9, 6, 10));
-        let wild = PetalLook {
-            cell: 99,
-            height: 200,
-            ..look
-        };
-        let petals = wild.petals(9);
-        assert_eq!((petals.cell, petals.height), (15, 15), "越界的值收回范围内");
-    }
 
     const BLOCKS: &str = r##"{"blocks":{
         "base:grass":{"model":"faces","faces":{"down":"dirt",

@@ -32,6 +32,7 @@ fn thick_seen(i: Thick, front: bool, before_water: bool, nearest: bool) -> Seen 
     let x = dpdx(i.near);
     let y = dpdy(i.near);
     let ahead = ahead_of(i.clip.z);
+    let wide = uv_step(dpdx(i.uv), dpdy(i.uv));
     let far_x = dpdx(ahead);
     let far_y = dpdy(ahead);
     let mark = marks_at(vec2<i32>(i.clip.xy));
@@ -42,7 +43,7 @@ fn thick_seen(i: Thick, front: bool, before_water: bool, nearest: bool) -> Seen 
     let glass = medium > 0u && is_glass(i.tile);
     if medium > 0u && !front { discard; }
     // 边框已经当实心的画过了。
-    if glass && is_frame(i.uv, i.tile) { discard; }
+    if glass && frame_seen(i.uv, i.tile, wide).z > 0. { discard; }
 
     var s: Slab;
     if glass {

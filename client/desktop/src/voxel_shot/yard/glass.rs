@@ -36,6 +36,38 @@ const GLASS: &[Fill] = &[
     ("base:torch_floor", [-7, 0, 6], [-7, 0, 6]),
 ];
 
+/// 有缝和无缝并排：左边透明有缝，中间透明无缝，右边各色；近处两排玻璃板，一排有缝一排无缝。
+const SEAMS: &[Fill] = &[
+    ("base:air", [-14, 0, -4], [16, 12, 44]),
+    ("base:stone", [-14, -8, -4], [16, -1, 44]),
+    ("base:planks", [-14, 0, 17], [16, 1, 17]),
+    // 远处架高的两面，看细边框会不会闪断。
+    ("base:stone", [-9, 0, 40], [9, 3, 40]),
+    ("base:glass", [-9, 4, 40], [-1, 8, 40]),
+    ("base:sheet_glass", [1, 4, 40], [9, 8, 40]),
+    ("base:log", [-7, 0, 15], [-7, 4, 15]),
+    ("base:log", [1, 0, 15], [1, 4, 15]),
+    ("base:glass", [-9, 0, 12], [-5, 3, 12]),
+    ("base:sheet_glass", [-3, 0, 12], [1, 3, 12]),
+    ("base:sheet_glass", [1, 0, 10], [1, 3, 12]),
+    ("base:glass_red", [3, 0, 12], [4, 3, 12]),
+    ("base:sheet_glass_red", [5, 0, 12], [6, 3, 12]),
+    ("base:sheet_glass_yellow", [7, 0, 12], [8, 3, 12]),
+    ("base:sheet_glass_blue", [9, 0, 12], [10, 3, 12]),
+    ("base:sheet_glass_green", [11, 0, 12], [12, 3, 12]),
+    ("base:stone", [-9, 0, 7], [-9, 2, 7]),
+    ("base:glass_pane", [-8, 0, 7], [-5, 2, 7]),
+    ("base:stone", [-4, 0, 7], [-4, 2, 7]),
+    ("base:sheet_glass_pane", [-3, 0, 7], [0, 2, 7]),
+    ("base:sheet_glass_pane", [0, 0, 5], [0, 2, 6]),
+    ("base:sheet_glass_pane_orange", [3, 0, 7], [6, 2, 7]),
+    ("base:glass_pane_purple", [7, 0, 7], [10, 2, 7]),
+];
+
+pub(in crate::voxel_shot) fn glass_seams(game: &mut VoxelGame) {
+    fill(game, SEAMS, [0, 0, 0]);
+}
+
 pub(in crate::voxel_shot) fn glass(game: &mut VoxelGame) {
     fill(game, GLASS, [0, 0, 0]);
 }

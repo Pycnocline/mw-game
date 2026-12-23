@@ -3751,12 +3751,72 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:glass_black",
+      "texture": "item/glass_black"
+    },
+    {
       "key": "base:glass_blank",
       "texture": "item/plate"
     },
     {
+      "key": "base:glass_blue",
+      "texture": "item/glass_blue"
+    },
+    {
       "key": "base:glass_gob",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:glass_green",
+      "texture": "item/glass_green"
+    },
+    {
+      "key": "base:glass_orange",
+      "texture": "item/glass_orange"
+    },
+    {
+      "key": "base:glass_pane",
+      "texture": "item/glass_pane"
+    },
+    {
+      "key": "base:glass_pane_black",
+      "texture": "item/glass_pane_black"
+    },
+    {
+      "key": "base:glass_pane_blue",
+      "texture": "item/glass_pane_blue"
+    },
+    {
+      "key": "base:glass_pane_green",
+      "texture": "item/glass_pane_green"
+    },
+    {
+      "key": "base:glass_pane_orange",
+      "texture": "item/glass_pane_orange"
+    },
+    {
+      "key": "base:glass_pane_purple",
+      "texture": "item/glass_pane_purple"
+    },
+    {
+      "key": "base:glass_pane_red",
+      "texture": "item/glass_pane_red"
+    },
+    {
+      "key": "base:glass_pane_white",
+      "texture": "item/glass_pane_white"
+    },
+    {
+      "key": "base:glass_pane_yellow",
+      "texture": "item/glass_pane_yellow"
+    },
+    {
+      "key": "base:glass_purple",
+      "texture": "item/glass_purple"
+    },
+    {
+      "key": "base:glass_red",
+      "texture": "item/glass_red"
     },
     {
       "key": "base:glass_ribbon",
@@ -3765,6 +3825,14 @@
     {
       "key": "base:glass_sheet",
       "texture": "item/plate"
+    },
+    {
+      "key": "base:glass_white",
+      "texture": "item/glass_white"
+    },
+    {
+      "key": "base:glass_yellow",
+      "texture": "item/glass_yellow"
     },
     {
       "key": "base:glassy_rock",
@@ -7173,6 +7241,78 @@
     {
       "key": "base:shears",
       "texture": "item/shears"
+    },
+    {
+      "key": "base:sheet_glass",
+      "texture": "item/sheet_glass"
+    },
+    {
+      "key": "base:sheet_glass_black",
+      "texture": "item/sheet_glass_black"
+    },
+    {
+      "key": "base:sheet_glass_blue",
+      "texture": "item/sheet_glass_blue"
+    },
+    {
+      "key": "base:sheet_glass_green",
+      "texture": "item/sheet_glass_green"
+    },
+    {
+      "key": "base:sheet_glass_orange",
+      "texture": "item/sheet_glass_orange"
+    },
+    {
+      "key": "base:sheet_glass_pane",
+      "texture": "item/sheet_glass_pane"
+    },
+    {
+      "key": "base:sheet_glass_pane_black",
+      "texture": "item/sheet_glass_pane_black"
+    },
+    {
+      "key": "base:sheet_glass_pane_blue",
+      "texture": "item/sheet_glass_pane_blue"
+    },
+    {
+      "key": "base:sheet_glass_pane_green",
+      "texture": "item/sheet_glass_pane_green"
+    },
+    {
+      "key": "base:sheet_glass_pane_orange",
+      "texture": "item/sheet_glass_pane_orange"
+    },
+    {
+      "key": "base:sheet_glass_pane_purple",
+      "texture": "item/sheet_glass_pane_purple"
+    },
+    {
+      "key": "base:sheet_glass_pane_red",
+      "texture": "item/sheet_glass_pane_red"
+    },
+    {
+      "key": "base:sheet_glass_pane_white",
+      "texture": "item/sheet_glass_pane_white"
+    },
+    {
+      "key": "base:sheet_glass_pane_yellow",
+      "texture": "item/sheet_glass_pane_yellow"
+    },
+    {
+      "key": "base:sheet_glass_purple",
+      "texture": "item/sheet_glass_purple"
+    },
+    {
+      "key": "base:sheet_glass_red",
+      "texture": "item/sheet_glass_red"
+    },
+    {
+      "key": "base:sheet_glass_white",
+      "texture": "item/sheet_glass_white"
+    },
+    {
+      "key": "base:sheet_glass_yellow",
+      "texture": "item/sheet_glass_yellow"
     },
     {
       "key": "base:shield_bronze",

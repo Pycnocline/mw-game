@@ -9,6 +9,9 @@ pub fn conduit_group(name: &str) -> u8 {
     if name.starts_with("base:fence_") || name == "base:pen_fence" {
         return FENCE_GROUP;
     }
+    if name.starts_with("base:glass_pane") || name.starts_with("base:sheet_glass_pane") {
+        return PANE_GROUP;
+    }
     if name.starts_with("base:rail") {
         return RAIL_GROUP;
     }
@@ -54,16 +57,22 @@ const RAIL_GROUP: u8 = 29;
 /// 栅栏的连接组，避开管线用的低位。
 const FENCE_GROUP: u8 = 30;
 
-/// 栅栏除了互相连，也连整格实心方块和栅栏门。
+/// 玻璃板的连接组：各色互相连，也连整格实心方块和整块玻璃。
+const PANE_GROUP: u8 = 31;
+
+/// 栅栏和玻璃板除了各自互相连，也连整格实心方块；栅栏另连栅栏门，玻璃板另连整块玻璃。
 pub(super) fn link_fences(registry: &mut Registry) -> Result<(), String> {
     for i in 0..registry.len() {
         let id = mw_world::BlockId(i as u32);
         let Some(def) = registry.def(id) else {
             continue;
         };
-        let wall = def.solid && def.opaque && matches!(def.shape, Shape::Full);
-        if wall || def.name.starts_with("base:fence_gate_") {
-            registry.update(id, |d| d.link_groups |= 1 << FENCE_GROUP)?;
+        let whole = def.solid && matches!(def.shape, Shape::Full);
+        let fence = whole && def.opaque || def.name.starts_with("base:fence_gate_");
+        let pane = whole && (def.opaque || def.translucent);
+        let groups = u32::from(fence) << FENCE_GROUP | u32::from(pane) << PANE_GROUP;
+        if groups != 0 {
+            registry.update(id, |d| d.link_groups |= groups)?;
         }
     }
     Ok(())

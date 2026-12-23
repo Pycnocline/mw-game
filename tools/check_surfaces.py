@@ -23,6 +23,8 @@ def check_surfaces(pack, errors):
 
 
 def check_surface_fields(key, spec, errors):
+    if "joins" in spec and (spec["joins"] not in ("line", "sheet") or spec.get("model") != "faces"):
+        errors.append(f"{key}: joins must be line or sheet, on a faces model")
     for field, top in (("translucency", 1), ("emission", 64)):
         value = spec.get(field, 0)
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= top:

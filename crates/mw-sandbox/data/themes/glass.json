@@ -1,0 +1,1190 @@
+{
+ "items": [
+  {
+   "key": "glass_white",
+   "name": "白色玻璃",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15134200
+  },
+  {
+   "key": "glass_black",
+   "name": "黑色玻璃",
+   "category": "block",
+   "max_stack": 64,
+   "color": 2763320
+  },
+  {
+   "key": "glass_red",
+   "name": "红色玻璃",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12070958
+  },
+  {
+   "key": "glass_orange",
+   "name": "橙色玻璃",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14512932
+  },
+  {
+   "key": "glass_yellow",
+   "name": "黄色玻璃",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15253556
+  },
+  {
+   "key": "glass_green",
+   "name": "绿色玻璃",
+   "category": "block",
+   "max_stack": 64,
+   "color": 4164156
+  },
+  {
+   "key": "glass_blue",
+   "name": "蓝色玻璃",
+   "category": "block",
+   "max_stack": 64,
+   "color": 3822264
+  },
+  {
+   "key": "glass_purple",
+   "name": "紫色玻璃",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7358144
+  },
+  {
+   "key": "sheet_glass",
+   "name": "无缝玻璃",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12577008
+  },
+  {
+   "key": "sheet_glass_white",
+   "name": "白色无缝玻璃",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15134200
+  },
+  {
+   "key": "sheet_glass_black",
+   "name": "黑色无缝玻璃",
+   "category": "block",
+   "max_stack": 64,
+   "color": 2763320
+  },
+  {
+   "key": "sheet_glass_red",
+   "name": "红色无缝玻璃",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12070958
+  },
+  {
+   "key": "sheet_glass_orange",
+   "name": "橙色无缝玻璃",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14512932
+  },
+  {
+   "key": "sheet_glass_yellow",
+   "name": "黄色无缝玻璃",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15253556
+  },
+  {
+   "key": "sheet_glass_green",
+   "name": "绿色无缝玻璃",
+   "category": "block",
+   "max_stack": 64,
+   "color": 4164156
+  },
+  {
+   "key": "sheet_glass_blue",
+   "name": "蓝色无缝玻璃",
+   "category": "block",
+   "max_stack": 64,
+   "color": 3822264
+  },
+  {
+   "key": "sheet_glass_purple",
+   "name": "紫色无缝玻璃",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7358144
+  },
+  {
+   "key": "glass_pane",
+   "name": "玻璃板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12577008
+  },
+  {
+   "key": "glass_pane_white",
+   "name": "白色玻璃板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15134200
+  },
+  {
+   "key": "glass_pane_black",
+   "name": "黑色玻璃板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 2763320
+  },
+  {
+   "key": "glass_pane_red",
+   "name": "红色玻璃板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12070958
+  },
+  {
+   "key": "glass_pane_orange",
+   "name": "橙色玻璃板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14512932
+  },
+  {
+   "key": "glass_pane_yellow",
+   "name": "黄色玻璃板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15253556
+  },
+  {
+   "key": "glass_pane_green",
+   "name": "绿色玻璃板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 4164156
+  },
+  {
+   "key": "glass_pane_blue",
+   "name": "蓝色玻璃板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 3822264
+  },
+  {
+   "key": "glass_pane_purple",
+   "name": "紫色玻璃板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7358144
+  },
+  {
+   "key": "sheet_glass_pane",
+   "name": "无缝玻璃板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12577008
+  },
+  {
+   "key": "sheet_glass_pane_white",
+   "name": "白色无缝玻璃板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15134200
+  },
+  {
+   "key": "sheet_glass_pane_black",
+   "name": "黑色无缝玻璃板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 2763320
+  },
+  {
+   "key": "sheet_glass_pane_red",
+   "name": "红色无缝玻璃板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12070958
+  },
+  {
+   "key": "sheet_glass_pane_orange",
+   "name": "橙色无缝玻璃板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14512932
+  },
+  {
+   "key": "sheet_glass_pane_yellow",
+   "name": "黄色无缝玻璃板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15253556
+  },
+  {
+   "key": "sheet_glass_pane_green",
+   "name": "绿色无缝玻璃板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 4164156
+  },
+  {
+   "key": "sheet_glass_pane_blue",
+   "name": "蓝色无缝玻璃板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 3822264
+  },
+  {
+   "key": "sheet_glass_pane_purple",
+   "name": "紫色无缝玻璃板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7358144
+  }
+ ],
+ "recipes": [
+  {
+   "id": "glass_pane",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GGG"
+   ],
+   "key": {
+    "G": "glass"
+   },
+   "output": {
+    "item": "glass_pane",
+    "count": 16
+   }
+  },
+  {
+   "id": "glass_white",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GDG",
+    "GGG"
+   ],
+   "key": {
+    "G": "glass",
+    "D": "dye_white"
+   },
+   "output": {
+    "item": "glass_white",
+    "count": 8
+   }
+  },
+  {
+   "id": "glass_pane_white",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GGG"
+   ],
+   "key": {
+    "G": "glass_white"
+   },
+   "output": {
+    "item": "glass_pane_white",
+    "count": 16
+   }
+  },
+  {
+   "id": "glass_black",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GDG",
+    "GGG"
+   ],
+   "key": {
+    "G": "glass",
+    "D": "dye_black"
+   },
+   "output": {
+    "item": "glass_black",
+    "count": 8
+   }
+  },
+  {
+   "id": "glass_pane_black",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GGG"
+   ],
+   "key": {
+    "G": "glass_black"
+   },
+   "output": {
+    "item": "glass_pane_black",
+    "count": 16
+   }
+  },
+  {
+   "id": "glass_red",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GDG",
+    "GGG"
+   ],
+   "key": {
+    "G": "glass",
+    "D": "dye_red"
+   },
+   "output": {
+    "item": "glass_red",
+    "count": 8
+   }
+  },
+  {
+   "id": "glass_pane_red",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GGG"
+   ],
+   "key": {
+    "G": "glass_red"
+   },
+   "output": {
+    "item": "glass_pane_red",
+    "count": 16
+   }
+  },
+  {
+   "id": "glass_orange",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GDG",
+    "GGG"
+   ],
+   "key": {
+    "G": "glass",
+    "D": "dye_orange"
+   },
+   "output": {
+    "item": "glass_orange",
+    "count": 8
+   }
+  },
+  {
+   "id": "glass_pane_orange",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GGG"
+   ],
+   "key": {
+    "G": "glass_orange"
+   },
+   "output": {
+    "item": "glass_pane_orange",
+    "count": 16
+   }
+  },
+  {
+   "id": "glass_yellow",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GDG",
+    "GGG"
+   ],
+   "key": {
+    "G": "glass",
+    "D": "dye_yellow"
+   },
+   "output": {
+    "item": "glass_yellow",
+    "count": 8
+   }
+  },
+  {
+   "id": "glass_pane_yellow",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GGG"
+   ],
+   "key": {
+    "G": "glass_yellow"
+   },
+   "output": {
+    "item": "glass_pane_yellow",
+    "count": 16
+   }
+  },
+  {
+   "id": "glass_green",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GDG",
+    "GGG"
+   ],
+   "key": {
+    "G": "glass",
+    "D": "dye_green"
+   },
+   "output": {
+    "item": "glass_green",
+    "count": 8
+   }
+  },
+  {
+   "id": "glass_pane_green",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GGG"
+   ],
+   "key": {
+    "G": "glass_green"
+   },
+   "output": {
+    "item": "glass_pane_green",
+    "count": 16
+   }
+  },
+  {
+   "id": "glass_blue",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GDG",
+    "GGG"
+   ],
+   "key": {
+    "G": "glass",
+    "D": "dye_blue"
+   },
+   "output": {
+    "item": "glass_blue",
+    "count": 8
+   }
+  },
+  {
+   "id": "glass_pane_blue",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GGG"
+   ],
+   "key": {
+    "G": "glass_blue"
+   },
+   "output": {
+    "item": "glass_pane_blue",
+    "count": 16
+   }
+  },
+  {
+   "id": "glass_purple",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GDG",
+    "GGG"
+   ],
+   "key": {
+    "G": "glass",
+    "D": "dye_violet"
+   },
+   "output": {
+    "item": "glass_purple",
+    "count": 8
+   }
+  },
+  {
+   "id": "glass_pane_purple",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GGG"
+   ],
+   "key": {
+    "G": "glass_purple"
+   },
+   "output": {
+    "item": "glass_pane_purple",
+    "count": 16
+   }
+  },
+  {
+   "id": "sheet_glass_pane",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GGG"
+   ],
+   "key": {
+    "G": "sheet_glass"
+   },
+   "output": {
+    "item": "sheet_glass_pane",
+    "count": 16
+   }
+  },
+  {
+   "id": "sheet_glass_white",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GDG",
+    "GGG"
+   ],
+   "key": {
+    "G": "sheet_glass",
+    "D": "dye_white"
+   },
+   "output": {
+    "item": "sheet_glass_white",
+    "count": 8
+   }
+  },
+  {
+   "id": "sheet_glass_pane_white",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GGG"
+   ],
+   "key": {
+    "G": "sheet_glass_white"
+   },
+   "output": {
+    "item": "sheet_glass_pane_white",
+    "count": 16
+   }
+  },
+  {
+   "id": "sheet_glass_black",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GDG",
+    "GGG"
+   ],
+   "key": {
+    "G": "sheet_glass",
+    "D": "dye_black"
+   },
+   "output": {
+    "item": "sheet_glass_black",
+    "count": 8
+   }
+  },
+  {
+   "id": "sheet_glass_pane_black",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GGG"
+   ],
+   "key": {
+    "G": "sheet_glass_black"
+   },
+   "output": {
+    "item": "sheet_glass_pane_black",
+    "count": 16
+   }
+  },
+  {
+   "id": "sheet_glass_red",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GDG",
+    "GGG"
+   ],
+   "key": {
+    "G": "sheet_glass",
+    "D": "dye_red"
+   },
+   "output": {
+    "item": "sheet_glass_red",
+    "count": 8
+   }
+  },
+  {
+   "id": "sheet_glass_pane_red",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GGG"
+   ],
+   "key": {
+    "G": "sheet_glass_red"
+   },
+   "output": {
+    "item": "sheet_glass_pane_red",
+    "count": 16
+   }
+  },
+  {
+   "id": "sheet_glass_orange",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GDG",
+    "GGG"
+   ],
+   "key": {
+    "G": "sheet_glass",
+    "D": "dye_orange"
+   },
+   "output": {
+    "item": "sheet_glass_orange",
+    "count": 8
+   }
+  },
+  {
+   "id": "sheet_glass_pane_orange",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GGG"
+   ],
+   "key": {
+    "G": "sheet_glass_orange"
+   },
+   "output": {
+    "item": "sheet_glass_pane_orange",
+    "count": 16
+   }
+  },
+  {
+   "id": "sheet_glass_yellow",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GDG",
+    "GGG"
+   ],
+   "key": {
+    "G": "sheet_glass",
+    "D": "dye_yellow"
+   },
+   "output": {
+    "item": "sheet_glass_yellow",
+    "count": 8
+   }
+  },
+  {
+   "id": "sheet_glass_pane_yellow",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GGG"
+   ],
+   "key": {
+    "G": "sheet_glass_yellow"
+   },
+   "output": {
+    "item": "sheet_glass_pane_yellow",
+    "count": 16
+   }
+  },
+  {
+   "id": "sheet_glass_green",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GDG",
+    "GGG"
+   ],
+   "key": {
+    "G": "sheet_glass",
+    "D": "dye_green"
+   },
+   "output": {
+    "item": "sheet_glass_green",
+    "count": 8
+   }
+  },
+  {
+   "id": "sheet_glass_pane_green",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GGG"
+   ],
+   "key": {
+    "G": "sheet_glass_green"
+   },
+   "output": {
+    "item": "sheet_glass_pane_green",
+    "count": 16
+   }
+  },
+  {
+   "id": "sheet_glass_blue",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GDG",
+    "GGG"
+   ],
+   "key": {
+    "G": "sheet_glass",
+    "D": "dye_blue"
+   },
+   "output": {
+    "item": "sheet_glass_blue",
+    "count": 8
+   }
+  },
+  {
+   "id": "sheet_glass_pane_blue",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GGG"
+   ],
+   "key": {
+    "G": "sheet_glass_blue"
+   },
+   "output": {
+    "item": "sheet_glass_pane_blue",
+    "count": 16
+   }
+  },
+  {
+   "id": "sheet_glass_purple",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GDG",
+    "GGG"
+   ],
+   "key": {
+    "G": "sheet_glass",
+    "D": "dye_violet"
+   },
+   "output": {
+    "item": "sheet_glass_purple",
+    "count": 8
+   }
+  },
+  {
+   "id": "sheet_glass_pane_purple",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "GGG"
+   ],
+   "key": {
+    "G": "sheet_glass_purple"
+   },
+   "output": {
+    "item": "sheet_glass_pane_purple",
+    "count": 16
+   }
+  },
+  {
+   "id": "glass_to_sheet",
+   "station": "hand",
+   "shapeless": [
+    "glass"
+   ],
+   "output": {
+    "item": "sheet_glass",
+    "count": 1
+   }
+  },
+  {
+   "id": "sheet_glass_to_line",
+   "station": "hand",
+   "shapeless": [
+    "sheet_glass"
+   ],
+   "output": {
+    "item": "glass",
+    "count": 1
+   }
+  },
+  {
+   "id": "glass_white_to_sheet",
+   "station": "hand",
+   "shapeless": [
+    "glass_white"
+   ],
+   "output": {
+    "item": "sheet_glass_white",
+    "count": 1
+   }
+  },
+  {
+   "id": "sheet_glass_white_to_line",
+   "station": "hand",
+   "shapeless": [
+    "sheet_glass_white"
+   ],
+   "output": {
+    "item": "glass_white",
+    "count": 1
+   }
+  },
+  {
+   "id": "glass_black_to_sheet",
+   "station": "hand",
+   "shapeless": [
+    "glass_black"
+   ],
+   "output": {
+    "item": "sheet_glass_black",
+    "count": 1
+   }
+  },
+  {
+   "id": "sheet_glass_black_to_line",
+   "station": "hand",
+   "shapeless": [
+    "sheet_glass_black"
+   ],
+   "output": {
+    "item": "glass_black",
+    "count": 1
+   }
+  },
+  {
+   "id": "glass_red_to_sheet",
+   "station": "hand",
+   "shapeless": [
+    "glass_red"
+   ],
+   "output": {
+    "item": "sheet_glass_red",
+    "count": 1
+   }
+  },
+  {
+   "id": "sheet_glass_red_to_line",
+   "station": "hand",
+   "shapeless": [
+    "sheet_glass_red"
+   ],
+   "output": {
+    "item": "glass_red",
+    "count": 1
+   }
+  },
+  {
+   "id": "glass_orange_to_sheet",
+   "station": "hand",
+   "shapeless": [
+    "glass_orange"
+   ],
+   "output": {
+    "item": "sheet_glass_orange",
+    "count": 1
+   }
+  },
+  {
+   "id": "sheet_glass_orange_to_line",
+   "station": "hand",
+   "shapeless": [
+    "sheet_glass_orange"
+   ],
+   "output": {
+    "item": "glass_orange",
+    "count": 1
+   }
+  },
+  {
+   "id": "glass_yellow_to_sheet",
+   "station": "hand",
+   "shapeless": [
+    "glass_yellow"
+   ],
+   "output": {
+    "item": "sheet_glass_yellow",
+    "count": 1
+   }
+  },
+  {
+   "id": "sheet_glass_yellow_to_line",
+   "station": "hand",
+   "shapeless": [
+    "sheet_glass_yellow"
+   ],
+   "output": {
+    "item": "glass_yellow",
+    "count": 1
+   }
+  },
+  {
+   "id": "glass_green_to_sheet",
+   "station": "hand",
+   "shapeless": [
+    "glass_green"
+   ],
+   "output": {
+    "item": "sheet_glass_green",
+    "count": 1
+   }
+  },
+  {
+   "id": "sheet_glass_green_to_line",
+   "station": "hand",
+   "shapeless": [
+    "sheet_glass_green"
+   ],
+   "output": {
+    "item": "glass_green",
+    "count": 1
+   }
+  },
+  {
+   "id": "glass_blue_to_sheet",
+   "station": "hand",
+   "shapeless": [
+    "glass_blue"
+   ],
+   "output": {
+    "item": "sheet_glass_blue",
+    "count": 1
+   }
+  },
+  {
+   "id": "sheet_glass_blue_to_line",
+   "station": "hand",
+   "shapeless": [
+    "sheet_glass_blue"
+   ],
+   "output": {
+    "item": "glass_blue",
+    "count": 1
+   }
+  },
+  {
+   "id": "glass_purple_to_sheet",
+   "station": "hand",
+   "shapeless": [
+    "glass_purple"
+   ],
+   "output": {
+    "item": "sheet_glass_purple",
+    "count": 1
+   }
+  },
+  {
+   "id": "sheet_glass_purple_to_line",
+   "station": "hand",
+   "shapeless": [
+    "sheet_glass_purple"
+   ],
+   "output": {
+    "item": "glass_purple",
+    "count": 1
+   }
+  },
+  {
+   "id": "glass_pane_to_sheet",
+   "station": "hand",
+   "shapeless": [
+    "glass_pane"
+   ],
+   "output": {
+    "item": "sheet_glass_pane",
+    "count": 1
+   }
+  },
+  {
+   "id": "sheet_glass_pane_to_line",
+   "station": "hand",
+   "shapeless": [
+    "sheet_glass_pane"
+   ],
+   "output": {
+    "item": "glass_pane",
+    "count": 1
+   }
+  },
+  {
+   "id": "glass_pane_white_to_sheet",
+   "station": "hand",
+   "shapeless": [
+    "glass_pane_white"
+   ],
+   "output": {
+    "item": "sheet_glass_pane_white",
+    "count": 1
+   }
+  },
+  {
+   "id": "sheet_glass_pane_white_to_line",
+   "station": "hand",
+   "shapeless": [
+    "sheet_glass_pane_white"
+   ],
+   "output": {
+    "item": "glass_pane_white",
+    "count": 1
+   }
+  },
+  {
+   "id": "glass_pane_black_to_sheet",
+   "station": "hand",
+   "shapeless": [
+    "glass_pane_black"
+   ],
+   "output": {
+    "item": "sheet_glass_pane_black",
+    "count": 1
+   }
+  },
+  {
+   "id": "sheet_glass_pane_black_to_line",
+   "station": "hand",
+   "shapeless": [
+    "sheet_glass_pane_black"
+   ],
+   "output": {
+    "item": "glass_pane_black",
+    "count": 1
+   }
+  },
+  {
+   "id": "glass_pane_red_to_sheet",
+   "station": "hand",
+   "shapeless": [
+    "glass_pane_red"
+   ],
+   "output": {
+    "item": "sheet_glass_pane_red",
+    "count": 1
+   }
+  },
+  {
+   "id": "sheet_glass_pane_red_to_line",
+   "station": "hand",
+   "shapeless": [
+    "sheet_glass_pane_red"
+   ],
+   "output": {
+    "item": "glass_pane_red",
+    "count": 1
+   }
+  },
+  {
+   "id": "glass_pane_orange_to_sheet",
+   "station": "hand",
+   "shapeless": [
+    "glass_pane_orange"
+   ],
+   "output": {
+    "item": "sheet_glass_pane_orange",
+    "count": 1
+   }
+  },
+  {
+   "id": "sheet_glass_pane_orange_to_line",
+   "station": "hand",
+   "shapeless": [
+    "sheet_glass_pane_orange"
+   ],
+   "output": {
+    "item": "glass_pane_orange",
+    "count": 1
+   }
+  },
+  {
+   "id": "glass_pane_yellow_to_sheet",
+   "station": "hand",
+   "shapeless": [
+    "glass_pane_yellow"
+   ],
+   "output": {
+    "item": "sheet_glass_pane_yellow",
+    "count": 1
+   }
+  },
+  {
+   "id": "sheet_glass_pane_yellow_to_line",
+   "station": "hand",
+   "shapeless": [
+    "sheet_glass_pane_yellow"
+   ],
+   "output": {
+    "item": "glass_pane_yellow",
+    "count": 1
+   }
+  },
+  {
+   "id": "glass_pane_green_to_sheet",
+   "station": "hand",
+   "shapeless": [
+    "glass_pane_green"
+   ],
+   "output": {
+    "item": "sheet_glass_pane_green",
+    "count": 1
+   }
+  },
+  {
+   "id": "sheet_glass_pane_green_to_line",
+   "station": "hand",
+   "shapeless": [
+    "sheet_glass_pane_green"
+   ],
+   "output": {
+    "item": "glass_pane_green",
+    "count": 1
+   }
+  },
+  {
+   "id": "glass_pane_blue_to_sheet",
+   "station": "hand",
+   "shapeless": [
+    "glass_pane_blue"
+   ],
+   "output": {
+    "item": "sheet_glass_pane_blue",
+    "count": 1
+   }
+  },
+  {
+   "id": "sheet_glass_pane_blue_to_line",
+   "station": "hand",
+   "shapeless": [
+    "sheet_glass_pane_blue"
+   ],
+   "output": {
+    "item": "glass_pane_blue",
+    "count": 1
+   }
+  },
+  {
+   "id": "glass_pane_purple_to_sheet",
+   "station": "hand",
+   "shapeless": [
+    "glass_pane_purple"
+   ],
+   "output": {
+    "item": "sheet_glass_pane_purple",
+    "count": 1
+   }
+  },
+  {
+   "id": "sheet_glass_pane_purple_to_line",
+   "station": "hand",
+   "shapeless": [
+    "sheet_glass_pane_purple"
+   ],
+   "output": {
+    "item": "glass_pane_purple",
+    "count": 1
+   }
+  }
+ ],
+ "sources": {}
+}

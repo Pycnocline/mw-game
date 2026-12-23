@@ -5,6 +5,7 @@ from pack_buckets import bucket_icons
 from pack_casting import bell_icon
 from pack_fishing import fishing_icons
 from pack_fluid_fields import survey_icons
+from pack_glass import glass_icons
 from pack_hand_tools import axe, shears, shovel
 from pack_icons_survival import survival_icons
 from pack_icons_tier1 import tier1_icons
@@ -237,6 +238,7 @@ def base_shape_icons(t):
         dye = "violet" if color == "purple" else color
         out["dye_" + dye] = _dye(t["carpet_" + color])
         out["cloth_" + color] = iso_cube(t["cloth_" + color], t["cloth_" + color])
+        out.update(glass_icons(t["glass_" + color], "_" + color))
         out["carpet_" + color] = shape("carpet_" + color, ((0, 0, 0), (16, 2, 16)))
     return out
 
@@ -266,7 +268,7 @@ def item_icons(tiles):
         "red_sand": iso_cube(t["red_sand"], t["red_sand"]),
         "tin_ore": ore_lump("tin"), "zinc_ore": ore_lump("zinc"), "nickel_ore": ore_lump("nickel"),
         "sulfur": lump("sulfur", ((6, 6), (9, 8))), "quartz": lump("quartz", ((6, 6), (9, 8))),
-        "glass": iso_cube(t["glass"], t["glass"]),
+        **glass_icons(t["glass"]),
         "torch": t["torch"],
         "generator": iso_cube(t["generator_top"], t["generator_front"], t["generator_side"]),
         "press": iso_cube(t["press_top"], t["press_front"], t["press_side"]),

@@ -111,7 +111,8 @@ def _base_blocks():
 def building_blocks():
     b = {name: {"model": "faces", "faces": {"all": name}} for name in _cubes()}
     b.update({name: {"model": "faces", "render": "translucent", "faces": {"all": name},
-                     "inside": {"tint": STAINED.get(name, CLEAR)}} for name in _panes()})
+                     "inside": {"tint": STAINED.get(name, CLEAR)}} | ({"joins": "line"} if name in STAINED else {})
+              for name in _panes()})
     for name in _columns():
         b[name] = {"model": "faces", "faces": {"side": name + "_side", "up": name + "_end", "down": name + "_end"}}
     b.update(_base_blocks())

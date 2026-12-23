@@ -237,6 +237,7 @@ pub fn run(
                     "figures" => figures::stage(&mut game),
                     "blocks" => yard::gallery(&mut game),
                     "glass" => yard::glass(&mut game),
+                    "glass_seams" => yard::glass_seams(&mut game),
                     "ice" => yard::ice(&mut game),
                     "ice_lake" => yard::ice_lake(&mut game),
                     "surfaces" => yard::surfaces(&mut game),

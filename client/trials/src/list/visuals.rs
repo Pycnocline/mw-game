@@ -1,6 +1,6 @@
 //! “画面与光影”类的试玩场景。
 
-use crate::{scenes, Scene, Trial};
+use crate::{glass, scenes, Scene, Trial};
 use mw_worldgen::Vista;
 
 pub(super) const TRIALS: &[Trial] = &[
@@ -12,6 +12,15 @@ pub(super) const TRIALS: &[Trial] = &[
         items: &[],
         look: (0., -0.12),
         scene: Scene::Sweep(scenes::framegen),
+    },
+    Trial {
+        id: "glass_kinds",
+        creative: true,
+        flying: false,
+        top_tier: true,
+        items: glass::GOODS,
+        look: (0., 0.),
+        scene: Scene::Flat(glass::build),
     },
     Trial {
         id: "global_light",

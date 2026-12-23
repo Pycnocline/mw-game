@@ -17,6 +17,8 @@ pub struct BlockFinish {
     pub tall: Option<Tall>,
     /// 立体花瓣：近处在十字花草的花头上加两圈斜立的花瓣。
     pub petals: Option<Petals>,
+    /// 同种方块挨着时省去接缝处的边框，见 [`Joins`]。
+    pub joins: Option<Joins>,
 }
 
 impl BlockFinish {
@@ -24,6 +26,36 @@ impl BlockFinish {
     pub fn near_only(&self) -> bool {
         self.bushy.is_some() || self.petals.is_some()
     }
+}
+
+/// 玻璃一类带边框的方块：按贴图四条边外面是不是同种方块换贴图。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Joins {
+    /// 模型盒子用的是这张贴图时才换，整方块不看它。
+    pub part: u32,
+    /// 下标的第 0 至 3 位是左、右、上、下边外面挨着同种方块。
+    pub tiles: [u32; 16],
+}
+
+impl Joins {
+    /// `same` 查某个方向的邻格是不是同种方块。
+    pub(crate) fn tile(&self, face: Face, same: impl Fn([i32; 3]) -> bool) -> u32 {
+        let sides = edges(face).into_iter().enumerate();
+        self.tiles[sides.fold(0, |m, (i, d)| m | usize::from(same(d)) << i)]
+    }
+}
+
+/// 从外面看 `face`，贴图左、右、上、下边各朝哪个方向。渲染端 `to_part` 按同样的朝向贴图。
+pub(crate) fn edges(face: Face) -> [[i32; 3]; 4] {
+    let (right, up) = match face {
+        Face::PosX => ([0, 0, -1], [0, 1, 0]),
+        Face::NegX => ([0, 0, 1], [0, 1, 0]),
+        Face::PosZ => ([1, 0, 0], [0, 1, 0]),
+        Face::NegZ => ([-1, 0, 0], [0, 1, 0]),
+        Face::PosY | Face::NegY => ([1, 0, 0], [0, 0, -1]),
+    };
+    let back = |d: [i32; 3]| d.map(|c| -c);
+    [back(right), right, up, back(up)]
 }
 
 /// 两格高的整株。
@@ -87,4 +119,18 @@ pub(crate) fn face_texture(
             .is_some_and(|d| d.finish.joins_slope);
     let shown = if joined { Face::PosY } else { face };
     def.textures[Face::ALL.iter().position(|&f| f == shown).unwrap()]
+}
+
+/// 粗网格用的 [`face_texture`]：一个面盖住好几格，带边框的方块直接用四边都连上的那张。
+pub(crate) fn far_texture(
+    registry: &dyn BlockRegistry,
+    id: BlockId,
+    face: Face,
+    below_front: impl FnOnce() -> BlockId,
+) -> u32 {
+    let joins = registry.def(id).and_then(|d| d.finish.joins);
+    joins.map_or_else(
+        || face_texture(registry, id, face, below_front),
+        |j| j.tiles[15],
+    )
 }

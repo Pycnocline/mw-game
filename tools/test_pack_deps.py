@@ -35,6 +35,7 @@ ALLOWED = {
     "pack_tech_looks": {"pack_canvas", "pack_glyphs", "pack_palette", "pack_surface", "pack_tubes"},
     "pack_tech_blocks": {"pack_groves", "pack_palette", "pack_plant_rules", "pack_tech_rules", "pack_tech_looks"},
     "pack_wild_plants": {"pack_palette", "pack_plants", "pack_groves", "pack_masonry"},
+    "pack_glass": {"pack_groves", "pack_iso", "pack_palette"},
     "pack_building_blocks": {"pack_lantern", "pack_palette", "pack_masonry", "pack_terrain"}, "pack_groves": {"pack_palette", "pack_masonry", "pack_terrain"},
     "pack_fluid_fields": {"pack_palette"},
     "pack_hand_tools": {"pack_palette"},
@@ -43,6 +44,7 @@ ALLOWED = {
     "pack_villager": {"pack_palette", "pack_canvas"},
     "pack_lantern": {"pack_palette", "pack_fixture_blocks"},
     "pack_items": {
+        "pack_glass",
         "pack_villager",
         "pack_lantern",
         "pack_fishing",
@@ -207,7 +209,7 @@ ALLOWED = {
     "pack_modern": {"pack_palette"}, "gen_modern_pack": {"pack_petals", "pack_surfaces", "pack_modern", "pack_foliage", "pack_palette"},
 }
 for user in ("pack_manifest", "gen_default_pack"):
-    ALLOWED[user] |= {"pack_charge", "pack_farm_blocks"}
+    ALLOWED[user] |= {"pack_charge", "pack_farm_blocks", "pack_glass"}
 
 
 class BoundaryTests(unittest.TestCase):

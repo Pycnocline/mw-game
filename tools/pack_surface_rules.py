@@ -68,7 +68,7 @@ RULES = [(re.compile(p), kind) for p, kind in (
      r"|chest_(iron|t3)_.*|chest_copper_latch|freq_chest_.*|deco_[a-z]+_alloy_.*|plant_plate", brushed(48, 176)),
     (r"bar_[a-z]+|iron_bar|gold_bar|gold_plaque|chest_latch|wire_strip|exp_sluice", flat(196, metal=255)),
     (r"lantern_(iron|side|side_hung)|hazard|warning_sign|stripe_floor|tag_plate_edge", flat(120)),
-    (r"glass(_pigmented)?|deco_(glass|void_glass_block)|reinforced_glass_t\d|vault_glass|plant_window|factory_plant_(window_band|glass)", GLASS),
+    (r"glass(_edge)?(_[a-z]+)?|deco_(glass|void_glass_block)|reinforced_glass_t\d|vault_glass|plant_window|factory_plant_(window_band|glass)", GLASS),
     (r"factory_plant_(wall|roof)", drifts(8, 60, glint=0)),
     (r"factory_plant_(column|truss|siding)", brushed(48, 176)),
     (r"factory_plant_housing", grain(8, 190, 3)),

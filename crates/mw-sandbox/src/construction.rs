@@ -20,7 +20,11 @@ const MATERIALS: [(&str, &str, bool); 3] = [
     ("stone", "base:stone", true),
 ];
 
-fn solid(reg: &mut Registry, name: &str, like: Option<&str>) -> Result<BlockDef, String> {
+pub(crate) fn solid(
+    reg: &mut Registry,
+    name: &str,
+    like: Option<&str>,
+) -> Result<BlockDef, String> {
     let shared = like.and_then(|n| reg.lookup(n)).and_then(|id| reg.def(id));
     let textures = match shared {
         Some(def) => def.textures,
@@ -42,7 +46,7 @@ fn wood(def: &mut BlockDef) {
     });
 }
 
-fn boxed(reg: &mut Registry, def: &mut BlockDef, boxes: &[[[u8; 3]; 2]]) {
+pub(crate) fn boxed(reg: &mut Registry, def: &mut BlockDef, boxes: &[[[u8; 3]; 2]]) {
     def.shape = reg.intern_shape(boxes.iter().map(|b| Aabb::new(b[0], b[1])).collect());
     def.opaque = false;
 }
@@ -186,5 +190,6 @@ pub fn register_construction_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, 
         boxed(reg, &mut carpet, &[[[0, 0, 0], [32, 2, 32]]]);
         reg.register(carpet)?;
     }
+    crate::glass::register(reg)?;
     Ok((start..reg.len() as u32).map(BlockId).collect())
 }

@@ -8,7 +8,7 @@ use mw_world::{BlockId, BlockPos, BlockRegistry};
 
 mod glass;
 mod ice;
-pub(super) use glass::glass;
+pub(super) use glass::{glass, glass_seams};
 pub(super) use ice::{ice, ice_lake};
 
 /// 一组方块：名称，起点与终点（含两端），相对玩家脚下，`z` 向南。

@@ -17,7 +17,31 @@ pub const TALL_PREFIX: &str = "tall:";
 /// Texture names with this prefix mean "the two-block grass that suits the named ground".
 pub const HIGH_PREFIX: &str = "high:";
 
-/// Every prefix above, see [`crate::voxel::resource::BlockLook::sheet`].
+/// Texture names `joined:<mask>:<block>` mean "the block's face with its frame opened on the edges
+/// in `mask`" (bits: left, right, top, bottom).
+pub const JOINED_PREFIX: &str = "joined:";
+
+/// How framed blocks of one kind look side by side.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum JoinLook {
+    /// One line of frame between two blocks instead of two.
+    Line,
+    /// No frame between blocks, only around the whole pane.
+    Sheet,
+}
+
+impl JoinLook {
+    /// Edges left open where the neighbours in `mask` are the same block.
+    fn opened(self, mask: usize) -> usize {
+        match self {
+            Self::Line => mask & 0b0101,
+            Self::Sheet => mask,
+        }
+    }
+}
+
+/// Every sheet prefix above, see [`crate::voxel::resource::BlockLook::sheet`].
 pub const SHEET_PREFIXES: [&str; 4] = [BUSHY_PREFIX, COVER_PREFIX, TALL_PREFIX, HIGH_PREFIX];
 
 /// Ground cover of a block: a sheet of two grass strips and how much of the
@@ -78,6 +102,12 @@ impl Models {
             if look.render != Render::Opaque {
                 self.see_through.push((name.clone(), look.render));
             }
+            let joins = look.joins.map(|join| mw_world::Joins {
+                part: look.face(0).map_or(0, |f| self.intern(&f.texture)),
+                tiles: std::array::from_fn(|m| {
+                    self.intern(&format!("{JOINED_PREFIX}{}:{name}", join.opened(m)))
+                }),
+            });
             let mut sheet = |prefix: &str| self.intern(&format!("{prefix}{name}"));
             let bushy = look.bushy.map(|_| sheet(BUSHY_PREFIX));
             let tall = look.tall.map(|t| Tall {
@@ -92,6 +122,7 @@ impl Models {
             });
             let petals = look.petals.map(|p| p.petals(self.intern(&p.texture)));
             let finish = BlockFinish {
+                joins,
                 joins_slope: look.joins_slope,
                 bushy,
                 petals,
@@ -103,5 +134,37 @@ impl Models {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_flower_reads_its_petals() {
+        let json = r#"{"blocks":{"base:rose":{"model":"cross","render":"cutout","texture":"rose",
+            "petals":{"texture":"petals_clump","cell":6,"height":10}}}}"#;
+        let look = parse_blocks(json).unwrap()["base:rose"]
+            .petals
+            .clone()
+            .unwrap();
+        let petals = look.petals(9);
+        assert_eq!((petals.texture, petals.cell, petals.height), (9, 6, 10));
+        let wild = PetalLook {
+            cell: 99,
+            height: 200,
+            ..look
+        };
+        let petals = wild.petals(9);
+        assert_eq!((petals.cell, petals.height), (15, 15), "越界的值收回范围内");
+    }
+
+    #[test]
+    fn a_line_stays_between_blocks_and_a_sheet_has_none() {
+        assert_eq!(JoinLook::Sheet.opened(0b1111), 0b1111);
+        // 左边和上边让给邻块画，两块之间只剩一条线。
+        assert_eq!(JoinLook::Line.opened(0b1111), 0b0101);
+        assert_eq!(JoinLook::Line.opened(0b1010), 0);
     }
 }

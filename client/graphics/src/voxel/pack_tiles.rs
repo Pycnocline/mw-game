@@ -1,5 +1,8 @@
 //! 把叠好的资源包铺成贴图槽位：每个槽位一张颜色图和它的材质。
+mod joins;
+
 use super::compose::{missing, Image};
+
 use super::pack_load::PackStack;
 use super::surface::Surface;
 use super::textures::TileSet;
@@ -53,10 +56,13 @@ impl PackStack {
             let look = self.block(name);
             for (face, &slot) in slots.iter().enumerate() {
                 if layers[slot as usize].is_none() {
-                    let image = self.layer(name, face, size, climate, &mut log);
-                    let surface = look
+                    let mut image = self.layer(name, face, size, climate, &mut log);
+                    let mut surface = look
                         .and_then(|b| Some(self.surface_of(&b.face(face)?, size, 1, b.glow)))
                         .unwrap_or_default();
+                    if look.is_some_and(|b| b.joins.is_some()) {
+                        joins::open_frame(&mut image.px, &mut surface, size, 0);
+                    }
                     layers[slot as usize] = Some((image, surface));
                 }
             }
@@ -65,6 +71,17 @@ impl PackStack {
         for (slot, name) in named {
             if layers[*slot as usize].is_some() {
                 continue;
+            }
+            if let Some((open, block)) = joins::parse(name) {
+                if let Some((look, glow)) =
+                    self.block(block).and_then(|b| Some((b.face(0)?, b.glow)))
+                {
+                    let mut image = self.look_layer(block, &look, size, climate, &mut log);
+                    let mut surface = self.surface_of(&look, size, 1, glow);
+                    joins::open_frame(&mut image.px, &mut surface, size, open);
+                    layers[*slot as usize] = Some((image, surface));
+                    continue;
+                }
             }
             let sheet = SHEET_PREFIXES.into_iter().find_map(|p| {
                 let block = name.strip_prefix(p)?;

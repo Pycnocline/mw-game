@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use crate::block::{BlockId, BlockRegistry, AIR};
 use crate::coords::{BlockPos, ChunkPos, Face, CHUNK_SIZE};
 use crate::face::{emit_quad, FaceInfo};
-use crate::finish::{face_texture, MeshDetail};
+use crate::finish::{far_texture, MeshDetail};
 use crate::lod_face::face_info;
 use crate::mesh::{ChunkMesh, ChunkMesher};
 use crate::world::BlockAccess;
@@ -264,7 +264,7 @@ impl LodMesher {
         };
         let mut info = face_info(world, registry, id, cell, face, self.step);
         let seen = crate::lod_surface::shown(self.step, world, registry, cell, face, id);
-        info.texture = face_texture(registry, seen, face, || {
+        info.texture = far_texture(registry, seen, face, || {
             self.cell_block(world, registry, cache, [nb[0], nb[1] - 1, nb[2]])
         });
         // 压在冰下的液面不起伏，与细网格一致。

@@ -120,7 +120,8 @@ pub fn build(game: &VoxelGame) -> (Table, Vec<Material>, Vec<Vec<ShapeBox>>) {
                 _ => def.emission_color,
             },
             emission: def.emission,
-            tiles: *faces,
+            // 倒影里的玻璃按连成一片画，逐格框出来会比真的密。
+            tiles: def.finish.joins.map_or(*faces, |j| [slot(j.tiles[15]); 6]),
             ..Default::default()
         };
         if flags == LAMP_ONLY {

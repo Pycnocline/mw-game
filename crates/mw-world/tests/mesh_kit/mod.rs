@@ -65,6 +65,17 @@ pub fn registry() -> (Registry, Vec<BlockId>) {
             translucent: true,
             ..clear("glass", 4)
         },
+        BlockDef {
+            translucent: true,
+            finish: BlockFinish {
+                joins: Some(Joins {
+                    part: 0,
+                    tiles: std::array::from_fn(|i| 40 + i as u32),
+                }),
+                ..BlockFinish::default()
+            },
+            ..clear("sheet_glass", 40)
+        },
         // 与玻璃同贴图但不透明分组不同，不能并进同一矩形。
         clear("frosted", 4),
         BlockDef {
