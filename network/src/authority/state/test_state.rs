@@ -15,6 +15,7 @@ impl AuthorityState {
         Self {
             chat: Default::default(),
             bells: Default::default(),
+            campfires: Default::default(),
             area: Default::default(),
             sculpt: Default::default(),
             angling: super::super::fishing::Angling::new(0, true),

@@ -46,8 +46,8 @@ mod wire;
 pub use changes::Seen;
 pub use chest::{Chest, ChestStack, CHEST_SLOTS};
 pub use convert::{
-    drawer_spec, fit_large, large_room, pairs, route_slot, shown, shown_cap, DrawerSpec, Pairs,
-    CONVERT_FLAG, RATIO,
+    deepen, drawer_spec, fit_large, large_room, pairs, route_slot, shown, shown_cap, DrawerSpec,
+    Pairs, CONVERT_FLAG, DEPTH_KIT_ITEM, RATIO,
 };
 pub use domain::ContainersDomain;
 pub use furnace::{

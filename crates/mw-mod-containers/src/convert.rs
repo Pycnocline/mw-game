@@ -27,6 +27,16 @@ pub struct DrawerSpec {
     pub converting: bool,
 }
 
+/// 加深件物品的标识，写在分片 logistics-drawers。
+pub const DEPTH_KIT_ITEM: &str = "drawer_depth_kit";
+
+/// 装一个加深件后的每格容量：多一份基础容量 `base`；已经装满返回 `None`。单机和服务端共用。
+pub fn deepen(base: u32, current: u32) -> Option<u32> {
+    use mw_logistics::logistics_drawers::MAX_DEPTH_KITS;
+    let full = base.saturating_mul(1 + u32::from(MAX_DEPTH_KITS));
+    (current < full).then(|| current.saturating_add(base))
+}
+
 /// 按稳定方块名取抽屉柜规格；不是抽屉柜返回 `None`。
 pub fn drawer_spec(name: &str) -> Option<DrawerSpec> {
     use mw_logistics::logistics_drawers::base_capacity;

@@ -3,8 +3,6 @@
 use crate::chests::{Chests, SharedChest};
 use mw_world::{BlockAccess, BlockPos, World};
 
-/// 一个抽屉柜最多装几个加深件。
-pub(crate) const MAX_DEPTH_KITS: u32 = 3;
 /// 一个联柜器最多连接的抽屉柜数。
 #[cfg(feature = "factory")]
 pub(crate) const HUB_MAX_CABINETS: usize = 32;
@@ -62,7 +60,7 @@ impl Chests {
         chest.settle_large();
     }
 
-    /// 给抽屉柜装一个加深件：每格容量多一份基础容量，最多 [`MAX_DEPTH_KITS`] 个。
+    /// 给抽屉柜装一个加深件：每格容量多一份基础容量，最多三个。
     /// 不是抽屉柜或已装满时返回假。
     pub(crate) fn install_depth_kit(
         &self,
@@ -75,11 +73,10 @@ impl Chests {
         };
         self.apply_cap(world, pos, shared);
         let mut chest = shared.write().unwrap_or_else(|e| e.into_inner());
-        let cur = chest.cap.unwrap_or(base);
-        if cur >= base * (1 + MAX_DEPTH_KITS) {
+        let Some(next) = mw_mod_containers::deepen(base, chest.cap.unwrap_or(base)) else {
             return false;
-        }
-        chest.cap = Some(cur + base);
+        };
+        chest.cap = Some(next);
         true
     }
 }

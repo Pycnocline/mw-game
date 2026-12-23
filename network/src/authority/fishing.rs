@@ -78,7 +78,7 @@ impl Used {
     }
 }
 
-/// 舀水倒水、档案柜与指南针、封存宝箱、取芯和钓鱼这几种右键；其余返回 `None`。
+/// 舀水倒水、抽屉加深件、篝火认矿、档案柜与指南针、封存宝箱、取芯和钓鱼这几种右键；其余返回 `None`。
 pub(super) fn hook(
     st: &mut AuthorityState,
     views: &BaseViews<'_>,
@@ -91,6 +91,13 @@ pub(super) fn hook(
     }
     if let Some(used) = super::ruin_sense::plan_use(st, views, player, pos)? {
         return Ok(Some(used));
+    }
+    if let Some(used) = super::campfire::plan_use(st, views, player, pos)? {
+        return Ok(Some(used));
+    }
+    let creative = st.creative(player);
+    if let Some(p) = super::drawer::plan_use(&st.block_names, views, player, creative, pos)? {
+        return Ok(Some(Used::Commit(Box::new(p))));
     }
     if let Some(used) = super::vault_tools::plan_use(st, views, player, pos)? {
         return Ok(Some(used));

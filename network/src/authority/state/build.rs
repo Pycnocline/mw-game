@@ -221,6 +221,7 @@ pub(in crate::authority) fn build_state(
             srv_sessions,
             chat: ChatHub::default(),
             bells: Default::default(),
+            campfires: Default::default(),
             area,
             sculpt: Default::default(),
             angling: crate::authority::fishing::Angling::new(

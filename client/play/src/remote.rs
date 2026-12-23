@@ -8,9 +8,11 @@ mod build;
 mod chest;
 pub(crate) mod crew;
 mod dimension;
+mod drawer;
 mod edits;
 #[cfg(feature = "farm")]
 mod farm;
+mod fire;
 mod furnace;
 mod inv;
 mod open;

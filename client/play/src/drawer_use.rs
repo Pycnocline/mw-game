@@ -5,8 +5,7 @@ use crate::output::FrameOutput;
 use crate::survival::Survival;
 use mw_player::FrameInput;
 
-/// 加深件物品的标识，写在分片 logistics-drawers。
-pub const DEPTH_KIT_ITEM: &str = "drawer_depth_kit";
+pub use mw_mod_containers::DEPTH_KIT_ITEM;
 
 /// 本帧右键抽屉柜且手持加深件：装上并取消开窗；装不上（已满或不是抽屉柜）照常开窗。
 pub(crate) fn depth_kit_use(

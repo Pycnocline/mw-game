@@ -1,20 +1,17 @@
 //! 火焰认矿的单机接线：拿矿石或泥土右键篝火，火按矿变色，过一会儿变回来。
 //!
 //! 规则在 `mw_sandbox::campfire`。变色只用游戏时间；存档、换维度和走远前都先变回平常的火，
-//! 所以世界里不会留下染了色的篝火。联机版还没接。
+//! 所以世界里不会留下染了色的篝火。联机版的接线在服务端 `authority/campfire.rs`。
 
 use crate::game::VoxelGame;
 use crate::output::FrameOutput;
 use crate::survival::{Mode, Survival};
 use mw_player::FrameInput;
-use mw_sandbox::campfire::{is_campfire, survey, Flame, CAMPFIRE, FLAMES, SOILS};
+use mw_sandbox::campfire::{
+    is_campfire, survey, toss, Flame, Toss, CAMPFIRE, COLOR_MS, KEEP_REACH,
+};
 use mw_world::{BlockPos, BlockRegistry};
 use std::collections::VecDeque;
-
-/// 每种火色烧多久。
-const COLOR_MS: u64 = 5_000;
-/// 离篝火超过这么多格就提前变回来，免得区块带着颜色卸载。
-const KEEP_REACH: f32 = 32.0;
 
 /// 一堆正在变色的篝火：当前颜色何时结束，后面还排着哪些。
 #[derive(Debug)]
@@ -104,11 +101,11 @@ pub(crate) fn campfire(
     let key = s.items.get(held.item).key.clone();
     let mut queue: VecDeque<Flame>;
     let note;
-    if let Some(flame) = FLAMES.iter().find(|f| f.ore_item == key) {
+    if let Some(Toss::Ore(flame)) = toss(&key) {
         // 刮一点粉末就够，矿石不消耗。
-        queue = VecDeque::from([*flame]);
+        queue = VecDeque::from([flame]);
         note = 0;
-    } else if SOILS.contains(&key.as_str()) {
+    } else if toss(&key) == Some(Toss::Soil) {
         queue = survey(game.dim.streamer.world(), game.registry(), at).into();
         note = 1;
         if s.mode != Mode::Creative {

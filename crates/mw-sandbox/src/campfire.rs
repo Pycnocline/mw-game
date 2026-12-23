@@ -64,6 +64,27 @@ pub const FLAMES: [Flame; 5] = [
 /// 撒进火里能探地下的散土碎石（物品名）。
 pub const SOILS: [&str; 6] = ["dirt", "grass", "gravel", "sand", "red_sand", "cobble"];
 
+/// 每种火色烧多久，游戏毫秒。
+pub const COLOR_MS: u64 = 5_000;
+/// 离篝火超过这么多格就提前变回来，免得区块带着颜色卸载。
+pub const KEEP_REACH: f32 = 32.0;
+
+/// 撒进火里的东西。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Toss {
+    /// 一点矿粉：直接按矿变色，矿石不消耗。
+    Ore(Flame),
+    /// 一把散土碎石：消耗一个，探地下的矿。
+    Soil,
+}
+
+/// 名为 `item` 的物品撒进火里算什么；撒不了返回 `None`。
+pub fn toss(item: &str) -> Option<Toss> {
+    let ore = FLAMES.iter().find(|f| f.ore_item == item);
+    ore.map(|f| Toss::Ore(*f))
+        .or_else(|| SOILS.contains(&item).then_some(Toss::Soil))
+}
+
 /// 探查的水平半径，格。
 pub const SURVEY_RADIUS: i32 = 16;
 /// 探查从篝火往下多少格。
@@ -76,13 +97,22 @@ pub fn is_campfire(name: &str) -> bool {
 
 /// 篝火脚下的矿对应的火色，多的在前，一样多按 [`FLAMES`] 的顺序。没加载的区块当作没有矿。
 pub fn survey(world: &dyn BlockAccess, reg: &dyn BlockRegistry, at: BlockPos) -> Vec<Flame> {
-    let ids = FLAMES.map(|f| reg.lookup(f.ore_block));
+    survey_with(|f| reg.lookup(f.ore_block), |p| world.block(p), at)
+}
+
+/// 同 [`survey`]，编号与读方块由调用方给出。
+pub fn survey_with(
+    ore_id: impl Fn(&Flame) -> Option<BlockId>,
+    block_at: impl Fn(BlockPos) -> Option<BlockId>,
+    at: BlockPos,
+) -> Vec<Flame> {
+    let ids = FLAMES.map(|f| ore_id(&f));
     let mut counts = [0_u32; FLAMES.len()];
     let r = SURVEY_RADIUS;
     for y in -SURVEY_DEPTH..=0 {
         for z in -r..=r {
             for x in -r..=r {
-                let Some(block) = world.block(at.offset([x, y, z])) else {
+                let Some(block) = block_at(at.offset([x, y, z])) else {
                     continue;
                 };
                 if let Some(i) = ids.iter().position(|id| *id == Some(block)) {
