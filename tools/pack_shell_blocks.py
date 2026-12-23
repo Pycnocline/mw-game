@@ -23,6 +23,7 @@ from pack_utility_blocks import utility_blocks
 from pack_factory_shell import factory_entry
 from pack_plant_parts import plant_entry, plant_look, plant_twins, window_entry
 from pack_plant_plate import plate_brick_entry, plate_entry
+from pack_whole_machines import whole_machines
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT = ROOT / "crates" / "mw-content"
@@ -50,16 +51,7 @@ def table(source, name):
 
 # `DECLARED_BY_MODULE` in `mw_content::shard_extra`: blocks whose handles the magic module declares, skipped.
 DRILL_KEYS = ("bulk_drill_t1", "bulk_drill_t2", "bulk_drill_t3",
-              "bulk_furnace_t1", "bulk_furnace_t2", "bulk_furnace_t3", "bulk_furnace_casing",
-              "mill_stand", "mill_furnace", "mill_cooling", "mill_coiler",
-              "works_blast_furnace", "works_skip_hoist", "works_casting_house", "works_dust_catcher", "works_hot_stove",
-              "works_converter", "works_ladle_furnace", "works_slab_caster", "works_slab_cutter", "works_coke_oven",
-              "plant_terminal_copper", "copper_flash_shaft_t4", "copper_flash_settler_t4", "copper_converter_t4",
-              "copper_anode_furnace_t4", "copper_anode_wheel_t4", "copper_cell_t4", "copper_rod_caster_t4",
-              "copper_wire_mill_t4", "copper_plate_mill_t4", "copper_foil_drum_t4", "copper_busbar_press_t4",
-              "cast_moulder", "cast_cooler", "cast_shaker", "melt_teemer", "vacuum_pumps",
-              "grind_feeder", "grind_cyclone", "tool_magazine", "rod_payoff", "rod_spooler", "strip_uncoiler",
-              "weld_cooler", "weld_saw", "slurry_tank", "scrap_conveyor", "scrap_sorter")
+              "bulk_furnace_t1", "bulk_furnace_t2", "bulk_furnace_t3", "bulk_furnace_casing")
 DECLARED_BY_MODULE = {"essence_pot", "infusion_pedestal_center", "infusion_pedestal_side"}
 
 
@@ -74,7 +66,7 @@ def extra_blocks():
                 if e["kind"] == "block" and e["id"].split(":", 1)[1] not in DECLARED_BY_MODULE:
                     out.setdefault(e["id"].split(":", 1)[1], {"model": "faces", "faces": {
                         "front": tex + "_front", "side": tex + "_side", "up": tex + "_top", "down": tex + "_top"}})
-    for key in DRILL_KEYS:  # not in the shards (`mw_content::endgame_recipes::DRILL_KEYS`)
+    for key in (*DRILL_KEYS, *whole_machines()):  # not in the shards
         out[key] = {"model": "faces", "faces": {
             "front": "cooling_rack_front", "side": "cooling_rack_side", "up": "cooling_rack_top", "down": "cooling_rack_top"}}
     return out

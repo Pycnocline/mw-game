@@ -137,7 +137,9 @@ fn rebuild_from_lists(real: &dyn BlockRegistry, shapes: &str, links: &str) -> Li
         let src = real.def(BlockId(i as u32)).unwrap();
         let mut def = BlockDef::solid(&src.name, 0);
         def.solid = src.solid;
-        def.link_groups = link_map.get(src.name.as_str()).copied().unwrap_or(0);
+        let turned = || link_map.get(src.name.rsplit_once(':')?.0);
+        let listed = link_map.get(src.name.as_str());
+        def.link_groups = listed.or_else(turned).copied().unwrap_or(0);
         if let Some(boxes) = core.get(src.name.as_str()) {
             if let Some(&(group, arm_id)) = parts.get(src.name.as_str()) {
                 let arms = Arms {
@@ -183,7 +185,11 @@ fn partial_blocks_collide_where_they_are_drawn_and_the_server_agrees() {
     let mut link_lines = Vec::new();
     for id in (0..reg.len()).map(|i| BlockId(i as u32)) {
         let def = reg.def(id).unwrap();
-        if def.link_groups != 0 {
+        // 转向的几种写法和朝北的一样就不列，加一台机器只多一行。
+        let north = { def.name.rsplit_once(':') }
+            .and_then(|(name, _)| reg.def(reg.lookup(name)?))
+            .map_or(0, |d| d.link_groups);
+        if def.link_groups != north {
             link_lines.push(format!("link\t{}\t{:x}\n", def.name, def.link_groups));
         }
         if !def.solid || matches!(def.shape, Shape::Full) {

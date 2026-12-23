@@ -64,6 +64,13 @@ fn parse_links(text: &'static str) -> WalkLinks {
     WalkLinks { arms, parts, links }
 }
 
+/// 方块接哪几类连接臂。转向的几种写法（`base:x:east`）和朝北的一样时，清单里只列朝北的。
+fn link_groups(name: &str) -> u32 {
+    let listed = |name: &str| LINKS.links.get(name).copied();
+    let turned = || listed(name.rsplit_once(':')?.0);
+    listed(name).or_else(turned).unwrap_or(0)
+}
+
 fn part_box(aabb: Aabb) -> PartBox {
     PartBox {
         aabb,
@@ -133,7 +140,7 @@ impl WalkDefs {
     pub(super) fn push(&mut self, name: &str, solid: bool, boxes: &[Aabb]) {
         let mut def = BlockDef::solid(name, 0);
         def.solid = solid;
-        def.link_groups = LINKS.links.get(name).copied().unwrap_or(0);
+        def.link_groups = link_groups(name);
         let shape_boxes = super::shapes::partial_boxes(name).unwrap_or(boxes);
         def.shape = if let Some(part) = part_shape(name, shape_boxes) {
             Shape::Parts(Arc::new(part))
@@ -207,5 +214,8 @@ mod tests {
         assert!(parsed.parts.contains_key("base:vault_line_light"));
         assert!(parsed.links.contains_key("base:stone"));
         assert!(parsed.links.contains_key("base:fence_gate_wood"));
+        assert_ne!(link_groups("base:press"), 0);
+        assert_eq!(link_groups("base:press:east"), link_groups("base:press"));
+        assert_eq!(link_groups("base:nothing"), 0);
     }
 }

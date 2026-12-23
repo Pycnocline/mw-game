@@ -24,7 +24,7 @@ impl Site {
         for name in mw_mod_structure::KILN_BLOCKS {
             reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
         }
-        mw_content::press_line_items::register_press_line_blocks(&mut reg).unwrap();
+        mw_content::whole_machines::register_blocks(&mut reg).unwrap();
         let (items, recipes) = mw_content::default_items().unwrap();
         let (state, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
         let mut world = World::new();

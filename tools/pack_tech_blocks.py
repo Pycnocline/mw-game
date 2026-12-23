@@ -8,6 +8,7 @@ from pack_groves import DYES, shades
 from pack_palette import RAMPS
 from pack_plant_rules import PLANT_RULES
 from pack_tech_rules import RULES as TABLE
+from pack_whole_machines import whole_machines
 from pack_tech_looks import FORMS, cloth, front, side, top, wool
 
 RULES = [(re.compile(pattern), *look.split()) for pattern, look in
@@ -72,6 +73,7 @@ def _entry(look):
 def tech_entries(blocks):
     """New entries for the blocks that still show a shared shell. Raises with the names that no rule covers."""
     out, bare = {key: _entry(look_of(key)) for key in UNTIERED if key not in blocks}, []
+    whole = set(whole_machines())
     for key, old in blocks.items():
         if PENDING.match(key) or key in SHELLS or old.get("faces", {}).get("front") not in SHELL_FRONTS:
             continue
@@ -79,7 +81,7 @@ def tech_entries(blocks):
         if key in PLAIN or key.startswith("carpet_"):
             out[key] = {"model": "faces", "faces": {"all": PLAIN.get(key, key)}, **kept}
             continue
-        look = look_of(key)
+        look = look_of(key) or (look_of("whole_machine") if key in whole else None)
         if look:
             out[key] = {**_entry(look), **kept}
         else:

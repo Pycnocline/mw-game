@@ -4,10 +4,8 @@
 use crate::shard_items::press_line_balance::{
     press_line_part, COILER_PERCENT, COOLING_PERCENT, FURNACE_PERCENT, STAND_PERCENT,
 };
-use crate::whole_machine_items::{append, register, Entry};
-use mw_items::{Catalog, DataError};
+use crate::whole_machines::{Entry, Topic};
 use mw_machine::press_line::PART_KEYS;
-use mw_world::{BlockId, Registry};
 
 /// 编号、名字和配料：加装机架、加热炉、冷却段、卷取机。
 const PARTS: [Entry; 4] = [
@@ -29,12 +27,8 @@ const PARTS: [Entry; 4] = [
     ),
 ];
 
-/// 登记四种部件的方块，已有的跳过，返回新编号（朝北的那个）。
-pub fn register_press_line_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
-    register(reg, &PARTS)
-}
-
-/// 追加四种部件的物品和装配配方；配料须已在表里。
-pub fn append_press_line(catalog: &mut Catalog) -> Result<(), DataError> {
-    append(catalog, &PARTS)
-}
+/// 登记用的一份，列在 [`crate::whole_machines`] 的总表里。
+pub(crate) const TOPIC: Topic = Topic {
+    machines: &PARTS,
+    goods: &[],
+};

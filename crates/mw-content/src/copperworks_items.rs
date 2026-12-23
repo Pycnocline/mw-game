@@ -2,10 +2,7 @@
 //!
 //! 每台设备是产线上的一个工位，自己放、自己拆；电解按槽计，摆几个槽就有几个槽的产量。
 
-use crate::whole_machine_items::{append, parts, register, Entry};
-use mw_items::{Catalog, DataError};
-use mw_world::{BlockId, Registry};
-use serde_json::json;
+use crate::whole_machines::{parts, Entry, Good, Topic};
 
 /// 编号、名字和配料。
 const MACHINES: [Entry; 12] = [
@@ -24,7 +21,7 @@ const MACHINES: [Entry; 12] = [
 ];
 
 /// 厂内流转的中间料和本厂新增的成品：编号、名字、颜色。
-const GOODS: [(&str, &str, u32); 7] = [
+const GOODS: [Good; 7] = [
     ("copper_charge", "铜熔炼料", 0x8a_6f_55),
     ("copper_matte", "铜锍", 0x6e_55_48),
     ("blister_copper", "粗铜", 0x9a_5a_3c),
@@ -34,29 +31,8 @@ const GOODS: [(&str, &str, u32); 7] = [
     ("copper_busbar", "铜排", 0xc8_78_48),
 ];
 
-/// 中间料和成品的键。它们由厂房工序产出，没有合成配方。
-pub fn goods_keys() -> impl Iterator<Item = &'static str> {
-    GOODS.iter().map(|g| g.0)
-}
-
-/// 登记铜厂设备的方块，已有的跳过，返回新编号（朝北的那个）。
-pub fn register_copperworks_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
-    register(reg, &MACHINES)
-}
-
-/// 只追加中间料和成品（没有配方）。核对工序用的物品表（[`crate::default_items_with`]）要它。
-pub(crate) fn append_goods(catalog: &mut Catalog) -> Result<(), DataError> {
-    let goods = GOODS.iter().map(|(key, name, color)| {
-        json!({"key": key, "name": name, "category": "material", "max_stack": 64, "color": color})
-    });
-    catalog.append(
-        &json!({ "items": goods.collect::<Vec<_>>() }).to_string(),
-        &json!({ "recipes": [] }).to_string(),
-    )
-}
-
-/// 追加中间料、成品和设备的物品与装配配方；设备的配料须已在表里。
-pub fn append_copperworks(catalog: &mut Catalog) -> Result<(), DataError> {
-    append_goods(catalog)?;
-    append(catalog, &MACHINES)
-}
+/// 登记用的一份，列在 [`crate::whole_machines`] 的总表里。
+pub(crate) const TOPIC: Topic = Topic {
+    machines: &MACHINES,
+    goods: &GOODS,
+};

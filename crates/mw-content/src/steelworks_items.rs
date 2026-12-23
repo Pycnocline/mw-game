@@ -1,8 +1,6 @@
 //! 足尺寸钢铁厂的组件：方块、物品和配方（数量全部暂定）。炼钢的工序归厂房那一侧。
 
-use crate::whole_machine_items::{append, parts, register, Entry};
-use mw_items::{Catalog, DataError};
-use mw_world::{BlockId, Registry};
+use crate::whole_machines::{parts, Entry, Topic};
 
 /// 编号、名字和配料。每一件都单独放、单独拆。
 const MACHINES: [Entry; 10] = [
@@ -18,12 +16,8 @@ const MACHINES: [Entry; 10] = [
     ("works_coke_oven", "焦炉段", &parts(18, 6, 1)),
 ];
 
-/// 登记这些组件的方块，已有的跳过，返回新编号（朝北的那个）。
-pub fn register_steelworks_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
-    register(reg, &MACHINES)
-}
-
-/// 追加这些组件的物品和装配配方；配料须已在表里。
-pub fn append_steelworks(catalog: &mut Catalog) -> Result<(), DataError> {
-    append(catalog, &MACHINES)
-}
+/// 登记用的一份，列在 [`crate::whole_machines`] 的总表里。
+pub(crate) const TOPIC: Topic = Topic {
+    machines: &MACHINES,
+    goods: &[],
+};
