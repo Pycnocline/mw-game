@@ -33,19 +33,26 @@ macro_rules! drawing {
     };
 }
 
-static DRAWINGS: [Drawing; 5] = [
+static DRAWINGS: [Drawing; 7] = [
     drawing!("car_press_hall"),
     drawing!("car_body_hall"),
     drawing!("car_paint_hall"),
     drawing!("car_power_hall"),
     drawing!("car_final_hall"),
+    drawing!("ship_shop"),
+    drawing!("ship_hall"),
 ];
 
 /// 数据文件画的一张图纸。
-const fn drawn(id: &'static str, terminal: PrintCell, last: PrintCell) -> HallPrint {
+const fn drawn(
+    id: &'static str,
+    terminal_block: &'static str,
+    terminal: PrintCell,
+    last: PrintCell,
+) -> HallPrint {
     HallPrint {
         id,
-        terminal_block: "plant_terminal_car",
+        terminal_block,
         terminal,
         last,
         shell: |_| "plant_wall",
@@ -53,12 +60,19 @@ const fn drawn(id: &'static str, terminal: PrintCell, last: PrintCell) -> HallPr
     }
 }
 
+const CAR: &str = "plant_terminal_car";
+const SHIP: &str = "plant_terminal_ship";
+
 /// 汽车厂区的五栋车间。
-pub(super) const CAR_PRESS: HallPrint = drawn("car_press_hall", [34, 1, 74], [76, 21, 76]);
-pub(super) const CAR_BODY: HallPrint = drawn("car_body_hall", [62, 1, 74], [130, 19, 76]);
-pub(super) const CAR_PAINT: HallPrint = drawn("car_paint_hall", [40, 1, 76], [60, 33, 78]);
-pub(super) const CAR_POWER: HallPrint = drawn("car_power_hall", [20, 1, 110], [46, 15, 112]);
-pub(super) const CAR_FINAL: HallPrint = drawn("car_final_hall", [96, 1, 104], [194, 22, 106]);
+pub(super) const CAR_PRESS: HallPrint = drawn("car_press_hall", CAR, [34, 1, 74], [76, 21, 76]);
+pub(super) const CAR_BODY: HallPrint = drawn("car_body_hall", CAR, [62, 1, 74], [130, 19, 76]);
+pub(super) const CAR_PAINT: HallPrint = drawn("car_paint_hall", CAR, [40, 1, 76], [60, 33, 78]);
+pub(super) const CAR_POWER: HallPrint = drawn("car_power_hall", CAR, [20, 1, 110], [46, 15, 112]);
+pub(super) const CAR_FINAL: HallPrint = drawn("car_final_hall", CAR, [96, 1, 104], [194, 22, 106]);
+
+/// 船台车间和造船厂房。
+pub(super) const SHIP_SHOP: HallPrint = drawn("ship_shop", SHIP, [22, 1, 52], [40, 21, 54]);
+pub(super) const SHIP_HALL: HallPrint = drawn("ship_hall", SHIP, [26, 1, 68], [62, 23, 70]);
 
 /// 某张图纸的数据；不是画出来的返回 `None`。
 pub(super) fn layout_of(id: &str) -> Option<&'static Layout> {

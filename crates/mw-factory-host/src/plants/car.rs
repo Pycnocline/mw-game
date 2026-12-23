@@ -1,19 +1,17 @@
 //! 汽车厂：冲压、焊装、喷漆、烘干出车身段，三条分装线出发动机、车轮和驾驶舱，总装线下线整车。数值都是暂定。
 //!
 //! 电气时代的厂（四档）。喷漆怕灰又有气味，所以洁净度和排风都达标才开工。总装的用料不写在这里，
-//! 由 [`goods_of`] 从载具图纸现算：图纸改了，这里自动跟着变。发动机、车轮和核心也可以是手工做的，
+//! 由 [`Uses`] 从载具图纸现算：图纸改了，这里自动跟着变。发动机、车轮和核心也可以是手工做的，
 //! 直接送进厂，分装线没建起来时照样能总装。
 
 use mw_mod_plant::Module;
 use mw_plant_hall::{Capability, Need, Per};
-use std::collections::BTreeMap;
 
+use super::assembly::Uses;
 use super::{Plant, Step};
 
 /// 每台排风扇管这么多格内部空间。
 const CELLS_PER_FAN: u64 = 4000;
-/// 图纸上每这么多格结构方块合一段车身，零头进一。
-const CELLS_PER_SECTION: u32 = 8;
 /// 总装用的车身段。
 const SECTION: &str = "body_painted";
 
@@ -27,24 +25,6 @@ const STEP: Step = Step {
     tier: 4,
     ..Step::EMPTY
 };
-
-/// 照图纸总装一辆要的料；没有这张图纸返回 `None`。
-///
-/// 玻璃和载具部件照图纸的件数；木板、铁块这些结构方块在厂里换成车身段。
-pub(super) fn goods_of(vehicle: &str) -> Option<Vec<(&'static str, u32)>> {
-    let mut goods = BTreeMap::new();
-    let mut structure = 0;
-    for (block, n) in mw_vehicle_plan::plan(vehicle)?.parts() {
-        let key = block.strip_prefix("base:").unwrap_or(block);
-        if key == "glass" || key.starts_with("vehicle_") {
-            goods.insert(key, n);
-        } else {
-            structure += n;
-        }
-    }
-    goods.insert(SECTION, structure.div_ceil(CELLS_PER_SECTION));
-    Some(goods.into_iter().collect())
-}
 
 pub(super) const PLANT: Plant = Plant {
     name: "car",
@@ -128,7 +108,7 @@ pub(super) const PLANT: Plant = Plant {
         },
         Step {
             block: "car_final_t4",
-            vehicle: "car",
+            vehicle: ("car", Uses::Whole(SECTION)),
             outputs: &[("vehicle_kit_car", 1)],
             ms: 96_000,
             power: 40,
@@ -137,7 +117,7 @@ pub(super) const PLANT: Plant = Plant {
         },
         Step {
             block: "truck_final_t4",
-            vehicle: "truck",
+            vehicle: ("truck", Uses::Whole(SECTION)),
             outputs: &[("vehicle_kit_truck", 1)],
             ms: 144_000,
             power: 40,
@@ -146,7 +126,7 @@ pub(super) const PLANT: Plant = Plant {
         },
         Step {
             block: "digger_final_t4",
-            vehicle: "digger",
+            vehicle: ("digger", Uses::Whole(SECTION)),
             outputs: &[("vehicle_kit_digger", 1)],
             ms: 144_000,
             power: 40,
@@ -157,32 +137,9 @@ pub(super) const PLANT: Plant = Plant {
 };
 
 #[cfg(test)]
-pub(super) mod tests {
-    use super::{goods_of, PLANT};
+mod tests {
+    use super::PLANT;
     use std::collections::BTreeSet;
-
-    /// 汽车厂用到、由玩法包声明的载具物品。
-    pub(in crate::plants) fn vehicle_items() -> String {
-        let made = PLANT.steps.iter().flat_map(|s| s.outputs).map(|o| o.0);
-        let keys: BTreeSet<_> = made.filter(|k| k.starts_with("vehicle_")).collect();
-        let one = |k| format!(r#"{{"key": "{k}", "name": "{k}", "category": "device"}}"#);
-        let items: Vec<_> = keys.into_iter().map(one).collect();
-        format!(r#"{{"items": [{}]}}"#, items.join(","))
-    }
-
-    /// 手算：小车图纸 33 木板、35 铁块、52 铜块，合 120 格，15 段；其余照件数。
-    #[test]
-    fn final_assembly_follows_the_plan() {
-        let car = [
-            ("body_painted", 15),
-            ("glass", 6),
-            ("vehicle_core", 1),
-            ("vehicle_engine", 3),
-            ("vehicle_wheel", 4),
-        ];
-        assert_eq!(goods_of("car").unwrap(), car);
-        assert_eq!(goods_of("no_such"), None);
-    }
 
     /// 每条总装线出的就是那张图纸对应的整车，要的部件厂里都有工序做，只有玻璃从外面来。
     #[test]
@@ -192,12 +149,12 @@ pub(super) mod tests {
         let lines: Vec<_> = PLANT
             .steps
             .iter()
-            .filter(|s| !s.vehicle.is_empty())
+            .filter(|s| !s.vehicle.0.is_empty())
             .collect();
         assert_eq!(lines.len(), 3);
         for line in lines {
-            assert_eq!(line.outputs[0].0, mw_vehicle_plan::item_of(line.vehicle));
-            for (key, _) in goods_of(line.vehicle).unwrap() {
+            assert_eq!(line.outputs[0].0, mw_vehicle_plan::item_of(line.vehicle.0));
+            for (key, _) in line.vehicle.1.goods(line.vehicle.0).unwrap() {
                 assert!(key == "glass" || made.contains(key), "{key}");
             }
         }

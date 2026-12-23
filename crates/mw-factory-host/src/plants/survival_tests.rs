@@ -29,7 +29,7 @@ fn plant_blocks() -> BTreeSet<&'static str> {
 
 #[test]
 fn every_plant_block_can_be_built_in_survival() {
-    let extra = super::car::tests::vehicle_items();
+    let extra = super::tests::vehicle_items();
     let (items, recipes) = mw_content::plant_items_with(&extra).unwrap();
     let have = mw_content::survival::reachable(&items, &recipes, |_| true).unwrap();
     let lost: Vec<_> = plant_blocks()

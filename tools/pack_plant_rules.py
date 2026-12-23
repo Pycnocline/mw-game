@@ -49,6 +49,14 @@ alum_cell | hull control flame violet
 alum_caster | hull control caster steel
 alum_mill | hull control press steel
 alum_press | hull control press violet
+plant_terminal_ship | hull machine drop amber
+ship_cutter | hull control saw amber
+ship_welder | hull control crane violet
+ship_sprayer | hull port drop teal
+ship_screw | hull machine orbit copper
+ship_rudder | hull control press slate
+ship_dock | hull machine crane amber
+ship_outfit | hull machine crane teal
 plant_terminal_reactor | hull machine atom glow
 steel_coke_oven | hull control flame amber
 steel_blast_furnace | hull control ore amber

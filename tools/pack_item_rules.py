@@ -31,6 +31,10 @@ glass_ribbon | plaque water
 glass_sheet | plate water
 glass_blank | plate glass
 substrate_glass | plate teal
+hull_plate | plate steel
+hull_block | plaque steel
+hull_painted | plaque copper
+hull_joined | cart copper
 strain_template | card violet ~tag
 tool_probe_rod | spear ~steel
 capsule_homing | device teal

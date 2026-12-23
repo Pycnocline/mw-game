@@ -21740,6 +21740,16 @@
       },
       "model": "faces"
     },
+    "base:plant_terminal_ship": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_drop_amber",
+        "side": "tech_hull_machine_drop_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:plant_terminal_steel": {
       "emission": 0.35,
       "faces": {
@@ -26029,6 +26039,83 @@
       },
       "model": "faces",
       "render": "cutout"
+    },
+    "base:ship_cutter_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_saw_amber_t4",
+        "side": "tech_hull_control_saw_amber_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "ship_cutter"
+    },
+    "base:ship_dock_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_crane_amber_t4",
+        "side": "tech_hull_machine_crane_amber_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "ship_dock"
+    },
+    "base:ship_outfit_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_crane_teal_t4",
+        "side": "tech_hull_machine_crane_teal_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "ship_outfit"
+    },
+    "base:ship_rudder_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_press_slate_t4",
+        "side": "tech_hull_control_press_slate_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "ship_rudder"
+    },
+    "base:ship_screw_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_orbit_copper_t4",
+        "side": "tech_hull_machine_orbit_copper_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "ship_screw"
+    },
+    "base:ship_sprayer_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_port_drop_teal_t4",
+        "side": "tech_hull_port_drop_teal_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "ship_sprayer"
+    },
+    "base:ship_welder_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_control_crane_violet_t4",
+        "side": "tech_hull_control_crane_violet_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces",
+      "rig": "ship_welder"
     },
     "base:shroom_brown": {
       "model": "cross",

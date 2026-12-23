@@ -5,6 +5,7 @@
 //! 方块表或物品表里没有的名字不会进对照表，所以可以先写工序、后补方块。
 
 mod alum;
+mod assembly;
 mod battery;
 mod car;
 mod glass;
@@ -12,6 +13,7 @@ mod nuclear;
 mod pack;
 mod refinery;
 pub(crate) mod shared;
+mod ship;
 mod silicon;
 mod steel;
 #[cfg(test)]
@@ -29,7 +31,7 @@ pub(crate) use nuclear::REACTOR_HALL;
 pub(crate) use shared::is_plain_shell;
 
 /// 全部工厂。下标就是厂房类型编号。
-const PLANTS: [&Plant; 9] = [
+const PLANTS: [&Plant; 10] = [
     &silicon::PLANT,
     &steel::PLANT,
     &nuclear::PLANT,
@@ -39,6 +41,7 @@ const PLANTS: [&Plant; 9] = [
     &car::PLANT,
     &alum::PLANT,
     &glass::PLANT,
+    &ship::PLANT,
 ];
 
 /// 一座工厂。
@@ -69,8 +72,8 @@ struct Step {
     tier: u8,
     /// 投料，按件。
     inputs: Goods,
-    /// 总装哪种载具：填图纸编号，投料另加图纸要的部件；空着就没有。
-    vehicle: &'static str,
+    /// 总装哪种载具：图纸编号，以及这道工序用图纸上的哪些东西；编号空着就没有。
+    vehicle: (&'static str, assembly::Uses),
     /// 投入的流体，按毫升。
     fluids_in: Goods,
     /// 产物，按件。
@@ -99,7 +102,7 @@ impl Step {
         recipe: 1,
         tier: 1,
         inputs: &[],
-        vehicle: "",
+        vehicle: ("", assembly::Uses::Fittings),
         fluids_in: &[],
         outputs: &[],
         fluids_out: &[],
@@ -113,8 +116,9 @@ impl Step {
         let item = |key: &str| industry.items().id(key).map(|i| i.0);
         let fluid = |key: &str| industry.shop.fluid_id(key);
         let mut inputs = self.inputs.to_vec();
-        if !self.vehicle.is_empty() {
-            inputs.extend(car::goods_of(self.vehicle)?);
+        let (plan, uses) = self.vehicle;
+        if !plan.is_empty() {
+            inputs.extend(uses.goods(plan)?);
         }
         Some(Recipe {
             id: self.recipe,
@@ -213,6 +217,16 @@ mod tests {
 
     use super::{catalog, PLANTS};
 
+    /// 各厂做出来、由玩法包声明的载具物品。
+    pub(super) fn vehicle_items() -> String {
+        let steps = PLANTS.iter().flat_map(|p| p.steps);
+        let made = steps.flat_map(|s| s.outputs).map(|o| o.0);
+        let keys: BTreeSet<_> = made.filter(|k| k.starts_with("vehicle_")).collect();
+        let one = |k| format!(r#"{{"key": "{k}", "name": "{k}", "category": "device"}}"#);
+        let items: Vec<_> = keys.into_iter().map(one).collect();
+        format!(r#"{{"items": [{}]}}"#, items.join(","))
+    }
+
     /// 一个方块只能是一座工厂里的一道工序，否则后写的会悄悄盖掉先写的。
     #[test]
     fn every_block_has_one_role() {
@@ -242,8 +256,7 @@ mod tests {
         for name in mw_mod_structure::KILN_BLOCKS {
             reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
         }
-        let (items, recipes) =
-            mw_content::default_items_with(&super::car::tests::vehicle_items()).unwrap();
+        let (items, recipes) = mw_content::default_items_with(&vehicle_items()).unwrap();
         let (state, _) = crate::FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
         let ready = catalog(&reg, &state.industry).devices;
         let ready: BTreeSet<_> = ready.iter().map(|d| d.model.to_string()).collect();

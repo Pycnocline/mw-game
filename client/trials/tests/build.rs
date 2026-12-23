@@ -23,6 +23,7 @@ const LANDMARKS: &[(&str, [i32; 3], &str)] = &[
     ("alum", [882, 1, 101], "base:plant_terminal_alum"),
     ("refinery", [662, 1, 171], "base:plant_terminal_refinery"),
     ("car_campus", [151, 1, -93], "base:plant_terminal_car"),
+    ("ship_campus", [-37, 1, -13], "base:plant_terminal_ship"),
     ("forge", [0, 112, -50], "base:star_forge_core_controller"),
 ];
 

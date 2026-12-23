@@ -63,6 +63,13 @@ const STATIONS: Group = (
         "car_final_t4",
         "truck_final_t4",
         "digger_final_t4",
+        "ship_cutter_t4",
+        "ship_welder_t4",
+        "ship_sprayer_t4",
+        "ship_screw_t4",
+        "ship_rudder_t4",
+        "ship_dock_t4",
+        "ship_outfit_t4",
     ],
     (
         1,

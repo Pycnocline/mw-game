@@ -4127,6 +4127,22 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:hull_block",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:hull_joined",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:hull_painted",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:hull_plate",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:ic_g2",
       "texture": "item/circuit"
     },

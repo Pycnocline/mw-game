@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 
 /// 载具部件和整车由玩法包声明，这里照同样的键补上。
 fn vehicle_items() -> String {
-    let parts = ["core", "engine", "wheel"].map(|p| format!("vehicle_{p}"));
+    let parts = ["core", "engine", "wheel", "propeller", "fin"].map(|p| format!("vehicle_{p}"));
     let kits = mw_vehicle_plan::PLANS.map(mw_vehicle_plan::item_of);
     let one = |k| format!(r#"{{"key": "{k}", "name": "{k}", "category": "device"}}"#);
     let items: Vec<_> = parts.into_iter().chain(kits).map(one).collect();

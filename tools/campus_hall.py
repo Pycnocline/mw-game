@@ -22,6 +22,15 @@ PIPE, CABLE, PORT = "pipe_t4", "cable_t5", "port_energy_t5"
 SIDES = {"west": (0, -1), "east": (0, 1), "north": (2, -1), "south": (2, 1)}
 
 
+def stations(plant):
+    """一座厂各种工位的 (宽, 用电)：宽取自造型占格，用电取自玩法数据。"""
+    rules = (ROOT / f"crates/mw-factory-host/src/plants/{plant}.rs").read_text(encoding="utf-8")
+    power = {b: int(p) for b, p in re.findall(r'block: "(\w+)",.*?power: (\d+),', rules, re.S)}
+    bodies = (ROOT / f"crates/mw-machine/data/bodies/{plant}.txt").read_text(encoding="utf-8")
+    wide = {b: int(w) for b, w in re.findall(r"^(\w+) (\d+) \d+ \d+$", bodies, re.M)}
+    return {b: (wide[b], p) for b, p in power.items()}
+
+
 def seals(key):
     return key in WALLS or key is not None and key.startswith(OTHER)
 
@@ -70,6 +79,16 @@ class Hall:
         self.s.arrows.append((self._out(side, pos, 1), self._out(side, pos, 2)))
         self.s.product = self._out(side, pos, 4)
 
+    def row(self, kinds, left, z, stations, cabinets=(1, 4)):
+        """朝南并排摆一组：`kinds` 从西往东是工位或上下料台；控制柜和配电柜站在正面，`cabinets` 是它们离西头几格。返回东头。"""
+        for name, wide, at, front in (("plant_control", 2, left + cabinets[0], z + 1), ("plant_power", 3, left + cabinets[1], z + 1)):
+            self.s.stand(f"{name}:south", at + (wide - 1) // 2, 1, front)
+        for kind in kinds:
+            wide, power = stations.get(kind, (4, 0))
+            self.s.stand(f"{kind}:south", left + (wide - 1) // 2, 1, z)
+            self.power, left = self.power + power, left + wide
+        return left
+
     def check(self):
         """后来盖的东西没有弄破外壳。"""
         self._air()
@@ -115,7 +134,7 @@ class Hall:
         print(f"{self.name}：{len(inside)} 格，风机 {fans}，过滤 {filters}，用电 {self.power}")
         return self
 
-    def export(self):
+    def export(self, tool="gen_campus_car.py"):
         """写成图纸：坐标从西北下角数起；墙外只带上贴着墙的那圈柱子。"""
         (x0, x1), (z0, z1) = self.xs, self.zs
         x0, x1, z0, z1 = x0 - 1, x1 + 1, z0 - 1, z1 + 1
@@ -126,7 +145,7 @@ class Hall:
                 if (x, y, z) != self.terminal and (not rim or key == "plant_column"):
                     plan.cells[(x - x0, y, z - z0)] = key
         plan.stands = [(w, x - x0, y, z - z0) for w, x, y, z in self.s.stands if x0 < x < x1 and z0 < z < z1]
-        head, body = plan.text("gen_campus_car.py").split("\n", 1)
+        head, body = plan.text(tool).split("\n", 1)
         t = self.terminal
         body = f"last {x1 - x0} {self.top} {z1 - z0}\nterminal {t[0] - x0} {t[1]} {t[2] - z0}\n" + body
         PRINTS.mkdir(parents=True, exist_ok=True)

@@ -40,6 +40,15 @@ pub(super) const TRIALS: &[Trial] = &[
         scene: Scene::Flat(scenes::car_campus),
     },
     Trial {
+        id: "ship_campus",
+        creative: true,
+        flying: false,
+        top_tier: false,
+        items: &[("vehicle_kit_boat", 2)],
+        look: (0.7, 0.1),
+        scene: Scene::Flat(scenes::ship_campus),
+    },
+    Trial {
         id: "alum",
         creative: true,
         flying: false,

@@ -1228,6 +1228,222 @@
    "existing": [
     "base:substrate_glass"
    ]
+  },
+  {
+   "file": "content-plants",
+   "section": "24",
+   "listed_as": "base:plant_terminal_ship",
+   "ids": [
+    "base:plant_terminal_ship"
+   ],
+   "name": "造船厂终端",
+   "kind": "block",
+   "class": "structure",
+   "tier": null,
+   "role": "围合厂房的终端，排风达标就开工",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:plant_terminal_ship"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "24",
+   "listed_as": "base:ship_cutter_t4",
+   "ids": [
+    "base:ship_cutter_t4"
+   ],
+   "name": "钢板切割工位",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "切割线的一个工位，割炬把钢板切成船体板",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:ship_cutter_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "24",
+   "listed_as": "base:ship_welder_t4",
+   "ids": [
+    "base:ship_welder_t4"
+   ],
+   "name": "分段焊接工位",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "分段焊接线的一个工位，把船体板焊成船体分段",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:ship_welder_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "24",
+   "listed_as": "base:ship_sprayer_t4",
+   "ids": [
+    "base:ship_sprayer_t4"
+   ],
+   "name": "分段涂装房",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "涂装线的一间，给船体分段喷漆并烘干",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:ship_sprayer_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "24",
+   "listed_as": "base:ship_screw_t4",
+   "ids": [
+    "base:ship_screw_t4"
+   ],
+   "name": "螺旋桨加工工位",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "铜板铸成并磨好螺旋桨",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:ship_screw_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "24",
+   "listed_as": "base:ship_rudder_t4",
+   "ids": [
+    "base:ship_rudder_t4"
+   ],
+   "name": "舵叶工位",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "钢板焊成舵叶",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:ship_rudder_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "24",
+   "listed_as": "base:ship_dock_t4",
+   "ids": [
+    "base:ship_dock_t4"
+   ],
+   "name": "船坞合拢工位",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "干船坞的一段，龙门吊把分段吊到龙骨墩上合拢成船体",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:ship_dock_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "24",
+   "listed_as": "base:ship_outfit_t4",
+   "ids": [
+    "base:ship_outfit_t4"
+   ],
+   "name": "舾装工位",
+   "kind": "block",
+   "class": "structure",
+   "tier": "t4",
+   "role": "舾装码头的一段，装上发动机、螺旋桨、舵和核心，下线整船",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:ship_outfit_t4"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "24",
+   "listed_as": "base:hull_plate",
+   "ids": [
+    "base:hull_plate"
+   ],
+   "name": "船体板",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "切好形状的厚钢板",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:hull_plate"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "24",
+   "listed_as": "base:hull_block",
+   "ids": [
+    "base:hull_block"
+   ],
+   "name": "船体分段",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "焊好、还没涂装的一段船体",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:hull_block"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "24",
+   "listed_as": "base:hull_painted",
+   "ids": [
+    "base:hull_painted"
+   ],
+   "name": "涂装分段",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "喷好漆、可以吊进船坞的一段船体",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:hull_painted"
+   ]
+  },
+  {
+   "file": "content-plants",
+   "section": "24",
+   "listed_as": "base:hull_joined",
+   "ids": [
+    "base:hull_joined"
+   ],
+   "name": "合拢船体",
+   "kind": "item",
+   "class": "component",
+   "tier": null,
+   "role": "坞内合拢好、等着舾装的整条船体",
+   "origin": "circuits",
+   "phase": "first",
+   "existing": [
+    "base:hull_joined"
+   ]
   }
  ]
 }
