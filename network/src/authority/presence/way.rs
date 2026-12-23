@@ -1,11 +1,12 @@
 //! 身体上的一点沿主世界的直线走过去，途中有没有碰到主世界或附着空间的方块。
 //!
 //! 附着空间是弯的、又在转，不能像主世界那样拿盒子整段扫过去，这里沿路密集取样。
-use super::motion::blocking;
+use super::motion::TerrainView;
 use super::AuthorityState;
+use crate::authority::block_table::WalkBoxes;
 use crate::authority::decks::{Deck, DeckCell};
 use crate::authority::{TerrainSnapshot, TERRAIN_ID};
-use mw_world::{Aabb, BlockPos};
+use mw_world::{Aabb, BlockAccess, BlockId, BlockPos};
 
 /// 位置（主世界坐标）。
 pub(super) type Point = [f64; 3];
@@ -79,13 +80,14 @@ impl<'a> Around<'a> {
         let at = cell(p);
         self.st.grants.authorize(self.ticket, at.chunk())?;
         let (_, terrain) = self.st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID)?;
-        let id = terrain.chunks.get(&at.chunk())?.get(at.local());
+        terrain.chunks.get(&at.chunk())?;
+        let view = TerrainView(&terrain.chunks);
         let others = self.decks.iter().filter(|(key, _)| Some(*key) != own);
         Some(
-            holds(blocking(self.st, id), p)
+            holds(self.st.block_table.walk_boxes(&view, at).as_slice(), p)
                 || others.into_iter().any(|(_, deck)| {
                     let inside = deck.placed.point_in(p);
-                    holds(boxes(self.st, deck, cell(inside)), inside)
+                    holds(boxes(self.st, deck, cell(inside)).as_slice(), inside)
                 }),
         )
     }
@@ -98,11 +100,22 @@ enum End {
     Buried,
 }
 
+struct DeckView<'a>(&'a Deck<'a>);
+
+impl BlockAccess for DeckView<'_> {
+    fn block(&self, pos: BlockPos) -> Option<BlockId> {
+        match self.0.cell(pos) {
+            DeckCell::Block(id) => Some(id),
+            DeckCell::Frame => None,
+        }
+    }
+}
+
 /// 空间里一格阻挡身体的盒子。
-pub(super) fn boxes<'a>(st: &'a AuthorityState, deck: &Deck<'_>, p: BlockPos) -> &'a [Aabb] {
+pub(super) fn boxes(st: &AuthorityState, deck: &Deck<'_>, p: BlockPos) -> WalkBoxes {
     match deck.cell(p) {
-        DeckCell::Frame => &[Aabb::FULL],
-        DeckCell::Block(id) => blocking(st, id),
+        DeckCell::Frame => WalkBoxes::Full,
+        DeckCell::Block(_) => st.block_table.walk_boxes(&DeckView(deck), p),
     }
 }
 

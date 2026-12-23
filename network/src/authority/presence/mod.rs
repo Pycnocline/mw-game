@@ -175,6 +175,8 @@ mod tests;
 #[cfg(test)]
 mod tests_aboard;
 #[cfg(test)]
+mod tests_connected;
+#[cfg(test)]
 mod tests_deck;
 #[cfg(test)]
 mod tests_limit;
