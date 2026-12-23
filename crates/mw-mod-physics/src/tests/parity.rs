@@ -51,19 +51,22 @@ fn sand_and_unsupported_flower_fall_like_the_single_player_sim() {
         supp.notice(bp(p));
     }
     let mut broke = Vec::new();
-    for _ in 0..12 {
+    let mut mine = Vec::new();
+    // 12 个下落步 = 720 ms；逐格对照确保每一步都与 `mw_world::Gravity` 一致。
+    for step in 1..=12u64 {
         grav.step(&mut legacy.world, &legacy.reg, 64);
         broke.extend(supp.step(&mut legacy.world, &legacy.reg, 64));
-    }
-    let mut mine = Vec::new();
-    // 12 个下落步 = 720 ms。
-    for _ in 0..8 {
-        let p = state.advance(&host, 720);
+        let p = state.advance(&host, step * 60);
         host.apply(&p);
         mine.extend(p.broke);
+        assert_eq!(state.fall_steps(), step);
+        assert_eq!(
+            host.snapshot(10),
+            legacy.snapshot(10),
+            "第 {step} 步世界快照一致"
+        );
     }
     assert_eq!(state.fall_steps(), 12);
-    assert_eq!(host.snapshot(10), legacy.snapshot(10));
     assert_eq!(host.get([0, 0, 0]), host.sand);
     assert_eq!(host.get([0, 1, 0]), host.sand);
     assert_eq!(host.get([2, 0, 2]), host.sand);

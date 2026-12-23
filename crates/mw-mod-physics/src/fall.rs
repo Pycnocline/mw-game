@@ -1,6 +1,7 @@
 //! 重力方块与需支撑方块的待查队列，规则移植自 `mw_world::gravity` 与 `mw_world::support`。
 //!
-//! 两个队列都按 y 从低到高处理，一根沙柱自下而上依次落下，一根竖着的植物自下而上依次掉落。
+//! 两个队列都按 y 从低到高处理：重力队列把本步产生的待查格延后到步末并回，
+//! 每个重力方块每步最多落一格，整根沙柱每步一起下移一格；支撑队列自下而上依次掉落。
 
 use crate::cells::{arr, Cells, Pos};
 use mw_world::support::supports;
@@ -43,11 +44,6 @@ pub(crate) struct FallQueue {
 }
 
 impl FallQueue {
-    fn notice_gravity(&mut self, pos: BlockPos) {
-        self.gravity.insert(key(pos));
-        self.gravity.insert(key(pos.offset([0, 1, 0])));
-    }
-
     fn notice_support(&mut self, pos: BlockPos) {
         self.support.insert(key(pos));
         for f in Face::ALL {
@@ -65,6 +61,7 @@ impl FallQueue {
 
     fn step_gravity(&mut self, cells: &mut Cells, budget: usize, out: &mut FallOut) {
         let reg = cells.reg();
+        let mut next = BTreeSet::new();
         for _ in 0..budget {
             let Some(k) = self.gravity.pop_first() else {
                 break;
@@ -84,13 +81,23 @@ impl FallQueue {
                 cells.set(below, block);
                 cells.set(pos, AIR);
                 out.changed.extend([pos, below]);
-                self.notice_gravity(pos);
-                self.notice_gravity(below);
+                next.insert(key(below));
+                next.insert(key(pos.offset([0, 1, 0])));
             } else if !supports(reg, under) {
                 cells.set(pos, AIR);
                 out.changed.push(pos);
                 out.broke.push((arr(pos), block));
-                self.notice_gravity(pos);
+                next.insert(key(pos.offset([0, 1, 0])));
+            }
+        }
+        // 本步产生的待查格在循环结束后才并回，确保每个重力方块每个下落步最多落一格；
+        // 只保留当前仍是重力方块的格子，避免空气格占用后续步的预算。
+        for k in next {
+            if cells
+                .block(at(k))
+                .is_some_and(|b| reg.def(b).is_some_and(|d| d.falling))
+            {
+                self.gravity.insert(k);
             }
         }
     }

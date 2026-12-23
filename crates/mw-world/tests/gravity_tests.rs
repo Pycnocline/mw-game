@@ -159,3 +159,56 @@ fn non_falling_blocks_are_never_moved() {
     assert!(settle(&mut w, &mut g, &r).is_empty());
     assert_eq!(w.block(p(1, 12, 1)), Some(STONE));
 }
+
+#[test]
+fn each_step_moves_sand_and_columns_down_at_most_one_cell() {
+    let (r, mut w, mut g) = (registry(), world(), Gravity::new());
+    for y in 11..=13 {
+        w.set_block(p(2, y, 2), SAND);
+    }
+    g.observe(&w.drain_events());
+    // 独立推导：石头地面在 y = 7 以下，第 step 步后整根沙柱位于 [11 - step, 13 - step]。
+    for step in 1..=3 {
+        let falls = g.step(&mut w, &r, 64);
+        assert_eq!(falls.len(), 3, "第 {step} 步三格各落一格");
+        for y in (11 - step)..=(13 - step) {
+            assert_eq!(w.block(p(2, y, 2)), Some(SAND), "第 {step} 步 y={y}");
+        }
+        assert_eq!(w.block(p(2, 14 - step, 2)), Some(AIR));
+    }
+    assert!(g.step(&mut w, &r, 64).is_empty());
+    assert_eq!(g.pending(), 0);
+}
+
+#[test]
+fn sand_falls_one_cell_per_step_before_breaking_on_a_torch() {
+    let (r, mut w, mut g) = (registry(), world(), Gravity::new());
+    w.set_block(p(3, 8, 3), TORCH);
+    w.set_block(p(3, 11, 3), SAND);
+    g.observe(&w.drain_events());
+    assert_eq!(
+        g.step(&mut w, &r, 64),
+        vec![Fall::Moved {
+            from: p(3, 11, 3),
+            to: p(3, 10, 3),
+            block: SAND
+        }]
+    );
+    assert_eq!(
+        g.step(&mut w, &r, 64),
+        vec![Fall::Moved {
+            from: p(3, 10, 3),
+            to: p(3, 9, 3),
+            block: SAND
+        }]
+    );
+    assert_eq!(
+        g.step(&mut w, &r, 64),
+        vec![Fall::Broke {
+            at: p(3, 9, 3),
+            block: SAND
+        }]
+    );
+    assert_eq!(w.block(p(3, 8, 3)), Some(TORCH));
+    assert_eq!(g.pending(), 0);
+}

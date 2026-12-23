@@ -120,27 +120,29 @@ fn falling_budget_carries_over_without_dropping() {
     let mut host = Host::new();
     let mut state = PhysicsState::new();
     let mut count = 0;
-    for x in 0..20 {
-        for z in 0..20 {
+    // 36×36 = 1296 > GRAVITY_BUDGET(1024)：每步最多落 1024 格，剩余 272 格留待后续步。
+    for x in -12..24 {
+        for z in -12..24 {
             host.put([x, 5, z], host.sand);
             state.notify_changed(&host, [x, 5, z]);
             count += 1;
         }
     }
+    assert!(count > crate::GRAVITY_BUDGET);
     let p = state.advance(&host, 60);
     host.apply(&p);
-    // 一颗沙落地要查五六次，落下的沙还会把新位置排到队首，
-    // 所以一个下落步的 1024 次只够落一部分，其余留在队列里。
-    assert!(!p.sets.is_empty() && p.sets.len() < 2 * count);
-    assert!(state.pending_gravity() > 0);
+    // 本步 1024 颗各落一格（共 2048 条写入），新位置延后并回队列；其余 272 颗原样留队。
+    assert_eq!(p.sets.len(), 2 * crate::GRAVITY_BUDGET);
+    assert_eq!(state.pending_gravity(), count);
     settle(&mut host, &mut state, 6_000);
     let mut landed = 0;
-    for x in 0..20 {
-        for z in 0..20 {
+    for x in -12..24 {
+        for z in -12..24 {
             landed += (host.get([x, 0, z]) == host.sand) as usize;
         }
     }
     assert_eq!(landed, count);
+    assert_eq!(state.pending_gravity(), 0);
 }
 
 #[test]

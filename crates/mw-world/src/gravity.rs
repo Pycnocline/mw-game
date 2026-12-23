@@ -39,7 +39,8 @@ pub enum Fall {
     },
 }
 
-/// 待检查的格子。按 y 从低到高处理，一整根沙柱会自下而上依次落下，不会互相卡住。
+/// 待检查的格子。按 y 从低到高处理，本步产生的待查格在步末并回，
+/// 所以每个重力方块每步最多落一格，一整根沙柱会一起逐格落下，不会互相卡住。
 #[derive(Default, Debug)]
 pub struct Gravity {
     pending: BTreeSet<(i32, i32, i32)>,
@@ -85,10 +86,11 @@ impl Gravity {
         }
     }
 
-    /// 处理最多 `budget` 个待查格。落下一格后，新位置和原位置上方会自动排队，
-    /// 所以持续调用即可让方块一直落到底。
+    /// 处理最多 `budget` 个待查格。本步下落或碎掉后产生的待查格在循环结束后才并回，
+    /// 所以每个重力方块本步最多落一格，持续调用即可逐格落到底。
     pub fn step(&mut self, world: &mut World, reg: &dyn BlockRegistry, budget: usize) -> Vec<Fall> {
         let mut out = Vec::new();
+        let mut next = BTreeSet::new();
         for _ in 0..budget {
             let Some(k) = self.pending.pop_first() else {
                 break;
@@ -112,12 +114,21 @@ impl Gravity {
                     to: below,
                     block,
                 });
-                self.notice(pos);
-                self.notice(below);
+                next.insert(key(below));
+                next.insert(key(pos.offset([0, 1, 0])));
             } else if !supports(reg, under) {
                 world.set_block(pos, AIR);
                 out.push(Fall::Broke { at: pos, block });
-                self.notice(pos);
+                next.insert(key(pos.offset([0, 1, 0])));
+            }
+        }
+        // 只保留当前仍是重力方块的格子，避免空气格占用后续步的预算。
+        for k in next {
+            if world
+                .block(at(k))
+                .is_some_and(|b| reg.def(b).is_some_and(|d| d.falling))
+            {
+                self.pending.insert(k);
             }
         }
         out
