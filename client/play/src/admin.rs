@@ -196,6 +196,11 @@ impl VoxelGame {
         (self.player.body.flying && c.enabled).then(|| (c.speed(), c.chosen().is_none(), c.limit()))
     }
 
+    /// 现在是不是旧重力手感。
+    pub fn old_gravity(&self) -> bool {
+        self.player.cfg.old_gravity()
+    }
+
     /// 换重力手感（见 [`mw_player::PlayerConfig::set_old_gravity`]），返回换完是不是旧手感。
     pub fn set_old_gravity(&mut self, old: Option<bool>) -> bool {
         let old = old.unwrap_or(!self.player.cfg.old_gravity());

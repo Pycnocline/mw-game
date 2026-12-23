@@ -153,7 +153,7 @@ fn exec(s: &mut Session, cmd: Command) -> Result<Vec<String>, String> {
                 .apply_damage(mw_play::DamageSource::Command, u32::MAX);
             Ok(vec!["已执行击杀".to_owned()])
         }
-        Command::Diet(_) => {
+        Command::Diet => {
             let h = s.game.hunger_view();
             Ok(vec![format!(
                 "饱食 {}/{}，饱和 {:.1}（统一标准双层饱食）",

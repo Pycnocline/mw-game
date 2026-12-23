@@ -36,19 +36,6 @@ pub(crate) fn switch(word: &str) -> Option<bool> {
     }
 }
 
-fn diet_level(word: &str) -> Option<DietLevel> {
-    let w = word.to_lowercase();
-    if crate::i18n::matches_alias("chat.alias.relaxed", &w) {
-        Some(DietLevel::Relaxed)
-    } else if crate::i18n::matches_alias("chat.alias.standard", &w) {
-        Some(DietLevel::Standard)
-    } else if crate::i18n::matches_alias("chat.alias.strict", &w) {
-        Some(DietLevel::Strict)
-    } else {
-        None
-    }
-}
-
 fn mode(word: &str) -> Option<GameMode> {
     let w = word.to_lowercase();
     if crate::i18n::matches_alias("chat.alias.survival", &w) {
@@ -223,7 +210,7 @@ pub fn parse(line: &str) -> Result<Command, String> {
         },
         "speed" => match args.as_slice() {
             [v] => match v.parse::<f32>() {
-                Ok(x) if (0.1..=10.0).contains(&x) => Ok(Command::Speed(x)),
+                Ok(x) if mw_cheats::SPEED_RANGE.contains(&x) => Ok(Command::Speed(x)),
                 _ => Err(crate::i18n::tr("chat.err.speed_range")),
             },
             _ => Err(bad()),
@@ -231,7 +218,7 @@ pub fn parse(line: &str) -> Result<Command, String> {
         "gravity" => Command::gravity(&args).ok_or_else(bad),
         "tntspeed" => match args.as_slice() {
             [v] => match v.parse::<u16>() {
-                Ok(n @ 1..=200) => Ok(Command::TntSpeed(n)),
+                Ok(n) if mw_cheats::TNT_SPEED_RANGE.contains(&n) => Ok(Command::TntSpeed(n)),
                 _ => Err(crate::i18n::tr("chat.err.tntspeed_range")),
             },
             _ => Err(bad()),
@@ -254,13 +241,7 @@ pub fn parse(line: &str) -> Result<Command, String> {
         "me" => Err(bad()),
         "clearchat" => no_args(Command::ClearChat),
         "kill" => no_args(Command::Kill),
-        "diet" => match args.as_slice() {
-            [] => Ok(Command::Diet(None)),
-            [w] => diet_level(w)
-                .map(|l| Command::Diet(Some(l)))
-                .ok_or_else(bad),
-            _ => Err(bad()),
-        },
+        "diet" => no_args(Command::Diet),
         "ring" => match args.as_slice() {
             [] => Ok(Command::Ring(RingOp::Build)),
             [w] if w.eq_ignore_ascii_case("go") => Ok(Command::Ring(RingOp::Go)),

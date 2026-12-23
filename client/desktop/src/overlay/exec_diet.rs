@@ -1,21 +1,11 @@
-//! `/diet`：查看当前饮食状态（饱食、饱和、营养与多样性）。饮食规则已统一，不再切换强度。
+//! `/diet`：查看当前饮食状态（饱食、饱和、营养与多样性）。
 
 use super::Overlay;
-use crate::gameui::GameUi;
-use mw_chat::DietLevel;
 use mw_play::VoxelGame;
-use mw_ui::i18n::{tr, tr_args};
+use mw_ui::i18n::tr_args;
 
 impl Overlay {
-    pub(super) fn diet_command(
-        &mut self,
-        level: Option<DietLevel>,
-        game: &mut VoxelGame,
-        _ui: &GameUi,
-    ) {
-        if level.is_some() {
-            return self.say_fail(tr("desk.exec.diet_unified"));
-        }
+    pub(super) fn diet_command(&mut self, game: &mut VoxelGame) {
         let h = game.hunger_view();
         let n = game.nutrition();
         let sat = format!("{:.1}", h.saturation as f32 / 1000.0);

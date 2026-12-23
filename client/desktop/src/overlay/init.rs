@@ -25,6 +25,7 @@ impl Overlay {
             debug: false,
             probe_panel: false,
             clipboard: None,
+            remote_fly: false,
             view: mw_player::ViewMode::First,
             show_chunks: false,
             show_hitbox: false,

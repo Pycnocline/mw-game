@@ -20,7 +20,8 @@ pub(super) fn execute_server_command(
         .authorize_any(ticket)
         .context("command access denied")?;
     let required = cmd.required_perm();
-    if !st.grants.has_command(player, required) {
+    let hosting = required.host_grantable() && st.grants.is_host(player) && st.creative(player);
+    if !hosting && !st.grants.has_command(player, required) {
         bail!("command permission denied: {}", required.as_str());
     }
     if let Some(chunk) = cmd.target_chunk() {
@@ -117,6 +118,10 @@ fn run_inner(
             let revision = st.players.commit_player(player, stage, now);
             debug_assert_eq!(revision, receipt.revision);
             Ok(receipt)
+        }
+        ServerCommand::Cheat(c) => super::exec_cheats::run(st, player, ticket, who, *c),
+        ServerCommand::TpWaypoint(name) => {
+            super::exec_cheats::to_waypoint(st, player, ticket, name)
         }
         ServerCommand::Dim { dim } => run_dim(st, player, ticket, who, dim),
         ServerCommand::Kill => super::exec_kill::run_kill(st, player, ticket, who),

@@ -51,6 +51,8 @@ pub(super) struct AuthorityState {
     pub(super) handoff: Option<super::handoff::HandoffLog>,
     pub(super) srv_sessions: SessionServer,
     pub(super) chat: ChatHub,
+    /// 种子、生成器版本与预设，`/seed` 用。
+    pub(super) world_info: (i64, u32, String),
     pub(super) angling: super::fishing::Angling,
     pub(super) bells: super::bell::Bells,
     pub(super) area: super::area::AreaLog,

@@ -22,13 +22,14 @@ mod suggest;
 
 pub use chat::{Chat, ChatKey, Submitted};
 pub use command::{
-    Command, Coord, DietLevel, GameMode, RingOp, TimeOp, TimeValue, TpTarget, WaypointOp,
+    Cheat, Command, Coord, GameMode, RingOp, TimeOp, TimeValue, TpTarget, WaypointOp,
 };
 pub use complete::{Hint, Names};
 pub use edit::{EditBrushCmd, EditCmd};
 pub use forceload::{ForceloadOp, ForceloadRemove};
 pub use input::InputLine;
 pub use log::{ChatLog, Kind, Line};
+pub use mw_cheats::Done;
 pub use mw_core::names;
 pub use parse::parse;
 pub use spec::{suggest, Spec, SPECS};

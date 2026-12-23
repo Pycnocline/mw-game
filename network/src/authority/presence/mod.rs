@@ -73,6 +73,8 @@ pub(super) struct Players(
     BTreeMap<PlayerId, Entry>,
     BTreeMap<PlayerId, u64>,
     pub(super) Arc<stats::RejectCounters>,
+    /// `/fly` 与 `/speed` 放宽的移动上限，重新入场时清掉。
+    pub(in crate::authority) BTreeMap<PlayerId, mw_cheats::Motion>,
 );
 
 struct Entry {

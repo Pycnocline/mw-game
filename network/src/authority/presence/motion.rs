@@ -88,8 +88,14 @@ impl Budget {
         let elapsed = ms.saturating_sub(self.ms) as f32 * 0.001;
         let dy = to[1] - from[1];
         let limit = |normal: f32| if creative { CREATIVE_FLIGHT } else { normal };
+        // `/speed` 开大时创造身份的水平上限一起放大。
+        let across = if creative {
+            CREATIVE_FLIGHT * (horiz_cap / 22.).max(1.)
+        } else {
+            horiz_cap
+        };
         let costs = [
-            (to[0] - from[0]).hypot(to[2] - from[2]) / limit(horiz_cap),
+            (to[0] - from[0]).hypot(to[2] - from[2]) / across,
             dy.max(0.) / limit(16.),
             (-dy).max(0.) / limit(55.),
         ];

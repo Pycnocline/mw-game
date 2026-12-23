@@ -188,7 +188,7 @@ pub const SPECS: &[Spec] = &[
     Spec {
         name: "diet",
         aliases: &[],
-        usage: "/diet [relaxed|standard|strict]",
+        usage: "/diet",
         help: "chat.cmd.diet.help",
         privileged: false,
     },

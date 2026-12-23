@@ -246,11 +246,14 @@ impl AuthorityState {
         let way = std::array::from_fn(|i| to[i] - from[i]);
         let sample = physics::sample_frame(self, None, ms);
         let passive = physics::passive_drift(&sample, from, p.rel_vel, mode, dt);
+        let allowance = self.allowance(id);
         let horiz_cap = if !creative && self.diets.sprint_blocked(id.0) {
             5.8
         } else {
             22.
-        };
+        } * allowance.limit_scale();
+        // 开了 `/fly` 的按创造身份的飞行上限算。
+        let creative = creative || allowance.fly;
         let try_lift = || {
             // 升降台穿层：不沿途查碰撞，只核对两端与落点。
             let hop = lift::lift_hop(self, from, to, proposed.lift)

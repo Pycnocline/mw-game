@@ -12,6 +12,11 @@ impl AuthorityState {
             .is_some_and(|c| c.mode == mw_mod_player::Mode::Creative)
     }
 
+    /// 这名玩家被指令放宽了多少。
+    pub(in crate::authority) fn allowance(&self, id: PlayerId) -> mw_cheats::Motion {
+        self.presence.3.get(&id).copied().unwrap_or_default()
+    }
+
     /// 采纳在 `ms` 走到的一步，并累计权威移动活动消耗。
     pub(super) fn adopt(&mut self, id: PlayerId, step: Accepted, ms: u64) {
         let mut pose = step.pose;

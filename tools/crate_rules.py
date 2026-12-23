@@ -12,6 +12,7 @@ CRATES = {
     "mw-camera": ("crates/mw-camera", set()),
     "mw-casting": ("crates/mw-casting", {"mw-save"}),
     "mw-chronicle": ("crates/mw-chronicle", {"serde"}),
+    "mw-cheats": ("crates/mw-cheats", set()),
     "mw-circuit": ("crates/mw-circuit", {"mw-sandbox", "mw-save", "mw-signal", "mw-world"}),
     "mw-claims": ("crates/mw-claims", {"mw-world", "serde", "serde_json"}),
     "mw-combat": ("crates/mw-combat", {"mw-physics", "serde", "serde_json"}),

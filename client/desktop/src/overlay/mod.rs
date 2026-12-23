@@ -46,6 +46,8 @@ mod peek;
 mod persist;
 mod pin;
 mod points_io;
+mod remote_done;
+pub(crate) use hud::facing;
 mod probe_panel;
 mod say;
 mod stage;
@@ -111,6 +113,8 @@ pub struct Overlay {
     pub minimap: bool,
     /// 作弊开关：打开后生存模式也能用 /give、/clear 和飞行。
     pub cheats: bool,
+    /// 联机时服务端已许可的 `/fly`。
+    remote_fly: bool,
     pub map: map_draw::MapState,
     /// 全屏地图上显示的停靠点，地图打开时由窗口循环填。
     pub docks: Vec<mw_play::docks::DockPoint>,
@@ -213,9 +217,10 @@ impl Overlay {
     /// 每帧一次：按当前权限同步飞行许可和聊天补全范围。
     pub fn sync_permissions(&mut self, game: &mut mw_play::VoxelGame, creative: bool) {
         let ok = self.may_cheat(creative);
-        game.allow_flight(ok);
+        game.allow_flight(ok || self.remote_fly);
         game.set_sculpt_allowed(ok);
-        self.chat.restrict_privileged = !ok;
+        // 联机时能不能用由服务端判，补全不藏。
+        self.chat.restrict_privileged = !ok && self.net.is_none();
     }
 
     /// 每帧一次，需要可写的游戏：执行网页排进来的订单与单机领地命令。

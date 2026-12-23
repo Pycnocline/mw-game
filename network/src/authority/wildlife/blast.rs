@@ -14,6 +14,7 @@
 mod ground;
 mod hurt;
 pub(super) mod save;
+mod speed;
 
 use super::physics_view::Cells;
 use crate::authority::death_scatter::DROP_CAP;
@@ -63,6 +64,8 @@ struct Group {
 pub(super) struct BlastHost {
     groups: BTreeMap<Owner, Group>,
     known: Option<Arc<Known>>,
+    /// `/tntspeed` 设的连锁速度；没设过用规则自带的。
+    speed: Option<u16>,
 }
 
 impl BlastHost {
@@ -125,10 +128,9 @@ impl AuthorityState {
         let blast = &mut self.wildlife.blast;
         let unlit = |p: &Pos| !blast.is_lit(*p);
         let sites: Vec<Pos> = sites.iter().copied().filter(unlit).collect();
-        blast.groups.entry(owner).or_insert_with(|| Group {
-            state: BlastState::at(now),
-            ..Group::default()
-        });
+        let speed = blast.speed;
+        let group = blast.groups.entry(owner);
+        group.or_insert_with(|| speed::fresh(now, speed));
         let lit = self.with_ground(owner, |state, ground| state.ignite(ground, &sites, fuse_ms))?;
         let blast = &mut self.wildlife.blast;
         blast.groups.retain(|_, g| !g.state.is_idle());

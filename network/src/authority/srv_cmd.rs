@@ -97,6 +97,10 @@ pub enum ServerCommand {
     Claim(String),
     /// 为发令玩家生成网页控制台配对码，回执消息里带码。需要 `web` 权限。
     WebPair,
+    /// 创造、调试与回家指令，语法在 `mw-cheats`。
+    Cheat(mw_cheats::Cheat),
+    /// 传送到发令玩家自己的路标。
+    TpWaypoint(String),
     /// 执行受权限保护的体素区域雕刻命令（`//<subcmd>`、`/edit <subcmd>` 或 `/sculpt <subcmd>`）。
     Sculpt {
         /// 规范化后的子命令参数。
@@ -121,10 +125,18 @@ impl ServerCommand {
         let body = body.strip_prefix('/').unwrap_or(body);
         ensure!(!body.is_empty(), "empty command");
         let parts: Vec<&str> = body.split_ascii_whitespace().collect();
-        match parts[0].to_ascii_lowercase().as_str() {
+        let name = parts[0].to_ascii_lowercase();
+        if let Some(cheat) = mw_cheats::Cheat::parse(&name, &parts[1..]) {
+            let cheat = cheat.with_context(|| format!("bad arguments for /{name}"))?;
+            return Ok(Self::Cheat(cheat));
+        }
+        match name.as_str() {
             "setblock" => parse_setblock(&parts[1..]),
             "give" => parse_give(&parts[1..]),
-            "tp" => parse_tp(&parts[1..]),
+            "tp" => match parts[1..] {
+                [mark] => Ok(Self::TpWaypoint(mark.to_owned())),
+                _ => parse_tp(&parts[1..]),
+            },
             "time" => parse_time(&parts[1..]),
             "weather" => parse_weather(&parts[1..]),
             "dim" => parse_dim(&parts[1..]),
@@ -154,7 +166,9 @@ impl ServerCommand {
         match self {
             Self::SetBlock { .. } => CommandPerm::SetBlock,
             Self::Give { .. } | Self::Kill => CommandPerm::Give,
-            Self::Tp { .. } => CommandPerm::Tp,
+            Self::Tp { .. } | Self::TpWaypoint(_) => CommandPerm::Tp,
+            Self::Cheat(c) if c.privileged() => CommandPerm::Creative,
+            Self::Cheat(_) => CommandPerm::Player,
             Self::Waypoint(_) => CommandPerm::Waypoint,
             Self::Claim(_) => CommandPerm::Claim,
             Self::Time(_) => CommandPerm::Time,

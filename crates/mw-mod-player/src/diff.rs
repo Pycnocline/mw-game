@@ -22,7 +22,7 @@ fn area(p: &PlayerInv, a: u8) -> &Inventory {
     }
 }
 
-fn area_mut(p: &mut PlayerInv, a: u8) -> &mut Inventory {
+pub(crate) fn area_mut(p: &mut PlayerInv, a: u8) -> &mut Inventory {
     match a {
         0 => &mut p.inv,
         1 => &mut p.upgrades,

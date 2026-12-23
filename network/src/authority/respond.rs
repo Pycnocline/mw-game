@@ -23,6 +23,10 @@ impl AuthorityService {
     }
 
     fn check_rate(&self, player: PlayerId, kind: RateKind) -> Result<()> {
+        // 房主走进程内会话，连挖和连发指令不按远端玩家限速。
+        if self.grants.is_host(player) {
+            return Ok(());
+        }
         let now_ms = self.started.elapsed().as_millis() as u64;
         let mut rl = self.rate_limiter.lock().unwrap_or_else(|e| e.into_inner());
         if rl.check(player, kind, now_ms).is_err() {
@@ -151,7 +155,9 @@ impl AuthorityService {
         let cmd = ServerCommand::parse(&raw_line)?;
         let required = cmd.required_perm();
         ensure!(
-            self.grants.has_command(player, required),
+            self.grants.has_command(player, required)
+                // 房主在创造模式里也能用，要看服务端记的模式，留给模拟线程判。
+                || (required.host_grantable() && self.grants.is_host(player)),
             "command permission denied: {}",
             required.as_str()
         );

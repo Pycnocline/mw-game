@@ -48,6 +48,7 @@ impl BlastHost {
             group
         };
         Ok(Self {
+            speed: None,
             groups: groups.into_iter().map(|(o, g)| (o, resume(g))).collect(),
             known: None,
         })

@@ -249,7 +249,7 @@ impl Overlay {
                 let healed = game.heal(n.unwrap_or(u32::MAX));
                 self.ok(tr_args("desk.exec.heal", &[("n", &healed.to_string())]));
             }
-            Command::Diet(level) => self.diet_command(level, game, ui),
+            Command::Diet => self.diet_command(game),
             Command::Ring(op) => self.ring_command(op, game),
             Command::Vehicle(kind) => self.vehicle_command(kind, game),
             Command::Dim(name) => self.dim_command(name, game),

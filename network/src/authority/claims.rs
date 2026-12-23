@@ -60,6 +60,26 @@ impl ClaimsServer {
             .can_edit(player.0, BlockPos::new(pos[0], pos[1], pos[2]))
     }
 
+    /// `/sethome`：记主世界的个人家。
+    pub(in crate::authority) fn set_home(
+        &mut self,
+        player: PlayerId,
+        now_ms: u64,
+        [x, y, z]: [i32; 3],
+    ) -> Result<()> {
+        let line = format!("home_set {x} {y} {z}");
+        self.state
+            .apply(player.0, now_ms, &line)
+            .map_err(|e| anyhow!(e))?;
+        self.rev += 1;
+        Ok(())
+    }
+
+    pub(in crate::authority) fn home(&self, player: PlayerId) -> Option<[i32; 3]> {
+        let at = self.state.snapshot().homes.get(&player.0).map(|h| h.0)?;
+        Some([at.x, at.y, at.z])
+    }
+
     /// 构造网页地图领地图层快照，按查询账户过滤本队与公开领地。
     pub(in crate::authority) fn web_claims(&self) -> ClaimView {
         let teams = self.state.memberships().into_iter().collect();

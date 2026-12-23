@@ -137,6 +137,22 @@ pub(crate) fn run_op(
     let mut l = Ledger::default();
     match op {
         Op::Inv(i) => run_inv(reg, core.active_mut(), i)?,
+        Op::Clear => {
+            let inv = core.active_mut();
+            let mut gone: Vec<ItemStack> = inv.cursor.0.take().into_iter().collect();
+            for a in 0..crate::diff::AREAS {
+                let area = crate::diff::area_mut(inv, a);
+                for i in 0..area.len() {
+                    gone.extend(area.get(i));
+                    area.set(i, None);
+                }
+            }
+            for stack in gone {
+                let (key, n) = (res_key(reg, stack), i64::from(stack.count));
+                l.push(key.clone(), Place::Inventory(player), -n);
+                l.push(key, Place::Burn(Reason::Consume), n);
+            }
+        }
         Op::Surrender { stacks } => {
             core.active_mut().stow_held(reg);
             for (key, count) in stacks {

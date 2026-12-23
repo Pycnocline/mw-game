@@ -46,10 +46,7 @@ fn chinese_input_aliases_still_parse_in_en_us_locale() {
         assert_eq!(parse("/fly 开"), Ok(Command::Fly(Some(true))));
         assert_eq!(parse("/fly 关"), Ok(Command::Fly(Some(false))));
         assert_eq!(parse("/gm 创造"), Ok(Command::Gamemode(GameMode::Creative)));
-        assert_eq!(
-            parse("/diet 轻松"),
-            Ok(Command::Diet(Some(DietLevel::Relaxed)))
-        );
+        assert_eq!(parse("/diet"), Ok(Command::Diet));
     });
 }
 

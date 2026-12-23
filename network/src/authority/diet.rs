@@ -173,3 +173,22 @@ impl DietHost {
         Ok(())
     }
 }
+
+/// `/diet` 回执用的几个数：饱食、上限、饱和（千分）、四类营养与多样性。
+pub(super) fn summary(d: &mw_mod_diet::PlayerDiet) -> [u32; 8] {
+    let n = d.nutrition(&mw_mod_diet::DietRules {
+        nutrients: true,
+        variety: true,
+    });
+    let [g, p, m, k] = n.nutrients.map(u32::from);
+    [
+        u32::from(d.bar()),
+        20,
+        d.saturation(),
+        g,
+        p,
+        m,
+        k,
+        n.variety,
+    ]
+}

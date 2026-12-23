@@ -74,6 +74,7 @@ struct Inner {
     whitelist_enabled: bool,
     whitelist: BTreeSet<PlayerId>,
     blast: BlastAccess,
+    host: Option<(PlayerId, bool)>,
     log: Option<PathBuf>,
 }
 
@@ -107,6 +108,14 @@ impl SharedPolicy {
         } else {
             st.admins.remove(&player);
         }
+    }
+
+    pub(crate) fn set_host(&self, player: PlayerId, cheats: bool) {
+        self.write().host = Some((player, cheats));
+    }
+
+    pub(crate) fn host(&self) -> Option<(PlayerId, bool)> {
+        self.read().host
     }
 
     pub(crate) fn is_admin(&self, player: PlayerId) -> bool {

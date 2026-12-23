@@ -119,3 +119,24 @@ fn server_blocks_out_of_bounds_movement_teleport_and_waypoints() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn speed_command_scales_both_identities_limits() {
+    let budget = super::motion::Budget::new(0);
+    // 100 毫秒走 8 格：原上限 22 过不去，四倍速可以。
+    let far = [8., 0., 0.];
+    assert!(budget
+        .consume_capped(100, [0.; 3], far, false, 22.)
+        .is_none());
+    assert!(budget
+        .consume_capped(100, [0.; 3], far, false, 88.)
+        .is_some());
+    // 创造身份的飞行上限一起放大。
+    let fly = [80., 0., 0.];
+    assert!(budget
+        .consume_capped(100, [0.; 3], fly, true, 22.)
+        .is_none());
+    assert!(budget
+        .consume_capped(100, [0.; 3], fly, true, 88.)
+        .is_some());
+}

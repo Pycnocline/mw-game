@@ -6,4 +6,5 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+mw-cheats = { path = "../../crates/mw-cheats" }
 mw-core = { path = "../../crates/mw-core", features = ["client-i18n"] }

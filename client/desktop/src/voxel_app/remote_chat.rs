@@ -2,7 +2,7 @@
 //! 绝不走本地 `Overlay::submit` 分支或产生本地副作用。
 
 use super::Play;
-use mw_chat::{Command, Coord, EditCmd, Kind, Submitted, TimeOp, TpTarget, WaypointOp};
+use mw_chat::{Cheat, Command, EditCmd, Kind, Submitted, TimeOp, TpTarget, WaypointOp};
 use mw_net::{ChatKind, PlayerId, SessionEvent};
 use mw_play::RemoteSculpt;
 use mw_ui::i18n::{tr, tr_args};
@@ -76,11 +76,38 @@ impl Play {
                         Err(why) => self.overlay.say(Kind::Error, why),
                     }
                 }
-                Command::Tp(TpTarget::Coords([Coord::Abs(x), Coord::Abs(y), Coord::Abs(z)])) => {
+                Command::Tp(TpTarget::Coords(at)) => {
+                    let here = self.game.player().body.pos;
+                    let [x, y, z] = [
+                        at[0].resolve(here.x),
+                        at[1].resolve(here.y),
+                        at[2].resolve(here.z),
+                    ];
                     session.send_server_command(format!("/tp {x} {y} {z}"));
                 }
-                Command::Tp(TpTarget::Coords(_)) => {
-                    self.overlay.say(Kind::Error, tr("desk.net.tp_absolute"));
+                Command::Tp(TpTarget::Waypoint(name)) => {
+                    session.send_server_command(format!("/tp {name}"));
+                }
+                Command::Kill => session.send_server_command("/kill"),
+                Command::Dim(Some(id)) => session.send_server_command(format!("/dim {id}")),
+                Command::Dim(None) => self.overlay.say(Kind::Error, tr("desk.net.dim_usage")),
+                Command::Pos => {
+                    let here = self.game.player().body.pos;
+                    let c = here.floor().as_ivec3();
+                    let yaw = self.game.player().look.yaw;
+                    let text = tr_args(
+                        "desk.exec.pos",
+                        &[
+                            ("x", &format!("{:.1}", here.x)),
+                            ("y", &format!("{:.1}", here.y)),
+                            ("z", &format!("{:.1}", here.z)),
+                            ("bx", &c.x.to_string()),
+                            ("by", &c.y.to_string()),
+                            ("bz", &c.z.to_string()),
+                            ("facing", &crate::overlay::facing(yaw)),
+                        ],
+                    );
+                    self.overlay.say(Kind::System, text);
                 }
                 Command::Time(op) => {
                     let line = match op {
@@ -111,12 +138,22 @@ impl Play {
                 Command::Help(_) => {
                     self.overlay.say(Kind::System, tr("desk.net.cmd_help"));
                 }
-                other => {
-                    self.overlay.say(
+                // 切换类指令在本机定好目标值再发。
+                Command::Fly(want) => {
+                    let on = want.unwrap_or(!self.game.flying());
+                    session.send_server_command(Cheat::Fly(Some(on)).line());
+                }
+                Command::Gravity(want) => {
+                    let old = want.unwrap_or(!self.game.old_gravity());
+                    session.send_server_command(Cheat::Gravity(Some(old)).line());
+                }
+                other => match other.cheat() {
+                    Some(cheat) => session.send_server_command(cheat.line()),
+                    None => self.overlay.say(
                         Kind::Error,
                         tr_args("desk.net.cmd_unsupported", &[("cmd", other.name())]),
-                    );
-                }
+                    ),
+                },
             },
         }
     }
@@ -150,9 +187,12 @@ impl Play {
                 );
             }
             SessionEvent::ServerCommandResult { ok, message, .. } => {
-                let kind = if ok { Kind::System } else { Kind::Error };
-                self.overlay.say(kind, message.clone());
-                self.push_notice(tr_args("desk.net.cmd_err", &[("error", &message)]));
+                if !ok {
+                    self.overlay.say(Kind::Error, message.clone());
+                    self.push_notice(tr_args("desk.net.cmd_err", &[("error", &message)]));
+                } else if !self.overlay.apply_done(&message, &mut self.game) {
+                    self.overlay.say(Kind::System, message);
+                }
             }
             _ => {}
         }

@@ -91,6 +91,7 @@ mw-space = { path = "../crates/mw-space" }
 mw-space-store = { path = "../crates/mw-space-store" }
 mw-space-walk = { path = "../crates/mw-space-walk" }
 mw-transport = { path = "../crates/mw-transport" }
+mw-cheats = { path = "../crates/mw-cheats" }
 mw-command = { path = "../crates/mw-command" }
 mw-construct = { path = "../crates/mw-construct" }
 mw-crew = { path = "../crates/mw-crew" }

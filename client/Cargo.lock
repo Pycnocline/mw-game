@@ -1810,8 +1810,13 @@ dependencies = [
 name = "mw-chat"
 version = "0.2.0"
 dependencies = [
+ "mw-cheats",
  "mw-core",
 ]
+
+[[package]]
+name = "mw-cheats"
+version = "0.2.0"
 
 [[package]]
 name = "mw-circuit"
@@ -2765,6 +2770,7 @@ dependencies = [
  "mw-actions",
  "mw-behavior",
  "mw-camera",
+ "mw-cheats",
  "mw-circuit",
  "mw-command",
  "mw-console-gateway",
