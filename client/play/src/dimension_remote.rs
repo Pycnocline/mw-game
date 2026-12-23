@@ -47,6 +47,7 @@ impl DimensionInstance {
             physics: Physics::fresh(simulation.now_ms()),
             simulation,
             actors,
+            forced_sim_chunks: Default::default(),
         })
     }
 }

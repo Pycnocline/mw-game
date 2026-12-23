@@ -44,6 +44,10 @@ pub(in crate::authority) struct DimSlot {
     pub(super) drop_field: crate::authority::drop_field::ServerDropField,
     /// 该维度的附着空间掉落解析器。
     pub(super) space_drops: crate::authority::drop_space::ServerSpaceDrops,
+    /// 该维度的掉落物模拟距离门控。
+    pub(super) drop_sim_gate: mw_mod_drops::SimGate,
+    /// 该维度叠加的外部强制加载区块集合。
+    pub(super) forced_sim_chunks: BTreeSet<ChunkPos>,
     /// 该维度的工厂线：机器按坐标属于所在维度，各维度有自己的工厂状态与域修订。
     pub(super) factory: Option<crate::authority::factory::FactoryHost>,
 }
@@ -86,6 +90,8 @@ impl DimSlot {
             decks,
             drop_field,
             space_drops,
+            drop_sim_gate: mw_mod_drops::SimGate::new(),
+            forced_sim_chunks: BTreeSet::new(),
             factory,
         }
     }
@@ -114,6 +120,8 @@ impl AuthorityState {
         swap(&mut self.decks, &mut slot.decks);
         swap(&mut self.drop_field, &mut slot.drop_field);
         swap(&mut self.space_drops, &mut slot.space_drops);
+        swap(&mut self.drop_sim_gate, &mut slot.drop_sim_gate);
+        swap(&mut self.forced_sim_chunks, &mut slot.forced_sim_chunks);
         swap(&mut self.factory, &mut slot.factory);
     }
 

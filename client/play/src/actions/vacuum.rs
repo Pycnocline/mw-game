@@ -46,11 +46,14 @@ pub(crate) fn advance(p: &mut PlayState, f: &mut Frame<'_>, time: Interval) -> b
         let to = due.unwrap_or(time.to);
         for _ in tick(from)..tick(to) {
             p.base.loose.step(
-                f.streamer.world(),
-                f.registry,
-                f.phys_registry,
+                crate::loose_ground::Ground {
+                    world: f.streamer.world(),
+                    reg: f.registry,
+                    physics: f.phys_registry,
+                },
                 1. / 64.,
                 f.eye,
+                f.sim_range,
                 f.survival.as_mut(),
             );
         }

@@ -14,7 +14,7 @@ use aws_lc_rs::digest::{digest, SHA256};
 use mw_session::PlayerId;
 use mw_world::ChunkPos;
 pub use permissions::CommandPerm;
-pub use region::{DEFAULT_VIEW, MAX_VIEW};
+pub use region::{DEFAULT_SIM_DISTANCE, DEFAULT_VIEW, MAX_VIEW};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;

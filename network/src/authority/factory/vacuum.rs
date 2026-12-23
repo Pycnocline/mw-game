@@ -61,6 +61,7 @@ impl AuthorityState {
     /// 再推进到本刻末尾。这样 200ms 的世界刻也能在 500ms 使用准确的堆位置和冷却。
     pub(in crate::authority) fn step_world(&mut self) -> Result<()> {
         self.sync_drop_fields();
+        self.sync_drop_sim_gate();
         let start = self.world.now_ms();
         let end = start
             .checked_add(u64::from(self.world.tick_ms()))

@@ -74,6 +74,19 @@ impl DropsSystem {
     ) {
         self.drops.tick_in(loc, dt, env, ground, limit);
     }
+    /// 仅推进指定空间且所在区块满足 `active` 的掉落物；范围外保持可见、不老化、不积分且不合并。
+    pub fn step_in_chunks(
+        &mut self,
+        loc: &DropLocation,
+        dt: f32,
+        env: &DropEnv,
+        ground: &dyn Field,
+        limit: &dyn Fn(u32) -> u32,
+        active: &dyn Fn([i32; 3]) -> bool,
+    ) {
+        self.drops
+            .tick_in_chunks(loc, dt, env, ground, limit, active);
+    }
     /// 查询掉落物所属的维度、附着空间与参考系。
     pub fn location_of(&self, id: u64) -> DropLocation {
         self.drops.location_of(id)

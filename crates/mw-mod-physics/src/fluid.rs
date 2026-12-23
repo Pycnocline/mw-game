@@ -76,20 +76,31 @@ impl FluidQueue {
         }
     }
 
-    /// 推进一个流体刻 `now`：到期的至多 `budget` 格一起更新，超出的留在队列里。
+    /// 推进一个流体刻 `now`：到期的至多 `budget` 格一起更新，超出的与不在 `active` 内的留在队列里。
     /// 返回实际改变的格子。
-    pub(crate) fn step(&mut self, cells: &mut Cells, now: u64, budget: usize) -> Vec<BlockPos> {
+    pub(crate) fn step_in(
+        &mut self,
+        cells: &mut Cells,
+        now: u64,
+        budget: usize,
+        active: Option<&BTreeSet<Pos>>,
+    ) -> Vec<BlockPos> {
         let mut batch: BTreeSet<Pos> = BTreeSet::new();
-        while batch.len() < budget {
-            match self.due.first() {
-                Some(&(t, p)) if t <= now => {
-                    self.due.pop_first();
-                    if cells.block(bp(p)).is_some() {
-                        batch.insert(p);
-                    }
-                }
-                _ => break,
+        let mut taken: Vec<(u64, Pos)> = Vec::new();
+        for &(t, p) in &self.due {
+            if t > now || batch.len() >= budget {
+                break;
             }
+            if active.is_some_and(|set| !set.contains(&p.map(|c| c.div_euclid(CHUNK_SIZE)))) {
+                continue;
+            }
+            taken.push((t, p));
+            if cells.block(bp(p)).is_some() {
+                batch.insert(p);
+            }
+        }
+        for entry in taken {
+            self.due.remove(&entry);
         }
         let updates: Vec<(BlockPos, BlockId)> = batch
             .iter()

@@ -215,6 +215,8 @@ impl VoxelGame {
             slots,
             models: models.clone(),
             remote_life: None,
+            simulation_distance: None,
+            remote_sim_cap: None,
             look: Default::default(),
             bindings,
             terrain_end,

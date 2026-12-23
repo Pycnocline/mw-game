@@ -68,7 +68,10 @@ pub(crate) fn step_frame(
         world: ctx.world,
         registry: ctx.registry,
     };
-    let stepped = host.step(&grid, env_of(ctx), events, time);
+    let sim = ctx.sim_range;
+    let stepped = host.step_in(&grid, env_of(ctx), events, time, &|c| {
+        sim.is_none_or(|range| range.contains(c))
+    });
     let mut edits = Vec::new();
     for &(pos, stage) in &stepped.sync {
         if let Some(edit) = crop_sync_edit(ctx.world, ctx.registry, pos, stage) {

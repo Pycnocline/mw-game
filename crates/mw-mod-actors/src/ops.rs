@@ -76,11 +76,15 @@ pub(crate) fn run_op(
         Op::Advance {
             until_ms,
             loaded_regions,
+            sim_regions,
         } => {
             if *until_ms < *clock {
                 return Err(Reject::Invalid("推进目标早于当前时刻"));
             }
             let loaded: BTreeSet<ChunkPos> = loaded_regions.iter().copied().collect();
+            let sim_set: Option<BTreeSet<ChunkPos>> = sim_regions
+                .as_ref()
+                .map(|regions| regions.iter().copied().collect());
             let away: BTreeSet<ChunkPos> = book
                 .active()
                 .map(|r| r.pose.chunk())
@@ -113,7 +117,13 @@ pub(crate) fn run_op(
                     },
                 );
             }
-            let ds = book.step_passive(*clock, *until_ms - *clock, v.seed(), v.specs());
+            let ds = book.step_passive_in(
+                *clock,
+                *until_ms - *clock,
+                v.seed(),
+                v.specs(),
+                sim_set.as_ref(),
+            );
             for (id, pose) in held_vels {
                 if let Some(cur) = book.get(id).copied() {
                     book.set_pose(

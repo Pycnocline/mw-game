@@ -147,6 +147,17 @@ impl Saplings {
             },
         );
     }
+    /// 冻结不在模拟范围内的树苗，把当前阶段到期时刻顺延 `dt_ms` 以保留剩余进度。
+    pub fn defer_inactive(&mut self, dt_ms: u64, active: impl Fn(BlockPos) -> bool) {
+        if dt_ms == 0 {
+            return;
+        }
+        for (&p, state) in &mut self.0 {
+            if !active(p) {
+                state.due_ms = state.due_ms.saturating_add(dt_ms);
+            }
+        }
+    }
 
     /// 兼容入口：以种子 0 记录刚种下的树苗。
     pub fn plant(&mut self, pos: BlockPos, now: u64) {
@@ -193,10 +204,22 @@ impl Saplings {
         grid: &dyn Grid,
         wet_at: impl Fn(BlockPos) -> bool,
     ) -> Vec<(BlockPos, u64)> {
+        self.step_all_in(now, seed, grid, |_| true, wet_at)
+    }
+
+    /// 推进所有已加载且满足 `active` 的树苗，返回到期成树的 `(坐标, 种植时刻)` 列表。
+    pub fn step_all_in(
+        &mut self,
+        now: u64,
+        seed: i64,
+        grid: &dyn Grid,
+        active: impl Fn(BlockPos) -> bool,
+        wet_at: impl Fn(BlockPos) -> bool,
+    ) -> Vec<(BlockPos, u64)> {
         let mut due = Vec::new();
         let mut finished = Vec::new();
         for (&pos, state) in &mut self.0 {
-            if grid.chunk(pos.chunk()).is_none() {
+            if !active(pos) || grid.chunk(pos.chunk()).is_none() {
                 continue;
             }
             if !has_growth_light(grid, pos) {

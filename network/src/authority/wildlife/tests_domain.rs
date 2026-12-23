@@ -174,7 +174,7 @@ fn sleep_wiring_refreshes_the_wire_frame() {
     let before = host.sync.clone();
     let state = host.environment_state_mut();
     let intent = Intent {
-        op: EnvOp::SkipNight,
+        op: mw_mod_environment::Op::SkipNight,
         expect_rev: None,
     };
     let checked = EnvironmentDomain::check(&*state, &intent).unwrap();

@@ -109,10 +109,18 @@ impl FarmSystem {
         }
     }
     pub(super) fn settle(&mut self, now: u64) -> Vec<Harvest> {
+        self.settle_in(now, 0, None)
+    }
+    pub(super) fn settle_in(
+        &mut self,
+        now: u64,
+        dt_ms: u64,
+        active: Option<&dyn Fn(Pos) -> bool>,
+    ) -> Vec<Harvest> {
         self.now = now;
-        self.grow(now);
-        self.cross(now);
-        self.grow(now);
+        self.grow_in(now, dt_ms, active);
+        self.cross_in(now, dt_ms, active);
+        self.grow_in(now, 0, active);
         let events = self.house.advance_with_bonus(
             now,
             self.climate,

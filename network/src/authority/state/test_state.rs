@@ -64,6 +64,8 @@ impl AuthorityState {
             decks: Default::default(),
             drop_field: Default::default(),
             space_drops: Default::default(),
+            drop_sim_gate: Default::default(),
+            forced_sim_chunks: BTreeSet::new(),
             farm: None,
             husbandry: None,
             combat: None,

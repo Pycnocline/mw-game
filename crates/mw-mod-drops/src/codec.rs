@@ -82,6 +82,7 @@ pub(crate) fn restore_state(
         items: template.items.clone(),
         field: template.field.clone(),
         space_resolver: template.space_resolver.clone(),
+        sim_gate: template.sim_gate.clone(),
         fixed: template.fixed,
         rev: 0,
     })

@@ -47,12 +47,15 @@ pub enum Op {
         id: u64,
     },
     /// 推进到游戏时刻 `until_ms`。已加载区块之外的活跃实体先停放（临时实体销毁），
-    /// 已加载区块内的停放实体先唤醒，再整数推进，所以任意切分结果一致。
+    /// 已加载区块内的停放实体先唤醒，再仅推进 `sim_regions` 内的实体；
+    /// `sim_regions` 为 `None` 时等同于 `loaded_regions`，所以任意切分结果一致。
     Advance {
         /// 目标游戏毫秒，不得早于当前时刻。
         until_ms: u64,
-        /// 已加载的区块。
+        /// 已加载的可见区块（决定停放与唤醒）。
         loaded_regions: Vec<ChunkPos>,
+        /// 参与推进的区块；`None` 时等同于 `loaded_regions`（向后兼容旧调用）。
+        sim_regions: Option<Vec<ChunkPos>>,
     },
     /// 停放区块内的实体，不改时钟。
     Park {

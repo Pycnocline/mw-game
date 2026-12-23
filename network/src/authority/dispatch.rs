@@ -104,7 +104,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
                 .step_world()
                 .and_then(|_| st.step_forces())
                 .map(|_| st.reconcile_residency())
-                .and_then(|_| st.wildlife.tick(st.world.tick_ms().into()))
+                .and_then(|_| st.step_wildlife())
                 .and_then(|_| st.step_nature())
                 .and_then(|_| st.step_fleet())
                 .and_then(|_| st.step_hamlets())

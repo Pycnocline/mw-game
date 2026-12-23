@@ -19,6 +19,7 @@ impl AuthorityState {
     /// 每个固定步长让牲畜走一步，再让悬空的生物下落一段。
     pub(in crate::authority) fn step_falls(&mut self) -> Result<()> {
         let lures = self.fodder_holders();
+        let sim = self.sim_range();
         let now_ms = self.world.now_ms();
         let (_, terrain) = self
             .world
@@ -69,11 +70,12 @@ impl AuthorityState {
                 lures: &lures,
                 now_ms,
                 dt_ms: u64::from(self.world.tick_ms()),
+                sim: sim.as_ref(),
             };
             husbandry.graze(&mut self.wildlife, &fenced, round);
         }
         let tick_ms = u64::from(self.world.tick_ms());
-        self.wildlife.fall(&cells, &railed, tick_ms);
+        self.wildlife.fall(&cells, &railed, tick_ms, sim.as_ref());
         Ok(())
     }
 
@@ -101,6 +103,7 @@ impl Wildlife {
         cells: &dyn Fn([i32; 3]) -> Option<Cell>,
         railed: &dyn Fn([i32; 3]) -> bool,
         dt_ms: u64,
+        sim: Option<&mw_world::sim_range::SimRange>,
     ) {
         let still = [DRONE_KIND, TRUCK_KIND];
         let fallen: Vec<(u64, ActorPose)> = self
@@ -108,6 +111,10 @@ impl Wildlife {
             .book()
             .active()
             .filter(|r| {
+                let c = r.pose.chunk();
+                if sim.is_some_and(|range| !range.contains(ChunkPos::new(c.x, c.y, c.z))) {
+                    return false;
+                }
                 let name = self.actors.names().name(r.kind);
                 // 敌怪的下落与击退在战斗宿主里一起结算。
                 let other = name.is_some_and(|n| {

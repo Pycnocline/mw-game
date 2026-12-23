@@ -2,7 +2,7 @@
 //! 宿主只负责把结果写回自己的世界：方块、掉落与背包。这里不碰世界的写入。
 
 use super::book::WaterBook;
-use super::data::{cell_arg, PRODUCE_WHEAT, WHEAT_CROP_JSON};
+use super::data::WHEAT_CROP_JSON;
 use super::light::{has_adjacent_water, has_growth_light};
 use super::sapling::Saplings;
 use super::save::{decode, encode};
@@ -60,8 +60,8 @@ pub struct Stepped {
 #[derive(Clone)]
 pub struct FarmHost {
     pub(super) farm: FarmSystem,
-    site: SharedSite,
-    book: WaterBook,
+    pub(super) site: SharedSite,
+    pub(super) book: WaterBook,
     pub(super) saplings: Saplings,
     pub(super) wild_plants: WildPlants,
 }
@@ -152,15 +152,31 @@ impl FarmHost {
         events: &[WorldEvent],
         time: Interval,
     ) -> Stepped {
+        self.step_in(grid, env, events, time, &|_| true)
+    }
+
+    /// 仅推进满足 `active` 的区块里的耕地与树苗；范围外保留进度与脏标记，重新进入后继续推进。
+    pub fn step_in(
+        &mut self,
+        grid: &dyn Grid,
+        env: Env<'_>,
+        events: &[WorldEvent],
+        time: Interval,
+        active: &dyn Fn(ChunkPos) -> bool,
+    ) -> Stepped {
         let changes = water_changes(grid, events, &mut self.book.dirty);
         if time.to == time.from && self.book.dirty.is_empty() {
             return Stepped::default();
         }
+        let dt_ms = time.to.saturating_sub(time.from);
         self.site.refresh_env(env.seed, env.weather, env.view);
         let before: BTreeMap<Pos, u8> = self.farm.stages().into_iter().collect();
         let mut synced = BTreeSet::new();
         for &pos in before.keys() {
             let at = block_of(pos);
+            if !active(at.chunk()) {
+                continue;
+            }
             let refresh = source_changed(at, &self.book.dirty);
             let wanted = time.to > time.from || refresh;
             let changes = refresh.then_some(&changes);
@@ -172,7 +188,8 @@ impl FarmHost {
                 self.site.set_lit(at, has_growth_light(grid, crop_pos));
             }
         }
-        self.farm.advance(time.to);
+        self.farm
+            .advance_in(time.to, dt_ms, &|p| active(block_of(p).chunk()));
         self.site.settle();
         let sync = self
             .farm
@@ -181,15 +198,22 @@ impl FarmHost {
             .filter(|(pos, stage)| synced.contains(pos) || before.get(pos) != Some(stage))
             .map(|(pos, stage)| (block_of(pos), stage))
             .collect();
-        self.book.dirty.clear();
-        let grow = self.saplings.step_all(time.to, env.seed, grid, |p| {
-            is_raining_at(env, p, time.to)
-                || has_adjacent_water(grid, p)
-                || has_adjacent_water(grid, p.offset([0, -1, 0]))
+        self.book.dirty.retain(|&c| !active(c));
+        self.saplings.defer_inactive(dt_ms, |p| active(p.chunk()));
+        let grow = self.saplings.step_all_in(
+            time.to,
+            env.seed,
+            grid,
+            |p| active(p.chunk()),
+            |p| {
+                is_raining_at(env, p, time.to)
+                    || has_adjacent_water(grid, p)
+                    || has_adjacent_water(grid, p.offset([0, -1, 0]))
+            },
+        );
+        let wild_grow = self.wild_plants.due_positions(time.to, |p| {
+            active(p.chunk()) && grid.chunk(p.chunk()).is_some()
         });
-        let wild_grow = self
-            .wild_plants
-            .due_positions(time.to, |p| grid.chunk(p.chunk()).is_some());
         Stepped {
             ran: true,
             sync,
@@ -225,71 +249,5 @@ impl FarmHost {
             })
             .flatten();
         (ready, stage)
-    }
-
-    /// 开垦：撤销旧状态再开垦，水源缓存与读数清掉。
-    pub fn till(&mut self, pos: BlockPos, now: u64) {
-        self.book.cache.remove(&pos);
-        self.site.forget(pos);
-        let _ = self.run(now, format!("untill {}", cell_arg(pos)));
-        let _ = self.run(now, format!("till {}", cell_arg(pos)));
-    }
-
-    /// 种植：宿主已把阶段 1 方块放上去并扣了种子。随后须 [`Self::refresh`] 该格。
-    pub fn plant_cell(&mut self, pos: BlockPos, now: u64) {
-        let arg = cell_arg(pos);
-        let _ = self.run(now, format!("clear {arg}"));
-        let _ = self.run(now, format!("plant {arg} base:crop_wheat"));
-    }
-
-    /// 收获：调用前须已 [`Self::refresh`] 到此刻。模块按此刻水源和降雨结算，
-    /// 余量入仓后立刻取出。成功时返回小麦件数（至少 1）。
-    pub fn harvest(&mut self, pos: BlockPos, now: u64) -> Option<u32> {
-        self.cell(pos).filter(|c| c.state.is_some())?;
-        self.farm
-            .run(now, &format!("harvest {}", cell_arg(pos)))
-            .ok()?;
-        let stock = self.farm.output(PRODUCE_WHEAT);
-        if stock > 0 {
-            let _ = self.farm.run(now, &format!("take {PRODUCE_WHEAT} {stock}"));
-        }
-        Some((stock as u32).max(1))
-    }
-
-    /// 堆肥：种着作物且养分不满时补四分之一。返回是否用掉了一份。
-    pub fn feed(&mut self, pos: BlockPos, now: u64) -> bool {
-        let hungry = self
-            .cell(pos)
-            .is_some_and(|c| c.state.is_some() && c.nutrient < 100);
-        hungry && self.run(now, format!("feed {}", cell_arg(pos)))
-    }
-
-    /// 拆除作物方块（阶段 `stage` 来自方块名）：清除植株，成熟时多掉。
-    pub fn break_crop(&mut self, crop_pos: BlockPos, stage: u8, now: u64) -> CropDrops {
-        let farm_pos = crop_pos.offset([0, -1, 0]);
-        let state = self.cell(farm_pos).and_then(|c| c.state);
-        if state.is_some() {
-            let _ = self.run(now, format!("clear {}", cell_arg(farm_pos)));
-        }
-        if state == Some(mw_crops::PlotState::Mature) || stage == 4 {
-            CropDrops {
-                produce: 2,
-                seeds: 2,
-            }
-        } else {
-            CropDrops {
-                produce: 0,
-                seeds: 1,
-            }
-        }
-    }
-
-    /// 拆除耕地：撤销耕地。返回该格原本有植株（上方的作物方块要一并移除并掉种子）。
-    pub fn break_farmland(&mut self, pos: BlockPos, now: u64) -> Option<bool> {
-        let cell = self.cell(pos)?;
-        let _ = self.run(now, format!("untill {}", cell_arg(pos)));
-        self.book.cache.remove(&pos);
-        self.site.forget(pos);
-        Some(cell.state.is_some())
     }
 }

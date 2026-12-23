@@ -11,6 +11,15 @@ impl FarmSystem {
     pub fn advance(&mut self, now: u64) -> Vec<Harvest> {
         self.settle(now.max(self.now))
     }
+    /// 仅推进 `active` 内的露天田地与双杆架；范围外把生长/检查时刻后移 `dt_ms` 以保留进度。
+    pub fn advance_in(
+        &mut self,
+        now: u64,
+        dt_ms: u64,
+        active: &dyn Fn(Pos) -> bool,
+    ) -> Vec<Harvest> {
+        self.settle_in(now.max(self.now), dt_ms, Some(active))
+    }
     /// 先推进到 `now`，再执行一条文本命令并重新结算。失败时状态不变。
     pub fn run(&mut self, now: u64, line: &str) -> Result<(), String> {
         let mut draft = self.clone();

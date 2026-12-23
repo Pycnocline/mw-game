@@ -9,6 +9,8 @@ mod fields;
 mod live;
 mod particles;
 mod shaders;
+#[cfg(test)]
+mod tests;
 mod text;
 mod upscale;
 
@@ -37,10 +39,39 @@ fn default_one() -> u32 {
 
 /// 视距和细节距离的上限（区块）。
 pub const MAX_VIEW_CHUNKS: u32 = 64;
+/// 模拟距离在视距允许时的下限（区块）。
+pub const MIN_SIM_CHUNKS: u32 = 4;
+/// 模拟距离的桌面默认值上限（区块）。
+pub const DEFAULT_SIM_CHUNKS: u32 = 8;
 /// 视距超过它时，设置页提示内存和加载代价。
 pub const HEAVY_VIEW_CHUNKS: u32 = 32;
 /// 配置里线程数的上限，只挡住明显写错的值。
 pub const MAX_THREADS: u32 = 1024;
+
+/// 给定渲染距离时，模拟距离的默认推荐值：`min(render_distance, 8)`。
+pub const fn default_sim_distance(render_distance: u32) -> u32 {
+    if render_distance < DEFAULT_SIM_CHUNKS {
+        render_distance
+    } else {
+        DEFAULT_SIM_CHUNKS
+    }
+}
+
+/// 给定渲染距离时，模拟距离的合法闭区间 `[lo, hi]`。
+/// 当渲染距离低于 [`MIN_SIM_CHUNKS`] 时，上下界同时跟随渲染距离收敛。
+pub const fn sim_distance_bounds(render_distance: u32) -> (u32, u32) {
+    let hi = if render_distance < 1 {
+        1
+    } else {
+        render_distance
+    };
+    let lo = if hi < MIN_SIM_CHUNKS {
+        hi
+    } else {
+        MIN_SIM_CHUNKS
+    };
+    (lo, hi)
+}
 
 /// 玩家设置。缺失的字段取默认值，越界的值会被收回范围，旧文件仍可读取。
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -53,6 +84,8 @@ pub struct Settings {
     pub render_distance: u32,
     /// 细节距离，区块数：这个范围内用完整网格，更远的按距离合并成粗网格。
     pub detail_distance: u32,
+    /// 模拟距离，区块数：超出此范围的画面内局部模拟冻结并保持可见。
+    pub simulation_distance: u32,
     /// 垂直视野，度。
     pub fov: f32,
     /// 创造飞行速度，方块每秒；0 是自动（越空旷越快）。游戏里按住调速键改。
@@ -131,6 +164,7 @@ impl Default for Settings {
             locale: default_locale(),
             render_distance: 12,
             detail_distance: 10,
+            simulation_distance: default_sim_distance(12),
             fov: 75.0,
             fly_speed: 0.0,
             sensitivity: 1.0,
@@ -173,6 +207,8 @@ impl Settings {
             .map_or_else(|_| default_locale(), |l| l.as_str().to_owned());
         self.render_distance = self.render_distance.clamp(2, MAX_VIEW_CHUNKS);
         self.detail_distance = self.detail_distance.clamp(2, MAX_VIEW_CHUNKS);
+        let (sim_lo, sim_hi) = sim_distance_bounds(self.render_distance);
+        self.simulation_distance = self.simulation_distance.clamp(sim_lo, sim_hi);
         self.fov = self.fov.clamp(50.0, 110.0);
         self.fly_speed = if self.fly_speed > 0.0 {
             self.fly_speed.clamp(2.0, 200.0)
@@ -209,52 +245,14 @@ impl Settings {
 
     /// 文件损坏时返回错误，由调用方决定是否改用默认值。
     pub fn from_json(text: &str) -> Result<Self, serde_json::Error> {
-        serde_json::from_str::<Settings>(text).map(Settings::clamped)
-    }
-}
-
-#[cfg(test)]
-mod detail_tests {
-    use super::*;
-
-    #[test]
-    fn detail_distance_slider_round_trips_and_is_clamped() {
-        let mut s = Settings::default();
-        for d in [2, 10, 32] {
-            s.detail_distance = d;
-            let t = s.fraction(Field::DetailDistance);
-            s.detail_distance = 5;
-            s.set_fraction(Field::DetailDistance, t);
-            assert_eq!(s.detail_distance, d);
+        let value: serde_json::Value = serde_json::from_str(text)?;
+        let missing_sim = value
+            .as_object()
+            .is_some_and(|map| !map.contains_key("simulation_distance"));
+        let mut settings: Settings = serde_json::from_value(value)?;
+        if missing_sim {
+            settings.simulation_distance = default_sim_distance(settings.render_distance);
         }
-        let s = Settings::from_json(r#"{"detail_distance": 99}"#).unwrap();
-        assert_eq!(s.detail_distance, 64);
-        assert_eq!(Settings::from_json("{}").unwrap().detail_distance, 10);
-        assert_eq!(s.value_text(Field::DetailDistance), "64 区块");
-    }
-}
-
-#[cfg(test)]
-mod fps_cap_tests {
-    use super::*;
-
-    #[test]
-    fn cap_slider_round_trips_every_step_and_bad_values_fall_back() {
-        for cap in FPS_CAPS {
-            let mut s = Settings {
-                fps_cap: cap,
-                ..Settings::default()
-            };
-            let t = s.fraction(Field::FpsCap);
-            s.fps_cap = 1;
-            s.set_fraction(Field::FpsCap, t);
-            assert_eq!(s.fps_cap, cap);
-        }
-        let bad = Settings {
-            fps_cap: 77,
-            ..Settings::default()
-        }
-        .clamped();
-        assert_eq!(bad.fps_cap, 0);
+        Ok(settings.clamped())
     }
 }

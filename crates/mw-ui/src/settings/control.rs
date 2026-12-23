@@ -2,8 +2,8 @@
 
 use super::audio::SoundChannel;
 use super::{
-    BlockPack, Field, GroundCover, ParticleDensity, Settings, ShaderTier, FPS_CAPS, MAX_THREADS,
-    MAX_VIEW_CHUNKS,
+    sim_distance_bounds, BlockPack, Field, GroundCover, ParticleDensity, Settings, ShaderTier,
+    FPS_CAPS, MAX_THREADS, MAX_VIEW_CHUNKS,
 };
 use crate::keybinds::accessibility::HoldMode;
 
@@ -34,6 +34,22 @@ fn view_fraction(v: u32) -> f32 {
 
 fn view_at(t: f32) -> u32 {
     (2.0 + t * VIEW_SPAN).round() as u32
+}
+
+fn sim_fraction(v: u32, render_distance: u32) -> f32 {
+    let (lo, hi) = sim_distance_bounds(render_distance);
+    if hi <= lo {
+        return 1.0;
+    }
+    ((v.clamp(lo, hi) - lo) as f32 / (hi - lo) as f32).clamp(0.0, 1.0)
+}
+
+fn sim_at(t: f32, render_distance: u32) -> u32 {
+    let (lo, hi) = sim_distance_bounds(render_distance);
+    if hi <= lo {
+        return hi;
+    }
+    (lo as f32 + t * (hi - lo) as f32).round() as u32
 }
 
 /// 线程滑块的右端：至少 64，逻辑核更多的机器按核数。
@@ -138,6 +154,9 @@ impl Settings {
         match f {
             Field::RenderDistance => view_fraction(self.render_distance),
             Field::DetailDistance => view_fraction(self.detail_distance),
+            Field::SimulationDistance => {
+                sim_fraction(self.simulation_distance, self.render_distance)
+            }
             Field::Fov => (self.fov - 50.0) / 60.0,
             Field::Sensitivity => (self.sensitivity - 0.1) / 2.9,
             Field::GuiScale => self.gui_scale.round().clamp(0.0, 3.0) / 3.0,
@@ -206,8 +225,15 @@ impl Settings {
             return;
         }
         match f {
-            Field::RenderDistance => self.render_distance = view_at(t),
+            Field::RenderDistance => {
+                self.render_distance = view_at(t);
+                let (lo, hi) = sim_distance_bounds(self.render_distance);
+                self.simulation_distance = self.simulation_distance.clamp(lo, hi);
+            }
             Field::DetailDistance => self.detail_distance = view_at(t),
+            Field::SimulationDistance => {
+                self.simulation_distance = sim_at(t, self.render_distance);
+            }
             Field::Fov => self.fov = (50.0 + t * 60.0).round(),
             Field::Sensitivity => self.sensitivity = ((0.1 + t * 2.9) * 20.0).round() / 20.0,
             // 四档：自动、1×、2×、3×。

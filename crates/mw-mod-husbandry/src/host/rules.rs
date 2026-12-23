@@ -184,14 +184,30 @@ impl HusbandryHost {
         time: Interval,
         host: &mut dyn PastureHost,
     ) -> bool {
+        self.step_in(now, events, time, host, &|_| true)
+    }
+
+    /// 仅推进满足 `active` 的区块内的牧场与野生牲畜生成；范围外保留脏标记，重新进入后继续。
+    pub fn step_in(
+        &mut self,
+        now: u64,
+        events: &[WorldEvent],
+        time: Interval,
+        host: &mut dyn PastureHost,
+        active: &dyn Fn(ChunkPos) -> bool,
+    ) -> bool {
         for ev in events {
             if let WorldEvent::ChunkLoaded(chunk) = *ev {
                 self.dirty.insert(chunk);
             }
         }
-        self.sys.populate_herds(&self.dirty, host);
+        let active_dirty: BTreeSet<ChunkPos> =
+            self.dirty.iter().copied().filter(|&c| active(c)).collect();
+        if !active_dirty.is_empty() {
+            self.sys.populate_herds(&active_dirty, host);
+        }
         self.sys.pasture_mut().bind(now, &*host);
-        if time.to == time.from && self.dirty.is_empty() {
+        if time.to == time.from && active_dirty.is_empty() {
             return false;
         }
         let keys: Vec<PenPos> = self
@@ -201,10 +217,11 @@ impl HusbandryHost {
             .keys()
             .copied()
             .filter(|p| {
-                self.dirty.contains(&chunk_of(*p)) || (time.to > time.from && host.loaded(*p))
+                let c = chunk_of(*p);
+                active(c) && (active_dirty.contains(&c) || (time.to > time.from && host.loaded(*p)))
             })
             .collect();
-        self.dirty.clear();
+        self.dirty.retain(|&c| !active(c));
         for pos in keys {
             self.sys.pasture_mut().advance_pen(pos, now, host);
         }

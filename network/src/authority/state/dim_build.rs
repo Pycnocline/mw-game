@@ -5,7 +5,7 @@ use super::{AuthorityState, TerrainModule};
 use crate::authority::chests::ChestHost;
 use crate::authority::service::loader::Loader;
 use crate::authority::wildlife::Wildlife;
-use anyhow::{anyhow, Result};
+use anyhow::{anyhow, Context, Result};
 use mw_runtime::{ModuleSet, WorldConfig};
 use mw_save::{DirStore, StateStore, WorldMeta};
 use mw_world::ChunkPos;
@@ -82,6 +82,7 @@ fn build_slot(
     let drop_field =
         crate::authority::drop_field::ServerDropField::with_table(Arc::clone(&st.block_table));
     let space_drops = crate::authority::drop_space::ServerSpaceDrops::default();
+    let drop_sim_gate = mw_mod_drops::SimGate::new();
     let mut set = ModuleSet::new();
     set.add(TerrainModule::new((*st.blocks).clone(), BTreeMap::new()));
     // 玩法包与主维度同一份装配计划：每个维度的世界里各有一份玩法域状态。
@@ -94,6 +95,7 @@ fn build_slot(
             None,
             Arc::new(drop_field.clone()),
             Arc::new(space_drops.clone()),
+            drop_sim_gate.clone(),
         );
     }
     if let Some(plan) = &plan {
@@ -161,7 +163,7 @@ fn build_slot(
         })?,
         None => None,
     };
-    Ok(DimSlot::new(
+    let mut slot = DimSlot::new(
         world,
         Arc::new(RwLock::new(BTreeMap::new())),
         chests,
@@ -169,5 +171,18 @@ fn build_slot(
         (circuit, decks, load_tickets),
         factory,
         (drop_field, space_drops),
-    ))
+    );
+    slot.drop_sim_gate = drop_sim_gate;
+    Ok(slot)
+}
+
+/// 按需打开区块生成加载器；自 `build.rs` 拆出以控制单文件规模。
+pub(super) fn loader<'a>(
+    slot: &'a mut Option<Loader>,
+    dir: &std::path::Path,
+) -> Result<&'a Loader> {
+    if slot.is_none() {
+        *slot = Some(Loader::open(dir.to_path_buf())?);
+    }
+    slot.as_ref().context("missing chunk loader")
 }

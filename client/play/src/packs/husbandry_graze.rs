@@ -48,10 +48,16 @@ impl Grazing {
             })
         };
         let seed = ctx.seed as u64;
+        let sim = ctx.sim_range;
         let moves: Vec<(u64, ActorPose)> = ctx
             .actors
             .active()
             .filter_map(|r| {
+                let c = r.pose.chunk();
+                if sim.is_some_and(|range| !range.contains(mw_world::ChunkPos::new(c.x, c.y, c.z)))
+                {
+                    return None;
+                }
                 let kind = ctx.actors.kind_name(r.kind)?;
                 let (half_width_mm, speed_mm_s) = walker(kind)?;
                 let who = Wanderer {

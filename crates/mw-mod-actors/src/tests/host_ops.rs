@@ -120,6 +120,7 @@ fn advance_skips_passive_velocity_integration_for_combat_mobs() {
         Op::Advance {
             until_ms: 1_000,
             loaded_regions: vec![mw_runtime::ChunkPos { x: 0, y: 0, z: 0 }],
+            sim_regions: None,
         },
     )
     .unwrap();

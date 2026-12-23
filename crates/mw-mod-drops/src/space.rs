@@ -3,6 +3,7 @@
 //! 让 `mw-mod-drops` 在不依赖 `mw-space` / `mw-space-store` 的前提下，
 //! 由宿主按 `(dim, space, frame)` 与游戏毫秒提供对应舱内体素碰撞面与参考系环境。
 
+use crate::motion::SimGate;
 use crate::system::DropsSystem;
 use crate::{install, DROPS_ID};
 use mw_drops::{DropEnv, DropLocation, Field};
@@ -41,6 +42,7 @@ pub struct HostDrops {
     legacy: Option<Vec<u8>>,
     field: Option<Arc<dyn Field + Send + Sync>>,
     resolver: Option<Arc<dyn SpaceResolver>>,
+    sim_gate: Option<SimGate>,
 }
 
 impl HostDrops {
@@ -51,6 +53,7 @@ impl HostDrops {
             legacy,
             field: None,
             resolver: None,
+            sim_gate: None,
         }
     }
 
@@ -63,6 +66,12 @@ impl HostDrops {
     /// 接入附着空间（大环/载具/船舱）碰撞场与参考系环境解析器。
     pub fn with_space_resolver(mut self, resolver: Arc<dyn SpaceResolver>) -> Self {
         self.resolver = Some(resolver);
+        self
+    }
+
+    /// 接入外部共享的模拟距离门控。
+    pub fn with_sim_gate(mut self, gate: SimGate) -> Self {
+        self.sim_gate = Some(gate);
         self
     }
 }
@@ -80,6 +89,9 @@ impl Module for HostDrops {
         }
         if let Some(resolver) = &self.resolver {
             drops.set_space_resolver(Arc::clone(resolver));
+        }
+        if let Some(gate) = &self.sim_gate {
+            drops.set_sim_gate(gate.clone());
         }
         if let Some(bytes) = &self.legacy {
             drops.load_legacy(bytes).map_err(BuildError::Invalid)?;

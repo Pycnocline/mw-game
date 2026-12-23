@@ -6,6 +6,7 @@ use crate::{
     MAX_FLUID_STEPS, SUPPORT_BUDGET,
 };
 use mw_world::BlockId;
+use std::collections::BTreeSet;
 
 /// 一次推进给地形域的拟议。物理自己不写格子。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -57,11 +58,29 @@ impl PhysicsState {
     /// 一次调用至多 4 个流体步和 3 个下落步。排在最前的一类步数用尽即结束本轮，
     /// 其后的步不得越过它，欠时和队列留给下一轮。同样的输入无论怎样分段，追到同一时刻结果一致。
     pub fn advance(&mut self, view: &dyn PhysicsRead, until_ms: u64) -> Proposed {
+        self.advance_in(view, until_ms, None)
+    }
+
+    /// 仅结算位于 `active_chunks`（为 `None` 时结算全部）内的待查项；
+    /// 范围外已加载区块的待查项留在原队列中不丢弃，重新进入后继续推进。
+    pub fn advance_in(
+        &mut self,
+        view: &dyn PhysicsRead,
+        until_ms: u64,
+        active_chunks: Option<&BTreeSet<Pos>>,
+    ) -> Proposed {
         let mut cells = Cells::new(view);
         let mut broke = Vec::new();
         let mut decayed = Vec::new();
         let mut loose = Vec::new();
-        self.run(&mut cells, until_ms, &mut broke, &mut decayed, &mut loose);
+        self.run_in(
+            &mut cells,
+            until_ms,
+            active_chunks,
+            &mut broke,
+            &mut decayed,
+            &mut loose,
+        );
         self.proposed(cells, broke, decayed, loose)
     }
 
@@ -70,6 +89,18 @@ impl PhysicsState {
         &mut self,
         cells: &mut Cells,
         until_ms: u64,
+        broke: &mut Vec<(Pos, BlockId)>,
+        decayed: &mut Vec<(Pos, BlockId)>,
+        loose: &mut Vec<Vec<(Pos, BlockId)>>,
+    ) {
+        self.run_in(cells, until_ms, None, broke, decayed, loose);
+    }
+
+    pub(crate) fn run_in(
+        &mut self,
+        cells: &mut Cells,
+        until_ms: u64,
+        active_chunks: Option<&BTreeSet<Pos>>,
         broke: &mut Vec<(Pos, BlockId)>,
         decayed: &mut Vec<(Pos, BlockId)>,
         loose: &mut Vec<Vec<(Pos, BlockId)>>,
@@ -83,10 +114,12 @@ impl PhysicsState {
                 }
                 nf += 1;
                 self.fluid_steps += 1;
-                let changed = self.fluid.step(cells, self.fluid_steps, FLUID_BUDGET);
+                let changed =
+                    self.fluid
+                        .step_in(cells, self.fluid_steps, FLUID_BUDGET, active_chunks);
                 self.observe(cells, &changed);
                 // 灌进去的是源，本身不必再查；只有碰到别类流体的格子交给流动规则。
-                for p in self.flood.step(cells, self.fluid_steps) {
+                for p in self.flood.step_in(cells, self.fluid_steps, active_chunks) {
                     self.fluid.notify(cells, p, self.fluid_steps);
                 }
             } else {
@@ -95,11 +128,14 @@ impl PhysicsState {
                 }
                 ng += 1;
                 self.fall_steps += 1;
-                let out = self.fall.step(cells, GRAVITY_BUDGET, SUPPORT_BUDGET);
+                let out = self
+                    .fall
+                    .step_in(cells, GRAVITY_BUDGET, SUPPORT_BUDGET, active_chunks);
                 broke.extend(out.broke);
                 loose.extend(out.loose);
                 let (leaf_changed, leaf_decayed) =
-                    self.leaves.step(cells, self.fall_steps, crate::LEAF_BUDGET);
+                    self.leaves
+                        .step_in(cells, self.fall_steps, crate::LEAF_BUDGET, active_chunks);
                 decayed.extend(leaf_decayed);
                 self.observe(cells, &out.changed);
                 self.observe(cells, &leaf_changed);

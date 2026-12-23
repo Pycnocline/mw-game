@@ -233,7 +233,10 @@ impl Frame<'_> {
             world: self.streamer.world(),
             reg: self.registry,
         };
-        let proposed = ph.state.advance(&view, to);
+        let active_chunks = self
+            .sim_range
+            .map(|range| range.active_pos_set(self.streamer.world().loaded()));
+        let proposed = ph.state.advance_in(&view, to, active_chunks.as_ref());
         ph.loose.extend(proposed.loose);
         let mut stage = TerrainStage::default();
         for &(p, b) in &proposed.sets {

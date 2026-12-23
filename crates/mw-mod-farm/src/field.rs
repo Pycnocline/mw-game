@@ -82,9 +82,13 @@ impl FarmSystem {
             None => self.watered,
         }
     }
-    pub(super) fn grow(&mut self, now: u64) {
+    pub(super) fn grow_in(&mut self, now: u64, dt_ms: u64, active: Option<&dyn Fn(Pos) -> bool>) {
         let site = self.site.clone();
         for (&pos, bed) in &mut self.plots {
+            if active.is_some_and(|keep| !keep(pos)) {
+                bed.plot.defer_by(dt_ms);
+                continue;
+            }
             if site.as_ref().is_some_and(|s| !s.ready(pos)) {
                 continue;
             }
@@ -118,11 +122,20 @@ impl FarmSystem {
             );
         }
     }
-    pub(super) fn cross(&mut self, now: u64) {
+    pub(super) fn cross_in(&mut self, now: u64, dt_ms: u64, active: Option<&dyn Fn(Pos) -> bool>) {
+        if dt_ms > 0 {
+            if let Some(keep) = active {
+                for (&pos, due) in &mut self.sticks {
+                    if !keep(pos) {
+                        *due = due.saturating_add(dt_ms);
+                    }
+                }
+            }
+        }
         let due: Vec<_> = self
             .sticks
             .iter()
-            .filter(|(_, t)| **t <= now)
+            .filter(|(&pos, t)| **t <= now && active.is_none_or(|keep| keep(pos)))
             .map(|(&k, _)| k)
             .collect();
         for pos in due {

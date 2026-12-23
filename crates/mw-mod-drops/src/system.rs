@@ -1,32 +1,13 @@
 //! 世界掉落物运行时系统：物理沉降、堆叠合并、玩家拾取与拾取事件。
 
-use crate::space::{SpaceResolver, VoidAirField};
-use crate::{
-    codec, commands, DropCollected, DropEnv, DropLocation, DropView, DropsSnapshot, DROPS_ID,
-};
+use crate::motion::SimGate;
+use crate::space::SpaceResolver;
+use crate::{codec, commands, DropCollected, DropLocation, DropView, DropsSnapshot, DROPS_ID};
 use mw_drops::{Drops, Field};
 use mw_items::ItemRegistry;
 use mw_runtime::{Context, Stage, System, Wake};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::sync::Arc;
-
-struct FlatField {
-    ground_y: i32,
-}
-
-impl Field for FlatField {
-    fn solid(&self, cell: [i32; 3]) -> bool {
-        cell[1] <= self.ground_y
-    }
-
-    fn wet(&self, _cell: [i32; 3]) -> bool {
-        false
-    }
-
-    fn flow(&self, _cell: [i32; 3]) -> [f32; 2] {
-        [0.0; 2]
-    }
-}
 
 /// 管理世界掉落物重力沉降、同种合并与玩家靠近拾取的运行时系统。
 pub struct DropsSystem {
@@ -42,6 +23,7 @@ pub struct DropsSystem {
     pub(crate) items: Option<Arc<ItemRegistry>>,
     pub(crate) field: Option<Arc<dyn Field + Send + Sync>>,
     pub(crate) space_resolver: Option<Arc<dyn SpaceResolver>>,
+    pub(crate) sim_gate: Option<SimGate>,
     pub(crate) rev: u64,
 }
 
@@ -67,6 +49,7 @@ impl DropsSystem {
             items: None,
             field: None,
             space_resolver: None,
+            sim_gate: None,
             rev: 0,
         }
     }
@@ -85,53 +68,6 @@ impl DropsSystem {
 
     pub(crate) fn item_sum(&self) -> u64 {
         self.drops.iter().map(|d| u64::from(d.count)).sum()
-    }
-
-    /// 物理步统一对齐决策 0011 有理 120 Hz（6 步 = 50 ms），与玩法包安装与否无关。
-    fn motion(&mut self, from_ms: u64, to_ms: u64) {
-        if self.drops.is_empty() || to_ms <= from_ms {
-            return;
-        }
-        let frame = |ms| u128::from(ms) * 3 / 25;
-        let (f0, f1) = (frame(from_ms), frame(to_ms));
-        let steps = f1 - f0;
-        let dt = 1.0 / 120.0;
-        let flat = FlatField {
-            ground_y: self.ground_y,
-        };
-        let overworld_field: &dyn Field = self.field.as_deref().unwrap_or(&flat);
-        let (items, fallback) = (self.items.as_deref(), self.max_stack);
-        let limit = |item: u32| match items {
-            Some(r) if (item as usize) < r.len() => r.max_stack(mw_items::ItemId(item)),
-            _ => fallback,
-        };
-        let env = DropEnv::overworld(self.drops.params.gravity, self.drops.params.terminal);
-        let locs: BTreeSet<DropLocation> = self
-            .drops
-            .iter()
-            .map(|d| self.drops.location_of(d.id))
-            .collect();
-        let zero_env = DropEnv::vacuum(mw_drops::FrameSample::stationary(0, [0.0; 3]));
-        let void_air = VoidAirField;
-        for step in 0..steps {
-            let step_ms = ((f0 + step + 1) * 25).div_ceil(3) as u64;
-            for loc in &locs {
-                if loc.is_overworld() {
-                    self.drops.tick_in(loc, dt, &env, overworld_field, &limit);
-                } else if let Some((field, senv)) = self
-                    .space_resolver
-                    .as_ref()
-                    .and_then(|r| r.resolve(loc, step_ms))
-                {
-                    self.drops.tick_in(loc, dt, &senv, field.as_ref(), &limit);
-                } else {
-                    self.drops.tick_in(loc, dt, &zero_env, &void_air, &limit);
-                }
-            }
-            if self.drops.is_empty() {
-                break;
-            }
-        }
     }
 
     /// 将掉落物推进到当前游戏毫秒（可位于两个世界刻中间）。不推进其他系统。

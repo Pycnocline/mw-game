@@ -33,6 +33,7 @@ impl AuthorityState {
     /// 把农耕推进到世界时钟。没有农田或没有接线时什么都不做。
     pub(in crate::authority) fn step_farm(&mut self) -> Result<()> {
         let now = self.world.now_ms();
+        let sim = self.sim_range();
         let Some(farm) = self.farm.as_mut() else {
             return Ok(());
         };
@@ -78,7 +79,9 @@ impl AuthorityState {
             to: now.max(farm.last_ms),
         };
         let env_seed = farm.seed;
-        let stepped = host.step(&grid, env, &events, time);
+        let stepped = host.step_in(&grid, env, &events, time, &|c| {
+            sim.as_ref().is_none_or(|range| range.contains(c))
+        });
         farm.last_ms = time.to;
         // 只改仍是作物方块且阶段不同的格子，作物被别的方块替换后迟到的阶段不能盖掉它。
         let mut edits = Vec::new();

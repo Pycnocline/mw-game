@@ -462,6 +462,7 @@ settings.view.heavy = 视距超过 32：远处要加载几分钟，内存约 1 G
 settings.view.ai = A模型固定以 50% 渲染，暂不支持锐化和插帧
 settings.view.blurry = 渲染比例低于 100% 且没开超分，画面会发糊
 settings.field.detail_distance = 细节距离
+settings.field.simulation_distance = 模拟距离
 settings.field.fov = 视野
 settings.field.sensitivity = 鼠标灵敏度
 settings.field.gui_scale = 界面缩放

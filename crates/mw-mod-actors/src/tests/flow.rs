@@ -23,6 +23,7 @@ fn advance(s: &mut ActorsState, until: u64, loaded: Vec<mw_runtime::ChunkPos>) {
         Op::Advance {
             until_ms: until,
             loaded_regions: loaded,
+            sim_regions: None,
         },
     )
     .unwrap();
@@ -107,6 +108,7 @@ fn spawn_ids_are_deterministic_and_never_reused() {
     let back = Op::Advance {
         until_ms: 0,
         loaded_regions: vec![],
+        sim_regions: None,
     };
     advance(&mut a, 10, vec![]);
     assert!(matches!(run(&mut a, back), Err(Reject::Invalid(_))));
@@ -152,4 +154,43 @@ fn stale_pin_is_rejected_and_events_queue() {
     assert_eq!(s.pending_events(), 0);
     let empty = ActorsStage::default();
     assert!(empty.is_empty());
+}
+
+#[test]
+fn outside_sim_regions_keeps_permanent_and_ephemeral_visible_and_stationary() {
+    let mut s = state();
+    spawn(&mut s, "base:cow", [160_000, 0, 0]);
+    spawn(&mut s, "base:moth", [160_000, 0, 0]);
+    let far = chunk(10, 0);
+    let near = chunk(0, 0);
+    let before: Vec<_> = s.book.active().copied().collect();
+    run(
+        &mut s,
+        Op::Advance {
+            until_ms: 10_000,
+            loaded_regions: vec![near, far],
+            sim_regions: Some(vec![near]),
+        },
+    )
+    .unwrap();
+    let evs = s.take_events();
+    assert!(!evs.iter().any(|e| matches!(e, ActorEvent::Removed { .. })));
+    assert_eq!((s.book.len(), s.book.parked_len()), (2, 0));
+    let after: Vec<_> = s.book.active().copied().collect();
+    assert_eq!(after, before);
+    // 重新进入模拟范围后继续正常推进。
+    run(
+        &mut s,
+        Op::Advance {
+            until_ms: 15_000,
+            loaded_regions: vec![near, far],
+            sim_regions: Some(vec![near, far]),
+        },
+    )
+    .unwrap();
+    assert_eq!(s.book.len(), 2);
+    assert!(s
+        .book
+        .active()
+        .any(|r| r.pose.pos_mm != before[0].pose.pos_mm));
 }

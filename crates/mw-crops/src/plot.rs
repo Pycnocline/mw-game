@@ -148,6 +148,13 @@ impl Plot {
         }
     }
 
+    /// 冻结时把当前生长或重试时刻后移 `dt_ms`，不推进阶段也不丢剩余进度。
+    pub fn defer_by(&mut self, dt_ms: u64) {
+        if dt_ms > 0 && !matches!(self.growth.phase, Phase::Ripe | Phase::Beyond) {
+            self.growth.at = self.growth.at.saturating_add(dt_ms);
+        }
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn step_to(
         &mut self,

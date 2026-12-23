@@ -17,6 +17,22 @@ pub(crate) fn run(state: &mut ActorsState, op: Op) -> Result<Vec<ActorEvent>, Re
     Ok(events)
 }
 
+/// 收集活跃个体所在的区块；给定 `sim` 时仅保留落在有效模拟范围内的区块。
+pub(crate) fn collect_regions(
+    state: &ActorsState,
+    sim: Option<&mw_world::sim_range::SimRange>,
+) -> Vec<mw_runtime::ChunkPos> {
+    let mut regions: Vec<mw_runtime::ChunkPos> = state
+        .book()
+        .active()
+        .map(|r| r.pose.chunk())
+        .filter(|c| sim.is_none_or(|range| range.contains(mw_world::ChunkPos::new(c.x, c.y, c.z))))
+        .collect();
+    regions.sort_unstable();
+    regions.dedup();
+    regions
+}
+
 /// 把事件还原成增量。生成与移动的记录取提交后的台账，同批里先生成再移动的个体两条都带终点位姿。
 pub(crate) fn deltas(state: &ActorsState, events: &[ActorEvent]) -> Vec<ActorDelta> {
     events

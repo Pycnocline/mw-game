@@ -76,10 +76,20 @@ pub(super) fn advance(
     ground: &ServerGround<'_>,
     players: &[(PlayerId, [f32; 3])],
     (now, dt): (u64, u64),
+    sim: Option<&mw_world::sim_range::SimRange>,
 ) -> Vec<(PlayerId, String)> {
     let live = wildlife.live_ids();
     owners.retain(|id, _| live.contains(id));
-    let hounds = wildlife.active_of(HOUND_KIND);
+    let hounds: Vec<_> = wildlife
+        .active_of(HOUND_KIND)
+        .into_iter()
+        .filter(|(_, pose)| {
+            sim.is_none_or(|range| {
+                let c = pose.chunk();
+                range.contains_arr([c.x, c.y, c.z])
+            })
+        })
+        .collect();
     let mut told = Vec::new();
     for &(player, feet) in players {
         let mine: Vec<_> = hounds

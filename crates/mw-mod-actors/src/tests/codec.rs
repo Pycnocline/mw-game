@@ -89,6 +89,7 @@ fn system_save_restore_and_snapshot() {
         Op::Advance {
             until_ms: 8_000,
             loaded_regions: vec![chunk(0, 0)],
+            sim_regions: None,
         },
     )
     .unwrap();

@@ -58,6 +58,7 @@ impl DropsSystem {
             items: self.items.clone(),
             field: self.field.clone(),
             space_resolver: self.space_resolver.clone(),
+            sim_gate: self.sim_gate.clone(),
             fixed: self.fixed,
             ground_y: self.ground_y,
             max_stack: self.max_stack,

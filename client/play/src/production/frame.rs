@@ -20,6 +20,8 @@ pub(crate) struct Frame<'a> {
     pub terrain_events: &'a [WorldEvent],
     pub dt: f32,
     pub eye: glam::Vec3,
+    /// 当前帧的有效模拟距离范围；`None` 表示不限制（如停放维度追赶）。
+    pub sim_range: Option<&'a mw_world::sim_range::SimRange>,
     /// 玩家在每个够得着的附着空间里的位置。
     pub decks: Vec<crate::spaces::DeckFeet>,
     #[cfg_attr(not(feature = "vault"), allow(dead_code))]

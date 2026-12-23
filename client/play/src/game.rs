@@ -36,6 +36,8 @@ pub struct VoxelGame {
     pub(crate) slots: Arc<TextureSlots>,
     pub(crate) models: Models,
     pub(crate) remote_life: Option<crate::remote_life::RemoteLife>,
+    pub(crate) simulation_distance: Option<u32>,
+    pub(crate) remote_sim_cap: Option<u32>,
     pub(crate) look: crate::look_extra::LookRegistry,
     pub(crate) bindings: Bindings,
     pub(crate) terrain_end: u32,

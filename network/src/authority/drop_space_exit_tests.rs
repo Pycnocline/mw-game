@@ -49,6 +49,7 @@ fn make_state(floor_y: i32) -> AuthorityState {
         None,
         Arc::new(field.clone()),
         Arc::new(space_drops.clone()),
+        mw_mod_drops::SimGate::default(),
     );
     let world = set
         .build(WorldConfig {

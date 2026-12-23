@@ -15,6 +15,7 @@ mod limits;
 pub use limits::WildlifeLimits;
 mod pasture;
 mod physics;
+mod physics_drops;
 mod physics_view;
 pub(super) use physics_view::PhysicsBlocks;
 mod residency;
@@ -30,15 +31,18 @@ mod tests_crew;
 mod tests_domain;
 #[cfg(test)]
 mod tests_physics;
+#[cfg(test)]
+mod tests_sim;
+mod tick;
 mod vehicles;
 pub(super) mod village;
 mod wire;
 
 use super::AuthorityGrants;
-use anyhow::{anyhow, ensure, Context, Result};
-use domain::{deltas, read_actor_group, run_actors, run_env};
+use anyhow::{anyhow, ensure, Result};
+use domain::{deltas, read_actor_group, run_actors};
 use mw_mod_actors::{decode_group, encode_group, ActorsRead, ActorsState, Op as ActorOp};
-use mw_mod_environment::{EnvironmentState, Op as EnvOp};
+use mw_mod_environment::EnvironmentState;
 use mw_runtime::{ActorDelta, ActorSpec, Residency, StateStore};
 use mw_save::ENVIRONMENT_DOMAIN;
 use mw_wire::EnvironmentSync;
@@ -220,67 +224,5 @@ impl Wildlife {
         let changes = deltas(&self.actors, &events);
         self.streams.publish(self.actors.book(), &changes);
         changes
-    }
-
-    pub(super) fn tick(&mut self, dt: u64) -> Result<()> {
-        let sim_ms = self
-            .env
-            .env()
-            .sim_ms()
-            .checked_add(dt)
-            .context("weather clock exhausted")?;
-        let clock = self
-            .actors
-            .clock_ms()
-            .checked_add(dt)
-            .context("actor clock exhausted")?;
-        run_env(&mut self.env, EnvOp::Advance { until_ms: sim_ms })
-            .map_err(|e| anyhow!("environment advance {e}"))?;
-        self.refresh_environment();
-        let loaded = self.loaded.iter().copied().map(runtime_chunk).collect();
-        let moved = self.run_actor_op(ActorOp::Advance {
-            until_ms: clock,
-            loaded_regions: loaded,
-        });
-        // 离开已装载区块的生物按常驻策略停放。旧区块有移除事件，未装载目的地不可读。
-        let outside: BTreeSet<_> = moved
-            .iter()
-            .filter_map(|d| match d {
-                ActorDelta::Moved { pose, .. } => Some(wire::chunk(pose.pos_mm)),
-                _ => None,
-            })
-            .filter(|p| !self.loaded.contains(p))
-            .collect();
-        for pos in outside {
-            self.unload(pos);
-        }
-        self.tend_villagers();
-        Ok(())
-    }
-
-    pub(super) fn reply(&mut self, grants: &AuthorityGrants, query: Query) -> Result<Vec<u8>> {
-        let (player, _) = grants
-            .authorize_any(&query.ticket)
-            .context("invalid ticket")?;
-        if query.body.is_empty() {
-            return mw_wire::seal_environment(mw_wire::WIRE_VERSION, &self.sync)
-                .map_err(|e| anyhow!("environment frame {e:?}"));
-        }
-        if query.body == b"V" {
-            return Ok(self.village.seen_by(player.0).encode());
-        }
-        if query.body == b"H" {
-            return self.encode_hurt_seqs(player, grants);
-        }
-        if query.body == b"D" {
-            return Ok(self.deaths.encode_visible(|pos| {
-                self.loaded.contains(&pos) && grants.subscription(player, pos).is_some()
-            }));
-        }
-        self.streams.reply(player, &query.body, |pos| {
-            grants
-                .subscription(player, pos)
-                .filter(|_| self.loaded.contains(&pos))
-        })
     }
 }

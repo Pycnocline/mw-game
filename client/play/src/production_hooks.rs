@@ -121,11 +121,14 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
             return active;
         }
         p.base.loose.step(
-            f.streamer.world(),
-            f.registry,
-            f.phys_registry,
+            crate::loose_ground::Ground {
+                world: f.streamer.world(),
+                reg: f.registry,
+                physics: f.phys_registry,
+            },
             f.dt,
             f.eye,
+            f.sim_range,
             f.survival.as_mut(),
         );
         f.times.lap("loose");

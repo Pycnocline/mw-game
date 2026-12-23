@@ -6,7 +6,7 @@
 
 use crate::cells::{arr, Cells, Pos};
 use mw_world::support::supports;
-use mw_world::{support_face, BlockId, BlockPos, Face, AIR};
+use mw_world::{support_face, BlockId, BlockPos, Face, AIR, CHUNK_SIZE};
 use std::collections::{BTreeSet, VecDeque};
 
 /// 队列键：`(y, x, z)`。
@@ -128,19 +128,46 @@ impl FallQueue {
         }
     }
 
-    /// 一个下落步：先查至多 `gravity` 个重力格，再查至多 `support` 个支撑格。
-    pub(crate) fn step(&mut self, cells: &mut Cells, gravity: usize, support: usize) -> FallOut {
+    /// 一个下落步：仅处理 `active` 内的重力格与支撑格，范围外的原样留在队列中。
+    pub(crate) fn step_in(
+        &mut self,
+        cells: &mut Cells,
+        gravity: usize,
+        support: usize,
+        active: Option<&BTreeSet<Pos>>,
+    ) -> FallOut {
         let mut out = FallOut::default();
-        self.step_gravity(cells, gravity, &mut out);
-        self.step_support(cells, support, &mut out);
+        self.step_gravity(cells, gravity, active, &mut out);
+        self.step_support(cells, support, active, &mut out);
         out
     }
 
-    fn step_gravity(&mut self, cells: &mut Cells, budget: usize, out: &mut FallOut) {
+    fn pop_first_active(
+        queue: &mut BTreeSet<Key>,
+        active: Option<&BTreeSet<Pos>>,
+        skipped: &mut Vec<Key>,
+    ) -> Option<Key> {
+        while let Some(k) = queue.pop_first() {
+            if active.is_none_or(|set| set.contains(&pos_of(k).map(|c| c.div_euclid(CHUNK_SIZE)))) {
+                return Some(k);
+            }
+            skipped.push(k);
+        }
+        None
+    }
+
+    fn step_gravity(
+        &mut self,
+        cells: &mut Cells,
+        budget: usize,
+        active: Option<&BTreeSet<Pos>>,
+        out: &mut FallOut,
+    ) {
         let reg = cells.reg();
+        let mut skipped = Vec::new();
         let mut next = BTreeSet::new();
         for _ in 0..budget {
-            let Some(k) = self.gravity.pop_first() else {
+            let Some(k) = Self::pop_first_active(&mut self.gravity, active, &mut skipped) else {
                 break;
             };
             let pos = at(k);
@@ -211,12 +238,20 @@ impl FallQueue {
                 self.gravity.insert(k);
             }
         }
+        self.gravity.extend(skipped);
     }
 
-    fn step_support(&mut self, cells: &mut Cells, budget: usize, out: &mut FallOut) {
+    fn step_support(
+        &mut self,
+        cells: &mut Cells,
+        budget: usize,
+        active: Option<&BTreeSet<Pos>>,
+        out: &mut FallOut,
+    ) {
         let reg = cells.reg();
+        let mut skipped = Vec::new();
         for _ in 0..budget {
-            let Some(k) = self.support.pop_first() else {
+            let Some(k) = Self::pop_first_active(&mut self.support, active, &mut skipped) else {
                 break;
             };
             let pos = at(k);
@@ -236,5 +271,6 @@ impl FallQueue {
                 self.notice_support(pos);
             }
         }
+        self.support.extend(skipped);
     }
 }

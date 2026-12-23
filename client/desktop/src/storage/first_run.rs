@@ -9,6 +9,7 @@ pub(super) fn settings(phone: bool) -> Settings {
     if phone {
         s.render_distance = 6;
         s.detail_distance = 5;
+        s.simulation_distance = 4;
         s.shaders = ShaderTier::Low;
         s.ground_cover = GroundCover::Off;
         s.bushy_leaves = false;
@@ -28,6 +29,7 @@ mod tests {
         let phone = settings(true);
         assert_eq!(phone.shaders, ShaderTier::Low);
         assert!(phone.render_distance < Settings::default().render_distance);
+        assert_eq!(phone.simulation_distance, 4);
         let again = Settings::from_json(&serde_json::to_string(&phone).unwrap()).unwrap();
         assert_eq!(again, phone, "写进文件再读回来不能变");
     }

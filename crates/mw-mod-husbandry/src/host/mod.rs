@@ -6,6 +6,8 @@ mod data;
 mod iface;
 mod rules;
 #[cfg(test)]
+mod sim_tests;
+#[cfg(test)]
 mod tests;
 
 pub use crate::{AnimalStatus, AnimalUse};

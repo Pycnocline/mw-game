@@ -11,6 +11,8 @@ pub(crate) struct Channels {
     pub(crate) trail_rx: tokio::sync::watch::Receiver<crate::trail::Unconfirmed>,
     /// 会话建好后由后台线程放进来。
     pub(crate) traffic: Arc<std::sync::OnceLock<Arc<crate::Traffic>>>,
+    /// 握手收到的服务端模拟距离上限（0 表示尚未收到）。
+    pub(crate) sim_cap: Arc<std::sync::atomic::AtomicU8>,
 }
 
 pub(crate) fn run(
@@ -28,6 +30,7 @@ pub(crate) fn run(
         vehicle_rx,
         motion_rx,
         traffic,
+        sim_cap,
     } = channels;
     let Ok(rt) = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -40,6 +43,7 @@ pub(crate) fn run(
     };
     rt.block_on(async move {
         let mut w = Worker::over(opened, blocks, source, event_tx);
+        w.sim_cap = sim_cap;
         let _ = traffic.set(w.client.session().traffic());
         w.presence.pose = Some(pose_rx.clone());
         w.start_mover(trail_rx);

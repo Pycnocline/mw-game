@@ -185,6 +185,7 @@ pub(super) fn add_drops_with_field(
     legacy: Option<Vec<u8>>,
     field: Arc<dyn mw_mod_drops::Field + Send + Sync>,
     resolver: Arc<dyn mw_mod_drops::SpaceResolver>,
+    sim_gate: mw_mod_drops::SimGate,
 ) {
     let fixed = plan.is_some_and(|p| p.contains("machine") && p.contains("logistics"))
         && names
@@ -194,6 +195,7 @@ pub(super) fn add_drops_with_field(
     set.add(
         mw_mod_drops::HostDrops::new(fixed, legacy)
             .with_field(field)
-            .with_space_resolver(resolver),
+            .with_space_resolver(resolver)
+            .with_sim_gate(sim_gate),
     );
 }

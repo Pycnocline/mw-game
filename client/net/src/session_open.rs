@@ -43,6 +43,8 @@ impl NetSession {
         let (motions, motion_rx) = tokio::sync::watch::channel(Vec::new());
         let traffic = Arc::<OnceLock<_>>::default();
         let shared = Arc::clone(&traffic);
+        let sim_cap = Arc::new(AtomicU8::new(0));
+        let worker_sim_cap = Arc::clone(&sim_cap);
         let worker = std::thread::Builder::new()
             .name("mw-net".into())
             .spawn(move || {
@@ -59,6 +61,7 @@ impl NetSession {
                         vehicle_rx,
                         motion_rx,
                         traffic: shared,
+                        sim_cap: worker_sim_cap,
                     },
                 )
             })
@@ -77,6 +80,7 @@ impl NetSession {
             _worker: worker,
             prediction: AtomicU64::new(0),
             traffic,
+            sim_cap,
         }
     }
 }

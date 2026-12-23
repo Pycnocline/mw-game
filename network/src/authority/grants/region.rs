@@ -22,12 +22,16 @@ impl Default for ViewRadius {
 
 /// 默认开放范围，盖得住客户端默认视距 12。
 pub const DEFAULT_VIEW: [u8; 2] = [12, 6];
+/// 默认模拟距离上限（区块），不大于服务端水平视距。
+pub const DEFAULT_SIM_DISTANCE: u8 = 8;
 /// 开服者能设到的最大范围。
 pub const MAX_VIEW: [u8; 2] = [24, 8];
 
 #[derive(Clone, Debug, Default)]
 pub(super) struct Regions {
     view: ViewRadius,
+    /// 服务端显式配置的模拟距离上限；`None` 时取 `min(view[0], DEFAULT_SIM_DISTANCE)`。
+    sim_cap: Option<u8>,
     pub(super) rules: BTreeMap<PlayerId, Vec<Rule>>,
     pub(super) centers: Arc<RwLock<BTreeMap<PlayerId, Window>>>,
 }
@@ -169,7 +173,26 @@ impl AuthorityGrants {
 
     /// 设开放范围（水平、上下半径，区块），超出 [`MAX_VIEW`] 的按上限算。开服前设。
     pub fn set_view_radius(&mut self, [h, v]: [u8; 2]) {
-        self.regions.view = ViewRadius([h.clamp(1, MAX_VIEW[0]), v.clamp(1, MAX_VIEW[1])]);
+        let h = h.clamp(1, MAX_VIEW[0]);
+        self.regions.view = ViewRadius([h, v.clamp(1, MAX_VIEW[1])]);
+        if let Some(cap) = self.regions.sim_cap.as_mut() {
+            *cap = (*cap).clamp(1, h);
+        }
+    }
+
+    /// 设模拟距离上限（水平半径，区块），自动收敛到 `1..=view_radius[0]`。
+    pub fn set_sim_distance(&mut self, radius_h: u8) {
+        let view_h = self.regions.view.0[0];
+        self.regions.sim_cap = Some(radius_h.clamp(1, view_h));
+    }
+
+    /// 当前模拟距离上限（水平半径，区块），恒不大于 `view_radius[0]`。
+    pub fn sim_distance(&self) -> u8 {
+        let view_h = self.regions.view.0[0];
+        self.regions
+            .sim_cap
+            .unwrap_or_else(|| view_h.min(DEFAULT_SIM_DISTANCE))
+            .clamp(1, view_h)
     }
 
     /// 当前开放范围。进服回复会告诉客户端，客户端只要范围内的区块。
@@ -250,34 +273,5 @@ impl AuthorityGrants {
     }
 }
 
-#[test]
-fn region_round_trip_renews_only_expired_subscriptions() {
-    let mut g = AuthorityGrants::new();
-    g.set_view_radius([8, 4]);
-    let id = PlayerId(1);
-    let p = ChunkPos::new(0, 0, 0);
-    g.regions
-        .add(&["1", "read", "-32", "-4", "-8", "32", "4", "8"])
-        .unwrap();
-    let go = |x| g.track_position(id, [(x * mw_world::CHUNK_SIZE) as f32, 0., 0.]);
-    go(0);
-    let first = g.subscription(id, p).unwrap();
-    go(8);
-    assert_eq!(g.subscription(id, p), Some(first));
-    go(9);
-    assert_eq!(g.subscription(id, p), None);
-    go(0);
-    let returned = g.subscription(id, p).unwrap();
-    assert!(returned > first);
-    g.set_visible(id, p, false).unwrap();
-    go(10);
-    go(0);
-    assert_eq!(g.subscription(id, p), None);
-    let restored = g.set_visible(id, p, true).unwrap();
-    assert_eq!(g.subscription(id, p), Some(restored));
-    assert!(restored > returned);
-    g.clear_position(id);
-    assert_eq!(g.subscription(id, p), None);
-    go(0);
-    assert!(g.subscription(id, p).unwrap() > restored);
-}
+#[cfg(test)]
+mod tests;

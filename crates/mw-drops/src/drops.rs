@@ -165,21 +165,37 @@ impl Drops {
         field: &dyn Field,
         max_stack: &dyn Fn(u32) -> u32,
     ) {
+        self.tick_in_chunks(loc, dt, env, field, max_stack, &|_| true);
+    }
+
+    /// 仅推进指定空间且所在区块满足 `active` 的掉落物；范围外保持可见、不老化、不积分也不合并。
+    pub fn tick_in_chunks(
+        &mut self,
+        loc: &DropLocation,
+        dt: f32,
+        env: &DropEnv,
+        field: &dyn Field,
+        max_stack: &dyn Fn(u32) -> u32,
+        active: &dyn Fn([i32; 3]) -> bool,
+    ) {
         let p = self.params;
         let locs = &self.locs;
-        let is_target = |id: u64| match locs.get(&id) {
-            Some(l) => l.same_space(loc),
-            None => loc.is_overworld(),
+        let is_target = |d: &ItemDrop| {
+            let in_space = match locs.get(&d.id) {
+                Some(l) => l.same_space(loc),
+                None => loc.is_overworld(),
+            };
+            in_space && active(d.pos.map(|v| (v.floor() as i32).div_euclid(16)))
         };
         for d in &mut self.list {
-            if is_target(d.id) {
+            if is_target(d) {
                 d.age += dt;
                 d.delay = (d.delay - dt).max(0.0);
                 step_with_env(d, dt, field, env, p.float_speed);
             }
         }
-        self.list.retain(|d| d.age < p.lifetime);
-        self.merge(max_stack);
+        self.list.retain(|d| !is_target(d) || d.age < p.lifetime);
+        self.merge_if(max_stack, Some(loc), active);
         self.prune();
     }
 

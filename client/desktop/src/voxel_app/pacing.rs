@@ -66,6 +66,13 @@ impl Play {
         let radius = open.map_or(radius, |open| radius.min(open));
         self.present = self.gpu.set_vsync(vsync);
         self.game.set_view_distance(radius, detail);
+        self.game.set_simulation_distance(s.simulation_distance);
+        self.game.set_remote_sim_cap(
+            self.net
+                .as_ref()
+                .and_then(|net| net.server_sim_distance())
+                .map(u32::from),
+        );
         self.game.set_bushy_leaves(bushy);
         self.game.set_ground_cover(cover);
         self.particles.set_density(s.particles);

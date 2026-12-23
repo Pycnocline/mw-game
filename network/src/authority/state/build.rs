@@ -6,7 +6,7 @@ use crate::authority::{
     packs::Resolved,
     pool::prepare_world,
     publish::{build_items_with_catalog, build_publications},
-    service::{loader::Loader, AuthorityConfig},
+    service::AuthorityConfig,
     srv_cmd_parse::ServerWorldState,
     terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID},
     wildlife::Wildlife,
@@ -53,9 +53,11 @@ pub(in crate::authority) fn build_state(
         let chunk = match save.chunks.remove(pos) {
             Some(chunk) => chunk,
             // 单机存档只写改过的区块，账号开服时出生点周围多半要现生成。
-            None if cfg.grants.directory().is_some() => loader(&mut generator, &cfg.save_dir)?
-                .load(*pos)
-                .with_context(|| format!("generate spawn chunk {pos:?}"))?,
+            None if cfg.grants.directory().is_some() => {
+                dim_build::loader(&mut generator, &cfg.save_dir)?
+                    .load(*pos)
+                    .with_context(|| format!("generate spawn chunk {pos:?}"))?
+            }
             None => bail!("chunk {pos:?} is not saved"),
         };
         initial_chunks.insert(*pos, chunk);
@@ -68,6 +70,7 @@ pub(in crate::authority) fn build_state(
     drop_field.set_names(block_names.clone());
     drop_field.set_physics(Arc::clone(&physics));
     let space_drops = crate::authority::drop_space::ServerSpaceDrops::default();
+    let drop_sim_gate = mw_mod_drops::SimGate::new();
     let mut set = ModuleSet::new();
     set.add(TerrainModule::new((*blocks).clone(), initial_chunks));
     if drops_enabled {
@@ -82,6 +85,7 @@ pub(in crate::authority) fn build_state(
             legacy,
             Arc::new(drop_field.clone()),
             Arc::new(space_drops.clone()),
+            drop_sim_gate.clone(),
         );
     }
     set.with_pack_plan(packs.plan.clone());
@@ -251,6 +255,8 @@ pub(in crate::authority) fn build_state(
             decks,
             drop_field,
             space_drops,
+            drop_sim_gate,
+            forced_sim_chunks: BTreeSet::new(),
             publish_dirty: BTreeSet::new(),
             published_drops,
             published_beams: Default::default(),
@@ -281,11 +287,4 @@ pub(in crate::authority) fn build_state(
         applied_upto,
     )?;
     Ok((state, budget, packs.info, handles))
-}
-
-fn loader<'a>(slot: &'a mut Option<Loader>, dir: &std::path::Path) -> Result<&'a Loader> {
-    if slot.is_none() {
-        *slot = Some(Loader::open(dir.to_path_buf())?);
-    }
-    slot.as_ref().context("missing chunk loader")
 }

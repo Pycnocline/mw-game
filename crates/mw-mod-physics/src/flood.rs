@@ -138,8 +138,13 @@ impl Flood {
         }
     }
 
-    /// 走一个流体步，返回其中挨着别类流体、还要按流动规则再查的格子。
-    pub(crate) fn step(&mut self, cells: &mut Cells, now: u64) -> Vec<BlockPos> {
+    /// 走一个流体步，仅处理 `active` 内的待灌格，返回其中挨着别类流体、还要按流动规则再查的格子。
+    pub(crate) fn step_in(
+        &mut self,
+        cells: &mut Cells,
+        now: u64,
+        active: Option<&BTreeSet<Pos>>,
+    ) -> Vec<BlockPos> {
         let mut contacts = Vec::new();
         if self.open.is_empty() || now < self.start {
             return contacts;
@@ -150,8 +155,20 @@ impl Flood {
             return contacts;
         };
         let mut done = 0;
+        let mut skipped = Vec::new();
         while done < FLOOD_BUDGET && self.left > 0 {
-            let Some((y, x, z)) = self.open.pop_first() else {
+            let next = loop {
+                let Some(entry @ (y, x, z)) = self.open.pop_first() else {
+                    break None;
+                };
+                if active.is_none_or(|set| {
+                    set.contains(&[x, y, z].map(|c| c.div_euclid(mw_world::CHUNK_SIZE)))
+                }) {
+                    break Some(entry);
+                }
+                skipped.push(entry);
+            };
+            let Some((y, x, z)) = next else {
                 break;
             };
             let p = BlockPos::new(x, y, z);
@@ -174,6 +191,7 @@ impl Flood {
                 contacts.push(p);
             }
         }
+        self.open.extend(skipped);
         if self.left == 0 {
             self.open.clear();
         }

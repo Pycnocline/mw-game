@@ -39,23 +39,51 @@ impl Mask {
 
 impl Drops {
     pub(crate) fn merge(&mut self, max_stack: &dyn Fn(u32) -> u32) {
+        self.merge_if(max_stack, None, &|_| true);
+    }
+
+    pub(crate) fn merge_if(
+        &mut self,
+        max_stack: &dyn Fn(u32) -> u32,
+        loc: Option<&crate::DropLocation>,
+        active: &dyn Fn([i32; 3]) -> bool,
+    ) {
         let radius2 = self.params.merge_radius * self.params.merge_radius;
+        let is_active = |locs: &std::collections::BTreeMap<u64, crate::DropLocation>,
+                         d: &ItemDrop| {
+            let in_space = match loc {
+                Some(want) => match locs.get(&d.id) {
+                    Some(l) => l.same_space(want),
+                    None => want.is_overworld(),
+                },
+                None => true,
+            };
+            in_space && active(d.pos.map(|v| (v.floor() as i32).div_euclid(16)))
+        };
         let mut pages = Vec::new();
         if self.list.len() >= 2 * WIDTH && radius2 < 1.0 {
             pages.resize(self.list.len().div_ceil(WIDTH), Mask::default());
             for (j, d) in self.list.iter().enumerate() {
-                pages[j / WIDTH].add(j, d);
+                if is_active(&self.locs, d) {
+                    pages[j / WIDTH].add(j, d);
+                }
             }
         }
 
         let mut i = 0;
         while i + 1 < self.list.len() {
             let a = self.list[i];
+            if !is_active(&self.locs, &a) {
+                i += 1;
+                continue;
+            }
             let mut room = max_stack(a.item).saturating_sub(a.count);
             if pages.is_empty() {
                 let mut j = i + 1;
                 while room > 0 && j < self.list.len() {
-                    if !self.combine(i, j, radius2, &mut room) {
+                    if !is_active(&self.locs, &self.list[j])
+                        || !self.combine(i, j, radius2, &mut room)
+                    {
                         j += 1;
                     }
                 }
@@ -74,9 +102,15 @@ impl Drops {
                         if j >= self.list.len() {
                             break;
                         }
+                        if !is_active(&self.locs, &self.list[j]) {
+                            bits &= bits - 1;
+                            continue;
+                        }
                         // 尾项换入 j 后必须先在原位复查。旧位留在桶里至多多做一次精查。
                         if self.combine(i, j, radius2, &mut room) {
-                            if let Some(moved) = self.list.get(j) {
+                            if let Some(moved) =
+                                self.list.get(j).filter(|d| is_active(&self.locs, d))
+                            {
                                 page.add(j, moved);
                             }
                         } else {

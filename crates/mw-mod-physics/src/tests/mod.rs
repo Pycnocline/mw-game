@@ -9,6 +9,7 @@ mod leaves;
 mod notice;
 mod parity;
 mod schedule;
+mod sim_freeze;
 
 use crate::cells::bp;
 use crate::{PhysicsRead, Pos, Proposed};

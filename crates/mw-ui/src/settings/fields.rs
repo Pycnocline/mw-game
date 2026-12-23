@@ -7,6 +7,8 @@ pub enum Field {
     RenderDistance,
     /// 细节距离（区块）。
     DetailDistance,
+    /// 模拟距离（区块）。
+    SimulationDistance,
     /// 垂直视野（度）。
     Fov,
     /// 鼠标灵敏度。
@@ -102,9 +104,13 @@ pub enum Field {
 pub const FPS_CAPS: [u32; 9] = [30, 60, 90, 120, 144, 165, 240, 360, 0];
 
 /// 设置字段与界面标签键（语言包里的 `settings.field.*`）。
-pub const FIELDS: [(Field, &str); 48] = [
+pub const FIELDS: [(Field, &str); 49] = [
     (Field::RenderDistance, "settings.field.render_distance"),
     (Field::DetailDistance, "settings.field.detail_distance"),
+    (
+        Field::SimulationDistance,
+        "settings.field.simulation_distance",
+    ),
     (Field::Fov, "settings.field.fov"),
     (Field::Sensitivity, "settings.field.sensitivity"),
     (Field::GuiScale, "settings.field.gui_scale"),

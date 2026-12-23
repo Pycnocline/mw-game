@@ -9,6 +9,7 @@ pub(in crate::authority) struct Round<'a> {
     pub lures: &'a [[i32; 3]],
     pub now_ms: u64,
     pub dt_ms: u64,
+    pub sim: Option<&'a mw_world::sim_range::SimRange>,
 }
 
 impl super::HusbandryServer {
@@ -27,6 +28,10 @@ impl super::HusbandryServer {
         self.scares.retain(|s| !s.over(round.now_ms));
         let seed = self.land.seed;
         wildlife.drive(|id, kind, pos_mm, yaw_mdeg| {
+            let chunk = pos_mm.map(|v| v.div_euclid(16_000));
+            if round.sim.is_some_and(|range| !range.contains_arr(chunk)) {
+                return None;
+            }
             let (half_width_mm, speed_mm_s) = walker(kind)?;
             let who = Wanderer {
                 seed,

@@ -7,9 +7,12 @@ mod data;
 mod kind;
 mod light;
 mod rules;
+mod rules_actions;
 mod rules_plants;
 mod sapling;
 mod save;
+#[cfg(test)]
+mod sim_tests;
 mod site;
 #[cfg(test)]
 mod tests;

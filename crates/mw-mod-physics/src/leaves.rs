@@ -191,17 +191,23 @@ impl LeafQueue {
         }
     }
 
-    /// 执行一个下落步内的树叶枯萎检查，返回 `(改变位置, 自然枯萎的树叶)`。
-    pub(crate) fn step(
+    /// 执行一个下落步内位于 `active` 的树叶枯萎检查，返回 `(改变位置, 自然枯萎的树叶)`。
+    pub(crate) fn step_in(
         &mut self,
         cells: &mut Cells,
         fall_steps: u64,
         budget: usize,
+        active: Option<&BTreeSet<Pos>>,
     ) -> (Vec<BlockPos>, Vec<(Pos, BlockId)>) {
         let mut ready: Vec<(u64, Pos, LeafEntry)> = self
             .entries
             .iter()
-            .filter(|(_, e)| e.due_step <= fall_steps)
+            .filter(|(&p, e)| {
+                e.due_step <= fall_steps
+                    && active.is_none_or(|set| {
+                        set.contains(&p.map(|c| c.div_euclid(mw_world::CHUNK_SIZE)))
+                    })
+            })
             .map(|(&p, &e)| (e.due_step, p, e))
             .collect();
         ready.sort_unstable_by_key(|&(d, p, _)| (d, p));

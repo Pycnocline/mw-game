@@ -54,6 +54,7 @@ fn build_platform_world(plan: PackPlan, platform_y: i32) -> (AuthorityState, Ser
         None,
         Arc::new(field.clone()),
         Arc::new(space_drops.clone()),
+        mw_mod_drops::SimGate::new(),
     );
     let world = set
         .build(WorldConfig {

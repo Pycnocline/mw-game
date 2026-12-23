@@ -17,10 +17,10 @@ use crate::production::PlayState;
 use crate::saving::Saving;
 use mw_scene::voxel::slots::TextureSlots;
 use mw_stream::{ChunkStreamer, SlotMap, StreamConfig};
-use mw_world::{ChunkSource, Registry};
+use mw_world::{ChunkPos, ChunkSource, Registry};
 use mw_worldgen::dimension::{DimensionDef, DimensionId};
 use mw_worldgen::Palette;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 /// 一个维度的全部按坐标索引的运行时状态。
@@ -55,6 +55,8 @@ pub struct DimensionInstance {
     pub(crate) tickets: crate::load_tickets::PlayTickets,
     /// 指挥视角的切面。
     pub(crate) cut: crate::cutaway::Cut,
+    /// 外部强制加载区块集合（预留给加载票系统，始终参与局部模拟）。
+    pub(crate) forced_sim_chunks: BTreeSet<ChunkPos>,
 }
 
 impl DimensionInstance {
@@ -112,6 +114,7 @@ impl DimensionInstance {
             simulation: Host::Local(Box::new(simulation)),
             physics,
             actors,
+            forced_sim_chunks: Default::default(),
         })
     }
 }

@@ -27,6 +27,12 @@ impl Play {
                 }
                 SessionEvent::StateChanged(state) => self.apply_net_state(state),
                 SessionEvent::Spawn { feet } => {
+                    self.game.set_remote_sim_cap(
+                        self.net
+                            .as_ref()
+                            .and_then(|s| s.server_sim_distance())
+                            .map(u32::from),
+                    );
                     self.game.apply_remote_spawn(feet);
                     self.on_server_limits();
                 }

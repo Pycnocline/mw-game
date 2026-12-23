@@ -213,12 +213,16 @@ impl ActorsState {
         }
     }
 
-    /// 推进到帧区间末。停放期间没走的那段先跳过，不重放。
-    pub(crate) fn step_frame(&mut self, time: Interval) {
+    /// 推进到帧区间末，仅推进 `sim` 范围内的活跃生物；范围外保持可见且原地不动。
+    pub(crate) fn step_frame_in(
+        &mut self,
+        time: Interval,
+        sim: Option<&mw_world::sim_range::SimRange>,
+    ) {
         let _ = self.apply(Op::Resume {
             clock_ms: time.from,
         });
-        let ds = self.advance_to(time.to);
+        let ds = self.advance_to(time.to, sim);
         self.last_deltas.extend(ds);
     }
 
@@ -227,27 +231,27 @@ impl ActorsState {
             return Vec::new();
         }
         let until = self.domain.clock_ms().saturating_add(dt_ms);
-        self.advance_to(until)
+        self.advance_to(until, None)
     }
 
-    fn advance_to(&mut self, until_ms: u64) -> Vec<ActorDelta> {
+    fn advance_to(
+        &mut self,
+        until_ms: u64,
+        sim: Option<&mw_world::sim_range::SimRange>,
+    ) -> Vec<ActorDelta> {
         if until_ms <= self.domain.clock_ms() {
             return Vec::new();
         }
         snapshot_active_poses(&self.domain, &mut self.prev_poses);
         self.glides.settle(until_ms);
         // 活跃个体都视作已加载，区块的装卸由世界事件经停放与唤醒表达。
-        let mut loaded: Vec<ChunkPos> = self
-            .domain
-            .book()
-            .active()
-            .map(|r| r.pose.chunk())
-            .collect();
-        loaded.sort_unstable();
-        loaded.dedup();
+        let loaded = crate::actors_ops::collect_regions(&self.domain, None);
+        let sim_regions =
+            sim.map(|range| crate::actors_ops::collect_regions(&self.domain, Some(range)));
         match self.apply(Op::Advance {
             until_ms,
             loaded_regions: loaded,
+            sim_regions,
         }) {
             Ok(events) => deltas(&self.domain, &events),
             Err(_) => Vec::new(),

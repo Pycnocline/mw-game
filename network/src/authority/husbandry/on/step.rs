@@ -14,6 +14,7 @@ impl AuthorityState {
     /// 把畜牧推进到世界时钟。新装载的区块里补放野生牲畜群；散养产蛋写入掉落域。没有接线时什么都不做。
     pub(in crate::authority) fn step_husbandry(&mut self) -> Result<()> {
         let now = self.world.now_ms();
+        let sim = self.sim_range();
         let Some(pens) = self.husbandry.as_mut() else {
             return Ok(());
         };
@@ -40,7 +41,9 @@ impl AuthorityState {
             land: pens.land,
             pending_drops: Vec::new(),
         };
-        pens.host.step(time.to, &events, time, &mut world);
+        pens.host.step_in(time.to, &events, time, &mut world, &|c| {
+            sim.as_ref().is_none_or(|range| range.contains(c))
+        });
         let drops = world.pending_drops;
         pens.last_ms = time.to;
         for (pos, item, count) in drops {

@@ -40,6 +40,10 @@ impl Settings {
                 "settings.val.chunks",
                 &[("count", &self.detail_distance.to_string())],
             ),
+            Field::SimulationDistance => crate::i18n::tr_args(
+                "settings.val.chunks",
+                &[("count", &self.simulation_distance.to_string())],
+            ),
             Field::Fov => format!("{}°", self.fov),
             Field::Sensitivity => format!("{:.2}", self.sensitivity),
             Field::GuiScale if self.gui_scale <= 0.0 => crate::i18n::tr("settings.val.auto"),

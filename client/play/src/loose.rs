@@ -12,7 +12,7 @@ use glam::Vec3;
 use mw_items::{ItemRegistry, ItemStack};
 use mw_mod_drops::{DropEnv, DropLocation, DropsSystem};
 use mw_save::{load_all, save_all, Persist, StateStore};
-use mw_world::{BlockId, BlockPos, BlockRegistry, World};
+use mw_world::{BlockId, BlockPos, BlockRegistry};
 use std::sync::Arc;
 
 /// 世界里全部的掉落物，及其存档。
@@ -180,28 +180,24 @@ impl Loose {
     /// 真正的拾取不在这里：够近的掉落由动作钩子按编号发 `Pickup` 请求，经 `mw-actions` 入包。
     pub(crate) fn step(
         &mut self,
-        world: &World,
-        reg: &dyn BlockRegistry,
-        physics: &mw_physics::PhysicsRegistry,
+        ground: Ground<'_>,
         dt: f32,
         eye: Vec3,
+        sim: Option<&mw_world::sim_range::SimRange>,
         survival: Option<&mut Survival<'_>>,
     ) {
         let items = survival.as_deref().map(|s| s.items);
         let limit = |item: u32| items.map_or(64, |r| max_stack_or(r, item));
         let env = DropEnv::base_overworld();
         let overworld = DropLocation::overworld();
-        self.drops.step_in(
-            &overworld,
-            dt,
-            &env,
-            &Ground {
-                world,
-                reg,
-                physics,
-            },
-            &limit,
-        );
+        if let Some(range) = sim {
+            self.drops
+                .step_in_chunks(&overworld, dt, &env, &ground, &limit, &|c| {
+                    range.contains_arr(c)
+                });
+        } else {
+            self.drops.step_in(&overworld, dt, &env, &ground, &limit);
+        }
         if survival.is_some() {
             let body = crate::actions::body(eye);
             self.drops
