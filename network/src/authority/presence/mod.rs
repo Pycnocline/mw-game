@@ -1,5 +1,6 @@
 //! 玩家位姿由模拟线程独占。未提交首个合法位置的租约不在任何可见名单内。
 mod aboard;
+mod adopt;
 mod apply;
 mod held;
 mod lift;
@@ -10,6 +11,7 @@ mod persist;
 mod physics;
 #[cfg(test)]
 mod stand;
+pub(super) mod stats;
 mod transport;
 mod way;
 
@@ -17,6 +19,8 @@ use mw_wire::{MotionMode, MoveMeta};
 pub(in crate::authority) use persist::{
     load_all as load_saved, save_all as save_saved, SavedPresence,
 };
+pub use stats::MoveRejectCounts;
+use std::sync::Arc;
 
 use super::{
     hash_ticket, state::AuthorityState, PlayerMove, PlayerPath, PlayerPose, Presence, VisiblePlayer,
@@ -65,7 +69,11 @@ pub(super) enum Report {
 }
 
 #[derive(Default)]
-pub(super) struct Players(BTreeMap<PlayerId, Entry>, BTreeMap<PlayerId, u64>);
+pub(super) struct Players(
+    BTreeMap<PlayerId, Entry>,
+    BTreeMap<PlayerId, u64>,
+    pub(super) Arc<stats::RejectCounters>,
+);
 
 struct Entry {
     digest: [u8; 32],
@@ -85,6 +93,12 @@ struct Entry {
 }
 
 impl Players {
+    /// 读取累计的移动核对拒绝计数。
+    #[cfg(test)]
+    pub(in crate::authority) fn reject_counts(&self) -> MoveRejectCounts {
+        self.2.snapshot()
+    }
+
     /// 持有位姿租约的玩家。
     pub(in crate::authority) fn ids(&self) -> impl Iterator<Item = PlayerId> + '_ {
         self.0.keys().copied()
@@ -186,6 +200,8 @@ mod tests_limit;
 mod tests_path;
 #[cfg(test)]
 mod tests_physics;
+#[cfg(test)]
+mod tests_scenarios;
 #[cfg(test)]
 mod tests_walls;
 

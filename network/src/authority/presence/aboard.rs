@@ -3,10 +3,12 @@
 //! 客户端报格子坐标，主世界坐标由服务端按结构此刻的姿态算出，所以结构带着人走不占速度预算。
 //! 在同一个结构里走动，按格子里的真实位移限速、按格子里的方块查碰撞。上下结构时两端都换成
 //! 主世界坐标比较，眼睛经过的路线不能穿过方块，落点要容得下身体。
-use super::motion::{chunk, path_clear, Budget};
+use super::motion::{
+    chunk, clear_with_height, path_clear_with_height, Budget, CROUCH_HEIGHT, STAND_HEIGHT,
+};
 use super::physics;
 use super::way::{boxes, cell, Around, Point};
-use super::{clear, AuthorityState, Entry};
+use super::{AuthorityState, Entry};
 use crate::authority::decks::Deck;
 use crate::authority::{Aboard, PlayerPose};
 use mw_session::PlayerId;
@@ -16,6 +18,8 @@ use mw_world::BlockPos;
 
 /// 眼睛离脚底多高。换空间时眼睛的位置不变，所以拿它比较两端。
 const EYE: f64 = 1.62;
+/// 潜行时眼睛离脚底多高。
+const CROUCH_EYE: f64 = 1.27;
 /// 身体中段离脚底多高。和眼睛一起用来查人是否穿进别的坐标系里的方块。
 const WAIST: f64 = 0.9;
 /// 结构留人的范围之外再放宽多少，格。
@@ -100,16 +104,28 @@ pub(super) fn step(
             deck,
             (a, b),
             (budget, prev_vel, prev_mode, dt, &sample, free_float),
-            (ms, creative),
+            (ms, creative, proposed.crouching),
         )?,
         _ => {
-            let eye = height(&from, pose.feet, EYE);
-            let [new_eye, new_waist] = [EYE, WAIST].map(|up| height(&to, proposed.feet, up));
+            let height = if proposed.crouching {
+                CROUCH_HEIGHT
+            } else {
+                STAND_HEIGHT
+            };
+            let from_eye_h = if pose.crouching { CROUCH_EYE } else { EYE };
+            let eye_h = if proposed.crouching { CROUCH_EYE } else { EYE };
+            let eye = height_at(&from, pose.feet, from_eye_h);
+            let [new_eye, new_waist] = [eye_h, WAIST].map(|up| height_at(&to, proposed.feet, up));
             let way = std::array::from_fn(|i| (new_eye[i] - eye[i]) as f32);
             let budget = budget.switch(ms, way, creative)?;
             let fits = match &to {
-                Some((a, deck)) => path_clear(&mut |p| Some(boxes(st, deck, p)), a.feet, a.feet),
-                None => clear(st, ticket, feet, feet),
+                Some((a, deck)) => path_clear_with_height(
+                    &mut |p| Some(boxes(st, deck, p)),
+                    a.feet,
+                    a.feet,
+                    height,
+                ),
+                None => clear_with_height(st, ticket, feet, feet, height),
             };
             let around = Around::new(st, ticket, ms);
             // 身体翻了过来，眼睛没碰到东西不代表腰没有。
@@ -143,7 +159,7 @@ fn walk(
         &mw_physics::FrameSample,
         bool,
     ),
-    (ms, creative): (u64, bool),
+    (ms, creative, crouching): (u64, bool, bool),
 ) -> Option<(Budget, [f32; 3], MotionMode)> {
     let grid = &deck.placed.grid;
     let start = wide(a.feet);
@@ -157,10 +173,21 @@ fn walk(
     let down =
         st.decks.beside_seat(a.space, a.feet, 0.1) && st.decks.beside_seat(a.space, b.feet, 1.2);
     let first = if down { narrow(end) } else { a.feet };
-    let clear = path_clear(&mut |p| Some(boxes(st, deck, p)), first, narrow(end));
+    let height = if crouching {
+        CROUCH_HEIGHT
+    } else {
+        STAND_HEIGHT
+    };
+    let eye_h = if crouching { CROUCH_EYE } else { EYE };
+    let clear = path_clear_with_height(
+        &mut |p| Some(boxes(st, deck, p)),
+        first,
+        narrow(end),
+        height,
+    );
     // 结构旁边的主世界方块也挡人，不能借着结构的坐标穿过去。
     let around = Around::new(st, ticket, ms);
-    let open = [EYE, WAIST].into_iter().all(|up| {
+    let open = [eye_h, WAIST].into_iter().all(|up| {
         let [p, q] = [a, b].map(|a| {
             let [x, y, z] = wide(a.feet);
             deck.placed.point_out([x, y + up, z])
@@ -181,11 +208,13 @@ pub(super) fn beside(
     from: [f32; 3],
     to: [f32; 3],
     ms: u64,
+    crouching: bool,
 ) -> bool {
     let around = Around::new(st, ticket, ms);
+    let eye_h = if crouching { CROUCH_EYE } else { EYE };
     around.decks.is_empty()
-        || [EYE, WAIST].into_iter().all(|up| {
-            let [p, q] = [from, to].map(|feet| height(&None, feet, up));
+        || [eye_h, WAIST].into_iter().all(|up| {
+            let [p, q] = [from, to].map(|feet| height_at(&None, feet, up));
             around.passes(p, q, None)
         })
 }
@@ -222,7 +251,7 @@ fn stands(st: &AuthorityState, deck: &Deck<'_>, feet: Point) -> bool {
 }
 
 /// 脚底往上 `up` 格处在主世界的位置。
-fn height(at: &Option<(Aboard, Deck<'_>)>, feet: [f32; 3], up: f64) -> Point {
+fn height_at(at: &Option<(Aboard, Deck<'_>)>, feet: [f32; 3], up: f64) -> Point {
     let raise = |[x, y, z]: Point| [x, y + up, z];
     match at {
         Some((a, deck)) => deck.placed.point_out(raise(wide(a.feet))),

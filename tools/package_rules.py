@@ -162,6 +162,7 @@ TEST_ONLY = {
     "mw-mod-worldext": {"serde_json"},
     "mw-voyage": {"mw-world"},
     "mw-net": {"glam", "mw-items", "mw-play", "mw-player", "mw-save", "mw-scene", "mw-stream", "mw-worldgen", "tempfile"},
+    "mw-network": {"glam", "mw-player"},
     "mw-packs": {"mw-vehicle-plan"},
     "mw-pathfind": {"mw-logistics"},
     "mw-player": {"mw-ring", "mw-space"},

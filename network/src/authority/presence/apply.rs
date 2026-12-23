@@ -181,8 +181,12 @@ impl AuthorityState {
         let p = &self.presence.0[&id];
         if let Some(m) = meta {
             let sp = proposed.aboard.map(|a| a.space);
-            physics::verify_meta(self.cur_dim.as_str(), sp, ms, p.last_time_ms, p.version, m)
-                .map_err(|e| anyhow!("{e}"))?;
+            if let Err(e) =
+                physics::verify_meta(self.cur_dim.as_str(), sp, ms, p.last_time_ms, p.version, m)
+            {
+                self.presence.2.record(super::stats::RejectReason::Other);
+                return Err(anyhow!("{e}"));
+            }
         }
         let creative = self.creative(id);
         let claimed = meta.map(|m| &m.motion);
@@ -190,9 +194,12 @@ impl AuthorityState {
         let p = self.presence.0.get_mut(&id).unwrap();
         p.last_input = input;
         p.last_ms = now;
-        if let Some(step) = accepted {
-            self.adopt(id, step, ms);
-            self.settle_in(id, now);
+        match accepted {
+            Ok(step) => {
+                self.adopt(id, step, ms);
+                self.settle_in(id, now);
+            }
+            Err(reason) => self.presence.2.record(reason),
         }
         Ok(())
     }

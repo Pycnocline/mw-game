@@ -1623,6 +1623,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
+ "glam 0.29.3",
  "miniz_oxide",
  "mw-accounts",
  "mw-actions",
@@ -1667,6 +1668,7 @@ dependencies = [
  "mw-pack-host",
  "mw-packs",
  "mw-physics",
+ "mw-player",
  "mw-player-db",
  "mw-player-store",
  "mw-portmap",

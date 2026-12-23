@@ -99,6 +99,21 @@ fn riders_carry_the_deck_and_their_place_on_it() {
     let mut bad = body.clone();
     bad[23] = 7;
     assert!(PlayerMove::open(&seal(WIRE_VERSION, Kind::PlayerMove, &bad)).is_err());
+    // 位 3 表示潜行；单独使用为 0x08，带结构与升降台时叠加，高位非零仍拒收。
+    mv.pose.as_mut().unwrap().lift = None;
+    mv.pose.as_mut().unwrap().crouching = true;
+    let crouched = mv.seal().unwrap();
+    assert_eq!(open(&crouched).unwrap().2[23], 0x09);
+    assert_eq!(PlayerMove::open(&crouched).unwrap(), mv);
+    mv.pose.as_mut().unwrap().lift = Some(mw_wire::LiftDir::Up);
+    let both = mv.seal().unwrap();
+    assert_eq!(open(&both).unwrap().2[23], 0x0b);
+    assert_eq!(PlayerMove::open(&both).unwrap(), mv);
+    for invalid_tag in [0x0f, 0x10] {
+        let mut bad = body.clone();
+        bad[23] = invalid_tag;
+        assert!(PlayerMove::open(&seal(WIRE_VERSION, Kind::PlayerMove, &bad)).is_err());
+    }
     mv.pose.as_mut().unwrap().aboard.as_mut().unwrap().pitch = 2.;
     assert!(mv.seal().is_err());
 }

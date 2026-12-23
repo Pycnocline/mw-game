@@ -91,6 +91,7 @@ impl Peers {
                 true => LiftDir::Up,
                 false => LiftDir::Down,
             }),
+            crouching: player.body.crouching,
         }));
     }
 

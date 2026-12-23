@@ -95,7 +95,8 @@ impl Trail {
             let still = last.pose.feet == pose.feet && last.pose.aboard == pose.aboard;
             let gap = if still { TURN } else { STEP };
             let hop = pose.lift.is_some() && last.pose.lift.is_none();
-            if last.pose == pose || (now.duration_since(last.at) < gap && !hop) {
+            let toggle = pose.crouching != last.pose.crouching;
+            if last.pose == pose || (now.duration_since(last.at) < gap && !hop && !toggle) {
                 return false;
             }
         }

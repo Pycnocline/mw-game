@@ -9,6 +9,10 @@ use std::collections::BTreeMap;
 const CREATIVE_FLIGHT: f32 = 220.;
 /// 一次连续碰撞检查的最长线段；更长的拆开查，避免扫过整个大长方体。
 const SEGMENT: f32 = 8.;
+/// 站立时的身体碰撞高度（格）。
+pub(super) const STAND_HEIGHT: f32 = 1.7999;
+/// 潜行时的身体碰撞高度（格）。
+pub(super) const CROUCH_HEIGHT: f32 = 1.4999;
 
 /// 分别限制水平、上升与下落速度。涵盖普通行走、疾跑、跳跃和飞行。
 #[derive(Clone, Copy)]
@@ -129,6 +133,17 @@ pub(in crate::authority) fn clear(
     from: [f32; 3],
     to: [f32; 3],
 ) -> bool {
+    clear_with_height(st, ticket, from, to, STAND_HEIGHT)
+}
+
+/// 按指定体高检查主世界移动是否可行，沿途区块须已载入并得到授权。
+pub(in crate::authority) fn clear_with_height(
+    st: &AuthorityState,
+    ticket: &[u8; 32],
+    from: [f32; 3],
+    to: [f32; 3],
+    height: f32,
+) -> bool {
     if !mw_world::pos_in_horizontal_f32(from) || !mw_world::pos_in_horizontal_f32(to) {
         return false;
     }
@@ -137,7 +152,7 @@ pub(in crate::authority) fn clear(
     };
     let view = TerrainView(&terrain.chunks);
     let mut last_chunk = None;
-    path_clear(
+    path_clear_with_height(
         &mut |p| {
             if last_chunk != Some(p.chunk()) {
                 st.grants.authorize(ticket, p.chunk())?;
@@ -148,14 +163,20 @@ pub(in crate::authority) fn clear(
         },
         from,
         to,
+        height,
     )
 }
 
 /// 沿 `from` 到 `to` 走过的格子里有什么：阻挡身体的盒子，`None` 表示这一格不许进。
 pub(super) type Blocks<'f> = dyn FnMut(BlockPos) -> Option<WalkBoxes> + 'f;
 
-/// 在给定的方块里从 `from` 走到 `to` 是否可行。主世界和附着空间共用。
-pub(super) fn path_clear(blocks: &mut Blocks<'_>, from: [f32; 3], to: [f32; 3]) -> bool {
+/// 按指定体高检查给定方块中从 `from` 到 `to` 是否可行。
+pub(super) fn path_clear_with_height(
+    blocks: &mut Blocks<'_>,
+    from: [f32; 3],
+    to: [f32; 3],
+    height: f32,
+) -> bool {
     let longest = (0..3).fold(0f32, |m, i| m.max((to[i] - from[i]).abs()));
     let parts = (longest / SEGMENT).ceil().max(1.) as u32;
     let at = |k: u32| {
@@ -165,13 +186,13 @@ pub(super) fn path_clear(blocks: &mut Blocks<'_>, from: [f32; 3], to: [f32; 3]) 
             std::array::from_fn(|i| from[i] + (to[i] - from[i]) * (k as f32 / parts as f32))
         }
     };
-    (0..parts).all(|k| clear_step(blocks, at(k), at(k + 1)))
+    (0..parts).all(|k| clear_step(blocks, at(k), at(k + 1), height))
 }
 
 /// 一段移动：直线通畅，或照身体的走法先竖直后水平、先水平后竖直通畅。直线会擦过台阶棱和墙角，
 /// 直角路线的每一段都查过碰撞，放行它们不会让人穿墙。
-fn clear_step(blocks: &mut Blocks<'_>, from: [f32; 3], to: [f32; 3]) -> bool {
-    if straight(blocks, from, to) {
+fn clear_step(blocks: &mut Blocks<'_>, from: [f32; 3], to: [f32; 3], height: f32) -> bool {
+    if straight(blocks, from, to, height) {
         return true;
     }
     let level = |y: f32| {
@@ -194,7 +215,7 @@ fn clear_step(blocks: &mut Blocks<'_>, from: [f32; 3], to: [f32; 3]) -> bool {
     routes.into_iter().any(|corners| {
         let mut at = from;
         corners.iter().chain([&to]).all(|&next| {
-            let open = straight(blocks, at, next);
+            let open = straight(blocks, at, next, height);
             at = next;
             open
         })
@@ -203,9 +224,9 @@ fn clear_step(blocks: &mut Blocks<'_>, from: [f32; 3], to: [f32; 3]) -> bool {
 
 /// 沿移动线段做连续碰撞检查，防止低频上报时穿墙或跨越未授权区块。
 /// 以脚底中心作为点，将每个障碍格按身体半径与身高向外扩展。
-fn straight(blocks: &mut Blocks<'_>, from: [f32; 3], to: [f32; 3]) -> bool {
+fn straight(blocks: &mut Blocks<'_>, from: [f32; 3], to: [f32; 3], height: f32) -> bool {
     let lo = [-0.2999, 0.0001, -0.2999];
-    let hi = [0.2999, 1.7999, 0.2999];
+    let hi = [0.2999, height, 0.2999];
     let span = |i: usize| {
         (from[i].min(to[i]) + lo[i]).floor() as i32..=(from[i].max(to[i]) + hi[i]).floor() as i32
     };

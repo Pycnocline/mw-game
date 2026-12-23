@@ -178,6 +178,7 @@ impl Rig {
             pitch: player.look.pitch,
             aboard: None,
             lift: None,
+            crouching: player.body.crouching,
         }));
         let mut cmds: Vec<RemoteCmd> = self.game.remote_select_cmd().into_iter().collect();
         cmds.extend(self.game.remote_use_cmds());

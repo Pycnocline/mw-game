@@ -181,6 +181,7 @@ impl Client {
                 pitch: d.pitch,
             }),
             lift: None,
+            crouching: player.body.crouching,
         });
         self.session.set_pose(pose);
         self.session.ask_vehicles(game.vehicle_ask());

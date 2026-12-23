@@ -46,6 +46,8 @@ pub struct PlayerPose {
     pub aboard: Option<Aboard>,
     /// 刚用升降台跨层时的方向：跳跃上行、潜行下行。服务端只用来核对本次移动，不转发。
     pub lift: Option<LiftDir>,
+    /// 是否处于潜行状态。服务端据此按 1.5 格体高核对碰撞。
+    pub crouching: bool,
 }
 
 /// 升降台跨层的方向。
@@ -141,13 +143,14 @@ impl Stance {
 impl PlayerPose {
     pub(crate) fn write(self, out: &mut Vec<u8>) -> Result<(), WireError> {
         Stance(self.feet, self.yaw, self.pitch).write(out)?;
-        // 低位是“在结构上”，其余两位是升降台方向。
+        // 位 0 是“在结构上”，位 1..=2 是升降台方向，位 3 是潜行状态；其余高位必须为零。
         let lift = match self.lift {
             None => 0,
             Some(LiftDir::Up) => 1,
             Some(LiftDir::Down) => 2,
         };
-        out.push(u8::from(self.aboard.is_some()) | (lift << 1));
+        let tag = u8::from(self.aboard.is_some()) | (lift << 1) | (u8::from(self.crouching) << 3);
+        out.push(tag);
         if let Some(a) = self.aboard {
             put(out, u64::from(a.space));
             Stance(a.feet, a.yaw, a.pitch).write(out)?;
@@ -158,12 +161,16 @@ impl PlayerPose {
     pub(crate) fn read(input: &mut Input<'_>) -> Result<Self, WireError> {
         let Stance(feet, yaw, pitch) = Stance::read(input)?;
         let tag = input.byte()?;
-        let lift = match tag >> 1 {
+        if (tag >> 4) != 0 {
+            return Err(BadRun);
+        }
+        let lift = match (tag >> 1) & 0x03 {
             0 => None,
             1 => Some(LiftDir::Up),
             2 => Some(LiftDir::Down),
             _ => return Err(BadRun),
         };
+        let crouching = (tag & 0x08) != 0;
         let aboard = match tag & 1 {
             0 => None,
             1 => {
@@ -184,6 +191,7 @@ impl PlayerPose {
             pitch,
             aboard,
             lift,
+            crouching,
         })
     }
 }

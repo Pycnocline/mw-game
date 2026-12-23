@@ -149,6 +149,7 @@ impl Player {
             feet: player.body.pos.to_array(),
             yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
             pitch: player.look.pitch,
+            crouching: player.body.crouching,
             ..PlayerPose::default()
         });
         session.set_pose(pose);
