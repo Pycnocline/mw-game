@@ -22,6 +22,11 @@ pub trait TerrainRead {
     fn break_spec(&self, block: BlockId) -> Option<BreakSpec>;
     /// 该格是否实心（参与碰撞与视线）。未加载按非实心处理。
     fn solid(&self, pos: BlockPos) -> bool;
+    /// 该格能否被准星点选（用于视线核对目标格）。默认与 [`Self::solid`] 相同；
+    /// 服务端对草丛、花、火把、含水植物等非实心可见方块返回 `true`。
+    fn selectable(&self, pos: BlockPos) -> bool {
+        self.solid(pos)
+    }
     /// 该格能不能托住放在它上面的东西。看的是真实方块；瞄准窗口里的 [`Self::solid`] 只认视线。
     fn holds(&self, pos: BlockPos) -> bool {
         self.solid(pos)

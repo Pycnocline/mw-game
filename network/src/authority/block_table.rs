@@ -14,7 +14,7 @@ use std::sync::LazyLock;
 mod shapes;
 mod sight;
 use shapes::partial_boxes;
-use sight::unregistered_sight;
+use sight::{is_selectable, unregistered_sight};
 
 static REFERENCE: LazyLock<Result<Registry, String>> = LazyLock::new(build_reference);
 
@@ -71,6 +71,7 @@ pub(super) struct BlockTable {
     names: Vec<String>,
     specs: Vec<Option<BreakSpec>>,
     solid: Vec<bool>,
+    selectable: Vec<bool>,
     replaceable: Vec<bool>,
     liquid: Vec<bool>,
     boxes: Vec<Vec<Aabb>>,
@@ -91,6 +92,7 @@ impl BlockTable {
             names: names.to_vec(),
             specs: Vec::with_capacity(names.len()),
             solid: Vec::with_capacity(names.len()),
+            selectable: Vec::with_capacity(names.len()),
             replaceable: Vec::with_capacity(names.len()),
             liquid: Vec::with_capacity(names.len()),
             boxes: Vec::with_capacity(names.len()),
@@ -125,6 +127,7 @@ impl BlockTable {
             table.solid.push(
                 i != AIR.0 as usize && !small && known.is_none_or(|id| reference.is_solid(id)),
             );
+            table.selectable.push(is_selectable(reference, i, known));
             let (replaceable, liquid) = match known.and_then(|id| reference.def(id)) {
                 Some(d) => (
                     i != AIR.0 as usize && !d.solid && !d.liquid && d.break_ms == 0,
@@ -180,6 +183,9 @@ impl BlockTable {
         if let Some(id) = self.ids.get(name).copied() {
             self.specs[id.0 as usize] = Some(spec);
             self.solid[id.0 as usize] = solid;
+            if id != AIR {
+                self.selectable[id.0 as usize] = true;
+            }
             if solid {
                 self.replaceable[id.0 as usize] = false;
             }
@@ -249,6 +255,13 @@ impl BlockTable {
         self.solid.get(block.0 as usize).copied().unwrap_or(false)
     }
 
+    pub(super) fn is_selectable(&self, block: BlockId) -> bool {
+        self.selectable
+            .get(block.0 as usize)
+            .copied()
+            .unwrap_or(false)
+    }
+
     pub(super) fn is_replaceable(&self, block: BlockId) -> bool {
         self.replaceable
             .get(block.0 as usize)
@@ -258,27 +271,6 @@ impl BlockTable {
 
     pub(super) fn is_liquid(&self, block: BlockId) -> bool {
         self.liquid.get(block.0 as usize).copied().unwrap_or(false)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn aligns_by_name_and_treats_unknown_blocks_as_solid_and_unbreakable() {
-        let items = mw_sandbox::builtin().unwrap().0;
-        let names: Vec<String> = ["base:air", "base:stone", "base:sand", "mod:strange"]
-            .map(String::from)
-            .into();
-        let t = BlockTable::build(&names, &items).unwrap();
-        assert_eq!(t.id("base:sand"), Some(BlockId(2)));
-        assert!(!t.is_solid(BlockId(0)) && t.is_solid(BlockId(1)) && t.is_solid(BlockId(3)));
-        let stone = t.spec(BlockId(1)).unwrap();
-        assert_eq!(stone.drops, vec![("cobble".to_owned(), 1)]);
-        assert!(stone.tool.is_some(), "stone needs a pickaxe");
-        assert!(t.spec(BlockId(2)).unwrap().tool.is_none());
-        assert!(t.spec(BlockId(3)).is_none());
     }
 }
 

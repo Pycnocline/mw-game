@@ -119,8 +119,13 @@ pub(in crate::authority) fn plan_use(
     // 与基础规则同样的触达与视线核对：目标是被作用的实心方块。
     let eye = views.eye(player.0).context("player missing")?;
     // 作物和树苗挡不住视线：否则一块田里前排种下后，后排既种不了也收不到。
-    let blocks_sight =
-        |p: [i32; 3]| views.terrain.solid(p) && (p == pos || !is_plant(views, &st.block_names, p));
+    let blocks_sight = |p: [i32; 3]| {
+        if p == pos {
+            views.terrain.selectable(p)
+        } else {
+            views.terrain.solid(p) && !is_plant(views, &st.block_names, p)
+        }
+    };
     check_aim(eye, pos, Sight::Block, &blocks_sight).map_err(|r| anyhow!("rejected: {r:?}"))?;
     let chunk = ChunkPos::new(
         pos[0].div_euclid(CHUNK_SIZE),

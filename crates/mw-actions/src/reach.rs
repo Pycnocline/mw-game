@@ -77,13 +77,13 @@ impl VoxelView for Shaped<'_, '_> {
     }
 }
 
-/// 地形上的视线遮挡：按实际形状；`aimed` 里的实心格按整格算，被点的薄方块总能被射线碰到。
+/// 地形上的视线遮挡：按实际形状；`aimed` 里可点选的格按整格算，被点的薄方块和非实心植物总能被射线碰到。
 pub fn terrain_sight<'a>(
     terrain: &'a dyn TerrainRead,
     aimed: &'a [[i32; 3]],
 ) -> impl Fn([i32; 3]) -> Vec<Aabb> + 'a {
     move |p| {
-        if aimed.contains(&p) && terrain.solid(p) {
+        if aimed.contains(&p) && terrain.selectable(p) {
             vec![Aabb::FULL]
         } else {
             terrain.sight_boxes(p)

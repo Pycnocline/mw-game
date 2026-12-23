@@ -115,6 +115,10 @@ impl TerrainRead for LocalTerrain {
         self.block(pos).is_some_and(|b| self.table.is_solid(b))
     }
 
+    fn selectable(&self, pos: BlockPos) -> bool {
+        self.block(pos).is_some_and(|b| self.table.is_selectable(b))
+    }
+
     fn replaceable(&self, pos: BlockPos) -> bool {
         self.block(pos)
             .is_some_and(|b| self.table.is_replaceable(b))
