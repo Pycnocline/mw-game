@@ -54,7 +54,11 @@ pub(crate) fn blossom(
                         root[1] + out * rise,
                         root[2] + sin * along + cos * across,
                     ],
-                    uv: [cell[0] + (side + 0.5) * step, cell[1] + (1. - out) * step],
+                    // v 多加 1 是记号：最高档的着色器靠它把花瓣和叶簇分开。贴图循环平铺，画出来不变。
+                    uv: [
+                        cell[0] + (side + 0.5) * step,
+                        1. + cell[1] + (1. - out) * step,
+                    ],
                     face: LOOK_FACE,
                     texture: look.texture,
                     ao: u8::from(out == 0.),

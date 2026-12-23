@@ -112,19 +112,24 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     // 顶点带来的遮蔽只有四级、只管一格；光追算过大处以后它只留一半，近处交给逐像素的。
     var ao = mix(shape.z, sqrt(shape.z), traced.a);
     if lit.w <= 0. { ao = min(ao, contact(to, v, face, ahead, at.xy)); }
+    let canopy = canopied(skin);
+    if canopy > 0. { ao *= mix(1., clumped(to), canopy); }
     let lamps = near_lamps(skin, v, to, face, lit.y, at.xy);
     // 倒影里的屋子按全部灯光算，照到面上的扣掉逐盏算过的那部分。
     // 光追按面的朝向给出天光，凹凸的那点差别按天空的明暗补上。
     let sky = sky_on(skin.n);
     let tilt = clamp(bright_of(sky) / max(bright_of(sky_on(face)), 1e-4), 0.5, 1.5);
-    let lit_room = surrounding(skin.n, vec4(0., lit.yzw), ao)
-        + (sky * lit.x * lit.x * (1. - traced.a) + traced.rgb * tilt) * ao;
+    let from_sky = sky * lit.x * lit.x * (1. - traced.a) + traced.rgb * tilt;
+    let lit_room = surrounding(skin.n, vec4(0., lit.yzw), ao) + from_sky * ao;
     // 晨霭里直射光是金的，背阴处只剩蓝天照着，偏冷；两边一冷一暖，影子才看得出来。
     let dawn = smoothstep(0.0010, 0.0035, day.haze.x) * day.haze.w * (1. - day.cloud.w) * (1. - day.haze.z) * smoothstep(0.2, 0.4, g.sun.y);
     let room = lit_room * mix(vec3(1.), SHADE_BLUE, dawn) * mix(vec3(1.), RUDDY_SHADE, burning())
-        + slope_bounce(world, face, lit.x) * ao;
+        + slope_bounce(world, face, lit.x) * ao
+        + max(leaked_in(skin.albedo, lit.x) - from_sky, vec3(0.)) * (canopy * ao);
     let around = room - (lamp_light(lit.y) - lamps.rest) * ao;
-    var c = material_ambient(skin, v, around, mirrored(skin, face, to, v, lit, ao, room));
+    var mirror = vec3(0.);
+    if canopy < 1. { mirror = mirrored(skin, face, to, v, lit, ao, room); }
+    var c = material_ambient(skin, v, around, mirror);
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
     let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, select(0.25, 0.5, lit.w > 0.)) * shape.a;
     if sun.r + sun.b > 1e-5 && (dot(face, g.sun.xyz) > 0. || lit.w > 0.) {

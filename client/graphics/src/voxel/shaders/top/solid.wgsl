@@ -1,5 +1,4 @@
-// 最高档第一步：不透明方块只写几何和材质，不打光。每个像素最后只留最前面的一层，
-// 所以后面的打光每像素只算一次。
+// 最高档第一步：不透明方块只写几何和材质，不打光。像素只留最前面的一层，后面的打光只算一次。
 struct Solid {
     @builtin(position) clip: vec4<f32>,
     @location(0) uv: vec2<f32>,
@@ -117,12 +116,16 @@ fn solid_layers(i: Solid) -> Layers {
     let fine = detail_grad(uv, i.tile, ux, uy);
 
     var n = i.normal;
-    var flat_n = n;
+    var flat_n = i.normal;
+    let sunk = below_tip(i.flags, i.uv);
+    let canopy = thinness(fine.z) > 0. && in_canopy(i, slant, sunk);
     if slant {
         var out = normalize(flat_out);
         if dot(out, to) > 0. { out = -out; }
         // 交叉的面片没有真正的朝向：一半朝上，草地远看才是一片而不是一明一暗。
         n = select(out, normalize(out + vec3(0., 1.2, 0.)), sways);
+        // 叶簇跟着背后的树叶方块走，不然它吃到的天光多，在树冠上亮成一张网。
+        if canopy { n = normalize(i.normal + out * 0.4); }
         flat_n = out;
     }
     if on(FX_RELIEF) {
@@ -154,7 +157,6 @@ fn solid_layers(i: Solid) -> Layers {
     o.albedo = vec4(hurt_rgb(tex.rgb, i.hurt), f32(select(i.face, TURNED, slant && !sways && i.face != LOFTY)) / 255.);
     var ao = i.light.z;
     var thin = thinness(fine.z) * select(0., 1., on(FX_LEAVES));
-    let sunk = below_tip(i.flags, i.uv);
     if slant && sways && sunk >= 0. {
         // 根部埋在草丛里，照不到天。草片的顶点已经带了这份遮蔽。
         if (i.flags & CARD) != CARD { ao *= mix(1., ROOT_SHADE, smoothstep(0.2, 1., sunk)); }
@@ -165,9 +167,8 @@ fn solid_layers(i: Solid) -> Layers {
         // 太阳越低，光要横穿越多的草才照到下半截，逆光时只有草尖亮。
         sun *= exp(-TUFT_DENSE * max(sunk - 0.1, 0.) / max(g.sun.y, 0.1));
     }
-    // 树叶方块的一整面是许多朝向杂乱的叶子，不会整块反光。
-    // 光要穿过一整格枝叶，透过来的也少。
-    if thin > 0. && !slant { rough = 1.; thin *= 0.35; }
+    // 树冠是许多朝向杂乱的叶子，不会整块反光；光要穿过一整格枝叶，透过来的也少。
+    if canopy { rough = 1.; thin *= select(0.35, 1., slant); }
     // 缝里照不到多少天光，侧壁还要再减一些，凹凸在阴影里也看得出来。
     let gap = fine.w * fine.w * (1. - 0.25 * steep);
     o.shape = vec4(fold(n), ao * gap, sun);

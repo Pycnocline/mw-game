@@ -102,7 +102,10 @@ fn cards(m: &MeshData) -> usize {
         .vertices
         .iter()
         .filter(|v| v.flags & FLAG_CARD == FLAG_CARD);
-    cards.inspect(|v| assert_eq!(v.texture, CLUMP)).count() / 4
+    cards
+        .inspect(|v| assert!(v.texture == CLUMP && v.uv[1] < 1., "叶簇不带花瓣的记号"))
+        .count()
+        / 4
 }
 
 #[test]
@@ -156,8 +159,8 @@ fn flowers_open_petals_near_the_player_only() {
     let found = petals(&near);
     assert_eq!(found.len(), 2 * 4 * 4, "两圈，每圈四片");
     for v in &found {
-        // 第 6 格：横第 2、竖第 1。
-        assert!((0.5..=0.75).contains(&v.uv[0]) && (0.25..=0.5).contains(&v.uv[1]));
+        // 第 6 格：横第 2、竖第 1。v 多出的 1 是花瓣的记号，叶簇没有，见上面 `cards`。
+        assert!((0.5..=0.75).contains(&v.uv[0]) && (1.25..=1.5).contains(&v.uv[1]));
         assert!(v.pos.iter().all(|p| (5. ..=6.).contains(p)), "{:?}", v.pos);
         assert!(v.pos[1] >= 5. + 10. / 16.);
     }

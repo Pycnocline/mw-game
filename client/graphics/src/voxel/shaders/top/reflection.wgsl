@@ -35,9 +35,17 @@ fn lit_at(uv: vec2<f32>) -> vec3<f32> {
     let p = vec2<i32>(uv * vec2<f32>(textureDimensions(depth_map)));
     let shape = textureLoad(shape_map, p, 0);
     let lit = textureLoad(light_map, p, 0);
-    let world = from_eye(uv, textureLoad(depth_map, p, 0)) + g.eye_time.xyz;
+    let to = from_eye(uv, textureLoad(depth_map, p, 0));
+    let world = to + g.eye_time.xyz;
     let c = albedo(textureLoad(albedo_map, p, 0).rgb);
-    return c * (received(world, unfold(shape.xy), lit, shape.z) + shining(lit.z));
+    let n = unfold(shape.xy);
+    // 树冠和直接看它时用同一份散光，不然水洼里的树是黑的。
+    let mat = textureLoad(material_map, p, 0);
+    if canopied(Skin(c, n, mat.x, mat.y, lit.w)) > 0.5 {
+        let ao = shape.z * clumped(to);
+        return c * canopy_room(c) * max(received(world, n, lit, ao), leaked_in(c, lit.x) * ao);
+    }
+    return c * (received(world, n, lit, shape.z) + shining(lit.z));
 }
 
 // 从 `from_here` 沿 `dir` 找画面里挡在路上的东西。a 是找到的把握，靠近画面边缘时变小。

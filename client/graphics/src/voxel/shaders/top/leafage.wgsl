@@ -1,0 +1,54 @@
+// 树冠：树叶方块的面和罩在外面的叶簇。一格是许多朝向杂乱的叶子，不映天，也不整片朝上；
+// 叶子疏密不匀，明暗按一团一团的起伏走，背着太阳看也分得出团块。
+
+// 天光在枝叶间来回散几次才出来，比单层叶子亮这么多，也更绿。
+const CANOPY_ROOM = vec3(1.6, 1.7, 1.1);
+// 阴天漏进树冠深处的散光是头顶天光的几倍，叶子之间来回反射也算在内。
+const CANOPY_DEEP = vec3(3.6, 3.1, 1.4);
+// 团块最暗处还剩几成光。
+const CLUMP_DARK = 0.2;
+
+// 是不是树冠：写几何贴图时把整格乱叶子的粗糙度记成 1，自带的贴图里别的叶子到不了。
+fn canopied(s: Skin) -> f32 { return select(0., smoothstep(0.96, 0.99, s.rough), s.thin > 0.); }
+
+// 写几何贴图时问的：透光的整格方块，或者叶簇。花瓣也是贴片，它的 v 从 1 起；草片的 `sunk` 不是负数。
+fn in_canopy(i: Solid, slant: bool, sunk: f32) -> bool {
+    if (i.flags & CARD) != CARD { return !slant; }
+    return sunk < 0. && i.uv.y < 1.;
+}
+
+// 颜色越浅，来回反射越接近把光全还出来，不能超过照进来的。
+fn canopy_room(c: vec3<f32>) -> vec3<f32> { return CANOPY_ROOM / (1. + (CANOPY_ROOM - 1.) * c); }
+
+// 直接见不到天的枝叶靠别处漏进来的散光，这是天光的下限。阴天整片天都在发光，漏进来的最多；
+// 晴天的光大多从一个方向来，少得多。天光传不到的地方没有。
+fn leaked_in(c: vec3<f32>, open: f32) -> vec3<f32> {
+    let share = CANOPY_ROOM * CANOPY_DEEP * mix(0.35, 1., day.cloud.w);
+    return sky_on(vec3(0., 1., 0.)) * share / (1. + share * c) / canopy_room(c) * smoothstep(0.1, 0.5, open);
+}
+
+// 三维的起伏，0 到 1，每 `down` 格方块分成 `up` 份。整格用整数算，走到多远都不碎、不跳。
+fn puff(base: vec3<i32>, local: vec3<f32>, up: i32, down: i32) -> f32 {
+    let k = base * up;
+    let rest = ((k % down) + down) % down;
+    let q = (vec3<f32>(rest) + local * f32(up)) / f32(down);
+    let c = (k - rest) / down + vec3<i32>(floor(q));
+    let t = q - floor(q);
+    let s = t * t * (3. - 2. * t);
+    var level: array<f32, 2>;
+    for (var j = 0; j < 2; j++) {
+        let p = c.xz + (c.y + j) * vec2(37, 101);
+        level[j] = mix(mix(cell_hash(p), cell_hash(p + vec2(1, 0)), s.x),
+            mix(cell_hash(p + vec2(0, 1)), cell_hash(p + vec2(1, 1)), s.x), s.z);
+    }
+    return mix(level[0], level[1], s.y);
+}
+
+// 相对相机的一点落在团块的亮处还是暗处，乘在遮蔽上。大团约 1.6 格，小团约半格。
+fn clumped(at: vec3<f32>) -> f32 {
+    let eye = floor(g.eye_time.xyz);
+    let base = vec3<i32>(eye) + vec3(g.origin.x, 0, g.origin.z) * 4096;
+    let local = at + (g.eye_time.xyz - eye);
+    let lush = puff(base, local, 5, 8) * 0.65 + puff(base, local, 20, 11) * 0.35;
+    return mix(CLUMP_DARK, 1., smoothstep(0.32, 0.66, lush));
+}
