@@ -2,10 +2,12 @@
 //!
 //! 包含喀斯特峰林、3D 天生石桥与断崖岩厦等突破纯 2.5D 高度场的地貌实现。
 
+pub mod alluvial;
 pub mod bridge3d;
 pub mod karst;
 pub mod mesa_slot;
 pub mod shelter;
+pub mod volcano_coast;
 pub mod yardang;
 
 use crate::access::SIZE;
