@@ -18,6 +18,8 @@ pub enum Done {
     },
     /// 饮食状态：饱食、上限、饱和（千分）、四类营养与多样性。
     Diet([u32; 8]),
+    /// 拆掉了几座大环。
+    RingCleared(u32),
 }
 
 impl Done {
@@ -32,6 +34,7 @@ impl Done {
                 preset,
             } => format!("/seed {seed} {version} {preset}"),
             Self::Diet(v) => format!("/diet {}", v.map(|n| n.to_string()).join(" ")),
+            Self::RingCleared(n) => format!("/ring cleared {n}"),
         }
     }
 
@@ -51,6 +54,7 @@ impl Done {
                 let v: Vec<u32> = args.iter().map(|a| a.parse().ok()).collect::<Option<_>>()?;
                 Some(Self::Diet(v.try_into().ok()?))
             }
+            ("ring", ["cleared", n]) => n.parse().ok().map(Self::RingCleared),
             _ => Cheat::parse(name, &args).flatten().map(Self::Applied),
         }
     }
@@ -71,6 +75,7 @@ mod tests {
                 preset: "base:default".into(),
             },
             Done::Diet([20, 20, 5000, 1, 2, 3, 4, 5]),
+            Done::RingCleared(2),
         ];
         for d in all {
             assert_eq!(Done::read(&d.line()), Some(d));

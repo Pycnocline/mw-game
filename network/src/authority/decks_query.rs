@@ -101,8 +101,14 @@ impl DeckList {
 
 fn list(st: &AuthorityState, ticket: &[u8; 32]) -> DeckList {
     let allowed = |at: [i32; 3]| st.grants.authorize(ticket, chunk_of_block(&at)).is_some();
+    let feet = (st.grants.authorize_any(ticket)).and_then(|(p, _)| st.player_position(p));
+    let block = |at: [f64; 3]| at.map(|v| v.floor() as i32);
     let rings = st.decks.rings();
-    let rings = rings.filter(|(_, at, ..)| allowed(at.map(|v| v.floor() as i32)));
+    // 环心或离玩家最近的那段在范围里就下发。
+    let rings = rings.filter(|(key, at, ..)| {
+        let near = feet.and_then(|f| st.decks.near_rim(*key, f));
+        allowed(block(*at)) || near.is_some_and(|p| allowed(block(p)))
+    });
     let forges = st.decks.forges().iter().filter_map(|f| {
         let facing = mw_forge_ring::Facing::ALL
             .iter()

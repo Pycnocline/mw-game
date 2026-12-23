@@ -2,7 +2,7 @@
 //! 绝不走本地 `Overlay::submit` 分支或产生本地副作用。
 
 use super::Play;
-use mw_chat::{Cheat, Command, EditCmd, Kind, Submitted, TimeOp, TpTarget, WaypointOp};
+use mw_chat::{Cheat, Command, EditCmd, Kind, RingOp, Submitted, TimeOp, TpTarget, WaypointOp};
 use mw_net::{ChatKind, PlayerId, SessionEvent};
 use mw_play::RemoteSculpt;
 use mw_ui::i18n::{tr, tr_args};
@@ -89,6 +89,21 @@ impl Play {
                     session.send_server_command(format!("/tp {name}"));
                 }
                 Command::Kill => session.send_server_command("/kill"),
+                // 落点按本机看到的环算，传送仍由服务端核对。
+                Command::Ring(RingOp::Go) => match self.game.ring_landing() {
+                    Some(at) => {
+                        session.send_server_command(format!("/tp {} {} {}", at.x, at.y, at.z));
+                    }
+                    None => self.overlay.say(Kind::Error, tr("desk.exec.ring_none")),
+                },
+                Command::Vehicle(None) => {
+                    let list = mw_play::spaces::PRESETS.join(" ");
+                    let text = tr_args("desk.exec.vehicle_list", &[("list", &list)]);
+                    self.overlay.say(Kind::System, text);
+                }
+                cmd @ Command::Vehicle(Some(_)) if cmd.cheat().is_none() => {
+                    self.overlay.say(Kind::Error, tr("play.vehicle.unknown"));
+                }
                 Command::Dim(Some(id)) => session.send_server_command(format!("/dim {id}")),
                 Command::Dim(None) => self.overlay.say(Kind::Error, tr("desk.net.dim_usage")),
                 Command::Pos => {

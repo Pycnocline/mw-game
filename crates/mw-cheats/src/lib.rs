@@ -38,6 +38,15 @@ impl GameMode {
     }
 }
 
+/// `/ring` 改服务端的两件事；`/ring go` 是本地算落点后传送，不在这里。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RingCmd {
+    /// 在北边放一座现成的大环。
+    Build,
+    /// 拆掉现成的大环。
+    Clear,
+}
+
 /// 一条创造、调试或回家指令。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Cheat {
@@ -69,6 +78,10 @@ pub enum Cheat {
     Seed,
     /// 查看饮食状态。
     Diet,
+    /// 在北边放一辆现成的载具，值是 `mw_vehicle_plan::PLANS` 里的编号。
+    Vehicle(&'static str),
+    /// 放或拆现成的大环。
+    Ring(RingCmd),
 }
 
 impl Cheat {
@@ -90,6 +103,8 @@ impl Cheat {
             Self::Cheats(_) => "cheats",
             Self::Seed => "seed",
             Self::Diet => "diet",
+            Self::Vehicle(_) => "vehicle",
+            Self::Ring(_) => "ring",
         }
     }
 

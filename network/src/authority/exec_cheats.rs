@@ -7,7 +7,7 @@ use super::handoff::Ledger;
 use super::srv_cmd::{ServerCommandOutcome, ServerCommandReceipt};
 use super::state::AuthorityState;
 use anyhow::{anyhow, ensure, Context, Result};
-use mw_cheats::{Cheat, Done, GameMode, Motion};
+use mw_cheats::{Cheat, Done, GameMode, Motion, RingCmd};
 use mw_mod_player::{Mode, Op};
 use mw_mod_vitals::Intent as VitalsIntent;
 use mw_runtime::action::{Domain, Stage};
@@ -82,6 +82,24 @@ pub(super) fn run(
                 st.presence.3.insert(player, Motion::default());
             }
             Ok(reply(&Done::Applied(Cheat::Cheats(Some(on)))))
+        }
+        Cheat::Vehicle(kind) => {
+            let at = feet(st, player)?.map(|v| v.floor() as i32);
+            let receipt = reply(&done);
+            st.stock_vehicle(((who.0, who.1, who.3), &receipt.encode()?), kind, at)?;
+            Ok(receipt)
+        }
+        Cheat::Ring(RingCmd::Build) => {
+            let at = feet(st, player)?.map(f64::from);
+            let receipt = reply(&done);
+            st.stock_ring(((who.0, who.1, who.3), &receipt.encode()?), at)?;
+            Ok(receipt)
+        }
+        Cheat::Ring(RingCmd::Clear) => {
+            let count = st.decks.garden_rings().len() as u32;
+            let receipt = reply(&Done::RingCleared(count));
+            st.clear_garden_rings(((who.0, who.1, who.3), &receipt.encode()?))?;
+            Ok(receipt)
         }
         Cheat::Seed => {
             let (seed, version, preset) = st.world_info.clone();

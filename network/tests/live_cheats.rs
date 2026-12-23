@@ -93,7 +93,12 @@ async fn open(
     let save = home.join("save");
     let [x, y, z] = create_world(&save, 7)?;
     let floor = BlockPos::new(x.try_into()?, y.try_into()?, z.try_into()?);
-    let spawn: BTreeSet<_> = [-1, 0, 2].map(|dy| floor.offset([0, dy, 0]).chunk()).into();
+    // 出生点和它北边都开服就载入，/vehicle 要在北边搭东西。
+    let spawn: BTreeSet<_> = [-16, 0, 16]
+        .into_iter()
+        .flat_map(|dx| [-32, -16, 0].map(move |dz| (dx, dz)))
+        .flat_map(|(dx, dz)| [-1, 0, 2, 16].map(move |dy| floor.offset([dx, dy, dz]).chunk()))
+        .collect();
     let accounts = FileAccounts::open(home.join("accounts"), Policy::default())?;
     let mut grants = AuthorityGrants::new();
     grants.open_to(Arc::new(accounts), spawn, [])?;
@@ -197,6 +202,38 @@ async fn the_creative_grant_covers_remote_players_without_a_host() -> Result<()>
     assert!(guest.creative().await?);
     guest.denied("/cheats on").await;
     guest.denied("/give base:stone 1").await;
+    handle.abort();
+    Ok(())
+}
+
+#[tokio::test]
+async fn the_ready_made_ring_and_vehicle_are_placed_by_the_server() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let (host, guest, [owner, _], grants, handle) = open(home.path(), false).await?;
+    grants.set_host(owner, true);
+    host.join().await?;
+    guest.join().await?;
+    for line in ["/ring", "/ring clear", "/vehicle car"] {
+        guest.denied(line).await;
+    }
+    host.denied("/vehicle rocket").await;
+
+    assert_eq!(host.ok("/ring").await, "/ring");
+    // 调试构建里铺环要几秒，位置租约可能已经过期，重新报一次到。
+    host.join().await?;
+    let list = host.client.fetch_decks(Mode::Tcp).await?;
+    assert_eq!(list.rings.len(), 1);
+    // 整份方块能在单条回复的上限内发下去。
+    let ring = host
+        .client
+        .fetch_deck_blocks(Mode::Tcp, list.rings[0].key, 0)
+        .await?;
+    assert!(ring.revision <= list.rings[0].revision);
+
+    assert_eq!(host.ok("/ring clear").await, "/ring cleared 1");
+    assert!(host.client.fetch_decks(Mode::Tcp).await?.rings.is_empty());
+
+    assert_eq!(host.ok("/vehicle car").await, "/vehicle car");
     handle.abort();
     Ok(())
 }

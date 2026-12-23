@@ -1,5 +1,4 @@
 //! 单机里的大环：怎么摆、怎么转，放下、拆掉和传送上去。
-mod garden;
 mod lab;
 
 pub(super) use lab::VACUUM_TAG;
@@ -9,28 +8,13 @@ use super::look::ring_sight;
 use super::SpaceHost;
 use crate::game::VoxelGame;
 use glam::{DVec3, Vec3};
-use mw_forge_ring::pave_shape;
+use mw_forge_ring::{pave_shape, GardenRing};
 use mw_landmark::detail;
 use mw_motion::{Act, Drive, Quat, Seat};
-use mw_physics::UniformGravity;
 use mw_ring::{PlaceCheck, RingShape};
 use mw_space_store::{Space, SpaceKey, Wrap};
 use mw_space_walk::{ring_shape_of, Ring};
-use mw_world::{BlockId, BlockPos, BlockRegistry};
-
-/// 现成的大环摆在玩家北边多远，格。站在原地抬头看得见整座。
-const AHEAD: f64 = 130.0;
-/// 环底离玩家脚底的高度，格。
-const CLEARANCE: f64 = 38.0;
-/// 斜着朝向玩家：既看得见里外两面，太阳也照得进内侧。轴朝正北时环顶会一直挡着内侧。
-const SLANT: f64 = std::f64::consts::FRAC_PI_4;
-/// 表皮三层，从最上面一层起。
-const SKIN: [&str; 3] = ["base:grass", "base:dirt", "base:stone"];
-
-/// 按实际环尺寸与普通世界统一地表重力计算默认额定周期（秒）。
-pub(super) fn rated_lap_seconds(shape: RingShape) -> f64 {
-    shape.rated_period(UniformGravity::overworld().magnitude())
-}
+use mw_world::{BlockId, BlockPos};
 
 /// 校验能否在大环指定格放置新方块，超限时返回本环限高提示。
 pub(super) fn check_ring_place(space: &Space, at: BlockPos) -> Result<(), Option<String>> {
@@ -178,32 +162,18 @@ impl SpaceHost {
 }
 
 impl VoxelGame {
-    /// 玩家北边一座现成的大环，草皮朝外，慢慢转。
-    fn ring_ahead(&self) -> Result<RingPlan, String> {
-        let mut skin = [mw_world::AIR; 3];
-        for (slot, name) in skin.iter_mut().zip(SKIN) {
-            let id = self.registry.lookup(name);
-            *slot = id.ok_or_else(|| format!("缺少方块 {name}"))?;
-        }
-        let shape = RingShape::standard();
-        let feet = self.player.body.pos;
-        let rise = shape.radius() + shape.rim() + CLEARANCE;
-        Ok(RingPlan {
-            center: [feet.x, feet.y + rise, feet.z - AHEAD],
-            heading: SLANT,
-            lap_seconds: rated_lap_seconds(shape),
-            skin,
-        })
-    }
-
     /// 在玩家北边放下现成的大环，铺好路、种上树，返回编号。
     pub fn spawn_garden_ring(&mut self) -> Result<SpaceKey, String> {
-        let key = self.spawn_ring(&self.ring_ahead()?)?;
-        let cells = garden::garden(RingShape::standard(), &*self.registry);
+        let feet = self.player.body.pos.to_array();
+        let ahead = GardenRing::ahead(feet, &*self.registry)?;
+        let key = self.spawn_ring(&RingPlan {
+            center: ahead.center,
+            heading: ahead.heading,
+            lap_seconds: ahead.lap_seconds,
+            skin: ahead.skin,
+        })?;
         if let Some(space) = self.dim.spaces.spaces.get_mut(key) {
-            for (at, block) in cells {
-                space.set(at, block);
-            }
+            mw_forge_ring::decorate(space, &*self.registry);
             // 画面从头抄一遍，不用逐格补。
             space.take_changes();
         }

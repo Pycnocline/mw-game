@@ -22,7 +22,7 @@ mod suggest;
 
 pub use chat::{Chat, ChatKey, Submitted};
 pub use command::{
-    Cheat, Command, Coord, GameMode, RingOp, TimeOp, TimeValue, TpTarget, WaypointOp,
+    Cheat, Command, Coord, GameMode, RingCmd, RingOp, TimeOp, TimeValue, TpTarget, WaypointOp,
 };
 pub use complete::{Hint, Names};
 pub use edit::{EditBrushCmd, EditCmd};

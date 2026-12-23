@@ -1,6 +1,7 @@
 //! 指令与一行文本互转。
 
-use crate::{Cheat, GameMode, SPEED_RANGE, TNT_SPEED_RANGE};
+use crate::{Cheat, GameMode, RingCmd, SPEED_RANGE, TNT_SPEED_RANGE};
+use mw_vehicle_plan::PLANS;
 
 fn switch(word: &str) -> Option<bool> {
     match word {
@@ -69,6 +70,18 @@ impl Cheat {
             "cheats" => toggle(args).map(Self::Cheats),
             "seed" => bare(Self::Seed),
             "diet" => bare(Self::Diet),
+            "vehicle" => match args {
+                [k] => PLANS
+                    .into_iter()
+                    .find(|p| p.eq_ignore_ascii_case(k))
+                    .map(Self::Vehicle),
+                _ => None,
+            },
+            "ring" => match args {
+                [] => Some(Self::Ring(RingCmd::Build)),
+                ["clear"] => Some(Self::Ring(RingCmd::Clear)),
+                _ => None,
+            },
             _ => return None,
         })
     }
@@ -85,6 +98,8 @@ impl Cheat {
             Self::Gravity(v) => v.map(|old| if old { "32" } else { "20" }.to_owned()),
             Self::TntSpeed(n) => Some(n.to_string()),
             Self::Heal(n) => n.map(|n| n.to_string()),
+            Self::Vehicle(k) => Some(k.to_owned()),
+            Self::Ring(RingCmd::Clear) => Some("clear".to_owned()),
             _ => None,
         };
         match arg {
@@ -121,6 +136,9 @@ mod tests {
             Cheat::Cheats(None),
             Cheat::Seed,
             Cheat::Diet,
+            Cheat::Vehicle("boat"),
+            Cheat::Ring(RingCmd::Build),
+            Cheat::Ring(RingCmd::Clear),
         ];
         for c in all {
             assert_eq!(read(&c.line()), Some(Some(c)), "{}", c.line());

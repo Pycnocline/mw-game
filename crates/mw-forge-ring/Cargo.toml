@@ -7,6 +7,7 @@ publish.workspace = true
 
 [dependencies]
 mw-motion.workspace = true
+mw-physics.workspace = true
 mw-ring.workspace = true
 mw-space-store.workspace = true
 mw-space-walk.workspace = true

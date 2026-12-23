@@ -1,7 +1,7 @@
 //! 联机时服务端回执里的指令结果：改本地手感，用本地语言说一声。
 
 use super::Overlay;
-use mw_chat::{Cheat, Done, GameMode, Kind};
+use mw_chat::{Cheat, Done, GameMode, Kind, RingCmd};
 use mw_play::VoxelGame;
 use mw_ui::i18n::{tr, tr_args};
 
@@ -28,6 +28,7 @@ impl Overlay {
                     ],
                 )
             }
+            Done::RingCleared(n) => tr_args("desk.exec.ring_cleared", &[("count", &n.to_string())]),
             Done::Diet([bar, max, sat, g, p, m, d, variety]) => tr_args(
                 "desk.exec.diet_status",
                 &[
@@ -105,8 +106,10 @@ impl Overlay {
                     "desk.exec.cheats_off"
                 })
             }
-            // 这两条的回执另有格式。
-            Cheat::Seed | Cheat::Diet => String::new(),
+            Cheat::Vehicle(kind) => tr_args("desk.exec.vehicle_built", &[("kind", kind)]),
+            Cheat::Ring(RingCmd::Build) => tr("desk.exec.ring_built"),
+            // 这几条的回执另有格式。
+            Cheat::Seed | Cheat::Diet | Cheat::Ring(RingCmd::Clear) => String::new(),
         }
     }
 }

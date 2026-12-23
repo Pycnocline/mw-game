@@ -16,6 +16,7 @@ mod ring_edit;
 mod ring_edit_tests;
 mod running;
 mod seat;
+mod stock;
 mod store;
 mod strays;
 #[cfg(test)]
@@ -81,6 +82,8 @@ pub(super) struct Decks {
     /// 已经搬好、等着和方块变化一起进日志的设备内容。
     works: Vec<works::Work>,
     running: running::Running,
+    /// 现成大环的出现和拆除，等着进日志。
+    pending: Vec<Delta>,
     /// 载具上用的方块定义，见 `AuthorityState::deck_blocks`。
     blocks: Option<Arc<PhysicsBlocks>>,
 }
@@ -142,7 +145,8 @@ impl Decks {
             .filter(|(_, s)| s.wrap().is_none())
             .map(|(k, _)| k)
             .collect();
-        let mut out = self.ring_deltas();
+        let mut out = std::mem::take(&mut self.pending);
+        out.extend(self.ring_deltas());
         let works = self.take_works();
         if !works.is_empty() {
             out.push(Delta::Works(works));

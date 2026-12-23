@@ -1,4 +1,5 @@
 //! 熔星炉外面能走人的大环：摆在哪、怎么转、铺什么方块。单机和服务端共用，两边长得一样。
+//! `/ring` 的现成花园大环也在这里（[`GardenRing`]、[`decorate`]）。
 //!
 //! 环心、朝向由控制器的位置和朝向算出，角度只看游戏时间，所以不用存，也不用商量。
 //! 本包只算和铺，由宿主放上和收走；控制器拆掉后环还要不要留见 [`Orphans`]。
@@ -6,9 +7,11 @@
 #![forbid(unsafe_code)]
 
 mod deck;
+mod garden;
 mod orphans;
 mod owner;
 
+pub use garden::{decorate, GardenRing};
 use mw_motion::{Drive, Quat, Seat};
 use mw_ring::RingShape;
 use mw_space_store::{Space, Wrap};

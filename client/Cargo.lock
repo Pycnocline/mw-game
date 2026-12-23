@@ -1817,6 +1817,9 @@ dependencies = [
 [[package]]
 name = "mw-cheats"
 version = "0.2.0"
+dependencies = [
+ "mw-vehicle-plan",
+]
 
 [[package]]
 name = "mw-circuit"
@@ -2136,6 +2139,7 @@ name = "mw-forge-ring"
 version = "0.2.0"
 dependencies = [
  "mw-motion",
+ "mw-physics",
  "mw-ring",
  "mw-space-store",
  "mw-space-walk",

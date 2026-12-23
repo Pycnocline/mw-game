@@ -1,6 +1,61 @@
-//! 现成大环上的布置：绕圈的路、翻过边缘的横路、路灯和分四季的树。只用普通方块，都能挖掉。
+//! `/ring` 的现成大环：摆在哪、铺什么，单机和服务端共用。
+//! 布置是绕圈的路、翻过边缘的横路、路灯和分四季的树，只用普通方块，都能挖掉。
+use mw_physics::UniformGravity;
 use mw_ring::{Cell, RingShape};
+use mw_space_store::Space;
 use mw_world::{BlockId, BlockPos, BlockRegistry};
+
+/// 现成的大环摆在玩家北边多远，格。站在原地抬头看得见整座。
+const AHEAD: f64 = 130.0;
+/// 环底离玩家脚底的高度，格。
+const CLEARANCE: f64 = 38.0;
+/// 斜着朝向玩家：既看得见里外两面，太阳也照得进内侧。轴朝正北时环顶会一直挡着内侧。
+const SLANT: f64 = std::f64::consts::FRAC_PI_4;
+/// 表皮三层，从最上面一层起。
+const SKIN: [&str; 3] = ["base:grass", "base:dirt", "base:stone"];
+
+/// 要放在玩家北边的一座现成大环，标准轨道尺寸。
+#[derive(Clone, Copy, Debug)]
+pub struct GardenRing {
+    /// 环心在世界里的位置。
+    pub center: [f64; 3],
+    /// 环轴的朝向，绕竖直轴转多少弧度。
+    pub heading: f64,
+    /// 转一圈多少秒。
+    pub lap_seconds: f64,
+    /// 表皮三层的方块，从最上面一层起。
+    pub skin: [BlockId; 3],
+}
+
+impl GardenRing {
+    /// 站在 `feet` 的人北边的那一座。
+    ///
+    /// # Errors
+    ///
+    /// 内容里缺少表皮的方块时返回缺哪个。
+    pub fn ahead(feet: [f64; 3], registry: &dyn BlockRegistry) -> Result<Self, String> {
+        let mut skin = [mw_world::AIR; 3];
+        for (slot, name) in skin.iter_mut().zip(SKIN) {
+            let id = registry.lookup(name);
+            *slot = id.ok_or_else(|| format!("缺少方块 {name}"))?;
+        }
+        let shape = RingShape::standard();
+        let rise = shape.radius() + shape.rim() + CLEARANCE;
+        Ok(Self {
+            center: [feet[0], feet[1] + rise, feet[2] - AHEAD],
+            heading: SLANT,
+            lap_seconds: shape.rated_period(UniformGravity::overworld().magnitude()),
+            skin,
+        })
+    }
+}
+
+/// 在铺好表皮的标准大环上摆路、花草、树和路灯。
+pub fn decorate(space: &mut Space, registry: &dyn BlockRegistry) {
+    for (at, block) in cells(RingShape::standard(), registry) {
+        space.set(at, block);
+    }
+}
 
 /// 两面甲板各自从哪一列起。内侧在前。
 const DECKS: [i32; 2] = [0, 40];
@@ -130,7 +185,7 @@ impl Plot<'_> {
 }
 
 /// 整座环的布置，按先后摆：后面的盖掉前面的。
-pub(super) fn garden(shape: RingShape, registry: &dyn BlockRegistry) -> Vec<(BlockPos, BlockId)> {
+fn cells(shape: RingShape, registry: &dyn BlockRegistry) -> Vec<(BlockPos, BlockId)> {
     let mut plot = Plot {
         shape,
         registry,

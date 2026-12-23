@@ -1,6 +1,6 @@
 //! 解析后的命令。只描述意图，不含执行方式。
 
-pub use mw_cheats::{Cheat, GameMode};
+pub use mw_cheats::{Cheat, GameMode, RingCmd};
 
 /// 坐标分量：绝对值，或相对当前位置的偏移（命令里写 `~` 或 `~3`）。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -213,6 +213,9 @@ impl Command {
             Self::Cheats(v) => Cheat::Cheats(v),
             Self::Seed => Cheat::Seed,
             Self::Diet => Cheat::Diet,
+            Self::Ring(RingOp::Build) => Cheat::Ring(RingCmd::Build),
+            Self::Ring(RingOp::Clear) => Cheat::Ring(RingCmd::Clear),
+            Self::Vehicle(Some(ref kind)) => return Cheat::parse("vehicle", &[kind])?,
             _ => return None,
         })
     }

@@ -1,9 +1,10 @@
 //! 单机旋转居住舱试验场景：静止、正转、反转、平滑变速与失重区返回入口。
 //!
 //! 仅布置场景、材质跑道、落点标记与初态，不切换任何物理规则。
-use super::{RingPlan, SpaceHost, AHEAD, CLEARANCE, SKIN};
+use super::{RingPlan, SpaceHost};
 use crate::game::VoxelGame;
 use glam::Vec3;
+use mw_forge_ring::GardenRing;
 use mw_motion::Time;
 use mw_player::Carried;
 use mw_ring::RingShape;
@@ -89,21 +90,14 @@ impl VoxelGame {
         &mut self,
         mode: RingSpinMode,
     ) -> Result<(SpaceKey, Vec3), String> {
-        let mut skin = [mw_world::AIR; 3];
-        for (slot, name) in skin.iter_mut().zip(SKIN) {
-            *slot = self
-                .registry
-                .lookup(name)
-                .ok_or_else(|| format!("缺少方块 {name}"))?;
-        }
-        let shape = RingShape::standard();
         let feet = self.player.body.pos;
-        let rise = shape.radius() + shape.rim() + CLEARANCE;
+        // 摆位和表皮跟现成大环一样，只是轴朝正北、转速按试验档位。
+        let ahead = GardenRing::ahead(feet.to_array(), &*self.registry)?;
         let plan = RingPlan {
-            center: [feet.x, feet.y + rise, feet.z - AHEAD],
+            center: ahead.center,
             heading: 0.0,
             lap_seconds: mode.signed_lap_seconds(),
-            skin,
+            skin: ahead.skin,
         };
         let key = self.spawn_ring(&plan)?;
         self.set_ring_vacuum(key, true)?;
