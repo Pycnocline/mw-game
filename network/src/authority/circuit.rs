@@ -169,7 +169,7 @@ impl AuthorityState {
             .collect();
         let writes = out.writes;
         if !lit.is_empty() {
-            self.ignite_by_signal(&lit, mw_mod_blast::CHAIN_FUSE_MS)?;
+            self.ignite_by_signal(&lit, mw_mod_blast::SIGNAL_FUSE_MS)?;
         }
         if writes.is_empty() {
             return Ok(());

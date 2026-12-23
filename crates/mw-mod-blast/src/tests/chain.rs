@@ -1,5 +1,5 @@
 use super::*;
-use crate::{decode_v1, encode_v1, CHAIN_FUSE_MS};
+use crate::{decode_v1, encode_v1};
 
 /// 推进的切法不影响结果。
 #[test]
@@ -28,17 +28,46 @@ fn step_size_does_not_change_the_outcome() {
     assert!(base == play(10), "每次 10 毫秒");
 }
 
+/// 起爆点到 `p` 这一格的炸药在第几毫秒起爆。
+fn fires_at(speed: u16, p: crate::Pos) -> u64 {
+    let mut land = Land::new(64);
+    // 一串相隔两格的炸药，波一段段往下点。
+    let line: Vec<_> = (0..=p[0]).step_by(2).map(|x| [x, 0, 0]).collect();
+    land.charge(&line);
+    let mut s = fire(&land, &[[0, 0, 0]]);
+    s.set_speed(speed);
+    for now in (STEP_MS..60_000).step_by(STEP_MS as usize) {
+        if land.step(&mut s, now).fired.contains(&p) {
+            return now;
+        }
+    }
+    panic!("一直没炸到 {p:?}");
+}
+
 #[test]
-fn a_blast_lights_its_neighbours_after_a_short_fuse() {
-    let mut land = Land::new(32);
-    let (a, b, far) = ([0, 0, 0], [4, 0, 0], [30, 0, 0]);
-    land.charge(&[a, b, far]);
-    let mut s = fire(&land, &[a]);
-    assert_eq!(land.step(&mut s, STEP_MS).fired, [a]);
-    assert_eq!(s.lit().collect::<Vec<_>>(), [(b, CHAIN_FUSE_MS)]);
-    assert!(s.advance(&land, STEP_MS + CHAIN_FUSE_MS - 1).is_empty());
-    assert_eq!(land.step(&mut s, STEP_MS + CHAIN_FUSE_MS).fired, [b]);
-    assert_eq!(land.cell(far), Some(Cell::CHARGE));
+fn a_chain_travels_outwards_at_the_set_speed() {
+    // 40 格、每秒 4 格约 10 秒，抖动不到半秒。
+    let slow = fires_at(4, [40, 0, 0]);
+    assert!((10_000..10_600).contains(&slow), "{slow}");
+    let fast = fires_at(20, [40, 0, 0]);
+    assert!((2_000..2_600).contains(&fast), "{fast}");
+    // 近的先炸。
+    assert!(fires_at(4, [8, 0, 0]) < fires_at(4, [20, 0, 0]));
+}
+
+#[test]
+fn a_chain_saved_halfway_keeps_its_pace() {
+    let mut land = Land::new(48);
+    let line: Vec<_> = (0..=30).step_by(2).map(|x| [x, 0, 0]).collect();
+    land.charge(&line);
+    let mut s = fire(&land, &[[0, 0, 0]]);
+    s.set_speed(10);
+    for now in (STEP_MS..=1_000).step_by(STEP_MS as usize) {
+        land.step(&mut s, now);
+    }
+    let back = decode_v1(&encode_v1(&s)).unwrap();
+    assert_eq!(back.speed(), 10);
+    assert_eq!(back.origins, s.origins);
 }
 
 #[test]
@@ -94,4 +123,27 @@ fn long_idle_time_leaves_no_debt_and_a_loaded_fuse_burns_at_normal_speed() {
         .step(&mut s, 7_200_000 + left - STEP_MS)
         .fired
         .is_empty());
+}
+
+#[test]
+fn a_charge_is_announced_as_lit_before_it_fires() {
+    let mut land = Land::new(64);
+    let line: Vec<_> = (0..=20).step_by(2).map(|x| [x, 0, 0]).collect();
+    land.charge(&line);
+    let mut s = fire(&land, &[[0, 0, 0]]);
+    let far = [20, 0, 0];
+    let (mut armed, mut fired) = (None, None);
+    for now in (STEP_MS..20_000).step_by(STEP_MS as usize) {
+        let blown = land.step(&mut s, now);
+        if blown.armed.contains(&far) {
+            armed.get_or_insert(now);
+        }
+        if blown.fired.contains(&far) {
+            fired = Some(now);
+            break;
+        }
+    }
+    let (armed, fired) = (armed.expect("没有预告"), fired.expect("没有起爆"));
+    assert!(armed < fired, "{armed} {fired}");
+    assert!(fired - armed <= 10 * STEP_MS, "{armed} {fired}");
 }

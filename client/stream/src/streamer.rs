@@ -8,14 +8,12 @@ use mw_world::{
     BlockPos, BlockRegistry, Chunk, ChunkLoader, ChunkMesher, ChunkPos, ChunkSource, RegionLight,
     World,
 };
+pub use report::{QueuePeaks, StreamStats, StreamTimings, StreamUpdate, WaitStats};
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::atomic::AtomicU64;
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-
-pub use report::{QueuePeaks, StreamStats, StreamTimings, StreamUpdate, WaitStats};
-
 enum Msg {
     Generated(ChunkPos, Option<Chunk>),
     Lit {
@@ -81,6 +79,7 @@ pub struct ChunkStreamer {
     plan_gate: budget::PlanGate,
     depth: depth::Depth,
     watch: watch::Watch,
+    groups: group::Groups,
     timings: StreamTimings,
     metrics: metrics::StreamMetrics,
     worker_ns: Arc<[AtomicU64; 6]>,
@@ -138,13 +137,14 @@ impl ChunkStreamer {
             plan_gate: budget::PlanGate::default(),
             depth: depth::Depth::default(),
             watch: watch::Watch::default(),
+            groups: group::Groups::default(),
             timings: StreamTimings::default(),
             metrics: metrics::StreamMetrics::default(),
             worker_ns: Arc::default(),
         }
     }
 
-    /// 换用渲染器的槽位映射。默认把编号截成 16 位。
+    /// 换渲染器的槽位映射，默认把编号截成 16 位。
     pub fn with_slots(mut self, slots: SlotMap) -> Self {
         self.slots = slots;
         self
@@ -211,6 +211,7 @@ impl ChunkStreamer {
         self.timings.light += t.elapsed();
         let t = Instant::now();
         self.retier();
+        self.step_group(&mut out);
         self.request_meshes(&mut out);
         self.timings.meshes += t.elapsed();
         self.metrics.record_peaks(self.stats());
@@ -221,7 +222,6 @@ impl ChunkStreamer {
         let budget = budget::Budget::new(budget::COLLECT);
         let mut handled = 0;
         loop {
-            // 一帧最多花这么久处理工作线程的结果，剩下的留在通道里下一帧再收。
             if handled > 0 && budget.spent() {
                 break;
             }
@@ -247,24 +247,26 @@ impl ChunkStreamer {
                     lamps,
                 } => {
                     self.meshing -= 1;
-                    if self.latest.get(&pos) != Some(&serial) || !self.world.is_loaded(pos) {
+                    let current =
+                        self.latest.get(&pos) == Some(&serial) && self.world.is_loaded(pos);
+                    let grouped = self.groups.answers(pos, serial);
+                    if !current {
                         continue;
                     }
                     self.metrics.on_meshed(pos);
                     let key = [pos.x, pos.y, pos.z];
-                    if opaque.is_empty() && translucent.is_empty() {
-                        if self.live.remove(&pos) {
-                            out.removed.push(key);
-                        }
-                    } else {
-                        self.live.insert(pos);
-                        out.meshes.push(ChunkMesh {
+                    let mesh =
+                        (!opaque.is_empty() || !translucent.is_empty()).then_some(ChunkMesh {
                             key,
                             revision: serial,
                             opaque,
                             translucent,
                             lamps,
                         });
+                    if grouped {
+                        self.groups.keep(pos, mesh);
+                    } else {
+                        self.show(pos, mesh, out);
                     }
                 }
             }
@@ -275,6 +277,7 @@ impl ChunkStreamer {
 mod budget;
 mod depth;
 mod finishes;
+mod group;
 mod jobs;
 #[cfg(test)]
 mod jobs_tests;

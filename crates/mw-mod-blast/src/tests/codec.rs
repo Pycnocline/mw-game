@@ -98,7 +98,10 @@ fn absurd_clocks_fuses_and_places_are_rejected() {
         decode_v1(&b)
     };
     assert!(with(0, &u64::MAX.to_le_bytes()).is_err(), "时钟");
-    assert!(with(28, &i32::MAX.to_le_bytes()).is_err(), "坐标");
-    assert!(with(40, &u64::MAX.to_le_bytes()).is_err(), "到期步");
-    assert!(with(48, &[2]).is_err(), "标记");
+    assert!(with(24, &u32::MAX.to_le_bytes()).is_err(), "速度");
+    assert!(with(28, &[200]).is_err(), "起点个数");
+    assert!(with(41, &u64::MAX.to_le_bytes()).is_err(), "起爆步");
+    assert!(with(53, &i32::MAX.to_le_bytes()).is_err(), "坐标");
+    assert!(with(65, &u64::MAX.to_le_bytes()).is_err(), "到期步");
+    assert!(with(73, &[2]).is_err(), "标记");
 }

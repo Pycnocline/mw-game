@@ -83,6 +83,7 @@ mod tests {
         Boom {
             at: [x, 0.0, 0.0],
             charges,
+            ..Boom::default()
         }
     }
 

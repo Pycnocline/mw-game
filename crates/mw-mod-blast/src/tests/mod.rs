@@ -51,6 +51,7 @@ impl Land {
             self.write(&blown);
             all.fired.extend(blown.fired);
             all.broken.extend(blown.broken);
+            all.armed.extend(blown.armed);
         }
         all
     }

@@ -9,6 +9,7 @@
 //! - 伤害：推进之后按玩家和生物所在格子的波强度结算一次，墙后绕不到的地方不受伤。
 //! - 存档：状态域 [`BLAST_DOMAIN`] 每个维度各一份，炸到一半存档也接得上。停放的维度不推进。
 
+mod settle;
 mod torch;
 
 use super::{Cells, Physics};
@@ -17,16 +18,13 @@ use crate::pack_ctx::PackEvent;
 use crate::production::Frame;
 use crate::survival::Mode;
 use crate::VoxelGame;
-use glam::Vec3;
-use mw_mod_actors::ActorsRead;
 use mw_mod_blast::{
-    decode_v1, encode_v1, BlastRead, BlastState, Cell, ChunkCells, Exposure, Hit, Pos, Rules,
-    MAX_STEPS, STEP_MS,
+    decode_v1, encode_v1, BlastRead, BlastState, Cell, ChunkCells, Exposure, Pos, Rules,
+    CHARGE_BLOCK, CHARGE_LIT_BLOCK, MAX_STEPS, STEP_MS,
 };
 use mw_mod_terrain::TerrainState;
 use mw_runtime::local::Interval;
 use mw_runtime::StateStore;
-use mw_vitals::DamageSource;
 use mw_world::{
     BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, LocalPos, Registry, World, AIR,
 };
@@ -128,6 +126,25 @@ impl Blast {
     }
 }
 
+/// 马上要炸的炸药换成点着的样子。
+fn arm(
+    world: &World,
+    reg: &Registry,
+    armed: &[Pos],
+    edits: &mut BTreeMap<ChunkPos, Vec<(LocalPos, BlockId)>>,
+) {
+    let ids = (reg.lookup(CHARGE_BLOCK), reg.lookup(CHARGE_LIT_BLOCK));
+    let (Some(plain), Some(lit)) = ids else {
+        return;
+    };
+    for &p in armed {
+        let at = BlockPos::new(p[0], p[1], p[2]);
+        if world.block(at) == Some(plain) {
+            edits.entry(at.chunk()).or_default().push((at.local(), lit));
+        }
+    }
+}
+
 impl Frame<'_> {
     /// 把物理和爆炸一起推进到 `time.to`，返回碎掉的方块变成的物品和有没有炸到东西。
     ///
@@ -189,6 +206,7 @@ impl Frame<'_> {
                 let at = BlockPos::new(p[0], p[1], p[2]);
                 edits.entry(at.chunk()).or_default().push((at.local(), AIR));
             }
+            arm(world, self.registry, &blown.armed, &mut edits);
             for (chunk, cells) in edits {
                 world.edit_chunk(chunk, &cells, self.registry);
             }
@@ -210,15 +228,12 @@ impl Frame<'_> {
                 }
             }
         }
+        // 坑一次换上，看不出区块边界。
+        if any {
+            self.streamer.swap_together();
+        }
         any
     }
-}
-
-/// 被推开的速度，单位米每秒；总带一点向上，贴地也推得动。
-fn shove(hit: Hit) -> Vec3 {
-    let dir = Vec3::from_array(hit.push.map(|v| v as f32)).normalize_or_zero();
-    let speed = (f32::from(hit.force) / 6.0).min(18.0);
-    (dir + Vec3::Y * 0.35).normalize_or_zero() * speed
 }
 
 impl VoxelGame {
@@ -230,46 +245,13 @@ impl VoxelGame {
         blast.ignite(world, &self.registry, sites, fuse_ms)
     }
 
+    /// 设定本维度连锁爆炸每秒往外传多少格，随存档保存。
+    pub fn set_blast_speed(&mut self, cells_per_second: u16) {
+        self.dim.physics.blast.state.set_speed(cells_per_second);
+    }
+
     /// 还有没有点着的炸药或没传完的冲击波。
     pub fn blast_active(&self) -> bool {
         !self.dim.physics.blast.state.is_idle()
-    }
-
-    /// 推进之后结算：先是玩法包排入的伤害，再是冲击波对玩家和生物的伤害与推力。
-    pub(crate) fn settle_damage(&mut self, pending: Vec<(DamageSource, u32)>) {
-        for (source, amount) in pending {
-            self.apply_damage(source, amount);
-        }
-        let blast = &mut self.dim.physics.blast;
-        let body = self.player.body.pos + Vec3::Y * 0.9;
-        let cell = body.floor().as_ivec3().to_array();
-        let hit = blast.state.expose(&mut blast.player, cell);
-        blast.struck.clear();
-        for rec in self.dim.actors.domain.book().active() {
-            let at = rec.pose.pos_mm.map(|v| v.div_euclid(1000));
-            let seen = blast.actors.entry(rec.id).or_default();
-            if let Some(hit) = blast
-                .state
-                .expose(seen, at)
-                .filter(|h| h.damage > 0 || h.force > 0)
-            {
-                blast.struck.push(PackEvent::Blasted {
-                    actor_id: rec.id,
-                    damage: hit.damage,
-                    push: hit.push,
-                    force: hit.force,
-                });
-            }
-        }
-        blast.state.close_round();
-        if blast.state.is_idle() {
-            blast.actors.clear();
-        }
-        if let Some(hit) = hit {
-            self.player.body.vel += shove(hit);
-            if hit.damage > 0 {
-                self.apply_damage(DamageSource::Explosion, hit.damage);
-            }
-        }
     }
 }

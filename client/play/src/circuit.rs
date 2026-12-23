@@ -290,7 +290,7 @@ impl VoxelGame {
         let lit = dim.circuit.advance(world, &self.registry, &[feet], now_ms);
         // 炸药从没信号变成有信号的那一刻点着。
         if !lit.is_empty() {
-            self.ignite_charges(&lit, mw_mod_blast::CHAIN_FUSE_MS);
+            self.ignite_charges(&lit, mw_mod_blast::SIGNAL_FUSE_MS);
         }
     }
 }

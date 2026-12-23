@@ -52,9 +52,16 @@ fn total(steps: u64, save: bool) -> u32 {
         if save {
             s = decode_v1(&encode_v1(&s)).unwrap();
             e = Exposure::default();
-            // 读档后头一次推进不动，只登记在场的实体。
-            assert!(land.tick(&mut s, STEP_MS).is_empty() || s.wave.is_none());
-            assert_eq!(s.expose(&mut e, [-20, 0, 3]), None);
+            // 读档后头一次推进：有没传完的波就停着不动；没有的话到期的炸药照常炸，算新的一下。
+            let had_wave = s.wave.is_some();
+            let out = land.tick(&mut s, STEP_MS);
+            let hit = s.expose(&mut e, [-20, 0, 3]);
+            if had_wave {
+                assert!(out.is_empty());
+                assert_eq!(hit, None);
+            }
+            sum += hit.map_or(0, |h| h.damage);
+            s.close_round();
         }
     }
     sum

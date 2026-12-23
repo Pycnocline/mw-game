@@ -132,6 +132,7 @@ mod tests {
         let blown = Blown {
             fired: vec![],
             broken: vec![[0, 1, 0], [5, 0, 0], [6, 0, 0], [7, 15, 0], [9, 9, 9]],
+            armed: vec![],
         };
         let (air, spoils) = rules.wreck(&blown, |p| world.get(&p).copied(), |b| Some(b.0));
         assert_eq!(air, [[0, 0, 0], [0, 1, 0]]);

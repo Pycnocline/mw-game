@@ -1,14 +1,11 @@
 //! 爆炸域状态：点着的炸药、正在传播的波与时钟。
 
-use crate::cell::{BlastRead, Cell, CellKind, ChunkCells};
+use crate::cell::{BlastRead, CellKind};
 use crate::crowd::{neighbours, strength};
+use crate::fresh::Fresh;
 use crate::hold::Hold;
-use crate::page::index;
 use crate::wave::Wave;
-use crate::{
-    Pos, CELLS_PER_STEP, CHAIN_FUSE_MS, CHARGES_PER_STEP, MAX_FUSE_MS, MAX_STEPS, STEP_MS,
-};
-use mw_world::CHUNK_VOLUME;
+use crate::{Pos, CELLS_PER_STEP, CHARGES_PER_STEP, MAX_FUSE_MS, MAX_STEPS, STEP_MS};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 炸药所在的区块没加载时，隔这么多步再看一次。
@@ -18,6 +15,9 @@ const LOOKS_PER_STEP: usize = 4 * CHARGES_PER_STEP;
 /// 每步至多为起爆新铺开的区块数。铺一个区块要抄下整区块的格子，散得很开的炸药分几步起爆。
 const FRESH_CHUNKS_PER_STEP: usize = 256;
 
+/// 炸药在到期前这么多步换成点着的样子。
+const ARM_STEPS: u64 = 10;
+
 /// 一步的产出。宿主按当下的方块核对后写进世界。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Blown {
@@ -25,53 +25,14 @@ pub struct Blown {
     pub fired: Vec<Pos>,
     /// 被炸掉的格子，升序。
     pub broken: Vec<Pos>,
+    /// 马上要炸的炸药，应当换成点着的样子。
+    pub armed: Vec<Pos>,
 }
 
 impl Blown {
     /// 这一步什么都没发生。
     pub fn is_empty(&self) -> bool {
-        self.fired.is_empty() && self.broken.is_empty()
-    }
-}
-
-/// 宿主的视图叠上本次推进里已经炸掉的格子：后一步看得到前一步的结果，
-/// 一次补算几步与分几次推进读到的世界相同。
-struct Fresh<'a> {
-    view: &'a dyn BlastRead,
-    /// 每区块一张位图。
-    gone: BTreeMap<Pos, Box<[u64; CHUNK_VOLUME / 64]>>,
-}
-
-impl Fresh<'_> {
-    fn clear(&mut self, cells: &[Pos]) {
-        for &p in cells {
-            let bits = self.gone.entry(p.map(|v| v >> 4));
-            let i = index(p);
-            bits.or_insert_with(|| Box::new([0; CHUNK_VOLUME / 64]))[i / 64] |= 1 << (i % 64);
-        }
-    }
-}
-
-impl BlastRead for Fresh<'_> {
-    fn cell(&self, p: Pos) -> Option<Cell> {
-        let gone = self.gone.get(&p.map(|v| v >> 4));
-        let i = index(p);
-        if gone.is_some_and(|bits| (bits[i / 64] >> (i % 64)) & 1 == 1) {
-            return Some(Cell::AIR);
-        }
-        self.view.cell(p)
-    }
-
-    fn chunk(&self, chunk: Pos, out: &mut ChunkCells) -> bool {
-        let loaded = self.view.chunk(chunk, out);
-        if let Some(bits) = self.gone.get(&chunk) {
-            for (i, cell) in out.iter_mut().enumerate() {
-                if (bits[i / 64] >> (i % 64)) & 1 == 1 {
-                    *cell = Cell::AIR;
-                }
-            }
-        }
-        loaded
+        self.fired.is_empty() && self.broken.is_empty() && self.armed.is_empty()
     }
 }
 
@@ -85,6 +46,10 @@ pub struct BlastState {
     /// 同一份内容按到期步排序。
     pub(crate) due: BTreeSet<(u64, Pos)>,
     pub(crate) waves: u64,
+    /// 连锁传播速度，格每秒；0 为默认。
+    pub(crate) speed: u16,
+    /// 这一轮的点火处与起爆步，见 `chain.rs`。
+    pub(crate) origins: Vec<(Pos, u64)>,
     pub(crate) wave: Option<Wave>,
     /// 上次结算伤害以来传完的波，见 [`Self::close_round`]。不存档。
     pub(crate) faded: Vec<Wave>,
@@ -122,6 +87,7 @@ impl BlastState {
     pub(crate) fn delay(&mut self, gap: u64) {
         self.steps += gap;
         if gap > 0 {
+            self.origins.iter_mut().for_each(|(_, t)| *t += gap);
             self.lit.values_mut().for_each(|t| *t += gap);
             self.due = self.lit.iter().map(|(&p, &t)| (t, p)).collect();
         }
@@ -169,10 +135,18 @@ impl BlastState {
     pub fn ignite(&mut self, view: &dyn BlastRead, sites: &[Pos], fuse_ms: u64) -> usize {
         let before = self.lit.len();
         let fuse = fuse_ms.min(MAX_FUSE_MS).div_ceil(STEP_MS).max(1);
+        if self.is_idle() {
+            self.origins.clear();
+        }
+        let mut origin = None;
         for &p in sites {
             if view.cell(p).is_some_and(|c| c.kind == CellKind::Charge) {
                 self.light(p, self.steps + fuse);
+                origin.get_or_insert(p);
             }
+        }
+        if let Some(p) = origin.filter(|_| self.lit.len() > before) {
+            self.add_origin(p, self.steps + fuse);
         }
         self.lit.len() - before
     }
@@ -201,6 +175,7 @@ impl BlastState {
         }
         // 什么都没有时空步没有结果，直接走到当下，不攒欠步。
         if self.lit.is_empty() && self.wave.is_none() {
+            self.origins.clear();
             self.drop_backlog();
             return out;
         }
@@ -245,16 +220,29 @@ impl BlastState {
             out.fired = sites;
         }
         let Some(wave) = &mut self.wave else {
+            self.arm(view, &mut out.armed);
             return out;
         };
         let reached = wave.spread(view, CELLS_PER_STEP);
         out.broken = reached.broken;
         wave.drain();
-        let at = self.steps + CHAIN_FUSE_MS / STEP_MS;
         for p in reached.charges {
+            let at = self.chain_due(p);
             self.light(p, at);
+            if at < self.steps + ARM_STEPS {
+                out.armed.push(p);
+            }
         }
+        self.arm(view, &mut out.armed);
         out
+    }
+
+    /// 正好还有 [`ARM_STEPS`] 步到期的炸药。
+    fn arm(&self, view: &dyn BlastRead, out: &mut Vec<Pos>) {
+        let at = self.steps + ARM_STEPS;
+        let soon = self.due.range((at, [i32::MIN; 3])..(at + 1, [i32::MIN; 3]));
+        let charge = |p: &Pos| view.cell(*p).is_some_and(|c| c.kind == CellKind::Charge);
+        out.extend(soon.map(|&(_, p)| p).filter(charge));
     }
 
     /// 取出到期的炸药。引信烧着时被挖走或换掉的不算；所在区块没加载的留着，过一会儿再看。

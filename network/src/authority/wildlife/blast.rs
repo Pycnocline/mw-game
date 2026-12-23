@@ -27,7 +27,9 @@ pub(super) use ground::Known;
 use ground::{known, Ground, Permits};
 use mw_mod_blast::{BlastState, Exposure, Pos, CHARGE_BLOCK, CHARGE_LIT_BLOCK};
 use mw_mod_drops::{DropsSnapshot, DROPS_ID};
+use mw_mod_physics::PhysicsRead as _;
 use mw_session::PlayerId;
+use mw_world::BlockRegistry as _;
 use mw_world::{BlockId, AIR};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -222,6 +224,33 @@ impl AuthorityState {
         self.settle_blast()
     }
 
+    /// 马上要炸的炸药换成点着的样子。
+    fn arm_charges(&mut self, armed: &[Pos]) -> Result<()> {
+        if armed.is_empty() {
+            return Ok(());
+        }
+        let blocks = self.physics_blocks()?;
+        let (Some(plain), Some(lit)) =
+            (blocks.lookup(CHARGE_BLOCK), blocks.lookup(CHARGE_LIT_BLOCK))
+        else {
+            return Ok(());
+        };
+        let (_, terrain) = self
+            .world
+            .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+            .context("missing terrain snapshot")?;
+        let cells = Cells {
+            terrain,
+            blocks: &blocks,
+        };
+        let still = |p: &&Pos| cells.block(**p) == Some(plain);
+        let sets: Vec<_> = armed.iter().filter(still).map(|&p| (p, lit)).collect();
+        if !sets.is_empty() {
+            self.land_bulk(&group(&sets))?;
+        }
+        Ok(())
+    }
+
     fn advance_blast(&mut self, owner: Owner, now: u64) -> Result<()> {
         for blown in self.with_ground(owner, |state, ground| state.advance(ground, now))? {
             let known = self.wildlife.blast.known.clone().context("blast rules")?;
@@ -230,6 +259,7 @@ impl AuthorityState {
                 ground.rules.wreck(&blown, |p| ground.block(p), item)
             })?;
             let sets: Vec<_> = air.into_iter().map(|p| (p, AIR)).collect();
+            self.arm_charges(&blown.armed)?;
             if sets.is_empty() || !self.land_bulk(&group(&sets))? {
                 continue;
             }

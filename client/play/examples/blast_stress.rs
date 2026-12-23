@@ -1,7 +1,8 @@
 //! 压力测量：真实单机宿主里同时引爆成千上万个炸药，看每帧耗时和各段的最长一次。
 //!
-//! 用法：`cargo run --release -p mw-play --example blast_stress -- 50000 [pile|field]`。
-//! `pile` 是埋在地下的一整堆，`field` 是铺在地面下一层、彼此相隔一格。
+//! 用法：`cargo run --release -p mw-play --example blast_stress -- 50000 [pile|field|chain]`。
+//! `pile` 是埋在地下的一整堆，`field` 是铺在地面下一层、彼此相隔一格；
+//! `chain` 是同样一堆但只点一个角，看连锁一路传过去。
 
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_player::FrameInput;
@@ -104,7 +105,9 @@ fn main() {
     let calm = settle(&mut g).frames;
     let base = calm[calm.len() - 30];
     let t = Instant::now();
-    let lit = g.ignite_charges(&sites, 50);
+    let chain = args.get(1).is_some_and(|a| a == "chain");
+    let first = if chain { &sites[..1] } else { &sites[..] };
+    let lit = g.ignite_charges(first, 50);
     println!(
         "点燃 {lit} 个，用时 {:.2} ms；平时每帧 {base:.2} ms",
         ms(t.elapsed())

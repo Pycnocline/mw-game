@@ -1,12 +1,13 @@
 //! 状态域 `base:blast` v1 的编码。
 //!
-//! 布局（小端）：`u64 现时毫秒`、`u64 步数`、`u64 波序号`；`u32 引信条数`＋各条
+//! 布局（小端）：`u64 现时毫秒`、`u64 步数`、`u64 波序号`、`u32 传播速度`、`u8 起点数`＋各点（`i32 x, y, z, u64 起爆步`）；`u32 引信条数`＋各条
 //! `i32 x, y, z, u64 到期步`，按坐标严格升序；`u8 有无传播中的波`，有则依次为 `u32 步龄`、
 //! `u32 页数`＋各页（区块坐标，再是格子、强度、时刻三段行程编码）、`u32 未加载区块数`＋坐标、
 //! `u32 待处理格数`＋各格（`u32 页号 << 12 | 格下标`，由弱到强、同强度按入队先后）。
 //! 折算后的阻力与相邻页由前面的内容推出，不存。炸到一半存档，读回后接着扩，结果不变。
 
 use crate::cell::{Cell, CellKind};
+use crate::chain::{MAX_ORIGINS, MAX_SPEED};
 use crate::page::{Page, ABSENT};
 use crate::wave::{Wave, LEVELS};
 use crate::{BlastState, Pos, MAX_FUSE_MS, MAX_PAGES, STEP_MS};
@@ -78,6 +79,11 @@ fn get_runs(
 pub fn encode_v1(s: &BlastState) -> Vec<u8> {
     let mut w = Writer::new();
     w.u64(s.now_ms).u64(s.steps).u64(s.waves);
+    w.u32(u32::from(s.speed)).u8(s.origins.len() as u8);
+    for &(p, at) in &s.origins {
+        put(&mut w, p);
+        w.u64(at);
+    }
     w.u32(s.lit.len() as u32);
     for (&p, &at) in &s.lit {
         put(&mut w, p);
@@ -195,6 +201,21 @@ pub fn decode_v1(bytes: &[u8]) -> Result<BlastState, String> {
     }
     if s.steps > s.now_ms / STEP_MS {
         return Err("爆炸步数超过现时毫秒".into());
+    }
+    s.speed = u16::try_from(r.u32()?).map_err(|_| "爆炸传播速度过大")?;
+    if s.speed > MAX_SPEED {
+        return Err("爆炸传播速度过大".into());
+    }
+    let origins = usize::from(r.u8()?);
+    if origins > MAX_ORIGINS {
+        return Err("爆炸起点过多".into());
+    }
+    for _ in 0..origins {
+        let (p, at) = (get_within(&mut r, MAX_CHUNK * 16)?, r.u64()?);
+        if at > s.steps + MAX_FUSE_MS / STEP_MS {
+            return Err("引信过长".into());
+        }
+        s.origins.push((p, at));
     }
     for _ in 0..r.u32()? {
         let (p, at) = (get_within(&mut r, MAX_CHUNK * 16)?, r.u64()?);

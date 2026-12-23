@@ -9,18 +9,6 @@ pub struct Spec {
     pub privileged: bool,
 }
 
-impl Spec {
-    /// Returns the localized command usage string.
-    pub fn usage_text(&self) -> String {
-        crate::i18n::tr(&format!("chat.cmd.{}.usage", self.name))
-    }
-
-    /// Returns the localized command help description.
-    pub fn help_text(&self) -> String {
-        crate::i18n::tr(&format!("chat.cmd.{}.help", self.name))
-    }
-}
-
 pub const SPECS: &[Spec] = &[
     Spec {
         name: "help",
@@ -111,6 +99,13 @@ pub const SPECS: &[Spec] = &[
         aliases: &[],
         usage: "/speed <0.1 to 10>",
         help: "chat.cmd.speed.help",
+        privileged: true,
+    },
+    Spec {
+        name: "tntspeed",
+        aliases: &[],
+        usage: "/tntspeed <1 to 200>",
+        help: "chat.cmd.tntspeed.help",
         privileged: true,
     },
     Spec {

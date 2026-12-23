@@ -228,6 +228,13 @@ pub fn parse(line: &str) -> Result<Command, String> {
             },
             _ => Err(bad()),
         },
+        "tntspeed" => match args.as_slice() {
+            [v] => match v.parse::<u16>() {
+                Ok(n @ 1..=200) => Ok(Command::TntSpeed(n)),
+                _ => Err(crate::i18n::tr("chat.err.tntspeed_range")),
+            },
+            _ => Err(bad()),
+        },
         "pos" => no_args(Command::Pos),
         "seed" => no_args(Command::Seed),
         "cheats" => match args.as_slice() {

@@ -21,7 +21,9 @@ impl ChunkStreamer {
             return;
         }
         self.lighting.remove(&pos);
+        self.groups.lit(pos);
         for changed in apply_region(&mut self.world, pos, *region) {
+            self.groups.lit(changed);
             self.world.mark_mesh_dirty(changed);
             changed
                 .neighbors26()
@@ -138,6 +140,7 @@ impl ChunkStreamer {
             // 只有真正写好或交出去的才算进度；等上方光照的不算，否则时间用完会一直停在它们身上。
             match self.world.settle_plain_light(pos, &*self.registry) {
                 PlainLight::Settled => {
+                    self.groups.lit(pos);
                     handled += 1;
                     self.waiting_light.remove(&pos);
                     continue;

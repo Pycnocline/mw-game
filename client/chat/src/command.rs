@@ -93,6 +93,8 @@ pub enum Command {
     Fly(Option<bool>),
     /// 移动速度倍率。
     Speed(f32),
+    /// 连锁爆炸每秒往外传多少格。
+    TntSpeed(u16),
     Pos,
     Seed,
     /// 开关作弊：打开后生存模式也能用 /give、/clear 和飞行。`None` 为切换。
@@ -152,6 +154,7 @@ impl Command {
             Self::SetBlock { .. } => "setblock",
             Self::Fly(_) => "fly",
             Self::Speed(_) => "speed",
+            Self::TntSpeed(_) => "tntspeed",
             Self::Pos => "pos",
             Self::Seed => "seed",
             Self::Cheats(_) => "cheats",
