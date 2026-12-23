@@ -71,17 +71,7 @@ const GIVEN: &[(&str, &str)] = &[
 ];
 
 /// 还没有来源的料：`(物品, 归谁补)`。
-const MISSING: &[(&str, &str)] = &[
-    ("fines_clay", "备用磨粉路线，不挡别的产物"),
-    ("fines_coal", "备用磨粉路线，不挡别的产物"),
-    ("fines_plastic", "备用磨粉路线，不挡别的产物"),
-    ("fines_resin", "备用磨粉路线，不挡别的产物"),
-    ("fines_rubber", "备用磨粉路线，不挡别的产物"),
-    ("fines_stone", "备用磨粉路线，不挡别的产物"),
-    ("fines_sulfur", "备用磨粉路线，不挡别的产物"),
-    ("tube_plastic", "备用磨粉路线，不挡别的产物"),
-    ("tube_rubber", "备用磨粉路线，不挡别的产物"),
-];
+const MISSING: &[(&str, &str)] = &[];
 
 fn add(
     recipes: &mut RecipeRegistry,

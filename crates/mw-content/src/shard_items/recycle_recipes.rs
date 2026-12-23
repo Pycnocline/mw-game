@@ -72,6 +72,18 @@ const FORMS: &[Form] = &[
     },
 ];
 
+/// 没有板、齿轮、杆形态的材料，备用的碎粉路线：`(输入, 材料, 碎粉件数)`。
+/// 4 份碎粉合 1 份粉，件数不超过原料直接磨粉所得，绕一圈不会变多。
+const SCRAPS: &[(&str, &str, u32)] = &[
+    ("coal", "coal", 4),
+    ("ore_sulfur", "sulfur", 4),
+    ("stone", "stone", 3),
+    ("brick", "clay", 3),
+    ("tube_plastic", "plastic", 6),
+    ("tube_rubber", "rubber", 6),
+    ("tube_resin", "resin", 3),
+];
+
 fn recipe_id(form: &Form, material: &str) -> String {
     format!("{PROVISIONAL_PREFIX}recycle_{}_{material}", form.part)
 }
@@ -95,6 +107,19 @@ pub fn recycle_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
                 "output": {"item": format!("{}_{m}", form.main), "count": form.main_n},
                 "inputs": [{"item": format!("{}_{m}", form.part), "count": 1}],
                 "time_ms": form.time_ms, "energy": energy_for(b, form.time_ms)}),
+            );
+        }
+    }
+    for &(input, m, n) in SCRAPS {
+        let fines = format!("fines_{m}");
+        if exists(input) && exists(&fines) {
+            let time_ms = 2000;
+            out.push(
+                json!({"id": format!("{PROVISIONAL_PREFIX}recycle_scrap_{m}"),
+                "station": RECYCLER_STATION,
+                "output": {"item": fines, "count": n},
+                "inputs": [{"item": input, "count": 1}],
+                "time_ms": time_ms, "energy": energy_for(b, time_ms)}),
             );
         }
     }
