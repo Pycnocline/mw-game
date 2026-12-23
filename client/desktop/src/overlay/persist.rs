@@ -9,16 +9,14 @@ pub(super) fn is_main(slug: &str) -> bool {
     slug == mw_play::main_dimension_slug()
 }
 
-/// 作弊开关，存在世界目录的 `cheats.txt`。
+/// 世界的作弊开关，文件格式归本地宿主管。
 pub fn load_cheats(world: Option<&Path>) -> bool {
-    world
-        .and_then(|w| std::fs::read_to_string(w.join("cheats.txt")).ok())
-        .is_some_and(|t| t.trim() == "on")
+    world.is_some_and(mw_local_host::load_cheats)
 }
 
 pub fn save_cheats(world: Option<&Path>, on: bool) {
     if let Some(w) = world {
-        let _ = std::fs::write(w.join("cheats.txt"), if on { "on" } else { "off" });
+        let _ = mw_local_host::save_cheats(w, on);
     }
 }
 

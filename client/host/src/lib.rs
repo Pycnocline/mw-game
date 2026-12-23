@@ -8,14 +8,17 @@
 //! 正常退出调用 [`LocalHost::close`]；直接丢弃时走同一顺序，只是没有会话和备份，错误写到标准错误。
 #![warn(missing_docs)]
 
+mod cheats;
 mod ticker;
 mod world;
 
+pub use cheats::{load_cheats, save_cheats};
 pub use world::{is_hosted, mark_hosted};
 
+use cheats::Switch;
 use mw_migrate::SaveLock;
 use mw_net::{LocalConfig, NetSession, PackRequirements};
-use mw_network::authority::{AuthorityConfig, AuthorityGrants, AuthorityService};
+use mw_network::authority::{AuthorityConfig, AuthorityGrants, AuthorityService, OWNER};
 use mw_world::BlockPos;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -92,10 +95,13 @@ impl LocalHost {
         aws_lc_rs::rand::fill(&mut ticket).map_err(|_| "no random source".to_owned())?;
         let grants = AuthorityGrants::for_owner(&ticket, &cfg.name, near.into())
             .map_err(|e| format!("{e:#}"))?;
+        let cheats = load_cheats(&cfg.dir);
+        grants.set_host(OWNER, cheats);
+        let switch = Switch::new(grants.clone(), cfg.dir.clone(), cheats);
         let mut config = AuthorityConfig::from_saved(&cfg.dir, grants);
         config.thread_mode = Some(mw_runtime::ThreadMode::Auto);
         let service = AuthorityService::open(config).map_err(|e| format!("{e:#}"))?;
-        let ticker = Ticker::start(Arc::clone(&service), cfg.dir.clone(), cfg.autosave)
+        let ticker = Ticker::start(Arc::clone(&service), cfg.dir.clone(), cfg.autosave, switch)
             .inspect_err(|_| service.close())?;
         Ok(Self {
             dir: cfg.dir,

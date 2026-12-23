@@ -14,6 +14,8 @@ pub fn new_world(root: &Path, name: &str, seed: i64) -> PathBuf {
     let dir = root.join(name);
     mw_network::authority::create_world(&dir, seed).unwrap();
     mw_local_host::mark_hosted(&dir).unwrap();
+    // 场地靠 `/setblock` 改方块。
+    mw_local_host::save_cheats(&dir, true).unwrap();
     dir
 }
 

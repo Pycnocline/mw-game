@@ -1,5 +1,6 @@
 //! 推进线程：按固定节拍推进服务，到时间就发起后台存档。落后时顺延，不补拍。
 
+use crate::cheats::Switch;
 use crate::Problem;
 use mw_network::authority::AuthorityService;
 use std::path::PathBuf;
@@ -73,12 +74,14 @@ impl Ticker {
         service: Arc<AuthorityService>,
         dir: PathBuf,
         autosave: Duration,
+        switch: Switch,
     ) -> Result<Self, String> {
         let shared = Arc::<Shared>::default();
         let run = Run {
             service,
             dir,
             autosave,
+            switch,
             shared: Arc::clone(&shared),
             since_save: Duration::ZERO,
             stuck: false,
@@ -111,6 +114,7 @@ struct Run {
     service: Arc<AuthorityService>,
     dir: PathBuf,
     autosave: Duration,
+    switch: Switch,
     shared: Arc<Shared>,
     /// 上次发起存档后走了多久，不含暂停。
     since_save: Duration,
@@ -134,6 +138,7 @@ impl Run {
                     self.report(Problem::Stopped(format!("{e:#}")));
                 }
             }
+            self.note_switch();
             self.collect();
             if self.since_save >= self.autosave && self.writing.is_none() {
                 match self.service.save_behind(&self.dir) {
@@ -145,7 +150,14 @@ impl Run {
                 self.since_save = Duration::ZERO;
             }
         }
+        self.note_switch();
         self.collect();
+    }
+
+    fn note_switch(&mut self) {
+        if let Err(e) = self.switch.note() {
+            self.report(Problem::Save(e.to_string()));
+        }
     }
 
     /// 后台存档写完了就看结果。被同步存档收走的，结果也从这里来。
