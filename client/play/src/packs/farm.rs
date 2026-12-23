@@ -12,7 +12,10 @@ use crate::packs::farm_plants::{
 };
 use glam::IVec3;
 use mw_items::{Catalog, DataError, ItemRegistry};
-use mw_mod_farm::host::{crop_of_block, use_kind, FarmHost, UseKind};
+use mw_mod_farm::host::{
+    crop_of_block, seed_traits, use_kind, FarmHost, UseKind, CROP_STICK, CROP_STICK_BLOCK,
+    TRAITS_KEY,
+};
 use mw_runtime::local::Interval;
 use mw_runtime::StateStore;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World, WorldEvent, AIR};
@@ -117,6 +120,9 @@ impl GameplayPack for FarmPack {
             }
             Some(UseKind::Plant(crop)) => {
                 let above = pos.offset([0, 1, 0]);
+                // 扣掉种子前先读它带的性状。
+                let data = ctx.held_item().and_then(|s| ctx.items.entry(s, TRAITS_KEY));
+                let traits = seed_traits(data.as_deref());
                 if ctx.world.block(above) != Some(AIR)
                     || !ctx.world.may_edit(above)
                     || !ctx.consume_held(1)
@@ -126,7 +132,23 @@ impl GameplayPack for FarmPack {
                 if let Some(s1) = ctx.registry.lookup(crop.blocks[0]) {
                     ctx.commit_block(above, s1);
                 }
-                self.host.plant_crop(pos, crop, ctx.now_ms);
+                self.host.plant_traited(pos, crop, traits, ctx.now_ms);
+                refresh_cell(&mut self.host, ctx, pos);
+                InteractionOutcome::Consumed
+            }
+            Some(UseKind::PlaceStick) => {
+                let above = pos.offset([0, 1, 0]);
+                let Some(stick) = ctx.registry.lookup(CROP_STICK_BLOCK) else {
+                    return InteractionOutcome::Ignored;
+                };
+                if ctx.world.block(above) != Some(AIR)
+                    || !ctx.world.may_edit(above)
+                    || !ctx.consume_held(1)
+                {
+                    return InteractionOutcome::Ignored;
+                }
+                ctx.commit_block(above, stick);
+                self.host.place_stick(pos, ctx.now_ms);
                 refresh_cell(&mut self.host, ctx, pos);
                 InteractionOutcome::Consumed
             }
@@ -178,6 +200,11 @@ impl GameplayPack for FarmPack {
             let _ = ctx.drop_by_key(pos, crop.seed, drops.seeds);
             return InteractionOutcome::Consumed;
         }
+        if name == CROP_STICK_BLOCK {
+            self.host.remove_stick(pos.offset([0, -1, 0]), ctx.now_ms);
+            let _ = ctx.drop_by_key(pos, CROP_STICK, 1);
+            return InteractionOutcome::Consumed;
+        }
         if name == FARMLAND_BLOCK {
             if let Some(had_plant) = self.host.break_farmland(pos, ctx.now_ms) {
                 let above = pos.offset([0, 1, 0]);
@@ -186,6 +213,11 @@ impl GameplayPack for FarmPack {
                     .block(above)
                     .and_then(|id| ctx.registry.def(id))
                     .and_then(|def| crop_of_block(&def.name));
+                let is_stick = ctx.world.block(above) == ctx.registry.lookup(CROP_STICK_BLOCK);
+                if is_stick {
+                    ctx.commit_block(above, AIR);
+                    let _ = ctx.drop_by_key(above, CROP_STICK, 1);
+                }
                 if let Some((crop, _)) = crop.filter(|_| had_plant) {
                     ctx.commit_block(above, AIR);
                     let _ = ctx.drop_by_key(above, crop.seed, 1);
@@ -205,6 +237,10 @@ impl GameplayPack for FarmPack {
         _registry: &Registry,
         _items: &ItemRegistry,
     ) -> Vec<LookLine> {
+        if block_id == CROP_STICK_BLOCK {
+            let hint = crate::i18n::tr("play.farm.stick_hint");
+            return vec![LookLine::brief(hint)];
+        }
         let cell_pos = if block_id == FARMLAND_BLOCK {
             pos
         } else if crop_stage_of(block_id).is_some() {
@@ -214,7 +250,10 @@ impl GameplayPack for FarmPack {
         };
         self.host
             .cell(cell_pos)
-            .map(|c| format_look(&c, self.host.crop_at(cell_pos), block_id))
+            .map(|c| {
+                let traits = self.host.traits_at(cell_pos);
+                format_look(&c, self.host.crop_at(cell_pos), block_id, traits)
+            })
             .unwrap_or_default()
     }
 }

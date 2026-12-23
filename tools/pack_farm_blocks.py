@@ -31,8 +31,21 @@ def wheat(size, stage):
     return c.image()
 
 
+WOOD = ramp("#4a2f17", "#6b4522", "#8d5f30", "#ad7c43", "#c99a5c")
+
+
+def crop_frame(size):
+    """Two leaning sticks lashed together near the top, for a crop stick."""
+    c = Cutout(size)
+    for x, lean in ((4.0, 3.2), (12.0, -3.2), (7.0, 1.0), (9.0, -1.0)):
+        blade(c, x, 2.5, WOOD, lean, 1.4)
+    ellipse(c, 8.0, 5.0, 2.6, 0.9, WOOD[4])  # the twine
+    return c.image()
+
+
 def farm_tiles(size):
-    return {**{f"crop_wheat_s{i + 1}": wheat(size, i) for i in range(len(STAGES))}, **crop_tiles(size)}
+    wheat_tiles = {f"crop_wheat_s{i + 1}": wheat(size, i) for i in range(len(STAGES))}
+    return {**wheat_tiles, **crop_tiles(size), "crop_frame": crop_frame(size)}
 
 
 def trough():
@@ -50,6 +63,7 @@ def farm_models():
     """Entries without the base: prefix."""
     out = {name: {"model": "cross", "render": "cutout", "sway": True, "texture": name}
            for name in [f"crop_wheat_s{i + 1}" for i in range(len(STAGES))] + crop_names()}
+    out["crop_stick_double"] = {"model": "cross", "render": "cutout", "texture": "crop_frame"}
     out["trough"] = trough()
     out["pen_fence"] = {**fence("planks", "planks", "dark_wood"), "feature": "husbandry"}
     return out

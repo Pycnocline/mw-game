@@ -121,6 +121,13 @@ impl Bindings {
                 b.to_item.entry(block).or_insert(seed);
             }
         }
+        #[cfg(feature = "farm")]
+        if let (Some(block), Some(item)) = (
+            blocks.lookup(mw_mod_farm::host::CROP_STICK_BLOCK),
+            items.id(mw_mod_farm::host::CROP_STICK),
+        ) {
+            b.to_item.entry(block).or_insert(item);
+        }
         // 设备部件的发光变体（`_ready`、`_lit`）按本名物品处理，放在状态族展开之前以便朝向变体一并继承。
         for i in 0..blocks.len() {
             let block = BlockId(i as u32);

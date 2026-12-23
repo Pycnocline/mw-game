@@ -596,7 +596,6 @@ link	base:crafting_crate	c00003ff
 link	base:creative_source	c00003ff
 link	base:crop_breeder_t3	c00003ff
 link	base:crop_stick	c00003ff
-link	base:crop_stick_double	c00003ff
 link	base:crop_synth_t4	c00003ff
 link	base:crusher	3ff
 link	base:crusher_t2	3ff

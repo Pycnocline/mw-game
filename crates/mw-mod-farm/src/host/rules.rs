@@ -190,6 +190,13 @@ impl FarmHost {
         self.farm
             .advance_in(time.to, dt_ms, &|p| active(block_of(p).chunk()));
         self.site.settle();
+        let born: Vec<_> = self
+            .farm
+            .stages()
+            .into_iter()
+            .filter(|(pos, _)| !before.contains_key(pos))
+            .map(|(pos, _)| block_of(pos).chunk())
+            .collect();
         let sync = self
             .farm
             .stages()
@@ -198,6 +205,8 @@ impl FarmHost {
             .map(|(pos, stage)| (block_of(pos), self.shown_stage(pos, stage)))
             .collect();
         self.book.dirty.retain(|&c| !active(c));
+        // 空架上刚长出的后代还没采过水源和光照，下一步补采。
+        self.book.dirty.extend(born);
         self.saplings.defer_inactive(dt_ms, |p| active(p.chunk()));
         let grow = self.saplings.step_all_in(
             time.to,

@@ -10,6 +10,10 @@ use mw_worldgen::climate::{ClimateSource, LatticeClimate};
 pub const FARM_PACK_ID: &str = "base:pack_farm";
 /// 存档中保存农田与作物状态的域名称。
 pub const FARM_PLOTS_DOMAIN: &str = "farm_plots";
+/// 空作物架方块名称。
+pub const CROP_STICK_BLOCK: &str = "base:crop_stick_double";
+/// 作物架物品键名。
+pub const CROP_STICK: &str = "crop_stick";
 /// 耕地方块名称。
 pub const FARMLAND_BLOCK: &str = "base:farmland";
 /// 小麦 1~4 阶段生长方块名称。
@@ -34,6 +38,7 @@ pub const FARM_ITEMS_JSON: &str = r#"{
     {"key": "seed_wheat", "name": "小麦种子", "category": "material", "max_stack": 64, "color": 11579472},
     {"key": "produce_wheat", "name": "小麦", "category": "material", "max_stack": 64, "color": 14467160},
     {"key": "bread", "name": "面包", "category": "other", "max_stack": 64, "color": 13146700, "food": {"satiety": 5, "groups": ["grain"]}},
+    {"key": "crop_stick", "name": "作物架", "category": "material", "max_stack": 64, "color": 10516544},
     {"key": "compost", "name": "堆肥", "category": "material", "max_stack": 64, "color": 6045747},
     {"key": "sapling_oak", "name": "橡树苗", "category": "material", "max_stack": 64, "color": 5212224},
     {"key": "sapling_birch", "name": "桦树苗", "category": "material", "max_stack": 64, "color": 7323722},
@@ -58,6 +63,12 @@ pub const FARM_RECIPES_JSON: &str = r#"{
       "station": "hand",
       "shapeless": ["produce_wheat"],
       "output": {"item": "seed_wheat", "count": 2}
+    },
+    {
+      "id": "crop_stick",
+      "station": "hand",
+      "shapeless": ["stick", "stick"],
+      "output": {"item": "crop_stick", "count": 1}
     },
     {
       "id": "bread",
@@ -115,6 +126,13 @@ fn block_defs(registry: &Registry) -> Result<Vec<BlockDef>, String> {
         sapling.break_ms = 0;
         defs.push(sapling);
     }
+    // 排在最后：前面各方块的相对编号保持不变。
+    let mut stick = slots.solid(CROP_STICK_BLOCK, TextureLayout::Cube)?;
+    stick.solid = false;
+    stick.opaque = false;
+    stick.usable = true;
+    stick.break_ms = 0;
+    defs.push(stick);
     Ok(defs)
 }
 

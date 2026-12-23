@@ -1,7 +1,7 @@
 //! 手持物与目标方块决定的农耕与植物交互。
 
 use super::crops::{crop_of_seed, FieldCrop};
-use super::data::{crop_stage_of, COMPOST, FARMLAND_BLOCK, WOODEN_HOE};
+use super::data::{crop_stage_of, COMPOST, CROP_STICK, FARMLAND_BLOCK, WOODEN_HOE};
 use super::sapling::{is_sapling_block, sapling_for_item};
 use super::wild_plant::WildPlantKind;
 
@@ -12,6 +12,8 @@ pub enum UseKind {
     Till,
     /// 露天作物的种子点耕地：种下，上方须为空气。
     Plant(&'static FieldCrop),
+    /// 作物架点耕地：在上方立一根空架，等相邻成熟作物杂交。
+    PlaceStick,
     /// 点作物方块：收获。
     Harvest,
     /// 树苗点泥土或草地：种在上方。
@@ -51,6 +53,8 @@ pub fn use_kind(block: &str, held: Option<&str>) -> Option<UseKind> {
     }
     if matches!(block, "base:dirt" | "base:grass") && held == Some(WOODEN_HOE) {
         Some(UseKind::Till)
+    } else if held == Some(CROP_STICK) && block == FARMLAND_BLOCK {
+        Some(UseKind::PlaceStick)
     } else if let Some(crop) = held
         .and_then(crop_of_seed)
         .filter(|_| block == FARMLAND_BLOCK)

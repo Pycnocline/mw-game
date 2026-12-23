@@ -15,6 +15,7 @@ mod save;
 #[cfg(test)]
 mod sim_tests;
 mod site;
+mod sticks;
 #[cfg(test)]
 mod tests;
 mod water;
@@ -41,6 +42,7 @@ pub use sapling::{
 };
 pub use save::{decode, encode, WaterCache};
 pub use site::{block_of, pos_of, rain_window, SharedSite};
+pub use sticks::{seed_data, seed_traits, TRAITS_KEY};
 pub use water::{
     sample_water, source_changed, valid_water, water_changes, Grid, Water, WaterChanges, DRY,
     WATER_RADIUS,

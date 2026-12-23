@@ -1,7 +1,7 @@
 //! 同一时刻先完成到期收成，再变更地块、天气与仓库。
 //! 地块以“格”指定：旧版槽号（如 `3`）或坐标（如 `4,64,-2`）。
 use crate::{field::wild, FarmSystem, Pos};
-use mw_crops::{Greenhouse, PlotEnv, PlotEvent, Soil, WILD_TRAITS};
+use mw_crops::{Greenhouse, PlotEnv, PlotEvent, Soil, Traits, WILD_TRAITS};
 use mw_genome::Climate;
 fn number<T: std::str::FromStr>(s: &str) -> Result<T, String> {
     s.parse().map_err(|_| "数值参数错误".into())
@@ -27,6 +27,20 @@ impl FarmSystem {
             return done;
         }
         match args {
+            ["plant", i, id, growth, fruit, resist] => {
+                let traits = Traits {
+                    growth: number(growth)?,
+                    fruit: number(fruit)?,
+                    resist: number(resist)?,
+                };
+                if traits.growth.max(traits.fruit).max(traits.resist) > mw_crops::TRAIT_MAX {
+                    return Err("性状越界".into());
+                }
+                self.plant_with(cell(i)?, self.crop(id)?, traits, None)?;
+            }
+            ["unstick", i] => {
+                self.sticks.remove(&cell(i)?).ok_or("没有空架")?;
+            }
             ["plant", i, id, rest @ ..] if rest.len() <= 1 => {
                 self.plant(cell(i)?, self.crop(id)?, rest.first().map(|v| (*v).into()))?;
             }
@@ -70,7 +84,9 @@ impl FarmSystem {
             }
             ["untill", i] => {
                 let pos = cell(i)?;
-                let had = self.tilled.remove(&pos).is_some() | self.plots.remove(&pos).is_some();
+                let had = self.tilled.remove(&pos).is_some()
+                    | self.plots.remove(&pos).is_some()
+                    | self.sticks.remove(&pos).is_some();
                 if !had {
                     return Err("无此耕地".into());
                 }

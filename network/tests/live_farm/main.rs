@@ -145,3 +145,26 @@ async fn dormant_farm_domain_survives_a_server_without_the_pack() -> Result<()> 
     assert_eq!(after, before);
     Ok(())
 }
+
+#[tokio::test]
+async fn a_crop_stick_stands_on_farmland_and_drops_itself_when_broken() -> Result<()> {
+    let r = rig(true, None).await?;
+    r.give("wooden_hoe", 1).await?;
+    r.give("crop_stick", 1).await?;
+    r.select(0).await?;
+    r.use_block(FIELD).await?;
+    r.select(1).await?;
+    r.use_block(FIELD).await?;
+    let stick = r.block((2, 1, 0)).await?;
+    assert_ne!(stick, BlockId(0));
+    assert_eq!(r.saved()?.1("crop_stick"), 0);
+    r.cmd(AuthorityCommand::Break {
+        pos: [2, 1, 0],
+        face: 2,
+        expect_chunk_rev: 0,
+    })
+    .await?;
+    assert_eq!(r.block((2, 1, 0)).await?, BlockId(0));
+    assert_eq!(r.drop_sum("crop_stick").await?, 1);
+    Ok(())
+}

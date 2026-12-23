@@ -109,6 +109,10 @@ impl FarmSystem {
         let def = &self.crops.defs[usize::from(bed.crop)];
         Some(format!("base:crop_{}", def.id))
     }
+    /// 该位置作物的性状。
+    pub fn traits_at(&self, pos: Pos) -> Option<mw_crops::Traits> {
+        self.plots.get(&pos).map(|bed| bed.traits)
+    }
     /// 收获仓里某物品的数量。
     pub fn output(&self, key: &str) -> u64 {
         self.outputs.get(key).copied().unwrap_or(0)

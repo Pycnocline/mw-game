@@ -4,8 +4,8 @@ use super::plan::{bp, player_stage};
 use anyhow::{bail, Context, Result};
 use mw_actions::base::{BaseStages, BaseViews};
 use mw_mod_farm::host::{
-    crop_stage_of, is_sapling_block, CompostResult, Env, FarmHost, Grid, UseKind, WildPlantKind,
-    COMPOST, FARMLAND_BLOCK,
+    crop_stage_of, is_sapling_block, seed_data, CompostResult, Env, FarmHost, Grid, UseKind,
+    WildPlantKind, COMPOST, CROP_STICK_BLOCK, FARMLAND_BLOCK, TRAITS_KEY,
 };
 use mw_mod_player::{Op, PlayerStage};
 use mw_runtime::action::ResKey;
@@ -56,6 +56,7 @@ fn take_one(
 /// 拆除目标是否属于农耕或受跟踪植物（耕地、作物、树苗、自然植物）。
 pub(super) fn is_tracked_break(name: &str) -> bool {
     name == FARMLAND_BLOCK
+        || name == CROP_STICK_BLOCK
         || crop_stage_of(name).is_some()
         || is_sapling_block(name)
         || WildPlantKind::from_block(name).is_some()
@@ -89,7 +90,7 @@ pub(super) fn apply_plant_use(ctx: PlantCtx<'_, '_>, kind: UseKind) -> Result<bo
         UseKind::FeedSapling => feed_sapling(ctx),
         UseKind::FeedWild => feed_wild(ctx),
         UseKind::Harvest => harvest_crop(ctx),
-        UseKind::Till | UseKind::Plant(_) => Ok(false),
+        UseKind::Till | UseKind::Plant(_) | UseKind::PlaceStick => Ok(false),
     }
 }
 
@@ -172,6 +173,7 @@ fn harvest_crop(ctx: PlantCtx<'_, '_>) -> Result<bool> {
     let Some(crop) = ctx.draft.crop_at(bp(below)) else {
         return Ok(false);
     };
+    let traits = ctx.draft.traits_at(bp(below));
     let Some(drops) = ctx
         .draft
         .harvest_with_drops(bp(below), ctx.env.seed, ctx.now)
@@ -187,7 +189,13 @@ fn harvest_crop(ctx: PlantCtx<'_, '_>) -> Result<bool> {
     }
     if drops.seeds > 0 {
         ops.push(Op::Give {
-            key: ResKey::plain(crop.seed.to_owned()),
+            key: ResKey::new(
+                crop.seed,
+                traits
+                    .and_then(seed_data)
+                    .map(|v| vec![(TRAITS_KEY.to_owned(), v)])
+                    .unwrap_or_default(),
+            ),
             count: drops.seeds,
         });
     }

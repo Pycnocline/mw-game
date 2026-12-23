@@ -112,7 +112,8 @@ fn delayed_catch_up_does_not_overwrite_a_replacement_block() {
     let above_chunk = [above.chunk().x, above.chunk().y, above.chunk().z];
     for (id, expected, expected_rev) in [(young, ripe, 1), (cover, cover, 1), (AIR, AIR, 1)] {
         world.set_block(above, id);
-        sync_crop_block(&mut world, &reg, &mut terrain, root, stage, 40_000);
+        let host = mw_mod_farm::host::FarmHost::new();
+        sync_crop_block(&host, &mut world, &reg, &mut terrain, root, stage, 40_000);
         assert_eq!(mw_world::BlockAccess::block(&world, above), Some(expected));
         assert_eq!(terrain.rev(above_chunk), expected_rev);
     }

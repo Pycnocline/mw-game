@@ -101,6 +101,7 @@ impl FarmServer {
         for name in mw_mod_farm::host::crop_blocks() {
             id(name)?;
         }
+        id(mw_mod_farm::host::CROP_STICK_BLOCK)?;
         let farmland = id(mw_mod_farm::host::FARMLAND_BLOCK)?;
         Ok(Some(Self {
             host,

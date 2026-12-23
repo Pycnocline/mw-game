@@ -4,10 +4,7 @@ use super::grid::ServerGrid;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
-use mw_mod_farm::host::{
-    crop_stage_of, grow_edits_varied, has_water_within, is_sapling_block, rain_window,
-    stage_block_name, Env,
-};
+use mw_mod_farm::host::{grow_edits_varied, has_water_within, is_sapling_block, rain_window, Env};
 use mw_runtime::local::Interval;
 use mw_runtime::RawCmd;
 use mw_world::{BlockPos, ChunkPos, Precipitation, WorldEvent, CHUNK_SIZE};
@@ -91,10 +88,8 @@ impl AuthorityState {
             let Some(name) = super::plan::block_name_in(snap, &self.block_names, above) else {
                 continue;
             };
-            if crop_stage_of(&name).is_some_and(|c| c != stage) {
-                if let Some(next) = stage_block_name(&name, stage) {
-                    edits.push((above, next.to_owned()));
-                }
+            if let Some(next) = host.shown_block(root, &name, stage) {
+                edits.push((above, next.to_owned()));
             }
         }
         let now = time.to;

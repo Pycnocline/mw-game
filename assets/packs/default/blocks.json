@@ -9992,14 +9992,9 @@
       "model": "faces"
     },
     "base:crop_stick_double": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_timber_top",
-        "front": "tech_timber_carved_cross_tools_tubegreen",
-        "side": "tech_timber_carved_cross_tools_tubegreen",
-        "up": "tech_timber_top"
-      },
-      "model": "faces"
+      "model": "cross",
+      "render": "cutout",
+      "texture": "crop_frame"
     },
     "base:crop_synth_t4": {
       "emission": 0.35,

@@ -142,6 +142,16 @@ def conduit_icons(t):
     return out
 
 
+def crop_stick():
+    """Two sticks crossed."""
+    img = new_tile()
+    for i in range(3, 13):
+        for x in (i, 15 - i):
+            img.putpixel((x, 15 - i), WOOD[3])
+            img.putpixel((x + 1, 15 - i), BARK[2])
+    return img
+
+
 def survival_icons(t):
     return {
         **conduit_icons(t),
@@ -150,5 +160,5 @@ def survival_icons(t):
         "assembler": iso_cube(t["assembler_top"], t["assembler_front"], t["assembler_side"]),
         "warehouse": iso_cube(t["warehouse_top"], t["warehouse_front"], t["warehouse_side"]),
         "cable": segment(t["cable_t0_arm"]), "pipe": segment(t["pipe_t0_arm"]),
-        "plate": plate_icon(), "grass": grass_block(t),
+        "plate": plate_icon(), "grass": grass_block(t), "crop_stick": crop_stick(),
     }
