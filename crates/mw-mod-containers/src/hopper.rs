@@ -5,6 +5,7 @@
 //! 宿主经 [`HopperWorld`] 提供方块、槽位与归属，本模块不读地形、不记时间。
 
 use crate::crafter::{CRAFTER_BLOCK, CRAFTER_OUTPUT};
+use crate::dock::dock;
 use crate::{fuel_burn_ms, FURNACE_FUEL_SLOT, FURNACE_OUTPUT_SLOT};
 use mw_items::{ItemRegistry, ItemStack};
 use std::collections::BTreeMap;
@@ -43,7 +44,7 @@ const STORES: [&str; 10] = [
 /// 方块作为搬运对象的种类。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Port {
-    /// 任意格可取可放（箱子和漏斗）。
+    /// 任意格可取可放（箱子、漏斗和对接口）。
     Store,
     /// 熔炉：只从输出槽取；朝下送进原料槽，横着送进燃料槽。
     Furnace,
@@ -58,7 +59,8 @@ pub fn port(name: &str) -> Option<Port> {
     } else if name == CRAFTER_BLOCK {
         Some(Port::Crafter)
     } else {
-        (STORES.contains(&name) || HOPPER_BLOCKS.contains(&name)).then_some(Port::Store)
+        let holds = STORES.contains(&name) || HOPPER_BLOCKS.contains(&name) || dock(name).is_some();
+        holds.then_some(Port::Store)
     }
 }
 

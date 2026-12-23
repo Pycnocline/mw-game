@@ -5,6 +5,8 @@ mod bodies;
 mod cargo;
 mod dash;
 mod debris;
+#[cfg(feature = "factory")]
+mod docks;
 mod drive;
 mod kits;
 mod lean;

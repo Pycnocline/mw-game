@@ -6,6 +6,7 @@
 //! 补语言包。
 
 mod creatures;
+mod dock;
 mod glass;
 mod list;
 mod monitor;

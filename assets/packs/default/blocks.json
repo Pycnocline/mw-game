@@ -11603,6 +11603,186 @@
       },
       "model": "faces"
     },
+    "base:dock_in": {
+      "faces": {
+        "down": "dock_in_side",
+        "front": "dock_in_front",
+        "side": "dock_in_side",
+        "up": "dock_in_side"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "dock_in_side",
+              "north": "dock_in_front"
+            },
+            "from": [
+              0,
+              0,
+              3
+            ],
+            "to": [
+              16,
+              16,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "vehicle_tyre"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              3,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "vehicle_tyre"
+            },
+            "from": [
+              0,
+              13,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "vehicle_tyre"
+            },
+            "from": [
+              0,
+              3,
+              0
+            ],
+            "to": [
+              3,
+              13,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "vehicle_tyre"
+            },
+            "from": [
+              13,
+              3,
+              0
+            ],
+            "to": [
+              16,
+              13,
+              3
+            ]
+          }
+        ]
+      }
+    },
+    "base:dock_out": {
+      "faces": {
+        "down": "dock_out_side",
+        "front": "dock_out_front",
+        "side": "dock_out_side",
+        "up": "dock_out_side"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "dock_out_side",
+              "north": "dock_out_front"
+            },
+            "from": [
+              0,
+              0,
+              3
+            ],
+            "to": [
+              16,
+              16,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "vehicle_tyre"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              3,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "vehicle_tyre"
+            },
+            "from": [
+              0,
+              13,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "vehicle_tyre"
+            },
+            "from": [
+              0,
+              3,
+              0
+            ],
+            "to": [
+              3,
+              13,
+              3
+            ]
+          },
+          {
+            "faces": {
+              "all": "vehicle_tyre"
+            },
+            "from": [
+              13,
+              3,
+              0
+            ],
+            "to": [
+              16,
+              13,
+              3
+            ]
+          }
+        ]
+      }
+    },
     "base:door_airlock": {
       "faces": {
         "all": "metal_block"

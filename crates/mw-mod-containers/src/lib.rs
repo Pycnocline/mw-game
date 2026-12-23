@@ -7,6 +7,7 @@
 //! - [`Containers`]：容器状态，实现只读视图 [`ContainersRead`]。
 //! - [`ContainersDomain`]：实现 [`mw_runtime::action::Domain`]，意图见 [`Intent`]。
 //! - [`crafter`]：自动合成器收到信号做一份的规则。
+//! - [`dock`]：载具与站台的对接口，对上以后整批送货。
 //! - [`hopper`]：漏斗的搬运规则，单机与服务端只经它搬运；宿主提供方块、槽位和归属。
 //! - [`supply_stage`]：工程单位在工程仓里存取一次的差量；[`supply_stock`]、[`supply_take`]、[`supply_put`] 成批点料、取料和放料。
 //! - [`ContainersStage`]：绝对写入的暂存差量，[`commit`] 对已核对的修订不可失败。
@@ -21,6 +22,7 @@ mod chest;
 mod convert;
 pub mod crafter;
 pub mod disposal;
+pub mod dock;
 mod domain;
 mod furnace;
 mod furnace_port;

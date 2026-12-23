@@ -15,6 +15,7 @@ use mw_world::{BlockId, BlockPos, BlockRegistry, Body, WorldEvent, AIR};
 use std::collections::BTreeSet;
 
 mod known;
+use super::docks::mouth;
 pub(in crate::spaces) use known::Works;
 use known::{kind_of, kinds, Cells, Kind, Stale};
 
@@ -127,6 +128,10 @@ impl VoxelGame {
                 };
                 let old = old.unwrap_or(AIR);
                 if old != new {
+                    match mouth(&*self.registry, new).filter(|_| !ring) {
+                        Some(m) => works.docks.insert((key, cell), m),
+                        None => works.docks.remove(&(key, cell)),
+                    };
                     let pos = pocket(key, cell);
                     // 管线和漏斗要看邻格。大环首尾相接，接缝两边隔得远，先不给看。
                     if !ring {

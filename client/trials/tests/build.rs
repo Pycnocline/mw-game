@@ -11,6 +11,7 @@ const LANDMARKS: &[(&str, [i32; 3], &str)] = &[
     ("monitor", [8, 4, -7], "base:camera_probe:east"),
     ("monitor", [-2, 1, -6], "base:monitor_screen:south"),
     ("vehicles", [-50, 0, -32], "base:water"),
+    ("vehicles", [23, 3, -43], "base:dock_in:west"),
     ("blast", [0, 1, -18], "base:tnt"),
     ("blast_1k", [0, 1, -55], "base:tnt"),
     ("blast_10k", [0, 1, -70], "base:tnt"),

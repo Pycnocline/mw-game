@@ -1,4 +1,4 @@
-"""Looks of the vehicle parts: seat, wheel, engine, propellers, wing, fin, balloon cloth, burner and gyroscope.
+"""Looks of the vehicle parts: seat, wheel, engine, propellers, wing, fin, balloon cloth, burner, gyroscope and the two docking ports.
 
 Mirrors `mw_packs::vehicle`. In a facing block the -z side looks at the player who placed it, so a seat placed
 from behind has its back there. Final art is the art owner's.
@@ -126,6 +126,26 @@ def _flame(size):
     return c.image()
 
 
+def _dock_front(size, ramp, outward):
+    """A roller shutter with an arrow: up means goods leave here, down means they come in."""
+    c = _plate(size, STEEL)
+    c.rect(2, 2, 14, 14, STEEL[0])
+    for y in range(3, 13, 2):  # shutter slats
+        c.rect(3, y, 13, y + 1, STEEL[2])
+    for i in range(4):  # arrow head, then its shaft
+        y = 4 + i if outward else 11 - i
+        c.rect(7 - i, y, 9 + i, y + 1, ramp[3])
+    c.rect(7, 8, 9, 12, ramp[3]) if outward else c.rect(7, 4, 9, 8, ramp[3])
+    return c.image()
+
+
+def _dock_side(size, ramp):
+    c = _plate(size, HULL)
+    c.rect(0, 6, 16, 10, ramp[2])
+    c.rect(0, 6, 16, 7, ramp[3])
+    return c.image()
+
+
 def vehicle_tiles(size=16):
     return {
         "vehicle_frame": _plate(size, STEEL).image(), "vehicle_brass": _plate(size, COPPER).image(),
@@ -133,6 +153,8 @@ def vehicle_tiles(size=16):
         "vehicle_engine_front": _engine_front(size), "vehicle_blade": _blade(size), "vehicle_cloth": _cloth(size),
         "vehicle_seat": _seat(size), "vehicle_dash": _dash(size), "vehicle_skin": _skin(size),
         "vehicle_flame": _flame(size),
+        "dock_out_front": _dock_front(size, AMBER, True), "dock_out_side": _dock_side(size, AMBER),
+        "dock_in_front": _dock_front(size, GLOW, False), "dock_in_side": _dock_side(size, GLOW),
     }
 
 
@@ -187,6 +209,14 @@ def _gyro():
             _box([5, 5, 5], [11, 11, 11], "vehicle_hub"), _box([7, 2, 7], [9, 14, 9], "vehicle_frame")]
 
 
+def _dock(name):
+    """A hull box with a rubber bumper round the mouth."""
+    side, front, rubber = f"{name}_side", f"{name}_front", "vehicle_tyre"
+    bumper = [([0, 0, 0], [16, 3, 3]), ([0, 13, 0], [16, 16, 3]), ([0, 3, 0], [3, 13, 3]), ([13, 3, 0], [16, 13, 3])]
+    boxes = [_box([0, 0, 3], [16, 16, 16], side, north=front), *(_box(a, b, rubber) for a, b in bumper)]
+    return _entry(boxes, side, front)
+
+
 def vehicle_blocks():
     """Entries without the base: prefix."""
     return {
@@ -200,4 +230,6 @@ def vehicle_blocks():
         "vehicle_envelope": {"feature": "factory", "model": "faces", "faces": {"all": "vehicle_cloth"}},
         "vehicle_burner": _entry(_burner(), "vehicle_brass", light={"color": "#ffb25a", "level": 8}),
         "vehicle_gyro": _entry(_gyro(), "vehicle_brass"),
+        "dock_out": _dock("dock_out"),
+        "dock_in": _dock("dock_in"),
     }

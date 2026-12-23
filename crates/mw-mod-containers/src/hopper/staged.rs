@@ -2,6 +2,7 @@
 
 use super::{step_hoppers, HopperWorld, HOPPER_SLOTS};
 use crate::crafter::craft_at;
+use crate::dock::step_docks;
 use crate::{Containers, ContainersStage, Write};
 use mw_items::{ItemStack, RecipeRegistry};
 use std::collections::BTreeMap;
@@ -42,11 +43,12 @@ impl<'a, N: Fn([i32; 3]) -> Option<&'a str>, H: Fn([i32; 3]) -> bool> HopperWorl
     }
 }
 
-/// 全部漏斗搬运一个周期的差量。`name` 给出已加载格子的方块名，`halted` 给出被停住的漏斗。
+/// 全部漏斗搬运一个周期、再让 `docks`（发货口，收货口）各送一批的差量。`name` 给出已加载格子的方块名，`halted` 给出被停住的漏斗。
 pub fn hopper_stage<'a>(
     state: &'a Containers,
     name: impl Fn([i32; 3]) -> Option<&'a str>,
     halted: impl Fn([i32; 3]) -> bool,
+    docks: &[([i32; 3], [i32; 3])],
 ) -> ContainersStage {
     let hoppers: Vec<[i32; 3]> = state
         .iter()
@@ -61,6 +63,7 @@ pub fn hopper_stage<'a>(
     };
     let items = state.items().clone();
     step_hoppers(&mut world, &hoppers, &items);
+    step_docks(&mut world, docks, &items);
     world.finish()
 }
 

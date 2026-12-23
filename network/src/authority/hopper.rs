@@ -1,15 +1,17 @@
-//! 服务端的漏斗与合成器推进：规则在 `mw_mod_containers`，这里按游戏时间顺序
+//! 服务端的漏斗、合成器与对接口推进：规则在 `mw_mod_containers`，这里按游戏时间顺序
 //! 补算邻近熔炉、取差量、写交接日志再提交。
 
 use super::handoff::Ledger;
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
+use mw_fleet::{pocketed, Mouth};
 use mw_mod_containers::crafter::CRAFTER_SLOTS;
+use mw_mod_containers::dock::{dock, DOCK_SLOTS};
 use mw_mod_containers::hopper::{craft_stage, hopper_stage, HOPPER_PERIOD_MS, HOPPER_SLOTS};
 use mw_mod_containers::ContainersStage;
 use mw_session::{Digest, OpId, PlayerId};
-use mw_world::{ChunkPos, LocalPos, CHUNK_SIZE};
+use mw_world::{BlockPos, ChunkPos, LocalPos, CHUNK_SIZE};
 use std::collections::BTreeMap;
 
 /// 漏斗与合成器在日志里的写者编号。
@@ -45,7 +47,12 @@ impl AuthorityState {
         } else {
             Vec::new()
         };
-        if !hoppers.is_empty() {
+        let docks = if done < slot {
+            self.docked(with(DOCK_SLOTS))?
+        } else {
+            Vec::new()
+        };
+        if !hoppers.is_empty() || !docks.is_empty() {
             let from = done.max(slot.saturating_sub(MAX_CATCH_UP));
             due.extend((from + 1..=slot).map(|k| (k * HOPPER_PERIOD_MS, None)));
         }
@@ -63,7 +70,7 @@ impl AuthorityState {
                 self.chests.catch_up([x, y, z - 1], at);
                 self.chests.catch_up([x, y, z + 1], at);
             }
-            let stage = self.automation_stage(at, crafter, &stops)?;
+            let stage = self.automation_stage(at, crafter, &stops, &docks)?;
             let Some(part) = self.chest_part(&stage) else {
                 continue;
             };
@@ -87,14 +94,32 @@ impl AuthorityState {
         at: u64,
         crafter: Option<[i32; 3]>,
         stops: &BTreeMap<u64, std::collections::BTreeSet<[i32; 3]>>,
+        docks: &[([i32; 3], [i32; 3])],
     ) -> Result<ContainersStage> {
+        let names = self.block_names_near()?;
+        let name = |at| names(at);
+        let state = &self.chests.containers;
+        Ok(match crafter {
+            None => {
+                let held = |pos| stops.get(&at).is_some_and(|s| s.contains(&pos));
+                hopper_stage(state, name, held, docks)
+            }
+            Some(pos) => match self.chests.sim.recipes() {
+                Some(recipes) => craft_stage(state, name, &[pos], recipes),
+                None => ContainersStage::default(),
+            },
+        })
+    }
+
+    /// 地上或载具上某一格的方块名；区块没加载时没有。
+    fn block_names_near<'a>(&'a self) -> Result<impl Fn([i32; 3]) -> Option<&'a str> + 'a> {
         let snap = self
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("missing terrain snapshot")?
             .1;
         let names = &self.block_names;
-        let name = |[x, y, z]: [i32; 3]| {
+        Ok(move |[x, y, z]: [i32; 3]| {
             let chunk = ChunkPos::new(
                 x.div_euclid(CHUNK_SIZE),
                 y.div_euclid(CHUNK_SIZE),
@@ -113,16 +138,26 @@ impl AuthorityState {
                 Some(self.decks.pocket_space(at)?.get(cell))
             })?;
             names.get(id.0 as usize).map(String::as_str)
-        };
-        let state = &self.chests.containers;
-        Ok(match crafter {
-            None => hopper_stage(state, name, |pos| {
-                stops.get(&at).is_some_and(|s| s.contains(&pos))
-            }),
-            Some(pos) => match self.chests.sim.recipes() {
-                Some(recipes) => craft_stage(state, name, &[pos], recipes),
-                None => ContainersStage::default(),
-            },
         })
+    }
+
+    /// 此刻对上的对接口。`ports` 是 [`DOCK_SLOTS`] 格的容器，里面有别的箱子，按方块名认。
+    fn docked(&self, ports: Vec<[i32; 3]>) -> Result<Vec<([i32; 3], [i32; 3])>> {
+        let Some(yard) = self.decks.yard.as_ref().filter(|_| !ports.is_empty()) else {
+            return Ok(Vec::new());
+        };
+        let name = self.block_names_near()?;
+        let mouth = |at: [i32; 3]| {
+            let d = dock(name(at)?)?;
+            let (toward, sends) = (d.toward, d.sends);
+            Some(Mouth { toward, sends })
+        };
+        let aboard = ports.into_iter().filter_map(|at| {
+            let (key, cell) = pocketed(BlockPos::new(at[0], at[1], at[2]))?;
+            Some((key, cell, mouth(at)?))
+        });
+        let raw = |p: BlockPos| [p.x, p.y, p.z];
+        let links = yard.fleet.docked(aboard, |p| mouth(raw(p)));
+        Ok(links.into_iter().map(|(a, b)| (raw(a), raw(b))).collect())
     }
 }

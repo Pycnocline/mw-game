@@ -19,6 +19,7 @@ mod bodies;
 mod catalog;
 mod catch;
 mod deploy;
+mod dock;
 mod edit;
 mod fleet;
 mod gather;
@@ -41,6 +42,7 @@ pub use catalog::{
 };
 pub use catch::catches;
 pub use deploy::Kit;
+pub use dock::Mouth;
 pub use fleet::{Fleet, Lost};
 pub use gather::{Stop, MOST};
 pub use heading::Heading;

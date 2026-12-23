@@ -1,9 +1,11 @@
-//! 单机的漏斗与合成器推进：规则在 `mw_mod_containers`，这里只接本地的箱子和熔炉表，
+//! 单机的漏斗与合成器推进：规则在 `mw_mod_containers`，这里只接本地的箱子和熔炉表、
+//! 对上的对接口，
 //! 并按游戏时间把熔炼、搬运和收到信号的合成交错推进。
 
 use crate::base_state::BaseState;
 use mw_items::ItemStack;
 use mw_mod_containers::crafter::{craft_at, CRAFTER_BLOCK};
+use mw_mod_containers::dock::step_docks;
 use mw_mod_containers::hopper::{port, spout, step_hoppers, HopperWorld, Port, HOPPER_PERIOD_MS};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, World, WorldEvent};
 use std::collections::{BTreeMap, BTreeSet};
@@ -132,7 +134,8 @@ pub(crate) fn advance(
     };
     // (时刻, 是合成吗, 位置)：同一时刻先搬运后合成。
     let mut due: Vec<(u64, bool, [i32; 3])> = pulses.iter().map(|&(t, p)| (t, true, p)).collect();
-    if !hoppers.is_empty() {
+    let docks = base.docks.clone();
+    if !hoppers.is_empty() || !docks.is_empty() {
         due.extend(slots.map(|n| (n * HOPPER_PERIOD_MS, false, [0; 3])));
     }
     due.sort_unstable();
@@ -151,7 +154,7 @@ pub(crate) fn advance(
         changed |= if crafting {
             craft_at(&mut local, pos, &items, &recipes)
         } else {
-            step_hoppers(&mut local, &hoppers, &items)
+            step_hoppers(&mut local, &hoppers, &items) | step_docks(&mut local, &docks, &items)
         };
     }
     changed |= base.furnaces.step(&base.items, &base.recipes, to_ms - at);

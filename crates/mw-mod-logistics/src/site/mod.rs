@@ -1,6 +1,7 @@
 //! 沙盒区块与工厂之间的机器端点、管网扫描、标签和箱罐存储。
 mod buffers;
 mod chest_access;
+pub(crate) mod chest_kinds;
 mod conduits;
 mod conduits_save;
 pub(crate) mod containers;

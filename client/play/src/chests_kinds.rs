@@ -6,7 +6,7 @@ use mw_world::{BlockId, BlockRegistry};
 pub const CHEST_SLOTS: usize = 27;
 
 /// 箱子方块名与格数。`base:warehouse` 仅在工厂包登记了该方块时才会生效。
-pub(crate) const CHEST_KINDS: [(&str, usize); 21] = [
+pub(crate) const CHEST_KINDS: [(&str, usize); 29] = [
     ("base:crafter", 10),
     ("base:chest", CHEST_SLOTS),
     ("base:work_depot", CHEST_SLOTS),
@@ -31,6 +31,15 @@ pub(crate) const CHEST_KINDS: [(&str, usize); 21] = [
     ("base:buffer_chest_t1", 2),
     ("base:buffer_chest_t2", 4),
     ("base:buffer_chest_t3", 9),
+    // 载具和站台的对接口，四个朝向。
+    ("base:dock_out", 9),
+    ("base:dock_out:east", 9),
+    ("base:dock_out:south", 9),
+    ("base:dock_out:west", 9),
+    ("base:dock_in", 9),
+    ("base:dock_in:east", 9),
+    ("base:dock_in:south", 9),
+    ("base:dock_in:west", 9),
 ];
 
 /// 抽屉柜方块名、格数与每格容量（分片 logistics-drawers 与 logistics-drawers-later）。

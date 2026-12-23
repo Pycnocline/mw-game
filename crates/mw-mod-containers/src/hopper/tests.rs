@@ -110,3 +110,29 @@ fn locked_full_and_unrelated_targets_are_left_alone() {
     put(&mut w, [0, 0, 0], 0, 0, 1);
     assert!(!step_hoppers(&mut w, &[[0, 1, 0]], &items));
 }
+
+#[test]
+fn a_dock_sends_a_batch_only_from_out_to_in() {
+    use crate::dock::{step_docks, DOCK_BATCH, DOCK_SLOTS};
+    let items = items();
+    let (from, to) = ([0, 0, 0], [500, 9, -3]);
+    let mut w = world(&[
+        (from, "base:dock_out:west", DOCK_SLOTS),
+        (to, "base:dock_in", DOCK_SLOTS),
+    ]);
+    put(&mut w, from, 2, 0, 10);
+    put(&mut w, from, 5, 1, 30);
+    put(&mut w, to, 0, 1, 60);
+    assert!(!step_docks(&mut w, &[(to, from)], &items), "收货口不往外送");
+    assert!(step_docks(&mut w, &[(from, to)], &items));
+    // 十块石头占一个空格，六块煤先补满旧的那组，剩下的两块另开一格。
+    let got: Vec<_> = (0..4).map(|i| count(&w, to, i)).collect();
+    assert_eq!(got, [64, 10, 2, 0]);
+    assert_eq!(count(&w, from, 5), 30 - (DOCK_BATCH - 10));
+    assert!(step_docks(&mut w, &[(from, to)], &items));
+    assert!(step_docks(&mut w, &[(from, to)], &items));
+    assert!(!step_docks(&mut w, &[(from, to)], &items), "送空了就停");
+    put(&mut w, from, 0, 0, 5);
+    w.locked.push(to);
+    assert!(!step_docks(&mut w, &[(from, to)], &items), "锁住的口不收");
+}

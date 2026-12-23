@@ -37,6 +37,8 @@ pub(crate) struct BaseState {
     pub furnaces: Furnaces,
     /// 被信号停住的漏斗，由电路每次推进后写入。
     pub hopper_stops: crate::hopper::Stops,
+    /// 此刻对上的对接口（发货口，收货口），由载具每帧写入。
+    pub docks: Vec<([i32; 3], [i32; 3])>,
     /// 等着合成器处理的上升沿。
     pub crafter_pulses: crate::hopper::Pulses,
     pub loose: Loose,
@@ -87,6 +89,7 @@ impl BaseState {
             locks,
             furnaces,
             hopper_stops: Default::default(),
+            docks: Default::default(),
             crafter_pulses: Default::default(),
             loose,
         })

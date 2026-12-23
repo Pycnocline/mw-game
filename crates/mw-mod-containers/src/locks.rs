@@ -10,6 +10,9 @@ pub const LOCKS_STATE: &str = "container-locks";
 
 /// 可装锁的箱罐，返回箱子格数，储罐用零表示。
 pub fn lock_slots(name: &str) -> Option<usize> {
+    if crate::dock::dock(name).is_some() {
+        return Some(crate::dock::DOCK_SLOTS);
+    }
     Some(match name.strip_prefix("base:")? {
         "chest" => 27,
         "crafter" => 10,

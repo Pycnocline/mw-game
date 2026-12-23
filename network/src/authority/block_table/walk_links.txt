@@ -931,6 +931,14 @@ link	base:display_frame	3ff
 link	base:display_rack	3ff
 link	base:disposal_bin	c00003ff
 link	base:disposal_sink	c00003ff
+link	base:dock_in	3ff
+link	base:dock_in:east	3ff
+link	base:dock_in:south	3ff
+link	base:dock_in:west	3ff
+link	base:dock_out	3ff
+link	base:dock_out:east	3ff
+link	base:dock_out:south	3ff
+link	base:dock_out:west	3ff
 link	base:door_airlock	3ff
 link	base:door_bars	3ff
 link	base:door_bars_open	3ff

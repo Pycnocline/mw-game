@@ -1,4 +1,4 @@
-//! 载具部件的内容声明：十种方块、放置物品和配方，加上“整车”物品，随方块状态包装配。
+//! 载具部件的内容声明：十种部件和两种对接口、放置物品和配方，加上“整车”物品，随方块状态包装配。
 //! 每种部件多重、起什么作用在 `mw-fleet`，靠方块名对上。
 
 pub(crate) mod eras;
@@ -7,12 +7,14 @@ use mw_items::{Catalog, DataError};
 use mw_world::{BlockDef, BlockRegistry, Registry, StateKind, TextureLayout};
 
 /// 有正面的部件：放下时正面朝着玩家。朝向只管好不好看，出力方向由车头决定。
-const FACED: [&str; 5] = [
+const FACED: [&str; 7] = [
     "base:vehicle_core",
     "base:vehicle_wheel",
     "base:vehicle_engine",
     "base:vehicle_propeller",
     "base:vehicle_fin",
+    "base:dock_out",
+    "base:dock_in",
 ];
 
 /// 四面一样的部件。
@@ -31,7 +33,7 @@ pub const IDS: usize = FACED.len() * 4 + PLAIN.len();
 pub fn register_blocks(registry: &mut Registry) -> Result<(), String> {
     let see_through = |def: &mut BlockDef| {
         def.opaque = def.name == "base:vehicle_envelope";
-        def.usable = def.name == "base:vehicle_core";
+        def.usable = ["base:vehicle_core", "base:dock_out", "base:dock_in"].contains(&&*def.name);
     };
     for name in FACED {
         if registry.lookup(name).is_none() {
@@ -63,7 +65,9 @@ pub fn append_items(catalog: &mut Catalog) -> Result<(), DataError> {
         {"key": "vehicle_fin", "name": "舵", "category": "device", "max_stack": 64, "color": 13489891},
         {"key": "vehicle_envelope", "name": "气囊布", "category": "device", "max_stack": 64, "color": 11287090},
         {"key": "vehicle_burner", "name": "气囊加热器", "category": "device", "max_stack": 16, "color": 14715682},
-        {"key": "vehicle_gyro", "name": "陀螺仪", "category": "device", "max_stack": 16, "color": 12085308}]}"#;
+        {"key": "vehicle_gyro", "name": "陀螺仪", "category": "device", "max_stack": 16, "color": 12085308},
+        {"key": "dock_out", "name": "发货口", "category": "device", "max_stack": 16, "color": 14191146},
+        {"key": "dock_in", "name": "收货口", "category": "device", "max_stack": 16, "color": 4886210}]}"#;
     let recipes = r#"{"recipes": [
         {"id": "vehicle_core", "station": "workbench", "shape": ["C  ", "CGI", "PPP"],
          "key": {"C": "cloth_red", "G": "gear", "I": "iron_ingot", "P": "plank"},
@@ -89,7 +93,13 @@ pub fn append_items(catalog: &mut Catalog) -> Result<(), DataError> {
          "output": {"item": "vehicle_burner", "count": 1}},
         {"id": "vehicle_gyro", "station": "workbench", "shape": ["CGC", "GIG", "CGC"],
          "key": {"C": "copper_ingot", "G": "gear", "I": "iron_ingot"},
-         "output": {"item": "vehicle_gyro", "count": 1}}]}"#;
+         "output": {"item": "vehicle_gyro", "count": 1}},
+        {"id": "dock_out", "station": "workbench", "shape": ["III", "HCG", "III"],
+         "key": {"I": "iron_ingot", "H": "hopper", "C": "chest", "G": "gear"},
+         "output": {"item": "dock_out", "count": 1}},
+        {"id": "dock_in", "station": "workbench", "shape": ["III", "GCH", "III"],
+         "key": {"I": "iron_ingot", "H": "hopper", "C": "chest", "G": "gear"},
+         "output": {"item": "dock_in", "count": 1}}]}"#;
     catalog.append(items, recipes)?;
     catalog.append(KITS, r#"{"recipes": []}"#)
 }

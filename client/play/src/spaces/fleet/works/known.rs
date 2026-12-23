@@ -1,7 +1,7 @@
 //! 工厂已经知道载具和大环上的哪些方块，以及每种方块离开地面后归谁管。
 use super::super::cargo::Cargo;
 use mw_factory_host::FactoryState;
-use mw_fleet::pocket;
+use mw_fleet::{pocket, Mouth};
 use mw_items::ItemStack;
 use mw_space_store::SpaceKey;
 use mw_world::{BlockId, BlockPos, BlockRegistry};
@@ -36,6 +36,8 @@ pub(in crate::spaces) struct Works {
     pub(super) known: BTreeMap<SpaceKey, Cells>,
     /// 方块可能变过、还没报给工厂的空间。读档后全部要报一遍。
     pub(super) dirty: BTreeMap<SpaceKey, Stale>,
+    /// 载具上的对接口。
+    pub(in crate::spaces) docks: BTreeMap<(SpaceKey, BlockPos), Mouth>,
     /// 拆掉的机器里掉出来、还没处放的东西，按口袋坐标记。
     pub(super) spilled: BTreeMap<BlockPos, Vec<ItemStack>>,
 }
